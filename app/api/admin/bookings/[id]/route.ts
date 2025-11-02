@@ -1,0 +1,134 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { prisma } from '@/lib/db'
+import { z } from 'zod'
+
+const updateBookingSchema = z.object({
+  memberHandicap: z.number().min(0).max(54).nullable(),
+  guests: z.array(z.object({
+    name: z.string(),
+    handicap: z.number().min(0).max(54).nullable()
+  })),
+  memberMeals: z.object({
+    starter: z.string().optional(),
+    mainCourse: z.string(),
+    dessert: z.string(),
+    specialRequests: z.string().optional()
+  }),
+  guestMeals: z.array(z.object({
+    starter: z.string().optional(),
+    mainCourse: z.string().optional(),
+    dessert: z.string().optional(),
+    specialRequests: z.string().optional()
+  })).optional(),
+  paymentStatus: z.enum(['pending', 'paid', 'refunded'])
+})
+
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerSession(authOptions)
+
+    if (!session || session.user.role !== 'admin') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const body = await request.json()
+    const validatedData = updateBookingSchema.parse(body)
+
+    // Check if booking exists
+    const existingBooking = await prisma.booking.findUnique({
+      where: { id: params.id },
+      include: {
+        user: true,
+        outing: true
+      }
+    })
+
+    if (!existingBooking) {
+      return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
+    }
+
+    // Update the booking
+    const updatedBooking = await prisma.booking.update({
+      where: { id: params.id },
+      data: {
+        memberHandicap: validatedData.memberHandicap,
+        guests: JSON.stringify(validatedData.guests),
+        memberMeals: JSON.stringify(validatedData.memberMeals),
+        guestMeals: JSON.stringify(validatedData.guestMeals || []),
+        paymentStatus: validatedData.paymentStatus
+      },
+      include: {
+        user: true,
+        outing: true
+      }
+    })
+
+    return NextResponse.json(updatedBooking)
+  } catch (error) {
+    console.error('Error updating booking:', error)
+    
+    if (error instanceof z.ZodError) {
+      return NextResponse.json(
+        { error: 'Invalid data', details: error.errors },
+        { status: 400 }
+      )
+    }
+
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerSession(authOptions)
+
+    if (!session || session.user.role !== 'admin') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Check if booking exists
+    const existingBooking = await prisma.booking.findUnique({
+      where: { id: params.id },
+      include: {
+        user: true,
+        outing: true
+      }
+    })
+
+    if (!existingBooking) {
+      return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
+    }
+
+    // Delete the booking (this will remove all associated data including guests and meals)
+    await prisma.booking.delete({
+      where: { id: params.id }
+    })
+
+    return NextResponse.json({ 
+      message: 'Booking deleted successfully',
+      deletedBooking: {
+        id: existingBooking.id,
+        memberName: existingBooking.user.name,
+        outingName: existingBooking.outing.name
+      }
+    })
+  } catch (error) {
+    console.error('Error deleting booking:', error)
+    
+    return NextResponse.json(
+      { error: 'Internal server error' },
+      { status: 500 }
+    )
+  }
+} 

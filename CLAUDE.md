@@ -1,0 +1,241 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Essential Development Commands
+
+```bash
+# Development
+npm run dev          # Start development server (http://localhost:3000)
+npm run build        # Production build with database setup and seeding
+npm run start        # Start production server
+
+# Database Management
+npm run db:push      # Update database schema from Prisma
+npm run db:seed      # Seed database with sample data and menu options
+npm run db:studio    # Open Prisma Studio database GUI
+
+# Code Quality
+npm run lint         # Run ESLint checks
+npm run type-check   # TypeScript type checking (not in package.json - check if available)
+```
+
+## Architecture Overview
+
+### Tech Stack
+- **Framework**: Next.js 14 with App Router
+- **Database**: PostgreSQL with Prisma ORM
+- **Authentication**: NextAuth.js with credentials provider
+- **UI**: Tailwind CSS + Radix UI components
+- **Forms**: React Hook Form with Zod validation
+- **Password Security**: bcryptjs encryption
+
+### Core Database Models
+- **Users**: Member profiles, roles (admin/member), auto-generated member numbers (IGS001, IGS002, etc.)
+- **Outings**: Multi-event system (Golf Outings, AGMs, Christmas Dinners) with event-specific features and simplified meal ordering
+- **Bookings**: Member reservations with guest information and individual meal selections
+- **Menus**: Event-specific menus with starter (Christmas Dinner), main courses and desserts
+- **CommonStarter/CommonMainCourse/CommonDessert**: Seeded menu options for reuse across outings
+
+### Application Structure
+- **Root Pages**: Landing, auth, member dashboard, profile management
+- **Admin Pages**: `/admin/*` - Full system management (bookings, members, outings, menu options)
+- **Booking Flow**: `/book/[outingId]` - Individual meal selection for members and guests
+- **API Routes**: `/api/*` - RESTful endpoints with role-based authorization
+- **Components**: Reusable UI components in `/components`, organized by feature
+
+### Authentication & Authorization
+- **Session Management**: JWT-based sessions via NextAuth.js
+- **Role System**: Admin vs Member access levels
+- **API Protection**: Most API routes require authentication
+- **Self-Registration**: New members can register via `/auth/signin` (Sign Up tab)
+
+### Key Features
+- **Mobile-First Design**: PWA-ready with Irish Golf Society app icons
+- **Simplified Meal Ordering**: When enabled, members must pre-select meals (no "pick on day" option)
+- **Multi-Event System**: Support for Golf Outings, AGMs, and Christmas Dinners with event-specific styling
+- **Starter Support**: Optional starter course for Christmas Dinners and special events
+- **Bank Transfer Integration**: Automated payment details with copy-to-clipboard
+- **Real-time Capacity Tracking**: Color-coded progress indicators (green/yellow/red)
+- **Guest Capacity**: Up to 5 guests per member booking
+- **Professional Admin Interface**: Complete member and booking management
+- **Meal Selection Validation**: Pre-booking validation ensures all required meal selections are complete
+- **Enhanced Meal UI**: Beautiful card-based meal selection with descriptions, dietary info, and allergen warnings
+
+### Environment Variables Required
+```env
+DATABASE_URL="postgresql://..."     # PostgreSQL connection string
+NEXTAUTH_URL="http://localhost:3000" # App URL
+NEXTAUTH_SECRET="..."               # JWT signing secret
+```
+
+### Development Workflow
+1. **Database Changes**: Update `prisma/schema.prisma` → `npm run db:push`
+2. **New Features**: Follow existing patterns in `/app` and `/components`
+3. **API Development**: Create routes in `/app/api` with proper authentication
+4. **Styling**: Use Tailwind classes, follow golf-themed green/blue color scheme
+5. **Testing**: Check both admin and member user flows
+
+### Important Conventions
+- **Path Aliases**: Use `@/` for absolute imports from project root
+- **Component Structure**: UI components in `/components/ui`, feature components in `/components`
+- **API Responses**: Consistent error handling with HTTP status codes
+- **Form Validation**: Zod schemas for all user inputs
+- **Database Access**: Use `prisma` instance from `/lib/db.ts`
+- **Authentication**: Check session with NextAuth's `getServerSession` in API routes
+
+### Meal Ordering System
+- **Simplified Logic**: Either enabled (meals required) or disabled (no meals)
+- **Event-Specific**: Christmas Dinners auto-enable meal ordering with starters
+- **No "Pick on Day"**: Removed confusing dual-choice system for simpler UX
+- **Starter Support**: Optional starter course for special events like Christmas Dinners
+- **Kitchen-Friendly**: Clear meal requirements for catering preparation
+- **Validation**: Pre-booking checks ensure all member and guest meals are selected
+- **Rich UI**: Card-based selection with food descriptions, allergens, and visual feedback
+
+### Admin Meal Management Features
+- **Menu Management Modal** (`/components/menu-management-modal.tsx`):
+  - Add, edit, or remove menu items for any outing
+  - Separate sections for starters, main courses, and desserts
+  - Located next to "Edit Outing" button on admin booking management pages
+  - API Endpoint: `PUT /api/admin/outings/[id]/menu`
+
+- **Meal Edit Modal** (`/components/meal-edit-modal.tsx`):
+  - Focused interface for editing meal selections only (separate from booking edits)
+  - Edit member and guest meal choices without affecting other booking details
+  - Includes special dietary requirements field
+  - Located before "Edit Booking" button on booking cards
+
+- **Enhanced Member Booking UI** (`/components/meal-selection-card.tsx`):
+  - Beautiful card-based radio button interface
+  - Shows menu item name, description, and allergen warnings
+  - Mobile-optimized with large touch targets
+  - Green highlight on selection with check icon
+  - Defensive rendering to prevent React object errors
+
+### Key Component Files
+- **`/components/meal-edit-modal.tsx`**: Admin-only meal selection editor
+- **`/components/menu-management-modal.tsx`**: Admin interface for managing menu items
+- **`/components/meal-selection-card.tsx`**: Reusable meal selection UI component
+- **`/components/admin-booking-page-client.tsx`**: Admin booking management with meal tools
+- **`/app/book/[outingId]/page.tsx`**: Member booking flow with meal validation
+
+### Important API Endpoints
+- **`PUT /api/admin/outings/[id]/menu`**: Update menu items for an outing
+  - Validates menu data with Zod schema
+  - Automatically enables meal ordering when menu is added
+  - Creates or updates menu in database transaction
+
+- **`GET /api/outings/[outingId]`**: Fetch outing with full menu objects
+  - Returns parsed menu items with all properties (id, name, description, allergens)
+  - Used by booking page to display meal options
+
+### Booking Validation System
+The booking flow includes comprehensive pre-submission validation to ensure meal completeness:
+
+**Validation Function** (`/app/book/[outingId]/page.tsx:165-206`):
+```typescript
+const validateMealSelections = (): { isValid: boolean; errors: string[] }
+```
+
+**Validation Rules**:
+- Only validates when `mealOrderingEnabled` is true
+- Checks member meal selections (starter if available, main course, dessert)
+- Checks all guest meal selections with personalized error messages
+- AGM events skip guest validation (no guests allowed)
+- Returns detailed error array with person-specific messages
+
+**User Experience**:
+- Validation runs before form submission
+- Alert dialog shows all missing selections with bullet points
+- Clear messaging: "You need to select a starter for yourself"
+- Guest names included in messages: "John Smith needs to select a main course"
+
+**Technical Implementation**:
+- Uses state arrays for guest meals: `guestStarters[]`, `guestMainCourses[]`, `guestDesserts[]`
+- Conditionally requires starters based on `outing.menu.starter.length > 0`
+- Prevents submission if validation fails (`validation.isValid === false`)
+
+### Seeded Test Data
+- **Admin**: `admin@irishgolfsocietyscotland.com` / `admin123`
+- **Member**: `seamus@email.com` / `member123`
+- **Menu Options**: 7 starters, 7 main courses, and 7 desserts with Scottish golf club themes
+
+### Best Practices for Meal System Development
+
+**Menu Data Structure**:
+```typescript
+interface MenuItem {
+  id?: string
+  name: string
+  description?: string
+  dietary?: string[]
+  allergens?: string[]
+}
+```
+
+**Defensive Rendering** (Lesson Learned):
+- Always validate menu objects before rendering
+- Use `String()` conversion for names to prevent React object errors
+- Type-check descriptions and allergens arrays
+- Filter allergens to ensure only strings are included
+- See `/components/meal-selection-card.tsx` for defensive pattern
+
+**Menu Storage**:
+- Menus stored as JSON strings in PostgreSQL
+- Parse with `safeJsonParse()` utility from `/lib/utils.ts`
+- Menu options generated with kebab-case IDs: `name.toLowerCase().replace(/[^a-z0-9]/g, '-')`
+
+**Common Gotchas**:
+1. **React Invalid Object Error**: Menu item objects rendered directly instead of properties
+   - Solution: Always render `option.name`, not `option`
+   - Use defensive checks in MealSelectionCard component
+
+2. **Allergens Not Array**: Allergens might be undefined or not an array
+   - Solution: Check `Array.isArray(option.allergens)` before `.join()`
+
+3. **Guest Count Limit**: Schema allows max 5 guests
+   - Update both Prisma schema and Zod validation when changing
+   - Don't forget to run `npm run db:push`
+
+### Deployment Notes
+- **Platform**: Vercel with automatic builds
+- **Database**: Neon PostgreSQL hosting
+- **Build Process**: Automatically runs database migrations and seeding
+- **PWA Support**: Configured with custom app icons and manifest
+
+### Payment Reference System
+
+**Purpose**: Enable admins to match bank transfers to specific bookings
+
+**Reference Format**: `LASTNAME-EVENTTYPE-MMMDD-XXXX`
+
+**Example References**:
+- `OSULLIVAN-XMAS-DEC25-Q6DN` (Christmas Dinner on Dec 25)
+- `MURPHY-GOLF-MAR15-A7B2` (Golf Outing on Mar 15)
+- `SMITH-AGM-JAN20-C9D4` (AGM on Jan 20)
+
+**Components**:
+- **LASTNAME**: Member's last name (uppercase)
+- **EVENTTYPE**: `GOLF`, `XMAS`, or `AGM`
+- **MMMDD**: Event date (e.g., JAN15, DEC25)
+- **XXXX**: Last 4 chars of booking ID (for uniqueness)
+
+**Implementation**:
+1. **Schema** (`prisma/schema.prisma:84`): Added `paymentReference String?` to Booking model
+2. **API** (`app/api/bookings/route.ts:160-197`): Generates reference after booking creation
+3. **Frontend** (`app/book/[outingId]/page.tsx:250-252`): Uses API-generated reference
+4. **Admin Display** (`components/admin-booking-page-client.tsx:514-521`): Shows reference below member info
+5. **Modal** (`components/bank-transfer-modal.tsx:208-210`): Removed email confirmation line
+
+**Database Migration**: Run `npm run db:push` to add paymentReference field
+
+**Admin View**: Payment reference appears on booking cards at `/admin/bookings/[outingId]`
+
+### Recent Updates (2025)
+- **Payment Reference System**: Bank transfer references with member name, event type, and date
+- **Guest Limit Increased**: From 3 to 5 guests per booking (schema + validation)
+- **Meal Management Tools**: Admin can edit menus and meal selections separately
+- **Enhanced UX**: Card-based meal selection with descriptions and allergen warnings
+- **Validation Improvements**: Pre-booking validation with detailed error messages
+- **Defensive Rendering**: Robust error handling for menu item display

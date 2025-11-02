@@ -1,0 +1,143 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String
+  name            String
+  phone           String?
+  memberNumber    String    @unique
+  handicap        Float     @default(28.0)
+  placeOfBirth    String?
+  homeGolfClub    String?
+  proposingMember String?
+  subscriptionPaid Boolean   @default(false)
+  subscriptionYear Int       @default(2025)
+  subscriptionPaidDate DateTime?
+  role            String    @default("member") // 'admin' | 'member'
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  bookings        Booking[]
+  passwordResetTokens PasswordResetToken[]
+
+  @@map("users")
+}
+
+model Outing {
+  id                   String    @id @default(cuid())
+  name                 String
+  description          String?
+  eventType            String    @default("golf_outing") // 'golf_outing' | 'agm' | 'christmas_dinner'
+  date                 DateTime
+  time                 String
+  venue                String
+  capacity             Int
+  memberPrice          Float
+  guestPrice           Float?    // Optional for AGMs
+  maxGuests            Int       @default(5) // 5 for golf, 1 for Christmas, 0 for AGM
+  guestLabel           String    @default("Guest") // "Guest", "Partner/Spouse", etc.
+  registrationDeadline DateTime
+  mealOrderingEnabled  Boolean   @default(false) // Whether meal ordering is available
+  mealOrderingRequired Boolean   @default(false) // Whether meals must be pre-selected
+  mealOrderingDeadline DateTime? // When meal ordering closes (optional)
+  status               String    @default("active") // 'open' | 'closed' | 'cancelled'
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  bookings             Booking[]
+  menu                 Menu?
+
+  @@map("outings")
+}
+
+model Menu {
+  id                 String   @id @default(cuid())
+  outingId           String   @unique
+  starterOptions     String   @default("[]") // JSON string
+  mainCourseOptions  String   // JSON string
+  dessertOptions     String   // JSON string
+  createdAt          DateTime @default(now())
+  outing             Outing   @relation(fields: [outingId], references: [id], onDelete: Cascade)
+
+  @@map("menus")
+}
+
+model Booking {
+  id            String   @id @default(cuid())
+  userId        String
+  outingId      String
+  memberHandicap Float?   // Optional - only for golf outings
+  guests        String   @default("[]") // JSON string
+  memberMeals   String   @default("{}") // JSON string - now includes mainCourse and dessert for member
+  guestMeals    String   @default("[]") // JSON string - array of meal choices for each guest
+  dietaryRequirements String? // For AGMs and Christmas dinners
+  totalCost     Float
+  paymentReference String? // Bank transfer reference (e.g., OSULLIVAN-XMAS-DEC25-Q6DN)
+  status        String   @default("pending") // 'pending' | 'confirmed' | 'cancelled'
+  paymentStatus String   @default("pending") // 'pending' | 'paid'
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outing        Outing   @relation(fields: [outingId], references: [id], onDelete: Cascade)
+
+  @@map("bookings")
+}
+
+model CommonMainCourse {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  allergens   String   // JSON array of allergen strings
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("common_main_courses")
+}
+
+model CommonStarter {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String
+  allergens   String   // JSON array of allergen strings
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("common_starters")
+}
+
+model CommonDessert {
+  id          String   @id @default(cuid())
+  name        String
+  description String
+  allergens   String   // JSON array of allergen strings
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("common_desserts")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_reset_tokens")
+}

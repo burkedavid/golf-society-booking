@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npm run:*)",
+      "Bash(curl:*)",
+      "Bash(pkill:*)",
+      "Bash(npx next lint:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx prisma generate:*)",
+      "Bash(npx prisma:*)",
+      "Bash(/bashes)",
+      "Bash(lsof:*)",
+      "Bash(node:*)",
+      "Bash(kill:*)",
+      "Bash(npx next:*)",
+      "Bash(find:*)",
+      "WebFetch(domain:golf-society-booking.vercel.app)",
+      "WebFetch(domain:localhost)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

@@ -1,0 +1,51 @@
+import { redirect } from 'next/navigation'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { prisma } from '@/lib/db'
+import { AdminBookingPageClient } from '@/components/admin-booking-page-client'
+
+export default async function AdminBookingsPage({ params }: { params: { outingId: string } }) {
+  const session = await getServerSession(authOptions)
+
+  if (!session || session.user.role !== 'admin') {
+    redirect('/auth/signin')
+  }
+
+  // Fetch outing with all bookings
+  const outing = await prisma.outing.findUnique({
+    where: { id: params.outingId },
+    include: {
+      bookings: {
+        include: {
+          user: true
+        },
+        orderBy: {
+          createdAt: 'asc'
+        }
+      },
+      menu: true
+    }
+  })
+
+  if (!outing) {
+    redirect('/admin/dashboard')
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
+      <AdminBookingPageClient
+        outing={{
+          ...outing,
+          date: outing.date.toISOString(),
+          registrationDeadline: outing.registrationDeadline.toISOString(),
+          mealOrderingDeadline: outing.mealOrderingDeadline?.toISOString() || null,
+          bookings: outing.bookings.map(booking => ({
+            ...booking,
+            createdAt: booking.createdAt.toISOString(),
+            updatedAt: booking.updatedAt.toISOString()
+          }))
+        }}
+      />
+    </div>
+  )
+} 

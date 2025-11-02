@@ -1,0 +1,722 @@
+'use client'
+
+import { useState, useMemo } from 'react'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { ClientUserMenu } from '@/components/client-user-menu'
+import { BookingEditModal } from '@/components/booking-edit-modal'
+import { MealEditModal } from '@/components/meal-edit-modal'
+import { AdminBookingClient } from '@/components/admin-booking-client'
+import { BookingDeleteButton } from '@/components/booking-delete-button'
+import { PDFGenerator } from '@/components/pdf-generator'
+import { ArrowLeft, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp } from 'lucide-react'
+import Link from 'next/link'
+import { formatDateUK } from '@/lib/utils'
+
+interface AdminBookingPageClientProps {
+  outing: {
+    id: string
+    name: string
+    description: string | null
+    eventType: string
+    date: string
+    time: string | null
+    venue: string | null
+    capacity: number
+    memberPrice: number
+    guestPrice: number | null
+    registrationDeadline: string
+    mealOrderingEnabled: boolean
+    mealOrderingDeadline: string | null
+    bookings: {
+      id: string
+      memberHandicap: number | null
+      guests: string
+      memberMeals: string
+      guestMeals: string
+      totalCost: number
+      paymentReference: string | null
+      status: string
+      paymentStatus: string
+      createdAt: string
+      updatedAt: string
+      user: {
+        id: string
+        name: string
+        email: string
+        phone: string | null
+        memberNumber: string
+      }
+    }[]
+    menu: {
+      id: string
+      starterOptions: string
+      mainCourseOptions: string
+      dessertOptions: string
+    } | null
+  }
+}
+
+export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) {
+  const [paymentFilter, setPaymentFilter] = useState<string>('all')
+  const [expandedBookings, setExpandedBookings] = useState<Set<string>>(new Set())
+
+  // Calculate total people
+  const totalPeople = outing.bookings.reduce((total: number, booking: any) => {
+    const guests = JSON.parse(booking.guests || '[]')
+    return total + 1 + guests.length
+  }, 0)
+
+  const availableSpaces = outing.capacity - totalPeople
+
+  // Filter bookings based on payment status
+  const filteredBookings = useMemo(() => {
+    return outing.bookings.filter(booking => {
+      return paymentFilter === 'all' || booking.paymentStatus === paymentFilter
+    })
+  }, [outing.bookings, paymentFilter])
+
+  // Clear all filters
+  const clearFilters = () => {
+    setPaymentFilter('all')
+  }
+
+  // Check if any filters are active
+  const hasActiveFilters = paymentFilter !== 'all'
+
+  // Toggle booking expansion
+  const toggleBooking = (bookingId: string) => {
+    setExpandedBookings(prev => {
+      const newSet = new Set(prev)
+      if (newSet.has(bookingId)) {
+        newSet.delete(bookingId)
+      } else {
+        newSet.add(bookingId)
+      }
+      return newSet
+    })
+  }
+
+  // Expand/collapse all bookings
+  const expandAll = () => {
+    setExpandedBookings(new Set(filteredBookings.map(b => b.id)))
+  }
+
+  const collapseAll = () => {
+    setExpandedBookings(new Set())
+  }
+
+  return (
+    <>
+      {/* Enhanced Header - Mobile Optimized */}
+      <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-start sm:items-center py-4 sm:py-6 gap-3">
+            <div className="flex items-center space-x-2 sm:space-x-4 flex-1 min-w-0">
+              <Link href="/admin/dashboard">
+                <Button variant="ghost" size="sm" className="text-white hover:bg-green-700 flex-shrink-0">
+                  <ArrowLeft className="w-4 h-4 mr-1 sm:mr-2" />
+                  <span className="hidden sm:inline">Back to Dashboard</span>
+                  <span className="sm:hidden">Back</span>
+                </Button>
+              </Link>
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-3xl font-bold text-white truncate">Manage Bookings</h1>
+                <p className="text-green-100 text-xs sm:text-base truncate">{outing.name}</p>
+              </div>
+            </div>
+            <div className="flex-shrink-0">
+              <ClientUserMenu variant="header" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
+        {/* Outing Summary - Mobile Optimized */}
+        <Card className="mb-6 sm:mb-8 shadow-xl border-0 bg-white/80 backdrop-blur-sm">
+          <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-4 sm:p-6">
+            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-3 sm:space-y-0">
+              <CardTitle className="flex items-center text-lg sm:text-xl">
+                <CalendarDays className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                Outing Details
+              </CardTitle>
+              <AdminBookingClient outing={{
+                id: outing.id,
+                name: outing.name,
+                description: outing.description || '',
+                date: outing.date,
+                time: outing.time || '',
+                venue: outing.venue || '',
+                capacity: outing.capacity,
+                memberPrice: outing.memberPrice,
+                guestPrice: outing.guestPrice || 0,
+                registrationDeadline: outing.registrationDeadline,
+                mealOrderingEnabled: outing.mealOrderingEnabled,
+                mealOrderingDeadline: outing.mealOrderingDeadline,
+                eventType: outing.eventType
+              }} bookingCount={outing.bookings.length} menu={outing.menu} />
+            </div>
+          </CardHeader>
+          <CardContent className="p-4 sm:p-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+              <div className="bg-green-50 rounded-lg p-3 sm:p-4">
+                <span className="font-semibold text-green-800 text-sm">Date:</span>
+                <div className="text-base sm:text-lg font-bold text-gray-900">{formatDateUK(new Date(outing.date))}</div>
+              </div>
+              <div className="bg-blue-50 rounded-lg p-3 sm:p-4">
+                <span className="font-semibold text-blue-800 text-sm">Venue:</span>
+                <div className="text-base sm:text-lg font-bold text-gray-900 truncate">{outing.venue}</div>
+              </div>
+              <div className="bg-purple-50 rounded-lg p-3 sm:p-4">
+                <span className="font-semibold text-purple-800 text-sm">Capacity:</span>
+                <div className="text-base sm:text-lg font-bold text-gray-900">{totalPeople}/{outing.capacity} players</div>
+              </div>
+              <div className="bg-yellow-50 rounded-lg p-3 sm:p-4">
+                <span className="font-semibold text-yellow-800 text-sm">Available:</span>
+                <div className={`text-base sm:text-lg font-bold ${availableSpaces > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  {availableSpaces} spaces
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Meal Summary for Catering - Mobile Optimized */}
+        {outing.bookings.length > 0 && (
+          <Card className="mb-6 sm:mb-8 shadow-xl border-0 bg-white/80 backdrop-blur-sm">
+            <CardHeader className="bg-gradient-to-r from-orange-600 to-red-600 text-white rounded-t-lg p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-3 sm:space-y-0">
+                <div>
+                  <CardTitle className="flex items-center text-lg sm:text-xl">
+                    <Utensils className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                    <span className="hidden sm:inline">Meal Summary for Golf Club Catering</span>
+                    <span className="sm:hidden">Meal Summary</span>
+                  </CardTitle>
+                  <CardDescription className="text-orange-100 text-sm">
+                    <span className="hidden sm:inline">Complete breakdown of all meal choices for kitchen preparation</span>
+                    <span className="sm:hidden">Meal breakdown for kitchen</span>
+                  </CardDescription>
+                </div>
+                <PDFGenerator 
+                  outing={{
+                    id: outing.id,
+                    name: outing.name,
+                    description: outing.description || '',
+                    date: new Date(outing.date),
+                    time: outing.time || '',
+                    venue: outing.venue || '',
+                    capacity: outing.capacity,
+                    memberPrice: outing.memberPrice,
+                    guestPrice: outing.guestPrice || 0,
+                    registrationDeadline: new Date(outing.registrationDeadline)
+                  }}
+                  bookings={outing.bookings.map((booking: any) => ({
+                    id: booking.id,
+                    user: {
+                      name: booking.user.name,
+                      email: booking.user.email,
+                      phone: booking.user.phone,
+                      memberNumber: booking.user.memberNumber
+                    },
+                    guests: booking.guests,
+                    memberMeals: booking.memberMeals,
+                    guestMeals: booking.guestMeals,
+                    totalCost: booking.totalCost,
+                    createdAt: new Date(booking.createdAt)
+                  }))}
+                />
+              </div>
+            </CardHeader>
+            <CardContent className="p-4 sm:p-6">
+              {(() => {
+                // Calculate meal totals
+                const mealTotals = {
+                  starter: {} as Record<string, number>,
+                  mainCourse: {} as Record<string, number>,
+                  dessert: {} as Record<string, number>
+                }
+
+                // Count member meals
+                outing.bookings.forEach((booking: any) => {
+                  const memberMeals = JSON.parse(booking.memberMeals || '{}')
+                  if (memberMeals.starter) {
+                    mealTotals.starter[memberMeals.starter] = (mealTotals.starter[memberMeals.starter] || 0) + 1
+                  }
+                  if (memberMeals.mainCourse) {
+                    mealTotals.mainCourse[memberMeals.mainCourse] = (mealTotals.mainCourse[memberMeals.mainCourse] || 0) + 1
+                  }
+                  if (memberMeals.dessert) {
+                    mealTotals.dessert[memberMeals.dessert] = (mealTotals.dessert[memberMeals.dessert] || 0) + 1
+                  }
+
+                  // Count guest meals (skip for AGM events)
+                  if (outing.eventType !== 'agm') {
+                    const guestMeals = JSON.parse(booking.guestMeals || '[]')
+                    guestMeals.forEach((guestMeal: any) => {
+                      if (guestMeal.starter) {
+                        mealTotals.starter[guestMeal.starter] = (mealTotals.starter[guestMeal.starter] || 0) + 1
+                      }
+                      if (guestMeal.mainCourse) {
+                        mealTotals.mainCourse[guestMeal.mainCourse] = (mealTotals.mainCourse[guestMeal.mainCourse] || 0) + 1
+                      }
+                      if (guestMeal.dessert) {
+                        mealTotals.dessert[guestMeal.dessert] = (mealTotals.dessert[guestMeal.dessert] || 0) + 1
+                      }
+                    })
+                  }
+                })
+
+                const totalStarters = Object.values(mealTotals.starter).reduce((sum: number, count: number) => sum + count, 0)
+                const totalMainCourses = Object.values(mealTotals.mainCourse).reduce((sum: number, count: number) => sum + count, 0)
+                const totalDesserts = Object.values(mealTotals.dessert).reduce((sum: number, count: number) => sum + count, 0)
+
+                return (
+                  <div className="space-y-4">
+                    {/* Compact Meal Summary Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {/* Starters - Only show if there are starters */}
+                      {totalStarters > 0 && (
+                        <div className="bg-pink-50 rounded-lg p-4 border border-pink-200">
+                          <div className="flex items-center justify-between mb-3">
+                            <h4 className="font-bold text-pink-900 flex items-center text-sm">
+                              <Utensils className="w-4 h-4 mr-1" />
+                              Starters ({totalStarters})
+                            </h4>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(mealTotals.starter)
+                              .sort(([,a], [,b]) => (b as number) - (a as number))
+                              .map(([dish, count]) => (
+                              <div key={dish} className="flex justify-between items-center text-xs">
+                                <span className="text-gray-700 truncate pr-2">{dish}</span>
+                                <span className="bg-pink-600 text-white px-2 py-1 rounded text-xs font-bold">{count}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Main Courses */}
+                      <div className="bg-green-50 rounded-lg p-4 border border-green-200">
+                        <div className="flex items-center justify-between mb-3">
+                          <h4 className="font-bold text-green-900 flex items-center text-sm">
+                            <Utensils className="w-4 h-4 mr-1" />
+                            Main Courses ({totalMainCourses})
+                          </h4>
+                        </div>
+                        <div className="space-y-2">
+                          {Object.entries(mealTotals.mainCourse)
+                            .sort(([,a], [,b]) => (b as number) - (a as number))
+                            .map(([dish, count]) => (
+                            <div key={dish} className="flex justify-between items-center text-xs">
+                              <span className="text-gray-700 truncate pr-2">{dish}</span>
+                              <span className="bg-green-600 text-white px-2 py-1 rounded text-xs font-bold">{count}</span>
+                            </div>
+                          ))}
+                          {Object.keys(mealTotals.mainCourse).length === 0 && (
+                            <p className="text-green-700 italic text-xs">No selections yet</p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Desserts */}
+                      <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                        <div className="flex items-center justify-between mb-3">
+                          <h4 className="font-bold text-blue-900 flex items-center text-sm">
+                            <Utensils className="w-4 h-4 mr-1" />
+                            Desserts ({totalDesserts})
+                          </h4>
+                        </div>
+                        <div className="space-y-2">
+                          {Object.entries(mealTotals.dessert)
+                            .sort(([,a], [,b]) => (b as number) - (a as number))
+                            .map(([dish, count]) => (
+                            <div key={dish} className="flex justify-between items-center text-xs">
+                              <span className="text-gray-700 truncate pr-2">{dish}</span>
+                              <span className="bg-blue-600 text-white px-2 py-1 rounded text-xs font-bold">{count}</span>
+                            </div>
+                          ))}
+                          {Object.keys(mealTotals.dessert).length === 0 && (
+                            <p className="text-blue-700 italic text-xs">No selections yet</p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })()}
+
+              {/* Special Dietary Requirements Summary */}
+              {(() => {
+                // Collect all dietary requirements with attribution
+                const allRequests: { request: string; memberName: string; type: 'member' | 'guest'; guestName?: string }[] = []
+                
+                outing.bookings.forEach((booking: any) => {
+                  const memberMeals = JSON.parse(booking.memberMeals || '{}')
+                  const guestMeals = JSON.parse(booking.guestMeals || '[]')
+                  const guests = JSON.parse(booking.guests || '[]')
+                  
+                  // Add member special requests
+                  if (memberMeals.specialRequests && memberMeals.specialRequests.trim()) {
+                    allRequests.push({
+                      request: memberMeals.specialRequests.trim(),
+                      memberName: booking.user.name,
+                      type: 'member'
+                    })
+                  }
+                  
+                  // Add guest special requests
+                  guestMeals.forEach((guestMeal: any, index: number) => {
+                    if (guestMeal.specialRequests && guestMeal.specialRequests.trim()) {
+                      const guestName = guests[index]?.name || `Guest ${index + 1}`
+                      allRequests.push({
+                        request: guestMeal.specialRequests.trim(),
+                        memberName: booking.user.name,
+                        type: 'guest',
+                        guestName: guestName
+                      })
+                    }
+                  })
+                })
+
+                if (allRequests.length > 0) {
+                  return (
+                    <div className="mt-4 bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="font-bold text-yellow-900 text-sm">
+                          ⚠️ Dietary Requirements ({allRequests.length})
+                        </h4>
+                        <div className="flex gap-1 text-xs">
+                          {allRequests.filter(r => r.type === 'member').length > 0 && (
+                            <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs">
+                              {allRequests.filter(r => r.type === 'member').length}M
+                            </span>
+                          )}
+                          {allRequests.filter(r => r.type === 'guest').length > 0 && (
+                            <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs">
+                              {allRequests.filter(r => r.type === 'guest').length}G
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        {allRequests.map((item, index) => (
+                          <div key={index} className="flex items-center justify-between text-xs p-2 bg-white rounded border">
+                            <div className="flex items-center gap-2">
+                              <span className={`w-1 h-4 rounded ${item.type === 'member' ? 'bg-green-500' : 'bg-blue-500'}`}></span>
+                              <span className="font-medium text-gray-900">
+                                {item.type === 'member' 
+                                  ? item.memberName 
+                                  : `${item.guestName} (${item.memberName})`
+                                }
+                              </span>
+                            </div>
+                            <span className="text-red-700 font-medium">{item.request}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                }
+                return null
+              })()}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Bookings List with Filters - Mobile Optimized */}
+        <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
+          <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-4 sm:p-6">
+            <div className="flex flex-col space-y-3">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex-1">
+                  <CardTitle className="flex items-center text-lg sm:text-xl mb-1">
+                    <Users className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                    Bookings ({filteredBookings.length}{filteredBookings.length !== outing.bookings.length && ` of ${outing.bookings.length}`})
+                  </CardTitle>
+                  <CardDescription className="text-blue-100 text-sm">
+                    <span className="hidden sm:inline">Filter and manage member bookings, guest details, and meal choices</span>
+                    <span className="sm:hidden">Filter and manage bookings</span>
+                  </CardDescription>
+                </div>
+
+                {/* Compact Filter & Actions */}
+                <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+                  {/* Payment Filter - Compact */}
+                  <div className="min-w-0 sm:min-w-[140px]">
+                    <Select value={paymentFilter} onValueChange={setPaymentFilter}>
+                      <SelectTrigger className="bg-white/20 border-blue-400 text-white h-9 text-sm">
+                        <SelectValue placeholder="All payments" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All payments</SelectItem>
+                        <SelectItem value="pending">Pending</SelectItem>
+                        <SelectItem value="paid">Paid</SelectItem>
+                        <SelectItem value="refunded">Refunded</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex gap-1 sm:gap-2">
+                    {filteredBookings.length > 0 && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={expandAll}
+                          className="text-white hover:bg-blue-700 text-xs h-9 px-2"
+                        >
+                          <ChevronDown className="w-3 h-3 sm:mr-1" />
+                          <span className="hidden sm:inline">Expand</span>
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={collapseAll}
+                          className="text-white hover:bg-blue-700 text-xs h-9 px-2"
+                        >
+                          <ChevronUp className="w-3 h-3 sm:mr-1" />
+                          <span className="hidden sm:inline">Collapse</span>
+                        </Button>
+                      </>
+                    )}
+                    {hasActiveFilters && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={clearFilters}
+                        className="text-white hover:bg-blue-700 text-xs h-9 px-2"
+                      >
+                        <RotateCcw className="w-3 h-3 sm:mr-1" />
+                        <span className="hidden sm:inline">Clear</span>
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="p-4 sm:p-6">
+            {filteredBookings.length === 0 ? (
+              <div className="text-center py-12 sm:py-16">
+                <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-full w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center mx-auto mb-4 sm:mb-6">
+                  {hasActiveFilters ? (
+                    <Filter className="h-10 w-10 sm:h-12 sm:w-12 text-gray-400" />
+                  ) : (
+                    <Users className="h-10 w-10 sm:h-12 sm:w-12 text-gray-400" />
+                  )}
+                </div>
+                <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">
+                  {hasActiveFilters ? 'No bookings match filters' : 'No bookings yet'}
+                </h3>
+                <p className="text-gray-600 text-sm sm:text-base">
+                  {hasActiveFilters 
+                    ? 'Try adjusting your filters to see more results.'
+                    : 'Bookings will appear here once members start registering.'
+                  }
+                </p>
+                {hasActiveFilters && (
+                  <Button
+                    variant="outline"
+                    onClick={clearFilters}
+                    className="mt-4"
+                  >
+                    <RotateCcw className="w-4 h-4 mr-2" />
+                    Clear Filters
+                  </Button>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {filteredBookings.map((booking: any) => {
+                  const guests = JSON.parse(booking.guests || '[]')
+                  const memberMeals = JSON.parse(booking.memberMeals || '{}')
+                  const guestMeals = JSON.parse(booking.guestMeals || '[]')
+                  const isExpanded = expandedBookings.has(booking.id)
+                  const hasDetails = ((outing.eventType !== 'agm' && guests.length > 0) || memberMeals.mainCourse || memberMeals.dessert)
+
+                  return (
+                    <div key={booking.id} className={`border border-gray-200 rounded-lg hover:shadow-md transition-all duration-200 bg-white ${
+                      isExpanded ? 'p-3 sm:p-4' : 'p-2 sm:p-3'
+                    }`}>
+                      {/* Mobile-First Layout */}
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+                        {/* Member Info */}
+                        <div className="flex items-center space-x-3 sm:space-x-4 flex-1">
+                          <div className={`${isExpanded ? 'w-8 h-8 sm:w-10 sm:h-10' : 'w-7 h-7 sm:w-8 sm:h-8'} bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center flex-shrink-0`}>
+                            <span className="text-white font-bold text-xs">
+                              {booking.user.name.split(' ').map((n: string) => n[0]).join('')}
+                            </span>
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-3">
+                              <h3 className="font-semibold text-gray-900 text-sm sm:text-base truncate">{booking.user.name}</h3>
+                              <div className="flex items-center space-x-2 text-xs text-gray-500">
+                                <span>#{booking.user.memberNumber}</span>
+                                <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded">
+                                  H: {booking.memberHandicap}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex flex-col space-y-1 text-xs sm:text-sm text-gray-600 mt-1">
+                              <div className="flex items-center space-x-3">
+                                {outing.eventType !== 'agm' && (
+                                  <>
+                                    <span className="flex items-center">
+                                      <Users className="w-3 h-3 mr-1" />
+                                      {guests.length}
+                                    </span>
+                                    <span>•</span>
+                                  </>
+                                )}
+                                {(memberMeals.mainCourse || memberMeals.dessert) && (
+                                  <>
+                                    <span className="flex items-center text-green-600">
+                                      <Utensils className="w-3 h-3 mr-1" />
+                                      Meals
+                                    </span>
+                                    <span>•</span>
+                                  </>
+                                )}
+                                <span>{formatDateUK(new Date(booking.createdAt))}</span>
+                              </div>
+                              {booking.paymentReference && (
+                                <div className="flex items-center space-x-2">
+                                  <span className="text-gray-500 font-medium">Ref:</span>
+                                  <span className="font-mono text-blue-600 bg-blue-50 px-2 py-0.5 rounded text-xs">
+                                    {booking.paymentReference}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Status & Actions - Mobile Optimized */}
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
+                          {/* Payment Status & Cost Row */}
+                          <div className="flex items-center gap-2 w-full sm:w-auto">
+                            {/* Payment Status Badge */}
+                            <span className={`text-xs px-2 py-1 rounded-full font-medium flex-shrink-0 ${
+                              booking.paymentStatus === 'paid' ? 'bg-green-100 text-green-800' :
+                              booking.paymentStatus === 'refunded' ? 'bg-gray-100 text-gray-800' :
+                              'bg-red-100 text-red-800'
+                            }`}>
+                              {booking.paymentStatus}
+                            </span>
+
+                            {/* Cost */}
+                            <div className="text-base sm:text-lg font-bold text-green-600 flex-shrink-0">
+                              £{booking.totalCost.toFixed(2)}
+                            </div>
+
+                            {/* Expand/Collapse Button */}
+                            {hasDetails && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => toggleBooking(booking.id)}
+                                className="h-8 w-8 p-0 ml-auto sm:ml-0"
+                              >
+                                {isExpanded ? (
+                                  <ChevronUp className="w-4 h-4 text-gray-600" />
+                                ) : (
+                                  <ChevronDown className="w-4 h-4 text-gray-600" />
+                                )}
+                              </Button>
+                            )}
+                          </div>
+
+                          {/* Action Buttons Row */}
+                          <div className="flex gap-1 sm:gap-2 w-full sm:w-auto">
+                            <MealEditModal booking={booking} outing={outing} />
+                            <BookingEditModal booking={booking} outing={outing} />
+                            <BookingDeleteButton
+                              bookingId={booking.id}
+                              memberName={booking.user.name}
+                              outingName={outing.name}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Expandable Details - Mobile Optimized */}
+                      {hasDetails && isExpanded && (
+                        <div className="mt-3 pt-3 border-t border-gray-100">
+                          <div className="grid grid-cols-1 gap-3 sm:gap-4 text-sm">
+                            {/* Member Meals */}
+                            {(memberMeals.starter || memberMeals.mainCourse || memberMeals.dessert) && (
+                              <div className="bg-green-50 p-3 rounded-lg">
+                                <div className="font-medium text-green-800 mb-2 flex items-center text-sm">
+                                  <Utensils className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                                  Member Meals
+                                </div>
+                                <div className="space-y-1 text-xs sm:text-sm">
+                                  {memberMeals.starter && (
+                                    <div><span className="font-medium">Starter:</span> {memberMeals.starter}</div>
+                                  )}
+                                  {memberMeals.mainCourse && (
+                                    <div><span className="font-medium">Main:</span> {memberMeals.mainCourse}</div>
+                                  )}
+                                  {memberMeals.dessert && (
+                                    <div><span className="font-medium">Dessert:</span> {memberMeals.dessert}</div>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+
+                            {/* Guest Details - Hidden for AGM events */}
+                            {outing.eventType !== 'agm' && guests.length > 0 && (
+                              <div className="bg-blue-50 p-3 rounded-lg">
+                                <div className="font-medium text-blue-800 mb-2 flex items-center text-sm">
+                                  <Users className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />
+                                  Guests ({guests.length})
+                                </div>
+                                <div className="space-y-2">
+                                  {guests.map((guest: any, index: number) => {
+                                    const guestMeal = guestMeals[index] || {}
+                                    return (
+                                      <div key={index} className="text-xs sm:text-sm bg-white rounded p-2">
+                                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-1 space-y-1 sm:space-y-0">
+                                          <span className="font-medium">{guest.name}</span>
+                                          {outing.eventType === 'golf_outing' && guest.handicap !== null && (
+                                            <span className="text-gray-500">H: {guest.handicap}</span>
+                                          )}
+                                        </div>
+                                        {(guestMeal.starter || guestMeal.mainCourse || guestMeal.dessert) && (
+                                          <div className="text-gray-600 space-y-0.5 text-xs">
+                                            {guestMeal.starter && (
+                                              <div>Starter: {guestMeal.starter}</div>
+                                            )}
+                                            {guestMeal.mainCourse && (
+                                              <div>Main: {guestMeal.mainCourse}</div>
+                                            )}
+                                            {guestMeal.dessert && (
+                                              <div>Dessert: {guestMeal.dessert}</div>
+                                            )}
+                                          </div>
+                                        )}
+                                      </div>
+                                    )
+                                  })}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </>
+  )
+}

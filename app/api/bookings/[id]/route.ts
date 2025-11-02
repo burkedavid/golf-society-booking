@@ -1,0 +1,218 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { prisma } from '@/lib/db'
+import { z } from 'zod'
+
+// GET /api/bookings/[id] - Get booking details
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerSession(authOptions)
+    
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const booking = await prisma.booking.findFirst({
+      where: {
+        id: params.id,
+        userId: session.user.id // Ensure user can only access their own bookings
+      },
+      include: {
+        outing: {
+          include: {
+            menu: true
+          }
+        }
+      }
+    })
+
+    if (!booking) {
+      return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
+    }
+
+    // Parse JSON fields
+    const responseData = {
+      ...booking,
+      guests: JSON.parse(booking.guests || '[]'),
+      memberMeals: JSON.parse(booking.memberMeals || '{}'),
+      guestMeals: JSON.parse(booking.guestMeals || '[]'),
+      outing: {
+        ...booking.outing,
+        menu: {
+          starter: JSON.parse(booking.outing.menu?.starterOptions || '[]'),
+          mainCourse: JSON.parse(booking.outing.menu?.mainCourseOptions || '[]'),
+          dessert: JSON.parse(booking.outing.menu?.dessertOptions || '[]')
+        }
+      }
+    }
+
+    return NextResponse.json(responseData)
+  } catch (error) {
+    console.error('Error fetching booking:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+// PUT /api/bookings/[id] - Update booking
+const updateBookingSchema = z.object({
+  guestCount: z.number().min(0).max(20),
+  guestNames: z.array(z.string().min(1, "Guest name cannot be empty")).max(20),
+  guestHandicaps: z.array(z.number().min(0).max(54)).max(20),
+  memberMeals: z.object({
+    starter: z.string().optional(),
+    mainCourse: z.string().optional(),
+    dessert: z.string().optional(),
+    specialRequests: z.string().optional()
+  }),
+  guestMeals: z.array(z.object({
+    starter: z.string().optional(),
+    mainCourse: z.string().optional(),
+    dessert: z.string().optional(),
+    specialRequests: z.string().optional()
+  })).max(20),
+  totalCost: z.number().min(0)
+}).refine((data) => {
+  return data.guestNames.length === data.guestCount
+}, {
+  message: "Number of guest names must match guest count",
+  path: ["guestNames"]
+}).refine((data) => {
+  return data.guestHandicaps.length === data.guestCount
+}, {
+  message: "Number of guest handicaps must match guest count", 
+  path: ["guestHandicaps"]
+}).refine((data) => {
+  return data.guestMeals.length === data.guestCount
+}, {
+  message: "Number of guest meals must match guest count",
+  path: ["guestMeals"]
+})
+
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerSession(authOptions)
+    
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Check if booking exists and belongs to user
+    const existingBooking = await prisma.booking.findFirst({
+      where: {
+        id: params.id,
+        userId: session.user.id
+      },
+      include: {
+        outing: true
+      }
+    })
+
+    if (!existingBooking) {
+      return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
+    }
+
+    // Check if booking is for a future event
+    if (new Date(existingBooking.outing.date) < new Date()) {
+      return NextResponse.json({ error: 'Cannot modify bookings for past events' }, { status: 400 })
+    }
+
+    const body = await request.json()
+    // Security: Don't log sensitive booking data (names, meal choices, user IDs)
+    // Only log generic info for debugging
+    if (process.env.NODE_ENV === 'development') {
+      console.log('📝 Updating booking:', params.id)
+    }
+
+    const validatedData = updateBookingSchema.parse(body)
+
+    // Create guests array
+    const guests = validatedData.guestNames.map((name, index) => ({
+      name: name.trim(),
+      handicap: validatedData.guestHandicaps[index] || (existingBooking.outing.eventType === 'christmas_dinner' ? 0 : 28)
+    })).filter(guest => guest.name.length > 0)
+
+    // Update the booking
+    const updatedBooking = await prisma.booking.update({
+      where: { id: params.id },
+      data: {
+        guests: JSON.stringify(guests),
+        memberMeals: JSON.stringify(validatedData.memberMeals),
+        guestMeals: JSON.stringify(validatedData.guestMeals),
+        totalCost: validatedData.totalCost
+      },
+      include: {
+        outing: true
+      }
+    })
+
+    return NextResponse.json({
+      message: 'Booking updated successfully',
+      booking: updatedBooking
+    })
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      console.error('Validation error:', error.errors)
+      const errorMessages = error.errors.map(err => `${err.path.join('.')}: ${err.message}`).join('; ')
+      return NextResponse.json({ 
+        error: `Invalid data: ${errorMessages}`, 
+        details: error.errors 
+      }, { status: 400 })
+    }
+    
+    console.error('Error updating booking:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+// DELETE /api/bookings/[id] - Cancel booking
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerSession(authOptions)
+    
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Check if booking exists and belongs to user
+    const existingBooking = await prisma.booking.findFirst({
+      where: {
+        id: params.id,
+        userId: session.user.id
+      },
+      include: {
+        outing: true
+      }
+    })
+
+    if (!existingBooking) {
+      return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
+    }
+
+    // Check if booking is for a future event
+    if (new Date(existingBooking.outing.date) < new Date()) {
+      return NextResponse.json({ error: 'Cannot cancel bookings for past events' }, { status: 400 })
+    }
+
+    // Delete the booking
+    await prisma.booking.delete({
+      where: { id: params.id }
+    })
+
+    return NextResponse.json({
+      message: 'Booking cancelled successfully'
+    })
+  } catch (error) {
+    console.error('Error cancelling booking:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}

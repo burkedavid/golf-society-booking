@@ -1,0 +1,696 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { useSession } from 'next-auth/react'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
+import { UserMenu } from '@/components/user-menu'
+import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Trash2, Save } from 'lucide-react'
+import Link from 'next/link'
+import { formatDateUK } from '@/lib/utils'
+
+interface Booking {
+  id: string
+  totalCost: number
+  memberHandicap: number
+  guests: any[]
+  memberMeals: any
+  guestMeals: any[]
+  specialRequests?: string
+  outing: {
+    id: string
+    name: string
+    description: string
+    date: string
+    time: string
+    venue: string
+    memberPrice: number
+    guestPrice: number
+    eventType: string
+    mealOrderingEnabled: boolean
+    mealOrderingRequired: boolean
+    mealOrderingDeadline?: string
+    menu: {
+      starter: (string | { name: string; [key: string]: any })[]
+      mainCourse: (string | { name: string; [key: string]: any })[]
+      dessert: (string | { name: string; [key: string]: any })[]
+    }
+  }
+}
+
+export default function ManageBooking({ params }: { params: { bookingId: string } }) {
+  const { data: session, status } = useSession()
+  const router = useRouter()
+  const [booking, setBooking] = useState<Booking | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
+  const [formKey, setFormKey] = useState(0)
+  
+  // Form state
+  const [guestCount, setGuestCount] = useState(0)
+  const [guestNames, setGuestNames] = useState<string[]>([])
+  const [guestHandicaps, setGuestHandicaps] = useState<number[]>([])
+  const [guestStarters, setGuestStarters] = useState<string[]>([])
+  const [guestMainCourses, setGuestMainCourses] = useState<string[]>([])
+  const [guestDesserts, setGuestDesserts] = useState<string[]>([])
+  const [guestSpecialRequests, setGuestSpecialRequests] = useState<string[]>([])
+  const [memberStarter, setMemberStarter] = useState('')
+  const [memberMainCourse, setMemberMainCourse] = useState('')
+  const [memberDessert, setMemberDessert] = useState('')
+  const [specialRequests, setSpecialRequests] = useState('')
+
+  useEffect(() => {
+    if (status === 'loading') return
+    if (!session) {
+      router.push('/auth/signin')
+      return
+    }
+    fetchBooking()
+  }, [session, status])
+
+  const fetchBooking = async () => {
+    try {
+      const response = await fetch(`/api/bookings/${params.bookingId}`)
+      if (response.ok) {
+        const data = await response.json()
+        setBooking(data)
+        
+        // Populate form with existing data
+        const guests = data.guests || []
+        const memberMeals = data.memberMeals || {}
+        const guestMeals = data.guestMeals || []
+        
+        setGuestCount(guests.length)
+        setGuestNames(guests.map((g: any) => g.name))
+        setGuestHandicaps(guests.map((g: any) => g.handicap))
+        setGuestStarters(guestMeals.map((g: any) => g.starter || ''))
+        setGuestMainCourses(guestMeals.map((g: any) => g.mainCourse || ''))
+        setGuestDesserts(guestMeals.map((g: any) => g.dessert || ''))
+        setGuestSpecialRequests(guestMeals.map((g: any) => g.specialRequests || ''))
+        setMemberStarter(memberMeals.starter || '')
+        setMemberMainCourse(memberMeals.mainCourse || '')
+        setMemberDessert(memberMeals.dessert || '')
+        setSpecialRequests(memberMeals.specialRequests || '')
+        
+        console.log('Booking data loaded:', {
+          guestCount: guests.length,
+          memberMeals,
+          guestMeals,
+          memberStarter: memberMeals.starter || '',
+          memberMainCourse: memberMeals.mainCourse || '',
+          memberDessert: memberMeals.dessert || '',
+          menuData: data.outing.menu,
+          starterOptions: data.outing.menu?.starter || [],
+          mainCourseOptions: data.outing.menu?.mainCourse || [],
+          dessertOptions: data.outing.menu?.dessert || []
+        })
+      } else {
+        alert('Booking not found or you do not have permission to manage this booking')
+        router.push('/dashboard')
+        router.refresh()
+      }
+    } catch (error) {
+      console.error('Error fetching booking:', error)
+      alert('An error occurred while fetching booking details')
+      router.push('/dashboard')
+      router.refresh()
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleGuestCountChange = (count: number) => {
+    console.log(`Guest count changing from ${guestCount} to ${count}`)
+    
+    setGuestCount(count)
+    
+    // Create properly sized arrays
+    const newNames = Array.from({ length: count }, (_, i) => guestNames[i] || '')
+    const newHandicaps = Array.from({ length: count }, (_, i) => 
+      guestHandicaps[i] ?? (booking?.outing.eventType === 'christmas_dinner' ? 0 : 28)
+    )
+    const newStarters = Array.from({ length: count }, (_, i) => guestStarters[i] || '')
+    const newMainCourses = Array.from({ length: count }, (_, i) => guestMainCourses[i] || '')
+    const newDesserts = Array.from({ length: count }, (_, i) => guestDesserts[i] || '')
+    const newSpecialRequests = Array.from({ length: count }, (_, i) => guestSpecialRequests[i] || '')
+    
+    console.log('New guest arrays:', {
+      newNames,
+      newHandicaps,
+      newStarters,
+      newMainCourses,
+      newDesserts,
+      newSpecialRequests
+    })
+    
+    setGuestNames(newNames)
+    setGuestHandicaps(newHandicaps)
+    setGuestStarters(newStarters)
+    setGuestMainCourses(newMainCourses)
+    setGuestDesserts(newDesserts)
+    setGuestSpecialRequests(newSpecialRequests)
+    
+    // Force form re-render
+    setFormKey(prev => prev + 1)
+  }
+
+  const handleGuestNameChange = (index: number, name: string) => {
+    const newNames = [...guestNames]
+    newNames[index] = name
+    setGuestNames(newNames)
+  }
+
+  const handleGuestHandicapChange = (index: number, handicap: number) => {
+    const newHandicaps = [...guestHandicaps]
+    newHandicaps[index] = handicap
+    setGuestHandicaps(newHandicaps)
+  }
+
+  const handleGuestMainCourseChange = (index: number, mainCourse: string) => {
+    console.log(`Guest ${index} main course changed to:`, mainCourse)
+    const newMainCourses = [...guestMainCourses]
+    newMainCourses[index] = mainCourse
+    setGuestMainCourses(newMainCourses)
+  }
+
+  const handleGuestDessertChange = (index: number, dessert: string) => {
+    console.log(`Guest ${index} dessert changed to:`, dessert)
+    const newDesserts = [...guestDesserts]
+    newDesserts[index] = dessert
+    setGuestDesserts(newDesserts)
+  }
+
+  const handleGuestSpecialRequestsChange = (index: number, requests: string) => {
+    console.log(`Guest ${index} special requests changed to:`, requests)
+    const newRequests = [...guestSpecialRequests]
+    newRequests[index] = requests
+    setGuestSpecialRequests(newRequests)
+  }
+
+  const handleGuestStarterChange = (index: number, starter: string) => {
+    console.log(`Guest ${index} starter changed to:`, starter)
+    const newStarters = [...guestStarters]
+    newStarters[index] = starter
+    setGuestStarters(newStarters)
+  }
+
+  const calculateTotal = () => {
+    if (!booking) return 0
+    return booking.outing.memberPrice + (guestCount * booking.outing.guestPrice)
+  }
+
+  const handleSaveChanges = async () => {
+    if (!booking || !session) return
+
+    setSaving(true)
+
+    // Ensure arrays are properly sized and have valid data
+    const validGuestNames = Array.from({ length: guestCount }, (_, i) => {
+      const name = guestNames[i]?.trim()
+      if (!name) {
+        alert(`Please enter a name for Guest ${i + 1}`)
+        setSaving(false)
+        return
+      }
+      return name
+    })
+
+    // Check if validation failed
+    if (validGuestNames.includes(undefined)) {
+      return
+    }
+
+    const requestData = {
+      guestCount,
+      guestNames: validGuestNames,
+      guestHandicaps: Array.from({ length: guestCount }, (_, i) => 
+        guestHandicaps[i] ?? (booking?.outing.eventType === 'christmas_dinner' ? 0 : 28)
+      ),
+      memberMeals: {
+        starter: memberStarter || '',
+        mainCourse: memberMainCourse || '',
+        dessert: memberDessert || '',
+        specialRequests: specialRequests || ''
+      },
+      guestMeals: Array.from({ length: guestCount }, (_, i) => ({
+        starter: guestStarters[i] || '',
+        mainCourse: guestMainCourses[i] || '',
+        dessert: guestDesserts[i] || '',
+        specialRequests: guestSpecialRequests[i] || ''
+      })),
+      totalCost: calculateTotal()
+    }
+
+    console.log('Sending booking update request:', JSON.stringify(requestData, null, 2))
+
+    try {
+      const response = await fetch(`/api/bookings/${params.bookingId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(requestData),
+      })
+
+      if (response.ok) {
+        alert('Booking updated successfully!')
+        router.push('/dashboard?booking=updated')
+        router.refresh()
+      } else {
+        let errorMessage = 'Unknown error occurred'
+        try {
+          const errorData = await response.json()
+          console.error('API Error Response:', errorData)
+          console.error('Response Status:', response.status)
+          errorMessage = errorData.error || errorData.message || JSON.stringify(errorData)
+        } catch (jsonError) {
+          console.error('Failed to parse error response as JSON:', jsonError)
+          errorMessage = `HTTP ${response.status}: ${response.statusText}`
+        }
+        alert(`Update failed: ${errorMessage}`)
+      }
+    } catch (error) {
+      console.error('Error updating booking:', error)
+      alert('An error occurred while updating your booking')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleCancelBooking = async () => {
+    if (!booking || !session) return
+
+    setCancelling(true)
+
+    try {
+      const response = await fetch(`/api/bookings/${params.bookingId}`, {
+        method: 'DELETE',
+      })
+
+      if (response.ok) {
+        alert('Booking cancelled successfully!')
+        router.push('/dashboard?booking=cancelled')
+        router.refresh()
+      } else {
+        const errorData = await response.json()
+        console.error('API Error:', errorData)
+        alert(`Cancellation failed: ${errorData.error || errorData.message || 'Unknown error occurred'}`)
+      }
+    } catch (error) {
+      console.error('Error cancelling booking:', error)
+      alert('An error occurred while cancelling your booking')
+    } finally {
+      setCancelling(false)
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading booking details...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!booking) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-gray-900 mb-4">Booking Not Found</h1>
+          <Link href="/dashboard">
+            <Button className="bg-green-600 hover:bg-green-700">Back to Dashboard</Button>
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 overflow-x-hidden">
+
+      {/* Header */}
+      <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
+        <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center py-4 sm:py-6 space-y-3 sm:space-y-0">
+            <div className="flex items-center space-x-3 sm:space-x-4">
+              <Link href="/dashboard">
+                <Button variant="ghost" size="sm" className="text-white hover:bg-green-700 px-3 py-2">
+                  <ArrowLeft className="w-4 h-4 mr-1 sm:mr-2" />
+                  <span className="text-sm sm:text-base">Back</span>
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white">Manage Booking</h1>
+                <p className="text-green-100 text-sm sm:text-base">Update or cancel your booking</p>
+              </div>
+            </div>
+            <div className="self-end sm:self-auto">
+              <UserMenu />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="max-w-4xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-12">
+        {/* Event Details Card */}
+        <Card className="mb-6 sm:mb-8 shadow-xl border-0 bg-white/80 backdrop-blur-sm overflow-hidden">
+          <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-3 sm:p-6">
+            <CardTitle className="flex items-center text-lg sm:text-xl lg:text-2xl">
+              <CalendarDays className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3 flex-shrink-0" />
+              <span className="truncate">{booking.outing.name}</span>
+            </CardTitle>
+            <CardDescription className="text-blue-100 text-sm sm:text-base truncate">
+              {formatDateUK(booking.outing.date)} at {booking.outing.time}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-3 sm:p-4 lg:p-6 overflow-x-hidden">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 text-center">
+              <div className="bg-blue-50 p-3 sm:p-4 rounded-lg overflow-hidden">
+                <MapPin className="w-5 h-5 sm:w-6 sm:h-6 mx-auto text-blue-600 mb-2 flex-shrink-0" />
+                <p className="font-semibold text-gray-800 text-xs sm:text-sm line-clamp-2">{booking.outing.venue}</p>
+              </div>
+              <div className="bg-green-50 p-3 sm:p-4 rounded-lg overflow-hidden">
+                <PoundSterling className="w-5 h-5 sm:w-6 sm:h-6 mx-auto text-green-600 mb-2" />
+                <p className="font-semibold text-gray-800 text-sm sm:text-base">£{booking.outing.memberPrice} / £{booking.outing.guestPrice}</p>
+                <p className="text-xs sm:text-sm text-gray-600">Member / Guest</p>
+              </div>
+              <div className="bg-yellow-50 p-3 sm:p-4 rounded-lg overflow-hidden">
+                <PoundSterling className="w-5 h-5 sm:w-6 sm:h-6 mx-auto text-yellow-600 mb-2" />
+                <p className="font-semibold text-gray-800 text-base sm:text-lg">£{calculateTotal().toFixed(2)}</p>
+                <p className="text-xs sm:text-sm text-gray-600">Current Total</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Manage Booking Form */}
+        <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm overflow-hidden">
+          <CardHeader className="p-4 sm:p-6">
+            <CardTitle className="text-lg sm:text-xl">Update Your Booking</CardTitle>
+            <CardDescription className="text-sm sm:text-base">
+              Modify your guest details, meal choices, or cancel your booking
+            </CardDescription>
+          </CardHeader>
+          <CardContent key={formKey} className="space-y-6 overflow-x-hidden">
+            {/* Guest Count */}
+            <div className="overflow-x-hidden">
+              <Label className="text-sm sm:text-base font-semibold mb-3 block">Number of Guests</Label>
+              <div className="flex items-center justify-center sm:justify-start space-x-3 sm:space-x-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleGuestCountChange(Math.max(0, guestCount - 1))}
+                  className="w-10 h-10"
+                >
+                  <Minus className="w-4 h-4" />
+                </Button>
+                <span className="text-xl font-bold w-12 text-center">{guestCount}</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleGuestCountChange(guestCount + 1)}
+                  className="w-10 h-10"
+                >
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+
+            {/* Member Meal Choices */}
+            {(booking.outing.menu.starter?.length > 0 || booking.outing.menu.mainCourse.length > 0) && (
+              <div>
+                <Label className="text-base font-semibold mb-4 block">Your Meal Choices</Label>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-3 sm:p-4 bg-green-50 rounded-lg border overflow-hidden">
+                  {booking.outing.menu.starter?.length > 0 && (
+                    <div className="min-w-0">
+                      <Label className="text-sm font-medium mb-2 block">Starter</Label>
+                      <Select key={`member-starter-${formKey}`} value={memberStarter} onValueChange={(value) => {
+                        console.log('Member starter changed to:', value)
+                        setMemberStarter(value)
+                      }}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select starter" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {booking.outing.menu.starter.map((starter, index) => {
+                            const starterName = typeof starter === 'string' ? starter : (starter as any).name || String(starter)
+                            return (
+                              <SelectItem key={`${starterName}-${index}`} value={starterName}>{starterName}</SelectItem>
+                            )
+                          })}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  <div className="min-w-0">
+                    <Label className="text-sm font-medium mb-2 block">Main Course</Label>
+                    <Select key={`member-main-${formKey}`} value={memberMainCourse} onValueChange={(value) => {
+                      console.log('Member main course changed to:', value)
+                      setMemberMainCourse(value)
+                    }}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select main course" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {booking.outing.menu.mainCourse.map((course, index) => {
+                          const courseName = typeof course === 'string' ? course : (course as any).name || String(course)
+                          return (
+                            <SelectItem key={`${courseName}-${index}`} value={courseName}>{courseName}</SelectItem>
+                          )
+                        })}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div className="min-w-0">
+                    <Label className="text-sm font-medium mb-2 block">Dessert</Label>
+                    <Select key={`member-dessert-${formKey}`} value={memberDessert} onValueChange={(value) => {
+                      console.log('Member dessert changed to:', value)
+                      setMemberDessert(value)
+                    }}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select dessert" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {booking.outing.menu.dessert.map((dessert, index) => {
+                          const dessertName = typeof dessert === 'string' ? dessert : (dessert as any).name || String(dessert)
+                          return (
+                            <SelectItem key={`${dessertName}-${index}`} value={dessertName}>{dessertName}</SelectItem>
+                          )
+                        })}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Guest Details */}
+            {guestCount > 0 && (
+              <div>
+                <Label className="text-base font-semibold mb-4 block">Guest Details</Label>
+                <div className="space-y-4">
+                  {Array.from({ length: guestCount }, (_, i) => (
+                    <div key={`guest-${i}-${guestCount}`} className="bg-blue-50 rounded-xl p-3 sm:p-4 lg:p-6 border border-blue-200 overflow-hidden">
+                      <h4 className="font-semibold text-base sm:text-lg mb-4 text-blue-800">Guest {i + 1}</h4>
+                      
+                      <div className="space-y-4">
+                        {/* Guest Name and Handicap */}
+                        <div className={`grid gap-4 ${booking.outing.eventType === 'christmas_dinner' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                          <div>
+                            <Label htmlFor={`guestName${i}`} className="font-medium text-sm sm:text-base">Name</Label>
+                            <Input
+                              id={`guestName${i}`}
+                              type="text"
+                              value={guestNames[i] || ''}
+                              onChange={(e) => handleGuestNameChange(i, e.target.value)}
+                              placeholder="Guest name"
+                              required
+                              className="mt-1 h-12 text-base"
+                            />
+                          </div>
+                          {booking.outing.eventType !== 'christmas_dinner' && (
+                            <div>
+                              <Label htmlFor={`guestHandicap${i}`} className="font-medium text-sm sm:text-base">Handicap</Label>
+                              <Input
+                                id={`guestHandicap${i}`}
+                                type="number"
+                                min="0"
+                                max="54"
+                                step="0.1"
+                                value={guestHandicaps[i] || 28}
+                                onChange={(e) => handleGuestHandicapChange(i, parseFloat(e.target.value) || 28)}
+                                placeholder="e.g., 17.2"
+                                className="mt-1 h-12 text-base"
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Guest Meal Choices */}
+                        {(booking.outing.menu.starter?.length > 0 || booking.outing.menu.mainCourse.length > 0) && (
+                          <>
+                            {console.log(`Rendering meal choices for guest ${i}:`, {
+                              starter: guestStarters[i] || 'empty',
+                              mainCourse: guestMainCourses[i] || 'empty',
+                              dessert: guestDesserts[i] || 'empty',
+                              availableStarters: booking.outing.menu.starter,
+                              availableMainCourses: booking.outing.menu.mainCourse,
+                              availableDesserts: booking.outing.menu.dessert
+                            })}
+                          <div className="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 overflow-hidden">
+                            {booking.outing.menu.starter?.length > 0 && (
+                              <div className="min-w-0">
+                                <Label className="font-medium text-sm sm:text-base">Starter</Label>
+                                <Select key={`guest-${i}-starter-${formKey}`} value={guestStarters[i] || ''} onValueChange={(value) => handleGuestStarterChange(i, value)}>
+                                  <SelectTrigger className="mt-1 h-12 w-full">
+                                    <SelectValue placeholder="Select starter" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {booking.outing.menu.starter.map((starter, index) => {
+                                      const starterName = typeof starter === 'string' ? starter : (starter as any).name || String(starter)
+                                      return (
+                                        <SelectItem key={`${starterName}-${index}`} value={starterName}>{starterName}</SelectItem>
+                                      )
+                                    })}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            )}
+
+                            <div className="min-w-0">
+                              <Label className="font-medium text-sm sm:text-base">Main Course</Label>
+                              <Select key={`guest-${i}-main-${formKey}`} value={guestMainCourses[i] || ''} onValueChange={(value) => handleGuestMainCourseChange(i, value)}>
+                                <SelectTrigger className="mt-1 h-12 w-full">
+                                  <SelectValue placeholder="Select main course" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {booking.outing.menu.mainCourse.map((course, index) => {
+                                    const courseName = typeof course === 'string' ? course : (course as any).name || String(course)
+                                    return (
+                                      <SelectItem key={`${courseName}-${index}`} value={courseName}>{courseName}</SelectItem>
+                                    )
+                                  })}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            
+                            <div className="min-w-0">
+                              <Label className="font-medium text-sm sm:text-base">Dessert</Label>
+                              <Select key={`guest-${i}-dessert-${formKey}`} value={guestDesserts[i] || ''} onValueChange={(value) => handleGuestDessertChange(i, value)}>
+                                <SelectTrigger className="mt-1 h-12 w-full">
+                                  <SelectValue placeholder="Select dessert" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {booking.outing.menu.dessert.map((dessert, index) => {
+                                    const dessertName = typeof dessert === 'string' ? dessert : (dessert as any).name || String(dessert)
+                                    return (
+                                      <SelectItem key={`${dessertName}-${index}`} value={dessertName}>{dessertName}</SelectItem>
+                                    )
+                                  })}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            
+                            {/* Guest Special Requests */}
+                            <div className="md:col-span-3">
+                              <Label className="font-medium text-sm sm:text-base">Special Dietary Requirements</Label>
+                              <Textarea
+                                key={`guest-${i}-requests-${formKey}`}
+                                value={guestSpecialRequests[i] || ''}
+                                onChange={(e) => handleGuestSpecialRequestsChange(i, e.target.value)}
+                                placeholder="Any dietary requirements, allergies, or special requests for this guest..."
+                                className="mt-1"
+                                rows={2}
+                              />
+                            </div>
+                          </div>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Special Requests */}
+            <div>
+              <Label className="text-base font-semibold mb-3 block">Special Requests</Label>
+              <Textarea
+                value={specialRequests}
+                onChange={(e) => setSpecialRequests(e.target.value)}
+                placeholder="Any dietary requirements, allergies, or special requests..."
+                className="min-h-[100px]"
+              />
+            </div>
+
+            {/* Action Buttons - Mobile Optimized */}
+            <div className="flex flex-col gap-3 pt-6 border-t px-0">
+              <Button
+                onClick={handleSaveChanges}
+                disabled={saving}
+                className="w-full bg-green-600 hover:bg-green-700 text-white h-11 text-sm font-semibold"
+              >
+                {saving ? (
+                  <div className="flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    <span>Saving...</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-center">
+                    <Save className="w-4 h-4 mr-2 flex-shrink-0" />
+                    <span>Save Changes</span>
+                  </div>
+                )}
+              </Button>
+
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive" disabled={cancelling} className="w-full h-11 text-sm font-semibold">
+                    <div className="flex items-center justify-center">
+                      <Trash2 className="w-4 h-4 mr-2 flex-shrink-0" />
+                      <span>Cancel Booking</span>
+                    </div>
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Cancel Booking</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Are you sure you want to cancel your booking for "{booking.outing.name}"? 
+                      This action cannot be undone and you will lose your spot for this event.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Keep Booking</AlertDialogCancel>
+                    <AlertDialogAction
+                      onClick={handleCancelBooking}
+                      className="bg-red-600 hover:bg-red-700"
+                    >
+                      Yes, Cancel Booking
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  )
+}

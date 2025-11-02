@@ -1,0 +1,201 @@
+'use client'
+
+import { useState } from 'react'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { RotateCcw, CheckCircle, AlertCircle } from 'lucide-react'
+
+interface PasswordResetButtonProps {
+  memberId: string
+  memberName: string
+}
+
+export function PasswordResetButton({ memberId, memberName }: PasswordResetButtonProps) {
+  const [isOpen, setIsOpen] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [resetSuccess, setResetSuccess] = useState(false)
+  const [userInfo, setUserInfo] = useState<{ name: string; email: string; memberNumber: string } | null>(null)
+
+  const handleResetPassword = async () => {
+    setLoading(true)
+    setError('')
+
+    try {
+      const response = await fetch(`/api/admin/members/${memberId}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          action: 'reset-password'
+        }),
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        setResetSuccess(true)
+        setUserInfo(data.userInfo)
+      } else {
+        const errorData = await response.json()
+        setError(errorData.error || 'Failed to reset password')
+      }
+    } catch (error) {
+      setError('An error occurred. Please try again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleClose = () => {
+    setResetSuccess(false)
+    setUserInfo(null)
+    setError('')
+    setIsOpen(false)
+  }
+
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => setIsOpen(true)}
+        className="text-orange-600 border-orange-200 hover:bg-orange-50 w-8 h-8 p-0"
+        title="Reset Password"
+      >
+        <RotateCcw className="w-4 h-4" />
+      </Button>
+
+      <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-2xl font-semibold text-orange-600 text-left p-0 m-0">Reset Password</DialogTitle>
+            <DialogDescription>
+              Generate new password for {memberName}
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4">
+                {!resetSuccess ? (
+                  <div className="space-y-4">
+                    <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 sm:p-4">
+                      <div className="flex items-start space-x-3">
+                        <div className="flex-shrink-0 mt-0.5">
+                          <RotateCcw className="h-5 w-5 text-yellow-600" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm font-medium text-yellow-800 mb-2">
+                            Password Reset Confirmation
+                          </h3>
+                          <div className="text-sm text-yellow-700 leading-relaxed">
+                            <p>
+                              This will generate a new temporary password for <strong>{memberName}</strong>.
+                              The member will need to use this new password to log in.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {error && (
+                      <div className="bg-red-50 border border-red-200 rounded-md p-3">
+                        <div className="text-red-800 text-sm">{error}</div>
+                      </div>
+                    )}
+
+                    <div className="flex flex-col sm:flex-row justify-end space-y-2 sm:space-y-0 sm:space-x-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleClose}
+                        className="w-full sm:w-auto"
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        onClick={handleResetPassword}
+                        disabled={loading}
+                        className="bg-orange-600 hover:bg-orange-700 w-full sm:w-auto"
+                      >
+                        <RotateCcw className="w-4 h-4 mr-2" />
+                        {loading ? 'Resetting...' : 'Reset Password'}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="bg-green-50 border border-green-200 rounded-lg p-3 sm:p-4">
+                      <div className="flex items-start space-x-3">
+                        <div className="flex-shrink-0 mt-0.5">
+                          <CheckCircle className="h-5 w-5 text-green-600" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm font-medium text-green-800 mb-2">
+                            Password Reset Successful
+                          </h3>
+                          <div className="text-sm text-green-700 leading-relaxed">
+                            <p className="mb-2">
+                              A new temporary password has been generated for:
+                            </p>
+                            {userInfo && (
+                              <div className="bg-white rounded border border-green-200 p-2 text-xs space-y-1">
+                                <div><strong>Name:</strong> {userInfo.name}</div>
+                                <div><strong>Email:</strong> {userInfo.email}</div>
+                                <div><strong>Member #:</strong> {userInfo.memberNumber}</div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 sm:p-4">
+                      <div className="flex items-start space-x-3">
+                        <div className="flex-shrink-0 mt-0.5">
+                          <AlertCircle className="h-5 w-5 text-orange-600" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm font-medium text-orange-800 mb-2">
+                            Check Server Logs for Password
+                          </h3>
+                          <div className="text-sm text-orange-700 leading-relaxed space-y-2">
+                            <p>
+                              For security reasons, the temporary password is <strong>not displayed here</strong>.
+                            </p>
+                            <p>
+                              The password has been logged to the server console/terminal.
+                              Check your deployment logs (Vercel/local terminal) for the password.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 sm:p-4">
+                      <div className="text-sm text-blue-800">
+                        <p className="font-medium mb-2">Next Steps:</p>
+                        <ul className="list-disc list-inside space-y-1 text-xs leading-relaxed">
+                          <li>Check server logs/terminal for the temporary password</li>
+                          <li>Share the password securely with the member (email, phone, etc.)</li>
+                          <li>Member should change password after first login</li>
+                          <li>Password is active immediately</li>
+                        </ul>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-center sm:justify-end">
+                      <Button
+                        onClick={handleClose}
+                        className="bg-green-600 hover:bg-green-700 w-full sm:w-auto"
+                      >
+                        Done
+                      </Button>
+                    </div>
+                  </div>
+                )}
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+} 

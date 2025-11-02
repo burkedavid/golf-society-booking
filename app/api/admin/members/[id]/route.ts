@@ -1,0 +1,190 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { prisma } from '@/lib/db'
+import bcrypt from 'bcryptjs'
+import crypto from 'crypto'
+
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerSession(authOptions)
+    
+    if (!session?.user || session.user.role !== 'admin') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const body = await request.json()
+    const { name, email, phone, handicap } = body
+
+    // Validate required fields
+    if (!name || !email || handicap === undefined) {
+      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+    }
+
+    // Validate handicap range
+    if (handicap < 0 || handicap > 54) {
+      return NextResponse.json({ error: 'Handicap must be between 0 and 54' }, { status: 400 })
+    }
+
+    // Check if email is already taken by another user
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        email,
+        id: { not: params.id }
+      }
+    })
+
+    if (existingUser) {
+      return NextResponse.json({ error: 'Email address is already in use' }, { status: 400 })
+    }
+
+    // Update the member
+    const updatedMember = await prisma.user.update({
+      where: { id: params.id },
+      data: {
+        name,
+        email,
+        phone: phone || null,
+        handicap: parseFloat(handicap)
+      }
+    })
+
+    return NextResponse.json({ 
+      success: true, 
+      member: {
+        id: updatedMember.id,
+        name: updatedMember.name,
+        email: updatedMember.email,
+        phone: updatedMember.phone,
+        handicap: updatedMember.handicap,
+        memberNumber: updatedMember.memberNumber
+      }
+    })
+
+  } catch (error) {
+    console.error('Error updating member:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerSession(authOptions)
+    
+    if (!session?.user || session.user.role !== 'admin') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const body = await request.json()
+    const { action } = body
+
+    if (action === 'reset-password') {
+      // Fetch user info first to get email for notification
+      const user = await prisma.user.findUnique({
+        where: { id: params.id },
+        select: { name: true, email: true, memberNumber: true }
+      })
+
+      if (!user) {
+        return NextResponse.json({ error: 'User not found' }, { status: 404 })
+      }
+
+      // Generate a secure temporary password
+      const tempPassword = crypto.randomBytes(6).toString('hex') // 12 character hex string
+      const hashedPassword = await bcrypt.hash(tempPassword, 12)
+
+      // Update the user's password
+      await prisma.user.update({
+        where: { id: params.id },
+        data: {
+          passwordHash: hashedPassword
+        }
+      })
+
+      // Security: Log password server-side only (never send in API response)
+      // Admin must check server logs/terminal to get the temporary password
+      console.log('🔐 ============================================')
+      console.log(`   PASSWORD RESET FOR: ${user.name} (${user.email})`)
+      console.log(`   Member Number: ${user.memberNumber}`)
+      console.log(`   Temporary Password: ${tempPassword}`)
+      console.log('   ⚠️  Provide this password to the user securely')
+      console.log('🔐 ============================================')
+
+      return NextResponse.json({
+        success: true,
+        message: `Password has been reset successfully. Check server logs for the temporary password.`,
+        userInfo: {
+          name: user.name,
+          email: user.email,
+          memberNumber: user.memberNumber
+        }
+      })
+    }
+
+    return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
+
+  } catch (error) {
+    console.error('Error processing member action:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const session = await getServerSession(authOptions)
+
+    if (!session || session.user.role !== 'admin') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Check if member exists
+    const existingMember = await prisma.user.findUnique({
+      where: { id: params.id },
+      include: {
+        bookings: true,
+        _count: {
+          select: {
+            bookings: true
+          }
+        }
+      }
+    })
+
+    if (!existingMember) {
+      return NextResponse.json({ error: 'Member not found' }, { status: 404 })
+    }
+
+    // Prevent deletion of admin users
+    if (existingMember.role === 'admin') {
+      return NextResponse.json({ error: 'Cannot delete admin users' }, { status: 400 })
+    }
+
+    // Delete the member and all related data (cascade will handle bookings and password reset tokens)
+    await prisma.user.delete({
+      where: { id: params.id }
+    })
+
+    return NextResponse.json({ 
+      success: true,
+      message: 'Member deleted successfully',
+      deletedMember: {
+        id: existingMember.id,
+        name: existingMember.name,
+        memberNumber: existingMember.memberNumber,
+        bookingsDeleted: existingMember._count.bookings
+      }
+    })
+  } catch (error) {
+    console.error('Error deleting member:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+} 

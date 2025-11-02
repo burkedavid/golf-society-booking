@@ -1,0 +1,444 @@
+'use client'
+
+import { useState, useMemo, useEffect } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { MemberEditModal } from '@/components/member-edit-modal'
+import { PasswordResetButton } from '@/components/password-reset-button'
+import { Users, Mail, Phone, Trophy, Search, X, CreditCard, CheckCircle, XCircle, ChevronLeft, ChevronRight, List, Filter, RotateCcw } from 'lucide-react'
+import { formatDateUK } from '@/lib/utils'
+
+interface Member {
+  id: string
+  name: string
+  email: string
+  phone: string | undefined
+  memberNumber: string
+  handicap: number
+  createdAt: Date
+  subscriptionPaid: boolean
+  subscriptionYear: number
+  subscriptionPaidDate: Date | null
+  _count: {
+    bookings: number
+  }
+  bookings: {
+    totalCost: number
+    createdAt: Date
+  }[]
+}
+
+interface AdminMembersClientProps {
+  members: Member[]
+  totalMembers: number
+  currentPage: number
+  totalPages: number
+  pageSize: number
+  searchTerm: string
+  subscriptionFilter?: string
+  handicapMin?: number
+  handicapMax?: number
+}
+
+export function AdminMembersClient({ members, totalMembers, currentPage, totalPages, pageSize, searchTerm: initialSearchTerm, subscriptionFilter, handicapMin, handicapMax }: AdminMembersClientProps) {
+  const [searchTerm, setSearchTerm] = useState(initialSearchTerm)
+  const [updatingSubscription, setUpdatingSubscription] = useState<string | null>(null)
+  const [showFilters, setShowFilters] = useState(false)
+  const router = useRouter()
+
+  // Build URL params with all current filters
+  const buildUrlParams = (overrides: Record<string, string | undefined> = {}) => {
+    const params = new URLSearchParams()
+    
+    const finalSearchTerm = overrides.search !== undefined ? overrides.search : initialSearchTerm
+    const finalSubscription = overrides.subscription !== undefined ? overrides.subscription : subscriptionFilter
+    const finalHandicapMin = overrides.handicapMin !== undefined ? overrides.handicapMin : handicapMin?.toString()
+    const finalHandicapMax = overrides.handicapMax !== undefined ? overrides.handicapMax : handicapMax?.toString()
+    const finalPage = overrides.page !== undefined ? overrides.page : currentPage.toString()
+
+    if (finalSearchTerm) params.set('search', finalSearchTerm)
+    if (finalSubscription) params.set('subscription', finalSubscription)
+    if (finalHandicapMin) params.set('handicapMin', finalHandicapMin)
+    if (finalHandicapMax) params.set('handicapMax', finalHandicapMax)
+    if (finalPage !== '1') params.set('page', finalPage)
+    
+    return params
+  }
+
+  // Handle search with URL updates
+  const handleSearch = (value: string) => {
+    setSearchTerm(value)
+    const params = buildUrlParams({ search: value.trim() || undefined, page: '1' })
+    const newUrl = `/admin/members?${params.toString()}`
+    router.push(newUrl)
+  }
+
+  // Handle pagination
+  const handlePageChange = (page: number) => {
+    const params = buildUrlParams({ page: page.toString() })
+    const newUrl = `/admin/members?${params.toString()}`
+    router.push(newUrl)
+  }
+
+  // Handle filters
+  const handleFilterChange = (filterType: string, value: string | undefined) => {
+    const params = buildUrlParams({ [filterType]: value, page: '1' })
+    const newUrl = `/admin/members?${params.toString()}`
+    router.push(newUrl)
+  }
+
+  // Clear all filters
+  const clearAllFilters = () => {
+    router.push('/admin/members')
+  }
+
+  // Since we're doing server-side filtering, we don't need client-side filtering
+  const filteredMembers = members
+
+  const clearSearch = () => {
+    setSearchTerm('')
+    handleSearch('')
+  }
+
+  const toggleSubscription = async (memberId: string, currentStatus: boolean, currentYear: number) => {
+    setUpdatingSubscription(memberId)
+    
+    try {
+      const response = await fetch(`/api/admin/members/${memberId}/subscription`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          subscriptionPaid: !currentStatus,
+          subscriptionYear: currentYear,
+        }),
+      })
+
+      if (response.ok) {
+        // Refresh the page to show updated data
+        window.location.reload()
+      } else {
+        const errorData = await response.json()
+        alert(errorData.error || 'Failed to update subscription status')
+      }
+    } catch (error) {
+      console.error('Error updating subscription:', error)
+      alert('An error occurred while updating subscription status')
+    } finally {
+      setUpdatingSubscription(null)
+    }
+  }
+
+  return (
+    <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
+      <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <CardTitle className="flex items-center text-lg sm:text-2xl">
+              <Users className="w-4 h-4 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
+              <span className="hidden sm:inline">All Members ({totalMembers})</span>
+              <span className="sm:hidden">Members ({totalMembers})</span>
+            </CardTitle>
+            <CardDescription className="text-blue-100 text-sm sm:text-base">
+              <span className="hidden sm:inline">Manage member profiles, handicaps, contact information, and account settings</span>
+              <span className="sm:hidden">Manage member profiles and settings</span>
+            </CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+      <CardContent className="p-4 sm:p-8">
+        {/* Search Filter - Mobile Optimized */}
+        <div className="mb-4 sm:mb-6">
+          <div className="relative w-full sm:max-w-md">
+            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <Search className="h-4 h-4 sm:h-5 sm:w-5 text-gray-400" />
+            </div>
+            <Input
+              type="text"
+              placeholder="Search members..."
+              value={searchTerm}
+              onChange={(e) => handleSearch(e.target.value)}
+              className="pl-9 sm:pl-10 pr-9 sm:pr-10 py-2 sm:py-3 w-full border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm sm:text-base"
+            />
+            {searchTerm && (
+              <button
+                onClick={clearSearch}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center"
+              >
+                <X className="h-4 h-4 sm:h-5 sm:w-5 text-gray-400 hover:text-gray-600" />
+              </button>
+            )}
+          </div>
+          <div className="mt-2 flex flex-col sm:flex-row sm:justify-between sm:items-center text-xs sm:text-sm text-gray-600">
+            <div>
+              Showing {members.length} of {totalMembers} members
+              {searchTerm && (
+                <span className="ml-2 text-indigo-600 font-medium">
+                  matching "{searchTerm}"
+                </span>
+              )}
+            </div>
+            {totalPages > 1 && (
+              <div className="mt-1 sm:mt-0">
+                Page {currentPage} of {totalPages}
+              </div>
+            )}
+          </div>
+          
+          {/* Advanced Filters */}
+          <div className="mt-4">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowFilters(!showFilters)}
+              className="flex items-center"
+            >
+              <Filter className="w-4 h-4 mr-2" />
+              Filters
+              {(subscriptionFilter || handicapMin !== undefined || handicapMax !== undefined) && (
+                <span className="ml-2 bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">
+                  Active
+                </span>
+              )}
+            </Button>
+            
+            {showFilters && (
+              <div className="mt-4 p-4 bg-gray-50 rounded-lg border">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Subscription Status</label>
+                    <Select value={subscriptionFilter || 'all'} onValueChange={(value) => handleFilterChange('subscription', value === 'all' ? undefined : value)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All members" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All members</SelectItem>
+                        <SelectItem value="paid">Paid only</SelectItem>
+                        <SelectItem value="unpaid">Unpaid only</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Min Handicap</label>
+                    <Input
+                      type="number"
+                      min="0"
+                      max="54"
+                      step="0.1"
+                      placeholder="e.g. 0"
+                      value={handicapMin || ''}
+                      onChange={(e) => handleFilterChange('handicapMin', e.target.value || undefined)}
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Max Handicap</label>
+                    <Input
+                      type="number"
+                      min="0"
+                      max="54"
+                      step="0.1"
+                      placeholder="e.g. 28"
+                      value={handicapMax || ''}
+                      onChange={(e) => handleFilterChange('handicapMax', e.target.value || undefined)}
+                    />
+                  </div>
+                  
+                  <div className="flex items-end">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={clearAllFilters}
+                      className="w-full"
+                    >
+                      <RotateCcw className="w-4 h-4 mr-2" />
+                      Clear All
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {filteredMembers.length === 0 ? (
+          <div className="text-center py-12 sm:py-16">
+            <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-full w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center mx-auto mb-4 sm:mb-6">
+              {searchTerm ? (
+                <Search className="h-10 w-10 sm:h-12 sm:w-12 text-gray-400" />
+              ) : (
+                <Users className="h-10 w-10 sm:h-12 sm:w-12 text-gray-400" />
+              )}
+            </div>
+            <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">
+              {searchTerm ? 'No members found' : 'No members found'}
+            </h3>
+            <p className="text-gray-600 text-sm sm:text-base">
+              {searchTerm 
+                ? `No members match "${searchTerm}". Try a different search term.`
+                : 'Start by adding your first member to the system.'
+              }
+            </p>
+            {searchTerm && (
+              <button
+                onClick={clearSearch}
+                className="mt-4 text-indigo-600 hover:text-indigo-800 font-medium text-sm sm:text-base"
+              >
+                Clear search
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="overflow-x-auto -mx-4 sm:mx-0">
+            <table className="min-w-full border-collapse bg-white sm:rounded-lg overflow-hidden shadow-sm" style={{minWidth: '800px'}}>
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '25%'}}>Member</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '25%'}}>Contact</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '15%'}}>Golf</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '20%'}}>Subscription</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '10%'}}>Stats</th>
+                  <th className="px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '80px'}}>Actions</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-gray-200">
+                {filteredMembers.map((member: Member) => {
+                  const memberRevenue = member.bookings.reduce((sum: number, booking) => sum + booking.totalCost, 0)
+                  return (
+                    <tr key={member.id} className="hover:bg-gray-50">
+                      <td className="px-3 py-3">
+                        <div className="flex items-center min-w-0">
+                          <div className="w-7 h-7 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
+                            <span className="text-white font-bold text-xs">
+                              {member.name.split(' ').map((n: string) => n[0]).join('')}
+                            </span>
+                          </div>
+                          <div className="ml-2 min-w-0 flex-1">
+                            <div className="text-sm font-medium text-gray-900 truncate">{member.name}</div>
+                            <div className="text-xs text-gray-500">#{member.memberNumber}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="min-w-0">
+                          <div className="text-sm text-gray-900 truncate">{member.email}</div>
+                          {member.phone && <div className="text-xs text-gray-500 truncate">{member.phone}</div>}
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <div className="text-sm">
+                          <div className="text-gray-900 font-medium">HC: {member.handicap}</div>
+                          <div className="text-xs text-gray-500">{formatDateUK(member.createdAt)}</div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex items-center mb-1">
+                          {member.subscriptionPaid ? (
+                            <CheckCircle className="w-3 h-3 text-green-500 mr-1 flex-shrink-0" />
+                          ) : (
+                            <XCircle className="w-3 h-3 text-red-500 mr-1 flex-shrink-0" />
+                          )}
+                          <span className={`text-xs font-medium ${
+                            member.subscriptionPaid ? 'text-green-700' : 'text-red-700'
+                          }`}>
+                            {member.subscriptionPaid ? 'Paid' : 'Unpaid'}
+                          </span>
+                        </div>
+                        <Button
+                          size="sm"
+                          variant={member.subscriptionPaid ? "destructive" : "default"}
+                          className="text-xs py-0.5 px-1.5 h-5 w-full"
+                          onClick={() => toggleSubscription(member.id, member.subscriptionPaid, member.subscriptionYear)}
+                          disabled={updatingSubscription === member.id}
+                        >
+                          {updatingSubscription === member.id ? '...' : (member.subscriptionPaid ? 'Mark Unpaid' : 'Mark as Paid')}
+                        </Button>
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap text-xs text-gray-500">
+                        <div className="font-medium">{member._count.bookings}</div>
+                        <div>£{memberRevenue.toFixed(0)}</div>
+                      </td>
+                      <td className="px-3 py-3 whitespace-nowrap text-right">
+                        <div className="flex items-center justify-end space-x-1">
+                          <MemberEditModal member={member} />
+                          <PasswordResetButton memberId={member.id} memberName={member.name} />
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="mt-8 flex flex-col sm:flex-row sm:items-center sm:justify-between border-t pt-6">
+            <div className="text-sm text-gray-700 mb-4 sm:mb-0">
+              Showing <span className="font-medium">{((currentPage - 1) * pageSize) + 1}</span> to{' '}
+              <span className="font-medium">{Math.min(currentPage * pageSize, totalMembers)}</span> of{' '}
+              <span className="font-medium">{totalMembers}</span> members
+            </div>
+            
+            <div className="flex items-center space-x-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handlePageChange(currentPage - 1)}
+                disabled={currentPage === 1}
+                className="flex items-center"
+              >
+                <ChevronLeft className="w-4 h-4 mr-1" />
+                Previous
+              </Button>
+              
+              <div className="flex items-center space-x-1">
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  let pageNumber
+                  if (totalPages <= 5) {
+                    pageNumber = i + 1
+                  } else if (currentPage <= 3) {
+                    pageNumber = i + 1
+                  } else if (currentPage >= totalPages - 2) {
+                    pageNumber = totalPages - 4 + i
+                  } else {
+                    pageNumber = currentPage - 2 + i
+                  }
+                  
+                  return (
+                    <Button
+                      key={pageNumber}
+                      variant={currentPage === pageNumber ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => handlePageChange(pageNumber)}
+                      className="w-8 h-8 p-0"
+                    >
+                      {pageNumber}
+                    </Button>
+                  )
+                })}
+              </div>
+              
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handlePageChange(currentPage + 1)}
+                disabled={currentPage === totalPages}
+                className="flex items-center"
+              >
+                Next
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+} 
