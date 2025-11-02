@@ -156,7 +156,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                 <p className="text-green-100 text-xs sm:text-base truncate">{outing.name}</p>
               </div>
             </div>
-            <div className="flex-shrink-0">
+            <div className="flex-shrink-0 flex items-center gap-2 sm:gap-3">
               <ClientUserMenu variant="header" />
             </div>
           </div>

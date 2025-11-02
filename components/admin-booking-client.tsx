@@ -6,6 +6,7 @@ import { Edit } from 'lucide-react'
 import { OutingEditModal } from '@/components/outing-edit-modal'
 import { OutingDeleteButton } from '@/components/outing-delete-button'
 import { MenuManagementModal } from '@/components/menu-management-modal'
+import { AdminMemberBookingModal } from '@/components/admin-member-booking-modal'
 
 interface AdminBookingClientProps {
   outing: {
@@ -34,8 +35,13 @@ interface AdminBookingClientProps {
 export function AdminBookingClient({ outing, bookingCount, menu }: AdminBookingClientProps) {
   const [showEditModal, setShowEditModal] = useState(false)
 
+  // Add menu to outing object for the modal
+  const outingWithMenu = { ...outing, menu }
+
   return (
     <div className="flex flex-col sm:flex-row gap-2">
+      <AdminMemberBookingModal outing={outingWithMenu} />
+
       <MenuManagementModal
         outingId={outing.id}
         outingName={outing.name}

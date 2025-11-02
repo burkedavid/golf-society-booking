@@ -27,7 +27,8 @@ model User {
   role            String    @default("member") // 'admin' | 'member'
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
-  bookings        Booking[]
+  bookings        Booking[] @relation("UserBookings")
+  adminBookings   Booking[] @relation("AdminBookings")
   passwordResetTokens PasswordResetToken[]
 
   @@map("users")
@@ -82,11 +83,14 @@ model Booking {
   dietaryRequirements String? // For AGMs and Christmas dinners
   totalCost     Float
   paymentReference String? // Bank transfer reference (e.g., OSULLIVAN-XMAS-DEC25-Q6DN)
+  bookedByAdminId String? // Admin who created this booking (if created by admin)
+  adminNotes    String?  // Notes from admin when creating booking
   status        String   @default("pending") // 'pending' | 'confirmed' | 'cancelled'
   paymentStatus String   @default("pending") // 'pending' | 'paid'
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user          User     @relation("UserBookings", fields: [userId], references: [id], onDelete: Cascade)
+  bookedByAdmin User?    @relation("AdminBookings", fields: [bookedByAdminId], references: [id], onDelete: SetNull)
   outing        Outing   @relation(fields: [outingId], references: [id], onDelete: Cascade)
 
   @@map("bookings")
