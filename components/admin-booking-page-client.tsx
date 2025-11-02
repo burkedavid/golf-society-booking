@@ -10,9 +10,10 @@ import { MealEditModal } from '@/components/meal-edit-modal'
 import { AdminBookingClient } from '@/components/admin-booking-client'
 import { BookingDeleteButton } from '@/components/booking-delete-button'
 import { PDFGenerator } from '@/components/pdf-generator'
-import { ArrowLeft, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp } from 'lucide-react'
+import { ArrowLeft, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK } from '@/lib/utils'
+import { useRouter } from 'next/navigation'
 
 interface AdminBookingPageClientProps {
   outing: {
@@ -59,8 +60,10 @@ interface AdminBookingPageClientProps {
 }
 
 export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) {
+  const router = useRouter()
   const [paymentFilter, setPaymentFilter] = useState<string>('all')
   const [expandedBookings, setExpandedBookings] = useState<Set<string>>(new Set())
+  const [updatingPayment, setUpdatingPayment] = useState<string | null>(null)
 
   // Calculate total people
   const totalPeople = outing.bookings.reduce((total: number, booking: any) => {
@@ -105,6 +108,33 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
 
   const collapseAll = () => {
     setExpandedBookings(new Set())
+  }
+
+  // Toggle payment status
+  const handlePaymentStatusToggle = async (bookingId: string, currentStatus: string) => {
+    setUpdatingPayment(bookingId)
+
+    try {
+      const newStatus = currentStatus === 'paid' ? 'pending' : 'paid'
+
+      const response = await fetch(`/api/admin/bookings/${bookingId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paymentStatus: newStatus })
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to update payment status')
+      }
+
+      // Refresh the page data
+      router.refresh()
+    } catch (error) {
+      console.error('Error updating payment status:', error)
+      alert('Failed to update payment status. Please try again.')
+    } finally {
+      setUpdatingPayment(null)
+    }
   }
 
   return (
@@ -608,6 +638,26 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                             }`}>
                               {booking.paymentStatus}
                             </span>
+
+                            {/* Quick Payment Toggle Button - Only show for paid/pending */}
+                            {(booking.paymentStatus === 'paid' || booking.paymentStatus === 'pending') && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handlePaymentStatusToggle(booking.id, booking.paymentStatus)}
+                                disabled={updatingPayment === booking.id}
+                                className="h-6 w-6 p-0 flex-shrink-0 hover:bg-gray-100 touch-manipulation"
+                                title={booking.paymentStatus === 'paid' ? 'Mark as Pending' : 'Mark as Paid'}
+                              >
+                                {updatingPayment === booking.id ? (
+                                  <div className="w-3 h-3 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" />
+                                ) : booking.paymentStatus === 'paid' ? (
+                                  <XCircle className="w-4 h-4 text-red-600" />
+                                ) : (
+                                  <CheckCircle className="w-4 h-4 text-green-600" />
+                                )}
+                              </Button>
+                            )}
 
                             {/* Cost */}
                             <div className="text-base sm:text-lg font-bold text-green-600 flex-shrink-0">

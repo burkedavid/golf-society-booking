@@ -195,7 +195,7 @@ export default function AdminSettingsPage() {
                   Create Outing
                 </Button>
               </Link>
-              <ClientUserMenu />
+              <ClientUserMenu variant="header" />
             </div>
           </div>
         </div>
