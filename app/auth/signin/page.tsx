@@ -522,64 +522,6 @@ export default function SignInPage() {
                   </div>
                 </div>
               )}
-              
-              {/* Demo Accounts Section - Only show on Sign In tab */}
-              {activeTab === 'signin' && (
-                <div className="mt-6 sm:mt-8 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 sm:p-6 border border-blue-200">
-                  <div className="text-center mb-3 sm:mb-4">
-                    <Users className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600 mx-auto mb-2" />
-                    <p className="font-bold text-blue-800 text-base sm:text-lg">Demo Accounts</p>
-                    <p className="text-blue-600 text-xs sm:text-sm">Use these credentials to explore the system</p>
-                  </div>
-                  
-                  <div className="space-y-3">
-                    {/* Administrator Account */}
-                    <div className="bg-white rounded-lg p-3 sm:p-4 shadow-sm border border-blue-100">
-                      <div className="flex items-center mb-2">
-                        <Trophy className="w-4 h-4 text-yellow-500 mr-2 flex-shrink-0" />
-                        <span className="font-semibold text-gray-800 text-sm sm:text-base">Administrator</span>
-                      </div>
-                      <p className="text-xs sm:text-sm text-gray-600 font-mono bg-gray-50 p-2 rounded break-all">
-                        admin@irishgolfsocietyscotland.com
-                      </p>
-                      <p className="text-xs sm:text-sm text-gray-600 font-mono bg-gray-50 p-2 rounded mt-1">
-                        admin123
-                      </p>
-                    </div>
-
-                    {/* Member Accounts */}
-                    <div className="bg-white rounded-lg p-3 sm:p-4 shadow-sm border border-blue-100">
-                      <div className="flex items-center mb-3">
-                        <Users className="w-4 h-4 text-green-500 mr-2 flex-shrink-0" />
-                        <span className="font-semibold text-gray-800 text-sm sm:text-base">Members</span>
-                      </div>
-                      
-                      <div className="grid grid-cols-1 gap-3">
-                        <div className="bg-gray-50 p-3 rounded border">
-                          <p className="text-xs font-medium text-gray-700 mb-1">Seamus O'Connor (HC: 12)</p>
-                          <p className="text-xs text-gray-600 font-mono bg-white p-1 rounded">seamus@email.com</p>
-                          <p className="text-xs text-gray-600 font-mono bg-white p-1 rounded mt-1">member123</p>
-                        </div>
-                        <div className="bg-gray-50 p-3 rounded border">
-                          <p className="text-xs font-medium text-gray-700 mb-1">Paddy Murphy (HC: 24)</p>
-                          <p className="text-xs text-gray-600 font-mono bg-white p-1 rounded">paddy@email.com</p>
-                          <p className="text-xs text-gray-600 font-mono bg-white p-1 rounded mt-1">member123</p>
-                        </div>
-                        <div className="bg-gray-50 p-3 rounded border">
-                          <p className="text-xs font-medium text-gray-700 mb-1">Liam O'Sullivan (HC: 16)</p>
-                          <p className="text-xs text-gray-600 font-mono bg-white p-1 rounded">liam@email.com</p>
-                          <p className="text-xs text-gray-600 font-mono bg-white p-1 rounded mt-1">member123</p>
-                        </div>
-                        <div className="bg-gray-50 p-3 rounded border">
-                          <p className="text-xs font-medium text-gray-700 mb-1">Declan Walsh (HC: 20)</p>
-                          <p className="text-xs text-gray-600 font-mono bg-white p-1 rounded">declan@email.com</p>
-                          <p className="text-xs text-gray-600 font-mono bg-white p-1 rounded mt-1">member123</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
             </CardContent>
           </Card>
 
