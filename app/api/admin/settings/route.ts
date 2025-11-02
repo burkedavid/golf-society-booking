@@ -3,34 +3,21 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const session = await getServerSession(authOptions)
-
-    if (!session?.user) {
-      return NextResponse.json(
-        { error: 'Unauthorized' },
-        { status: 401 }
-      )
-    }
-
-    if (session.user.role !== 'admin') {
-      return NextResponse.json(
-        { error: 'Admin access required' },
-        { status: 403 }
-      )
-    }
+    // GET is publicly accessible so sign-in page can check if registration is enabled
+    // No authentication required
 
     // Get or create system settings
     let settings = await prisma.systemSettings.findFirst()
 
     if (!settings) {
-      // Create default settings if none exist
+      // Create default settings if none exist (use a system user ID or null)
       settings = await prisma.systemSettings.create({
         data: {
           registrationEnabled: true,
           maintenanceMode: false,
-          updatedBy: session.user.id
+          updatedBy: 'system' // System default since no user session
         }
       })
     }
