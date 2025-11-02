@@ -70,11 +70,85 @@ NEXTAUTH_SECRET="..."               # JWT signing secret
 ```
 
 ### Development Workflow
-1. **Database Changes**: Update `prisma/schema.prisma` → `npm run db:push`
+1. **Database Changes**: Update `prisma/schema.prisma` → `npx prisma migrate dev --name your_change`
 2. **New Features**: Follow existing patterns in `/app` and `/components`
 3. **API Development**: Create routes in `/app/api` with proper authentication
 4. **Styling**: Use Tailwind classes, follow golf-themed green/blue color scheme
 5. **Testing**: Check both admin and member user flows
+
+### Database Migrations & Automatic Deployment
+
+**Automatic Vercel Deployment Process:**
+
+The build script (`package.json:7`) automatically handles database migrations:
+```json
+"build": "prisma generate && prisma migrate deploy && next build"
+```
+
+**Local Development Workflow:**
+
+When you need to change the database schema:
+
+```bash
+# 1. Edit prisma/schema.prisma
+# Example: Add a new field like phoneNumber2 String?
+
+# 2. Create migration
+npx prisma migrate dev --name add_phone_number_2
+# This will:
+# - Create a new migration file in prisma/migrations/
+# - Apply it to your local database
+# - Regenerate the Prisma Client
+
+# 3. Test locally
+npm run dev
+
+# 4. Commit and push
+git add prisma/migrations/
+git commit -m "feat: add secondary phone number field"
+git push
+
+# 5. Vercel automatically:
+# - Detects push
+# - Runs build: prisma migrate deploy (applies migration)
+# - Deploys updated app
+```
+
+**What `prisma migrate deploy` Does:**
+- Checks which migrations have been applied to the production database
+- Applies any **pending** migrations that haven't been run yet
+- **Non-destructive** - only runs new migrations, doesn't re-run old ones
+- Safe for production - won't wipe data
+
+**Automatic vs Manual Operations:**
+
+✅ **Automatic** (handled by Vercel build):
+- Schema changes (new tables, fields, etc.)
+- Migration application to production
+- Prisma Client regeneration
+
+❌ **Manual** (one-time tasks):
+- Initial production seed: `npm run db:seed:production` (only run once)
+- Data cleanup: `node scripts/manual-cleanup.js`
+- Development seed data doesn't run in production
+
+**Safety Features:**
+1. **Production blocking**: The safety system prevents dangerous operations like `db:reset` from running in production
+2. **Migration-based**: Uses proper migrations instead of `db push` (which bypasses migration tracking)
+3. **Rollback support**: You can roll back migrations if needed using `prisma migrate resolve`
+
+**Verifying Deployment:**
+
+Check your Vercel deployment logs for:
+```
+✓ Running "prisma generate"
+✓ Running "prisma migrate deploy"
+  Applying migration `20250102000000_initial_schema`
+  Database schema is up to date!
+✓ Running "next build"
+```
+
+**Key Point**: Just create migrations locally, commit them, and Vercel handles applying them to production automatically!
 
 ### Important Conventions
 - **Path Aliases**: Use `@/` for absolute imports from project root
