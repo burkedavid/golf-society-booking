@@ -35,12 +35,18 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
     }
   }
 
-  const handleClose = (e?: React.MouseEvent) => {
+  const handleClose = (e?: React.MouseEvent | React.TouchEvent) => {
     if (e) {
       e.preventDefault()
       e.stopPropagation()
     }
     onClose()
+  }
+
+  const handleBackdropClick = (e: React.MouseEvent | React.TouchEvent) => {
+    if (e.target === e.currentTarget) {
+      handleClose(e)
+    }
   }
 
   if (!isOpen) return null
@@ -50,7 +56,8 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black bg-opacity-50 z-50"
-        onClick={handleClose}
+        onClick={handleBackdropClick}
+        onTouchEnd={handleBackdropClick}
       />
 
       {/* Modal - Bottom Sheet on Mobile, Centered on Desktop */}
@@ -82,7 +89,11 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
                 variant="ghost"
                 size="sm"
                 onClick={handleClose}
-                className="text-white hover:bg-green-700 ml-2 flex-shrink-0 h-8 w-8 p-0"
+                onTouchEnd={(e) => {
+                  e.preventDefault()
+                  handleClose(e)
+                }}
+                className="text-white hover:bg-green-700 ml-2 flex-shrink-0 h-8 w-8 p-0 cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -212,7 +223,11 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
             <div className="flex flex-col gap-2 pt-1">
               <Button
                 onClick={handleClose}
-                className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 sm:py-3 text-sm sm:text-base touch-manipulation"
+                onTouchEnd={(e) => {
+                  e.preventDefault()
+                  handleClose(e)
+                }}
+                className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 sm:py-3 text-sm sm:text-base touch-manipulation cursor-pointer"
               >
                 Continue to Dashboard
               </Button>

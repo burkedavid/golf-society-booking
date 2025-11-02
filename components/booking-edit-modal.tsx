@@ -28,6 +28,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
   // Form state
   const [memberHandicap, setMemberHandicap] = useState(booking.memberHandicap)
   const [guestData, setGuestData] = useState(guests)
+  const [memberStarter, setMemberStarter] = useState(memberMeals.starter || '')
   const [memberMainCourse, setMemberMainCourse] = useState(memberMeals.mainCourse || '')
   const [memberDessert, setMemberDessert] = useState(memberMeals.dessert || '')
   const [guestMealChoices, setGuestMealChoices] = useState(guestMeals)
@@ -36,9 +37,13 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
 
   // Parse menu options from the new structure
   const menuOptions = outing.menu ? {
+    starter: JSON.parse(outing.menu.starterOptions || '[]').map((item: any) => item.name),
     mainCourse: JSON.parse(outing.menu.mainCourseOptions || '[]').map((item: any) => item.name),
     dessert: JSON.parse(outing.menu.dessertOptions || '[]').map((item: any) => item.name)
-  } : { mainCourse: [], dessert: [] }
+  } : { starter: [], mainCourse: [], dessert: [] }
+
+  // Check if menu has starters
+  const hasStarters = menuOptions.starter.length > 0
 
   const handleGuestChange = (index: number, field: string, value: string | number) => {
     const updatedGuests = [...guestData]
@@ -69,6 +74,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
           memberHandicap,
           guests: guestData,
           memberMeals: {
+            starter: memberStarter,
             mainCourse: memberMainCourse,
             dessert: memberDessert,
             specialRequests
@@ -119,7 +125,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
               <Users className="w-5 h-5 mr-2" />
               Member Details
             </h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className={`grid grid-cols-1 ${hasStarters ? 'md:grid-cols-4' : 'md:grid-cols-3'} gap-4`}>
               <div>
                 <Label htmlFor="memberHandicap">Member Handicap</Label>
                 <Input
@@ -134,6 +140,23 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
                   className="w-full"
                 />
               </div>
+              {hasStarters && (
+                <div>
+                  <Label htmlFor="memberStarter">Starter</Label>
+                  <Select value={memberStarter} onValueChange={setMemberStarter}>
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="Select starter" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {menuOptions.starter.map((option: string, index: number) => (
+                        <SelectItem key={index} value={option}>
+                          {option}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               <div>
                 <Label htmlFor="memberMainCourse">Main Course</Label>
                 <Select value={memberMainCourse} onValueChange={setMemberMainCourse}>
@@ -178,7 +201,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
                 {guestData.map((guest: any, index: number) => (
                   <div key={index} className="bg-white rounded-lg p-4 border border-blue-200">
                     <h4 className="font-medium text-blue-900 mb-3">Guest {index + 1}</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className={`grid grid-cols-1 md:grid-cols-2 ${hasStarters ? 'lg:grid-cols-5' : 'lg:grid-cols-4'} gap-4`}>
                       <div>
                         <Label htmlFor={`guest-name-${index}`}>Guest Name</Label>
                         <Input
@@ -203,10 +226,30 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
                           className="mt-1"
                         />
                       </div>
+                      {hasStarters && (
+                        <div>
+                          <Label htmlFor={`guest-starter-${index}`}>Starter</Label>
+                          <Select
+                            value={guestMealChoices[index]?.starter || ''}
+                            onValueChange={(value) => handleGuestMealChange(index, 'starter', value)}
+                          >
+                            <SelectTrigger className="mt-1">
+                              <SelectValue placeholder="Select starter" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {menuOptions.starter.map((option: string, optIndex: number) => (
+                                <SelectItem key={optIndex} value={option}>
+                                  {option}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
                       <div>
                         <Label htmlFor={`guest-main-${index}`}>Main Course</Label>
-                        <Select 
-                          value={guestMealChoices[index]?.mainCourse || ''} 
+                        <Select
+                          value={guestMealChoices[index]?.mainCourse || ''}
                           onValueChange={(value) => handleGuestMealChange(index, 'mainCourse', value)}
                         >
                           <SelectTrigger className="mt-1">
@@ -223,8 +266,8 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
                       </div>
                       <div>
                         <Label htmlFor={`guest-dessert-${index}`}>Dessert</Label>
-                        <Select 
-                          value={guestMealChoices[index]?.dessert || ''} 
+                        <Select
+                          value={guestMealChoices[index]?.dessert || ''}
                           onValueChange={(value) => handleGuestMealChange(index, 'dessert', value)}
                         >
                           <SelectTrigger className="mt-1">
@@ -239,7 +282,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="md:col-span-2">
+                      <div className={hasStarters ? 'md:col-span-2 lg:col-span-5' : 'md:col-span-2'}>
                         <Label htmlFor={`guest-requests-${index}`}>Special Dietary Requirements</Label>
                         <Textarea
                           id={`guest-requests-${index}`}
