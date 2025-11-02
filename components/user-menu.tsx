@@ -1,10 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { User, LogOut, ChevronDown } from 'lucide-react'
+import { User, LogOut, ChevronDown, Settings } from 'lucide-react'
 
 interface UserMenuProps {
   variant?: 'default' | 'header'
@@ -12,6 +13,7 @@ interface UserMenuProps {
 
 export function UserMenu({ variant = 'default' }: UserMenuProps) {
   const { data: session } = useSession()
+  const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
 
   console.log('UserMenu session:', session) // Debug log
@@ -23,17 +25,22 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
 
   const handleLogout = async () => {
     console.log('UserMenu: Logging out...') // Debug log
-    
+
     // Clear browser storage
     if (typeof window !== 'undefined') {
       localStorage.clear()
       sessionStorage.clear()
     }
-    
-    await signOut({ 
+
+    await signOut({
       callbackUrl: '/auth/signin',
-      redirect: true 
+      redirect: true
     })
+  }
+
+  const handleSettings = () => {
+    setIsOpen(false)
+    router.push('/admin/settings')
   }
 
   const buttonClasses = variant === 'header' 
@@ -81,7 +88,19 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
                   <div>Handicap: {session.user.handicap}</div>
                   <div className="capitalize">Role: {session.user.role}</div>
                 </div>
-                
+
+                {session.user.role === 'admin' && (
+                  <Button
+                    onClick={handleSettings}
+                    variant="outline"
+                    size="sm"
+                    className="w-full mt-3 text-blue-600 border-blue-200 hover:bg-blue-50"
+                  >
+                    <Settings className="w-4 h-4 mr-2" />
+                    Settings
+                  </Button>
+                )}
+
                 <Button
                   onClick={handleLogout}
                   variant="outline"

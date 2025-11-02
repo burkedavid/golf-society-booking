@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { signIn, getSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
@@ -13,7 +13,29 @@ export default function SignInPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [registrationEnabled, setRegistrationEnabled] = useState(true)
+  const [isLoadingSettings, setIsLoadingSettings] = useState(true)
   const router = useRouter()
+
+  // Load system settings on component mount
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const response = await fetch('/api/admin/settings')
+        if (response.ok) {
+          const data = await response.json()
+          setRegistrationEnabled(data.registrationEnabled)
+        }
+      } catch (error) {
+        console.error('Failed to load system settings:', error)
+        // Default to enabled on error
+        setRegistrationEnabled(true)
+      } finally {
+        setIsLoadingSettings(false)
+      }
+    }
+    loadSettings()
+  }, [])
 
   // Sign In Form State
   const [signInEmail, setSignInEmail] = useState('')
@@ -157,38 +179,42 @@ export default function SignInPage() {
               </CardDescription>
               
               {/* Tab Buttons */}
-              <div className="flex bg-gray-100 rounded-lg p-1 mt-4">
-                <button
-                  onClick={() => {
-                    setActiveTab('signin')
-                    setError('')
-                    setSuccess('')
-                  }}
-                  className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${
-                    activeTab === 'signin'
-                      ? 'bg-white text-green-700 shadow-sm'
-                      : 'text-gray-600 hover:text-gray-800'
-                  }`}
-                >
-                  <Lock className="w-4 h-4 inline mr-2" />
-                  Sign In
-                </button>
-                <button
-                  onClick={() => {
-                    setActiveTab('signup')
-                    setError('')
-                    setSuccess('')
-                  }}
-                  className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${
-                    activeTab === 'signup'
-                      ? 'bg-white text-green-700 shadow-sm'
-                      : 'text-gray-600 hover:text-gray-800'
-                  }`}
-                >
-                  <UserPlus className="w-4 h-4 inline mr-2" />
-                  Sign Up
-                </button>
-              </div>
+              {!isLoadingSettings && (
+                <div className={`${registrationEnabled ? 'flex' : 'block'} bg-gray-100 rounded-lg p-1 mt-4`}>
+                  <button
+                    onClick={() => {
+                      setActiveTab('signin')
+                      setError('')
+                      setSuccess('')
+                    }}
+                    className={`${registrationEnabled ? 'flex-1' : 'w-full'} py-2 px-4 rounded-md text-sm font-medium transition-all ${
+                      activeTab === 'signin'
+                        ? 'bg-white text-green-700 shadow-sm'
+                        : 'text-gray-600 hover:text-gray-800'
+                    }`}
+                  >
+                    <Lock className="w-4 h-4 inline mr-2" />
+                    Sign In
+                  </button>
+                  {registrationEnabled && (
+                    <button
+                      onClick={() => {
+                        setActiveTab('signup')
+                        setError('')
+                        setSuccess('')
+                      }}
+                      className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${
+                        activeTab === 'signup'
+                          ? 'bg-white text-green-700 shadow-sm'
+                          : 'text-gray-600 hover:text-gray-800'
+                      }`}
+                    >
+                      <UserPlus className="w-4 h-4 inline mr-2" />
+                      Sign Up
+                    </button>
+                  )}
+                </div>
+              )}
             </CardHeader>
             
             <CardContent className="px-4 sm:px-6 lg:px-8 pb-6 sm:pb-8">
@@ -265,8 +291,23 @@ export default function SignInPage() {
                 </form>
               )}
 
+              {/* Registration Disabled Notice */}
+              {activeTab === 'signup' && !registrationEnabled && (
+                <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-md">
+                  <div className="flex items-center">
+                    <Lock className="w-5 h-5 text-yellow-400 mr-3 flex-shrink-0" />
+                    <div>
+                      <h3 className="text-sm font-medium text-yellow-800">Registration Currently Unavailable</h3>
+                      <p className="mt-2 text-sm text-yellow-700">
+                        New member registration is currently disabled. Please contact the administrator if you would like to join the Irish Golf Society Scotland.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Sign Up Form */}
-              {activeTab === 'signup' && (
+              {activeTab === 'signup' && registrationEnabled && (
                 <form onSubmit={handleSignUp} className="space-y-4">
                   <div>
                     <label htmlFor="signup-email" className="block text-sm font-semibold text-gray-700 mb-2">

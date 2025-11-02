@@ -141,3 +141,13 @@ model PasswordResetToken {
 
   @@map("password_reset_tokens")
 }
+
+model SystemSettings {
+  id                     String   @id @default(cuid())
+  registrationEnabled    Boolean  @default(true)  // Allow new member sign-ups
+  maintenanceMode        Boolean  @default(false) // Site-wide maintenance mode
+  updatedAt              DateTime @updatedAt
+  updatedBy              String?  // Admin user ID who made the change
+
+  @@map("system_settings")
+}
