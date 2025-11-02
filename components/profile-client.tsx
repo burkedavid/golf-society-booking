@@ -181,15 +181,15 @@ export function ProfileClient({ user }: ProfileClientProps) {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* Member Information Display - Mobile Optimized */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
-        <Card className="bg-green-50 border-green-200">
-          <CardHeader className="pb-3 p-4 sm:p-6">
-            <CardTitle className="text-base sm:text-lg flex items-center text-green-800">
-              <User className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-              Member Details
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 p-4 sm:p-6 pt-0">
+      <Card className="bg-gradient-to-r from-green-50 to-emerald-50 border-green-200">
+        <CardHeader className="pb-3 p-4 sm:p-6">
+          <CardTitle className="text-base sm:text-lg flex items-center text-green-800">
+            <User className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+            Member Profile
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="p-4 sm:p-6 pt-0">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <Label className="text-xs sm:text-sm font-medium text-green-700">Full Name</Label>
               <p className="text-gray-900 font-semibold text-sm sm:text-base">{currentUser.name}</p>
@@ -198,24 +198,16 @@ export function ProfileClient({ user }: ProfileClientProps) {
               <Label className="text-xs sm:text-sm font-medium text-green-700">Member Number</Label>
               <p className="text-gray-900 font-semibold text-sm sm:text-base">#{currentUser.memberNumber}</p>
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-emerald-50 border-emerald-200">
-          <CardHeader className="pb-3 p-4 sm:p-6">
-            <CardTitle className="text-base sm:text-lg flex items-center text-emerald-800">
-              <Trophy className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-              Golf Profile
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3 p-4 sm:p-6 pt-0">
             <div>
-              <Label className="text-xs sm:text-sm font-medium text-emerald-700">Current Handicap</Label>
+              <Label className="text-xs sm:text-sm font-medium text-emerald-700 flex items-center">
+                <Trophy className="w-3 h-3 mr-1" />
+                Current Handicap
+              </Label>
               <p className="text-xl sm:text-2xl font-bold text-emerald-800">{currentUser.handicap}</p>
             </div>
-          </CardContent>
-        </Card>
-      </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Update Form - Mobile Optimized */}
       <Card className="bg-white border-gray-200">

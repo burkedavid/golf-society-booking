@@ -217,6 +217,7 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
               <div className="text-xs text-yellow-700 space-y-0.5">
                 <p>• Use the exact reference number above</p>
                 <p>• Payment due within 24 hours</p>
+                <p>• Contact the Club Secretary if you require bank details</p>
                 <p>• Close this dialog using the × button above</p>
               </div>
             </div>
