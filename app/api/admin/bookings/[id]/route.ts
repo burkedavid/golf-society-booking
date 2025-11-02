@@ -23,7 +23,7 @@ const updateBookingSchema = z.object({
     specialRequests: z.string().optional()
   })).optional(),
   paymentStatus: z.enum(['pending', 'paid', 'refunded'])
-})
+}).partial()
 
 export async function PUT(
   request: NextRequest,
@@ -52,16 +52,29 @@ export async function PUT(
       return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
     }
 
+    // Build update data object with only provided fields
+    const updateData: any = {}
+
+    if (validatedData.memberHandicap !== undefined) {
+      updateData.memberHandicap = validatedData.memberHandicap
+    }
+    if (validatedData.guests !== undefined) {
+      updateData.guests = JSON.stringify(validatedData.guests)
+    }
+    if (validatedData.memberMeals !== undefined) {
+      updateData.memberMeals = JSON.stringify(validatedData.memberMeals)
+    }
+    if (validatedData.guestMeals !== undefined) {
+      updateData.guestMeals = JSON.stringify(validatedData.guestMeals)
+    }
+    if (validatedData.paymentStatus !== undefined) {
+      updateData.paymentStatus = validatedData.paymentStatus
+    }
+
     // Update the booking
     const updatedBooking = await prisma.booking.update({
       where: { id: params.id },
-      data: {
-        memberHandicap: validatedData.memberHandicap,
-        guests: JSON.stringify(validatedData.guests),
-        memberMeals: JSON.stringify(validatedData.memberMeals),
-        guestMeals: JSON.stringify(validatedData.guestMeals || []),
-        paymentStatus: validatedData.paymentStatus
-      },
+      data: updateData,
       include: {
         user: true,
         outing: true
