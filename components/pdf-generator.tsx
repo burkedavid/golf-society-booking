@@ -419,7 +419,9 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
           memberMeals.mainCourse || 'N/A',
           memberMeals.dessert || 'N/A',
           memberDietaryInfo,
-          booking.paymentStatus === 'paid' ? '✓' : 'NO'
+          (booking.paymentStatus === 'paid' || booking.paymentStatus === 'PAID') ? '✓' :
+          (booking.paymentStatus === 'pending' || booking.paymentStatus === 'PENDING' || !booking.paymentStatus) ? 'NO' :
+          booking.paymentStatus
         ])
 
         // Guest rows
