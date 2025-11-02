@@ -13,7 +13,7 @@ export default function SignInPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
-  const [registrationEnabled, setRegistrationEnabled] = useState(true)
+  const [registrationEnabled, setRegistrationEnabled] = useState(false) // Default to disabled for safety
   const [isLoadingSettings, setIsLoadingSettings] = useState(true)
   const router = useRouter()
 
@@ -28,8 +28,8 @@ export default function SignInPage() {
         }
       } catch (error) {
         console.error('Failed to load system settings:', error)
-        // Default to enabled on error
-        setRegistrationEnabled(true)
+        // Default to disabled on error for security
+        setRegistrationEnabled(false)
       } finally {
         setIsLoadingSettings(false)
       }
