@@ -37,6 +37,15 @@ export default function SignInPage() {
     loadSettings()
   }, [])
 
+  // Force switch to sign-in tab when registration gets disabled
+  useEffect(() => {
+    if (!registrationEnabled && activeTab === 'signup') {
+      setActiveTab('signin')
+      setError('')
+      setSuccess('')
+    }
+  }, [registrationEnabled, activeTab])
+
   // Sign In Form State
   const [signInEmail, setSignInEmail] = useState('')
   const [signInPassword, setSignInPassword] = useState('')
