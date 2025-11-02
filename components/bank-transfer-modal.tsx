@@ -55,7 +55,7 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black bg-opacity-50 z-50"
+        className="fixed inset-0 bg-black bg-opacity-50 z-50 touch-none"
         onClick={handleBackdropClick}
         onTouchEnd={handleBackdropClick}
       />

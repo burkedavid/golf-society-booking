@@ -40,7 +40,7 @@ export default function RootLayout({
     <html lang="en">
       <head>
         {/* Enhanced Mobile Viewport with Safe Area Support */}
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, viewport-fit=cover" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 
         {/* iOS PWA Configuration */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
