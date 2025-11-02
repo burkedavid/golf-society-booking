@@ -1,12 +1,24 @@
 const { PrismaClient } = require('@prisma/client')
 const { execSync } = require('child_process')
+const { checkDatabaseSafety } = require('../lib/db-safety')
 
 const prisma = new PrismaClient()
 
 async function resetToSeedData() {
+  // Safety check - block production, require confirmation for development
+  const isSafe = await checkDatabaseSafety('npm run db:reset', {
+    allowProduction: false,
+    requireConfirmation: true
+  })
+
+  if (!isSafe) {
+    await prisma.$disconnect()
+    process.exit(1)
+  }
+
   console.log('🔄 Resetting database to clean seed data...')
   console.log('=' .repeat(50))
-  
+
   try {
     // Step 1: Show current state
     console.log('📊 Current database state:')

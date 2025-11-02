@@ -85,7 +85,9 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
               <div className="border-t pt-3 space-y-2">
                 <div className="text-xs text-gray-500 space-y-1">
                   <div>Member #{session.user.memberNumber}</div>
-                  <div>Handicap: {session.user.handicap}</div>
+                  {session.user.role !== 'admin' && (
+                    <div>Handicap: {session.user.handicap}</div>
+                  )}
                   <div className="capitalize">Role: {session.user.role}</div>
                 </div>
 

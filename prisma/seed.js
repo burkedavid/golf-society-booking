@@ -1,9 +1,19 @@
 const { PrismaClient } = require('@prisma/client')
 const bcrypt = require('bcryptjs')
+const { checkDatabaseSafety } = require('../lib/db-safety')
 
 const prisma = new PrismaClient()
 
 async function main() {
+  // Safety check - block production, require confirmation for development
+  const isSafe = await checkDatabaseSafety('npm run db:seed', {
+    allowProduction: false,
+    requireConfirmation: true
+  })
+
+  if (!isSafe) {
+    process.exit(1)
+  }
   // Create admin user
   const adminPassword = await bcrypt.hash('admin123', 12)
   const admin = await prisma.user.upsert({
