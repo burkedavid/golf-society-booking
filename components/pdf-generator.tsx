@@ -25,6 +25,7 @@ interface Booking {
   totalCost: number
   createdAt: Date
   memberHandicap?: number
+  paymentStatus: string
 }
 
 interface Outing {
@@ -405,9 +406,9 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
         const guestMeals = JSON.parse(booking.guestMeals || '[]')
 
         // Member row
-        const memberDietaryInfo = memberMeals.specialRequests?.trim() ? 
+        const memberDietaryInfo = memberMeals.specialRequests?.trim() ?
           `** ${memberMeals.specialRequests.substring(0, DIETARY_TEXT_MAX_LENGTH)}${memberMeals.specialRequests.length > DIETARY_TEXT_MAX_LENGTH ? '...' : ''}` : 'None'
-          
+
         bookingDetails.push([
           (index + 1).toString(),
           booking.user.name,
@@ -417,15 +418,16 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
           memberMeals.starter || '-',
           memberMeals.mainCourse || 'N/A',
           memberMeals.dessert || 'N/A',
-          memberDietaryInfo
+          memberDietaryInfo,
+          booking.paymentStatus === 'paid' ? '✓' : 'NO'
         ])
 
         // Guest rows
         guests.forEach((guest: Guest, guestIndex: number) => {
           const guestMeal = guestMeals[guestIndex] || {}
-          const guestDietaryInfo = guestMeal.specialRequests?.trim() ? 
+          const guestDietaryInfo = guestMeal.specialRequests?.trim() ?
             `** ${guestMeal.specialRequests.substring(0, DIETARY_TEXT_MAX_LENGTH)}${guestMeal.specialRequests.length > DIETARY_TEXT_MAX_LENGTH ? '...' : ''}` : 'None'
-            
+
           bookingDetails.push([
             '',
             guest.name,
@@ -435,14 +437,15 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
             guestMeal.starter || '-',
             guestMeal.mainCourse || 'N/A',
             guestMeal.dessert || 'N/A',
-            guestDietaryInfo
+            guestDietaryInfo,
+            '-'
           ])
         })
       })
 
       autoTable(doc, {
         startY: yPosition,
-        head: [['#', 'Name', 'Member #', 'Type', 'Hcap', 'Starter', 'Main', 'Dessert', 'Dietary Info']],
+        head: [['#', 'Name', 'Member #', 'Type', 'Hcap', 'Starter', 'Main', 'Dessert', 'Dietary Info', 'Paid?']],
         body: bookingDetails,
         theme: 'striped',
         headStyles: {
@@ -464,7 +467,8 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
           5: { cellWidth: 22 },
           6: { cellWidth: 22 },
           7: { cellWidth: 22 },
-          8: { cellWidth: 45 }
+          8: { cellWidth: 38 },
+          9: { cellWidth: 14, halign: 'center' }
         },
         margin: { left: 5, right: 5 },
         didDrawPage: (data: any) => {

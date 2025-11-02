@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/components/ui/use-toast'
 import { ClientUserMenu } from '@/components/client-user-menu'
-import { Settings, ArrowLeft, Star, UserCog, Plus } from 'lucide-react'
+import { Settings, ArrowLeft, Star, UserCog, Plus, Eye, EyeOff, Mail } from 'lucide-react'
 
 export default function AdminSettingsPage() {
   const router = useRouter()
@@ -21,6 +21,17 @@ export default function AdminSettingsPage() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [isChangingPassword, setIsChangingPassword] = useState(false)
+
+  // Email change state
+  const [newEmail, setNewEmail] = useState('')
+  const [emailPassword, setEmailPassword] = useState('')
+  const [isChangingEmail, setIsChangingEmail] = useState(false)
+
+  // Password visibility state
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false)
+  const [showNewPassword, setShowNewPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [showEmailPassword, setShowEmailPassword] = useState(false)
 
   // System settings state
   const [registrationEnabled, setRegistrationEnabled] = useState(true)
@@ -44,6 +55,62 @@ export default function AdminSettingsPage() {
     }
     loadSettings()
   }, [])
+
+  // Handle email change
+  async function handleEmailChange(e: React.FormEvent) {
+    e.preventDefault()
+
+    if (!newEmail || !emailPassword) {
+      toast({
+        title: 'Error',
+        description: 'All fields are required',
+        variant: 'destructive'
+      })
+      return
+    }
+
+    setIsChangingEmail(true)
+
+    try {
+      const response = await fetch('/api/admin/change-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          newEmail,
+          currentPassword: emailPassword
+        })
+      })
+
+      const data = await response.json()
+
+      if (response.ok) {
+        toast({
+          title: 'Success',
+          description: 'Email changed successfully! Please sign in again with your new email.'
+        })
+        setNewEmail('')
+        setEmailPassword('')
+        // Sign out after email change
+        setTimeout(() => {
+          router.push('/api/auth/signout')
+        }, 2000)
+      } else {
+        toast({
+          title: 'Error',
+          description: data.error || 'Failed to change email',
+          variant: 'destructive'
+        })
+      }
+    } catch (error) {
+      toast({
+        title: 'Error',
+        description: 'An error occurred while changing email',
+        variant: 'destructive'
+      })
+    } finally {
+      setIsChangingEmail(false)
+    }
+  }
 
   // Handle password change
   async function handlePasswordChange(e: React.FormEvent) {
@@ -89,6 +156,9 @@ export default function AdminSettingsPage() {
         setCurrentPassword('')
         setNewPassword('')
         setConfirmPassword('')
+        setShowCurrentPassword(false)
+        setShowNewPassword(false)
+        setShowConfirmPassword(false)
       } else {
         toast({
           title: 'Error',
@@ -213,6 +283,63 @@ export default function AdminSettingsPage() {
         </Button>
 
         <div className="space-y-6">
+        {/* Email Change Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Mail className="w-5 h-5 mr-2" />
+              Change Email Address
+            </CardTitle>
+            <CardDescription>Update your admin email address</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleEmailChange} className="space-y-4">
+              <div>
+                <Label htmlFor="new-email">New Email Address</Label>
+                <Input
+                  id="new-email"
+                  type="email"
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  placeholder="Enter new email address"
+                  required
+                />
+              </div>
+              <div>
+                <Label htmlFor="email-password">Current Password</Label>
+                <div className="relative">
+                  <Input
+                    id="email-password"
+                    type={showEmailPassword ? "text" : "password"}
+                    value={emailPassword}
+                    onChange={(e) => setEmailPassword(e.target.value)}
+                    placeholder="Verify with your current password"
+                    required
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowEmailPassword(!showEmailPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  >
+                    {showEmailPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+                <p className="text-xs text-gray-500 mt-1">
+                  You will be signed out and need to sign in with your new email
+                </p>
+              </div>
+              <Button
+                type="submit"
+                disabled={isChangingEmail}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {isChangingEmail ? 'Changing Email...' : 'Change Email'}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+
         {/* Password Change Section */}
         <Card>
           <CardHeader>
@@ -223,35 +350,65 @@ export default function AdminSettingsPage() {
             <form onSubmit={handlePasswordChange} className="space-y-4">
               <div>
                 <Label htmlFor="current-password">Current Password</Label>
-                <Input
-                  id="current-password"
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  required
-                />
+                <div className="relative">
+                  <Input
+                    id="current-password"
+                    type={showCurrentPassword ? "text" : "password"}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    required
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  >
+                    {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
               <div>
                 <Label htmlFor="new-password">New Password</Label>
-                <Input
-                  id="new-password"
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  required
-                  minLength={6}
-                />
+                <div className="relative">
+                  <Input
+                    id="new-password"
+                    type={showNewPassword ? "text" : "password"}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword(!showNewPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  >
+                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
               <div>
                 <Label htmlFor="confirm-password">Confirm New Password</Label>
-                <Input
-                  id="confirm-password"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  minLength={6}
-                />
+                <div className="relative">
+                  <Input
+                    id="confirm-password"
+                    type={showConfirmPassword ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  >
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
               </div>
               <Button
                 type="submit"

@@ -263,7 +263,7 @@ async function main() {
   const christmasDinner = await prisma.outing.create({
     data: {
       name: 'Christmas Dinner 2025',
-      description: 'Join us for our annual Christmas Dinner at the prestigious Radisson Blu Hotel on Edinburgh\'s historic Royal Mile. Enjoy a festive three-course meal in elegant surroundings, celebrate the season with fellow society members, and toast to another year of great golf and friendship. This special luncheon promises exceptional cuisine, warm hospitality, and the perfect opportunity to reconnect with friends old and new. Smart casual dress code. Limited to 60 guests - book early to avoid disappointment!',
+      description: 'Annual Christmas Dinner at the Radisson Blu Hotel on Edinburgh\'s Royal Mile. Festive three-course meal in elegant surroundings. Smart dress code.',
       date: new Date('2025-12-05'),
       time: '12:00',
       venue: 'Radisson Blu Hotel, The Royal Mile, 80 High St, Edinburgh EH1 1TH',

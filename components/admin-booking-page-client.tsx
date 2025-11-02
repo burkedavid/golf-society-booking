@@ -254,7 +254,9 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                     guests: booking.guests,
                     memberMeals: booking.memberMeals,
                     guestMeals: booking.guestMeals,
+                    memberHandicap: booking.memberHandicap,
                     totalCost: booking.totalCost,
+                    paymentStatus: booking.paymentStatus,
                     createdAt: new Date(booking.createdAt)
                   }))}
                 />
