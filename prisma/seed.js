@@ -12,7 +12,7 @@ async function main() {
     create: {
       email: 'admin@irishgolfsocietyscotland.com',
       passwordHash: adminPassword,
-      name: 'Admin McLoughlin',
+      name: 'IGSS Administrator',
       memberNumber: 'ADM001',
       handicap: 18,
       role: 'admin',
@@ -91,40 +91,28 @@ async function main() {
   // Seed common starter options for easy reuse
   const starterOptions = [
     {
-      name: 'Cullen Skink',
-      description: 'Traditional Scottish smoked haddock soup with leeks and potatoes',
-      allergens: JSON.stringify(['fish', 'dairy']),
+      name: 'Soup of the Day',
+      description: 'Homemade soup served with crusty bread',
+      allergens: JSON.stringify(['gluten']),
       sortOrder: 1
     },
     {
-      name: 'Smoked Salmon & Oatcakes',
-      description: 'Scottish smoked salmon with oatcakes and cream cheese',
-      allergens: JSON.stringify(['fish', 'dairy', 'gluten']),
+      name: 'Prawn Cocktail',
+      description: 'Prawns with Marie Rose sauce',
+      allergens: JSON.stringify(['shellfish', 'eggs']),
       sortOrder: 2
     },
     {
-      name: 'Haggis Bon Bons',
-      description: 'Traditional haggis wrapped in crispy coating with whisky sauce',
-      allergens: JSON.stringify(['gluten', 'dairy']),
+      name: 'Chicken Liver Pâté',
+      description: 'Smooth pâté with toast and chutney',
+      allergens: JSON.stringify(['gluten']),
       sortOrder: 3
     },
     {
-      name: 'Winter Vegetable Soup (V)',
-      description: 'Hearty seasonal vegetable soup with fresh herbs',
+      name: 'Melon & Parma Ham',
+      description: 'Fresh melon with Italian ham',
       allergens: JSON.stringify([]),
       sortOrder: 4
-    },
-    {
-      name: 'Prawn Cocktail',
-      description: 'Fresh prawns with Marie Rose sauce and lettuce',
-      allergens: JSON.stringify(['shellfish', 'eggs']),
-      sortOrder: 5
-    },
-    {
-      name: 'Chicken Liver Pâté',
-      description: 'Smooth pâté served with oatcakes and red onion chutney',
-      allergens: JSON.stringify(['gluten', 'dairy']),
-      sortOrder: 6
     }
   ]
 
@@ -140,46 +128,34 @@ async function main() {
   // Seed common main course options for easy reuse
   const mainCourseOptions = [
     {
-      name: 'Turnberry Sirloin Steak',
-      description: 'Prime Scottish beef with peppercorn sauce, triple-cooked chips and seasonal vegetables',
-      allergens: JSON.stringify(['dairy']),
+      name: 'Roast Chicken',
+      description: 'Roast chicken with vegetables and potatoes',
+      allergens: JSON.stringify([]),
       sortOrder: 1
     },
     {
-      name: 'Pan-Seared Scottish Salmon',
-      description: 'Fresh salmon with lemon herb butter, crushed new potatoes and samphire',
-      allergens: JSON.stringify(['fish', 'dairy']),
+      name: 'Grilled Salmon',
+      description: 'Salmon fillet with vegetables and potatoes',
+      allergens: JSON.stringify(['fish']),
       sortOrder: 2
     },
     {
-      name: 'Chicken Supreme',
-      description: 'Pan-roasted chicken breast with wild mushroom sauce and dauphinoise potatoes',
-      allergens: JSON.stringify(['dairy']),
+      name: 'Sirloin Steak',
+      description: 'Grilled steak with chips and vegetables',
+      allergens: JSON.stringify([]),
       sortOrder: 3
     },
     {
-      name: 'Wild Mushroom Wellington (V)',
-      description: 'Mixed mushrooms in puff pastry with red wine jus and roasted vegetables',
-      allergens: JSON.stringify(['gluten', 'dairy']),
+      name: 'Fish & Chips',
+      description: 'Battered fish with chips and peas',
+      allergens: JSON.stringify(['gluten', 'fish']),
       sortOrder: 4
     },
     {
-      name: 'Fish & Chips',
-      description: 'Beer battered haddock with hand-cut chips and mushy peas',
-      allergens: JSON.stringify(['gluten', 'fish']),
+      name: 'Vegetarian Option (V)',
+      description: 'Vegetable pasta or risotto',
+      allergens: JSON.stringify(['gluten', 'dairy']),
       sortOrder: 5
-    },
-    {
-      name: 'Lamb Shank',
-      description: 'Slow-cooked lamb shank with rosemary and red wine jus',
-      allergens: JSON.stringify([]),
-      sortOrder: 6
-    },
-    {
-      name: 'Vegetarian Haggis (V)',
-      description: 'Traditional recipe made with vegetables, served with neeps and tatties',
-      allergens: JSON.stringify(['gluten']),
-      sortOrder: 7
     }
   ]
 
@@ -199,46 +175,28 @@ async function main() {
   // Seed common dessert options for easy reuse
   const dessertOptions = [
     {
-      name: 'Sticky Toffee Pudding',
-      description: 'Classic pudding with salted caramel sauce and vanilla ice cream',
-      allergens: JSON.stringify(['gluten', 'dairy', 'eggs']),
+      name: 'Ice Cream',
+      description: 'Vanilla, chocolate or strawberry',
+      allergens: JSON.stringify(['dairy']),
       sortOrder: 1
     },
     {
-      name: 'Chocolate Brownie',
-      description: 'Rich chocolate brownie with salted caramel ice cream',
-      allergens: JSON.stringify(['gluten', 'dairy', 'eggs']),
+      name: 'Cheesecake',
+      description: 'Creamy cheesecake with fruit',
+      allergens: JSON.stringify(['dairy', 'eggs', 'gluten']),
       sortOrder: 2
     },
     {
-      name: 'Traditional Christmas Pudding',
-      description: 'Rich fruit pudding with brandy butter and vanilla custard',
+      name: 'Chocolate Brownie',
+      description: 'Warm brownie with ice cream',
       allergens: JSON.stringify(['gluten', 'dairy', 'eggs']),
       sortOrder: 3
     },
     {
-      name: 'Bailey\'s Cheesecake',
-      description: 'Creamy Bailey\'s cheesecake with chocolate sauce and shortbread',
-      allergens: JSON.stringify(['dairy', 'eggs', 'gluten']),
+      name: 'Fruit Salad',
+      description: 'Fresh seasonal fruit',
+      allergens: JSON.stringify([]),
       sortOrder: 4
-    },
-    {
-      name: 'Ice Cream Selection (V)',
-      description: 'Selection of vanilla, chocolate and strawberry ice cream with fresh berries',
-      allergens: JSON.stringify(['dairy']),
-      sortOrder: 5
-    },
-    {
-      name: 'Scottish Tablet Trifle',
-      description: 'Layers of sponge, cream and traditional tablet pieces',
-      allergens: JSON.stringify(['dairy', 'eggs', 'gluten']),
-      sortOrder: 6
-    },
-    {
-      name: 'Lemon Posset (V)',
-      description: 'Smooth lemon dessert with shortbread biscuits',
-      allergens: JSON.stringify(['dairy', 'gluten']),
-      sortOrder: 7
     }
   ]
 
@@ -350,9 +308,9 @@ async function main() {
   console.log('     - declan@email.com / member123')
   console.log('')
   console.log('🍽️  Common Menu Options:')
-  console.log('   - 6 Starter options')
-  console.log('   - 7 Main course options')
-  console.log('   - 7 Dessert options')
+  console.log('   - 4 Starter options')
+  console.log('   - 5 Main course options')
+  console.log('   - 4 Dessert options')
   console.log('')
   console.log('🎄 Christmas Dinner 2025 Created:')
   console.log('   Date: Friday, 5th December 2025 at 12:00')

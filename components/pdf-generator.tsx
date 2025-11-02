@@ -405,28 +405,20 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
         const memberMeals = JSON.parse(booking.memberMeals || '{}')
         const guestMeals = JSON.parse(booking.guestMeals || '[]')
 
-        // Debug logging
-        console.log(`Booking ${index + 1} (${booking.user.name}):`, {
-          paymentStatus: booking.paymentStatus,
-          hasPaymentStatus: 'paymentStatus' in booking,
-          bookingKeys: Object.keys(booking)
-        })
-
         // Member row
         const memberDietaryInfo = memberMeals.specialRequests?.trim() ?
           `** ${memberMeals.specialRequests.substring(0, DIETARY_TEXT_MAX_LENGTH)}${memberMeals.specialRequests.length > DIETARY_TEXT_MAX_LENGTH ? '...' : ''}` : 'None'
 
-        // Determine payment status display
-        let paymentDisplay = 'NO'
-        if (booking.paymentStatus === 'paid' || booking.paymentStatus === 'PAID') {
-          paymentDisplay = '✓'
-        } else if (booking.paymentStatus === 'pending' || booking.paymentStatus === 'PENDING' || !booking.paymentStatus) {
-          paymentDisplay = 'NO'
+        // Determine payment status display - more robust checking
+        let paymentDisplay = 'Unpaid'
+        const status = String(booking.paymentStatus || 'pending').toLowerCase().trim()
+        if (status === 'paid') {
+          paymentDisplay = 'Paid'
+        } else if (status === 'pending' || status === '' || !booking.paymentStatus) {
+          paymentDisplay = 'Unpaid'
         } else {
-          paymentDisplay = String(booking.paymentStatus)
+          paymentDisplay = status.toUpperCase()
         }
-
-        console.log(`  Payment display for ${booking.user.name}:`, paymentDisplay)
 
         bookingDetails.push([
           (index + 1).toString(),
@@ -479,15 +471,15 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
         },
         columnStyles: {
           0: { cellWidth: 8, halign: 'center' },
-          1: { cellWidth: 25 },
+          1: { cellWidth: 22 },
           2: { cellWidth: 18, halign: 'center' },
           3: { cellWidth: 15, halign: 'center' },
           4: { cellWidth: 12, halign: 'center' },
-          5: { cellWidth: 22 },
-          6: { cellWidth: 22 },
-          7: { cellWidth: 22 },
-          8: { cellWidth: 38 },
-          9: { cellWidth: 14, halign: 'center' }
+          5: { cellWidth: 19 },
+          6: { cellWidth: 19 },
+          7: { cellWidth: 19 },
+          8: { cellWidth: 33 },
+          9: { cellWidth: 15, halign: 'center' }
         },
         margin: { left: 5, right: 5 },
         didDrawPage: (data: any) => {
