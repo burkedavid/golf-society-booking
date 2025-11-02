@@ -405,9 +405,28 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
         const memberMeals = JSON.parse(booking.memberMeals || '{}')
         const guestMeals = JSON.parse(booking.guestMeals || '[]')
 
+        // Debug logging
+        console.log(`Booking ${index + 1} (${booking.user.name}):`, {
+          paymentStatus: booking.paymentStatus,
+          hasPaymentStatus: 'paymentStatus' in booking,
+          bookingKeys: Object.keys(booking)
+        })
+
         // Member row
         const memberDietaryInfo = memberMeals.specialRequests?.trim() ?
           `** ${memberMeals.specialRequests.substring(0, DIETARY_TEXT_MAX_LENGTH)}${memberMeals.specialRequests.length > DIETARY_TEXT_MAX_LENGTH ? '...' : ''}` : 'None'
+
+        // Determine payment status display
+        let paymentDisplay = 'NO'
+        if (booking.paymentStatus === 'paid' || booking.paymentStatus === 'PAID') {
+          paymentDisplay = '✓'
+        } else if (booking.paymentStatus === 'pending' || booking.paymentStatus === 'PENDING' || !booking.paymentStatus) {
+          paymentDisplay = 'NO'
+        } else {
+          paymentDisplay = String(booking.paymentStatus)
+        }
+
+        console.log(`  Payment display for ${booking.user.name}:`, paymentDisplay)
 
         bookingDetails.push([
           (index + 1).toString(),
@@ -419,9 +438,7 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
           memberMeals.mainCourse || 'N/A',
           memberMeals.dessert || 'N/A',
           memberDietaryInfo,
-          (booking.paymentStatus === 'paid' || booking.paymentStatus === 'PAID') ? '✓' :
-          (booking.paymentStatus === 'pending' || booking.paymentStatus === 'PENDING' || !booking.paymentStatus) ? 'NO' :
-          booking.paymentStatus
+          paymentDisplay
         ])
 
         // Guest rows
