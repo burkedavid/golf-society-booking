@@ -65,6 +65,7 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
         <Card
           className="w-full max-w-lg shadow-2xl bg-white max-h-[95vh] overflow-y-auto rounded-t-2xl sm:rounded-lg animate-slide-up sm:animate-none pointer-events-auto"
           onClick={(e) => e.stopPropagation()}
+          onTouchEnd={(e) => e.stopPropagation()}
         >
           <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg relative p-3 sm:p-4">
             <div className="flex items-start justify-between">
@@ -224,8 +225,8 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
               <Button
                 onClick={handleClose}
                 onTouchEnd={(e) => {
-                  e.preventDefault()
-                  handleClose(e)
+                  e.stopPropagation()
+                  handleClose()
                 }}
                 className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2.5 sm:py-3 text-sm sm:text-base touch-manipulation cursor-pointer"
               >
