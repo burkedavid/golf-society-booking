@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { RotateCcw, CheckCircle, AlertCircle } from 'lucide-react'
+import { RotateCcw, CheckCircle, AlertCircle, Copy, Check } from 'lucide-react'
 
 interface PasswordResetButtonProps {
   memberId: string
@@ -16,6 +16,8 @@ export function PasswordResetButton({ memberId, memberName }: PasswordResetButto
   const [error, setError] = useState('')
   const [resetSuccess, setResetSuccess] = useState(false)
   const [userInfo, setUserInfo] = useState<{ name: string; email: string; memberNumber: string } | null>(null)
+  const [tempPassword, setTempPassword] = useState<string>('')
+  const [copied, setCopied] = useState(false)
 
   const handleResetPassword = async () => {
     setLoading(true)
@@ -36,6 +38,7 @@ export function PasswordResetButton({ memberId, memberName }: PasswordResetButto
         const data = await response.json()
         setResetSuccess(true)
         setUserInfo(data.userInfo)
+        setTempPassword(data.tempPassword || '')
       } else {
         const errorData = await response.json()
         setError(errorData.error || 'Failed to reset password')
@@ -50,8 +53,20 @@ export function PasswordResetButton({ memberId, memberName }: PasswordResetButto
   const handleClose = () => {
     setResetSuccess(false)
     setUserInfo(null)
+    setTempPassword('')
+    setCopied(false)
     setError('')
     setIsOpen(false)
+  }
+
+  const handleCopyPassword = async () => {
+    try {
+      await navigator.clipboard.writeText(tempPassword)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000) // Reset after 2 seconds
+    } catch (err) {
+      console.error('Failed to copy password:', err)
+    }
   }
 
   return (
@@ -149,25 +164,40 @@ export function PasswordResetButton({ memberId, memberName }: PasswordResetButto
                       </div>
                     </div>
 
-                    <div className="bg-orange-50 border border-orange-200 rounded-lg p-3 sm:p-4">
-                      <div className="flex items-start space-x-3">
-                        <div className="flex-shrink-0 mt-0.5">
-                          <AlertCircle className="h-5 w-5 text-orange-600" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <h3 className="text-sm font-medium text-orange-800 mb-2">
-                            Check Server Logs for Password
+                    <div className="bg-orange-50 border-2 border-orange-300 rounded-lg p-4">
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-sm font-semibold text-orange-900">
+                            Temporary Password
                           </h3>
-                          <div className="text-sm text-orange-700 leading-relaxed space-y-2">
-                            <p>
-                              For security reasons, the temporary password is <strong>not displayed here</strong>.
-                            </p>
-                            <p>
-                              The password has been logged to the server console/terminal.
-                              Check your deployment logs (Vercel/local terminal) for the password.
-                            </p>
-                          </div>
+                          <Button
+                            size="sm"
+                            onClick={handleCopyPassword}
+                            className="bg-orange-600 hover:bg-orange-700 text-white"
+                          >
+                            {copied ? (
+                              <>
+                                <Check className="w-3 h-3 mr-1" />
+                                Copied!
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3 mr-1" />
+                                Copy
+                              </>
+                            )}
+                          </Button>
                         </div>
+
+                        <div className="bg-white border-2 border-orange-400 rounded p-3 text-center">
+                          <code className="text-2xl font-mono font-bold text-orange-900 tracking-wider select-all">
+                            {tempPassword}
+                          </code>
+                        </div>
+
+                        <p className="text-xs text-orange-700">
+                          ⚠️ Share this password securely with the member via email or phone. They should change it after first login.
+                        </p>
                       </div>
                     </div>
 
@@ -175,9 +205,9 @@ export function PasswordResetButton({ memberId, memberName }: PasswordResetButto
                       <div className="text-sm text-blue-800">
                         <p className="font-medium mb-2">Next Steps:</p>
                         <ul className="list-disc list-inside space-y-1 text-xs leading-relaxed">
-                          <li>Check server logs/terminal for the temporary password</li>
-                          <li>Share the password securely with the member (email, phone, etc.)</li>
-                          <li>Member should change password after first login</li>
+                          <li>Copy the temporary password using the button above</li>
+                          <li>Email or call the member with their login credentials</li>
+                          <li>Advise member to change password after first login</li>
                           <li>Password is active immediately</li>
                         </ul>
                       </div>

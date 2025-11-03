@@ -107,8 +107,7 @@ export async function POST(
         }
       })
 
-      // Security: Log password server-side only (never send in API response)
-      // Admin must check server logs/terminal to get the temporary password
+      // Log to server console as backup
       console.log('🔐 ============================================')
       console.log(`   PASSWORD RESET FOR: ${user.name} (${user.email})`)
       console.log(`   Member Number: ${user.memberNumber}`)
@@ -116,9 +115,11 @@ export async function POST(
       console.log('   ⚠️  Provide this password to the user securely')
       console.log('🔐 ============================================')
 
+      // Return password to admin UI (admins are authenticated and need to communicate this to members)
       return NextResponse.json({
         success: true,
-        message: `Password has been reset successfully. Check server logs for the temporary password.`,
+        message: `Password has been reset successfully.`,
+        tempPassword: tempPassword, // Send to authenticated admin only
         userInfo: {
           name: user.name,
           email: user.email,
