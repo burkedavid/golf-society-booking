@@ -193,7 +193,7 @@ export default async function AdminDashboard() {
             <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-3 sm:p-3 lg:p-4">
               <CardTitle className="text-sm sm:text-sm font-medium flex items-center justify-center lg:justify-start">
                 <CalendarDays className="w-4 h-4 sm:w-4 sm:h-4 mr-2 sm:mr-2" />
-                <span className="sm:hidden md:inline">Total </span>Outings
+                Total Outings
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 sm:p-4 lg:p-6 text-center lg:text-left">
@@ -206,7 +206,7 @@ export default async function AdminDashboard() {
             <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-3 sm:p-3 lg:p-4">
               <CardTitle className="text-sm sm:text-sm font-medium flex items-center justify-center lg:justify-start">
                 <Users className="w-4 h-4 sm:w-4 sm:h-4 mr-2 sm:mr-2" />
-                <span className="sm:hidden md:inline">Total </span>Members
+                Total Members
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 sm:p-4 lg:p-6 text-center lg:text-left">
@@ -219,7 +219,7 @@ export default async function AdminDashboard() {
             <CardHeader className="bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-t-lg p-3 sm:p-3 lg:p-4">
               <CardTitle className="text-sm sm:text-sm font-medium flex items-center justify-center lg:justify-start">
                 <Trophy className="w-4 h-4 sm:w-4 sm:h-4 mr-2 sm:mr-2" />
-                <span className="sm:hidden md:inline">Total </span>Bookings
+                Total Bookings
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 sm:p-4 lg:p-6 text-center lg:text-left">
@@ -232,7 +232,7 @@ export default async function AdminDashboard() {
             <CardHeader className="bg-gradient-to-r from-yellow-600 to-orange-600 text-white rounded-t-lg p-3 sm:p-3 lg:p-4">
               <CardTitle className="text-sm sm:text-sm font-medium flex items-center justify-center lg:justify-start">
                 <PoundSterling className="w-4 h-4 sm:w-4 sm:h-4 mr-2 sm:mr-2" />
-                <span className="sm:hidden md:inline">Total </span>Revenue
+                Total Revenue
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 sm:p-4 lg:p-6 text-center lg:text-left">
@@ -245,7 +245,7 @@ export default async function AdminDashboard() {
             <CardHeader className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-t-lg p-3 sm:p-3 lg:p-4">
               <CardTitle className="text-sm sm:text-sm font-medium flex items-center justify-center lg:justify-start">
                 <CreditCard className="w-4 h-4 sm:w-4 sm:h-4 mr-2 sm:mr-2" />
-                <span className="sm:hidden md:inline">Paid </span>Subscriptions
+                Paid Subscriptions
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 sm:p-4 lg:p-6 text-center lg:text-left">
