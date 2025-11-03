@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Trophy, Mail, Lock, Users, MapPin, UserPlus, Phone, Target, Building } from 'lucide-react'
+import { Trophy, Mail, Lock, Users, MapPin, UserPlus, Phone, Target, Building, Eye, EyeOff } from 'lucide-react'
 
 export default function SignInPage() {
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin')
@@ -46,6 +46,33 @@ export default function SignInPage() {
     }
   }, [registrationEnabled, activeTab])
 
+  // Detect browser autofill and update React state
+  useEffect(() => {
+    // Small delay to allow browser autofill to complete
+    const timer = setTimeout(() => {
+      const emailInput = document.getElementById('signup-email') as HTMLInputElement
+      const passwordInput = document.getElementById('signup-password') as HTMLInputElement
+      const nameInput = document.getElementById('signup-name') as HTMLInputElement
+      const phoneInput = document.getElementById('signup-phone') as HTMLInputElement
+
+      // Update state if browser has filled the fields
+      if (emailInput?.value && !signUpEmail) {
+        setSignUpEmail(emailInput.value)
+      }
+      if (passwordInput?.value && !signUpPassword) {
+        setSignUpPassword(passwordInput.value)
+      }
+      if (nameInput?.value && !signUpName) {
+        setSignUpName(nameInput.value)
+      }
+      if (phoneInput?.value && !signUpPhone) {
+        setSignUpPhone(phoneInput.value)
+      }
+    }, 100)
+
+    return () => clearTimeout(timer)
+  }, [activeTab]) // Re-run when switching tabs
+
   // Sign In Form State
   const [signInEmail, setSignInEmail] = useState('')
   const [signInPassword, setSignInPassword] = useState('')
@@ -59,6 +86,9 @@ export default function SignInPage() {
   const [signUpPlaceOfBirth, setSignUpPlaceOfBirth] = useState('')
   const [signUpHomeGolfClub, setSignUpHomeGolfClub] = useState('')
   const [signUpProposingMember, setSignUpProposingMember] = useState('')
+  const [showSignUpPassword, setShowSignUpPassword] = useState(false)
+  const [showSignInPassword, setShowSignInPassword] = useState(false)
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -97,6 +127,7 @@ export default function SignInPage() {
     setLoading(true)
     setError('')
     setSuccess('')
+    setFieldErrors({})
 
     try {
       const response = await fetch('/api/auth/register', {
@@ -119,7 +150,19 @@ export default function SignInPage() {
       const data = await response.json()
 
       if (!response.ok) {
-        setError(data.error || 'Registration failed')
+        // Handle validation errors with field-specific details
+        if (data.details && Array.isArray(data.details)) {
+          const errors: Record<string, string> = {}
+          data.details.forEach((err: any) => {
+            if (err.path && err.path.length > 0) {
+              errors[err.path[0]] = err.message
+            }
+          })
+          setFieldErrors(errors)
+          setError('Please fix the errors below')
+        } else {
+          setError(data.error || 'Registration failed')
+        }
       } else {
         setSuccess(data.message)
         // Clear form
@@ -241,6 +284,7 @@ export default function SignInPage() {
                       <input
                         id="signin-email"
                         type="email"
+                        autoComplete="email"
                         value={signInEmail}
                         onChange={(e) => setSignInEmail(e.target.value)}
                         required
@@ -260,13 +304,25 @@ export default function SignInPage() {
                       </div>
                       <input
                         id="signin-password"
-                        type="password"
+                        type={showSignInPassword ? "text" : "password"}
+                        autoComplete="current-password"
                         value={signInPassword}
                         onChange={(e) => setSignInPassword(e.target.value)}
                         required
-                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
+                        className="w-full pl-10 pr-12 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
                         placeholder="Enter your password"
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowSignInPassword(!showSignInPassword)}
+                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                      >
+                        {showSignInPassword ? (
+                          <EyeOff className="h-5 w-5" />
+                        ) : (
+                          <Eye className="h-5 w-5" />
+                        )}
+                      </button>
                     </div>
                   </div>
 
@@ -329,34 +385,60 @@ export default function SignInPage() {
                       <input
                         id="signup-email"
                         type="email"
+                        autoComplete="email"
                         value={signUpEmail}
                         onChange={(e) => setSignUpEmail(e.target.value)}
                         required
-                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
+                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base ${
+                          fieldErrors.email ? 'border-red-500' : 'border-gray-200'
+                        }`}
                         placeholder="Enter your email"
                       />
                     </div>
+                    {fieldErrors.email && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.email}</p>
+                    )}
                   </div>
                   
                   <div>
-                    <label htmlFor="signup-password" className="block text-sm font-semibold text-gray-700 mb-2">
-                      Password *
-                    </label>
+                    <div className="flex items-baseline justify-between mb-2">
+                      <label htmlFor="signup-password" className="text-sm font-semibold text-gray-700">
+                        Password *
+                      </label>
+                      <span className="text-xs text-gray-500">Must be at least 8 characters</span>
+                    </div>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                         <Lock className="h-5 w-5 text-gray-400" />
                       </div>
                       <input
                         id="signup-password"
-                        type="password"
+                        type={showSignUpPassword ? "text" : "password"}
+                        autoComplete="new-password"
                         value={signUpPassword}
                         onChange={(e) => setSignUpPassword(e.target.value)}
                         required
-                        minLength={6}
-                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
-                        placeholder="Minimum 6 characters"
+                        minLength={8}
+                        className={`w-full pl-10 pr-12 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base ${
+                          fieldErrors.password ? 'border-red-500' : 'border-gray-200'
+                        }`}
+                        placeholder="Minimum 8 characters"
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowSignUpPassword(!showSignUpPassword)}
+                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+                      >
+                        {showSignUpPassword ? (
+                          <EyeOff className="h-5 w-5" />
+                        ) : (
+                          <Eye className="h-5 w-5" />
+                        )}
+                      </button>
                     </div>
+                    {fieldErrors.password && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.password}</p>
+                    )}
                   </div>
 
                   <div>
@@ -370,13 +452,19 @@ export default function SignInPage() {
                       <input
                         id="signup-name"
                         type="text"
+                        autoComplete="name"
                         value={signUpName}
                         onChange={(e) => setSignUpName(e.target.value)}
                         required
-                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
+                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base ${
+                          fieldErrors.name ? 'border-red-500' : 'border-gray-200'
+                        }`}
                         placeholder="e.g. Seamus O'Connor"
                       />
                     </div>
+                    {fieldErrors.name && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.name}</p>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -396,10 +484,15 @@ export default function SignInPage() {
                           step="0.1"
                           value={signUpHandicap}
                           onChange={(e) => setSignUpHandicap(e.target.value === '' ? '' : Number(e.target.value))}
-                          className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
+                          className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base ${
+                            fieldErrors.handicap ? 'border-red-500' : 'border-gray-200'
+                          }`}
                           placeholder="e.g. 18.5"
                         />
                       </div>
+                      {fieldErrors.handicap && (
+                        <p className="mt-1 text-sm text-red-600">{fieldErrors.handicap}</p>
+                      )}
                     </div>
 
                     <div>
@@ -413,6 +506,7 @@ export default function SignInPage() {
                         <input
                           id="signup-phone"
                           type="tel"
+                          autoComplete="tel"
                           value={signUpPhone}
                           onChange={(e) => setSignUpPhone(e.target.value)}
                           className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
