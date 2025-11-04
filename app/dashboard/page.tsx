@@ -443,6 +443,15 @@ export default async function Dashboard() {
                             </div>
                           </div>
 
+                          {/* Payment Reference - Subtle Display */}
+                          {booking.paymentReference && (
+                            <div className="px-2 py-1 bg-gray-50 border border-gray-200 rounded-lg">
+                              <p className="text-xs text-gray-500 text-center">
+                                Payment Ref: <span className="font-mono font-semibold text-gray-700">{booking.paymentReference}</span>
+                              </p>
+                            </div>
+                          )}
+
                           {/* Manage Button - Always visible on mobile for future events */}
                           {new Date(booking.outing.date) >= now && (
                             <div className="w-full">

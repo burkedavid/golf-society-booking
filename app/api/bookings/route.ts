@@ -163,25 +163,28 @@ export async function POST(request: NextRequest) {
       })
 
       // Generate payment reference after booking is created
-      const memberLastName = session.user.name?.split(' ').pop()?.toUpperCase() || 'MEMBER'
+      // Format: SSSS-ET-MMDD-### (max 16 chars, bank-safe)
+      const memberLastName = session.user.name?.split(' ').pop()?.toUpperCase() || 'MEMB'
+      const surnameShort = memberLastName.substring(0, 4).padEnd(4, 'X') // First 4 letters, pad if needed
 
-      // Get friendly event type code
+      // Get 2-letter event type code
       const eventTypeMap: { [key: string]: string } = {
-        'golf_outing': 'GOLF',
-        'christmas_dinner': 'XMAS',
-        'agm': 'AGM'
+        'golf_outing': 'GO',
+        'christmas_dinner': 'XM',
+        'agm': 'AG'
       }
-      const eventType = eventTypeMap[outing.eventType] || 'EVENT'
+      const eventType = eventTypeMap[outing.eventType] || 'EV'
 
-      // Format date as MMMDD (e.g., JAN15, DEC25)
+      // Format date as MMDD (e.g., 0115, 1225)
       const eventDate = new Date(outing.date)
-      const monthNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
-      const month = monthNames[eventDate.getMonth()]
+      const month = (eventDate.getMonth() + 1).toString().padStart(2, '0')
       const day = eventDate.getDate().toString().padStart(2, '0')
       const dateCode = `${month}${day}`
 
-      const bookingIdShort = newBooking.id.slice(-4).toUpperCase()
-      const paymentReference = `${memberLastName}-${eventType}-${dateCode}-${bookingIdShort}`
+      // Get last 3 digits of member number (e.g., IGS042 -> 042)
+      const memberNumberShort = session.user.memberNumber?.replace(/\D/g, '').slice(-3).padStart(3, '0') || '000'
+
+      const paymentReference = `${surnameShort}-${eventType}-${dateCode}-${memberNumberShort}`
 
       // Update booking with payment reference
       return await tx.booking.update({

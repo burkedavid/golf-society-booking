@@ -23,6 +23,7 @@ interface Booking {
   memberMeals: any
   guestMeals: any[]
   specialRequests?: string
+  paymentReference?: string
   outing: {
     id: string
     name: string
@@ -391,6 +392,15 @@ export default function ManageBooking({ params }: { params: { bookingId: string 
                 <p className="text-xs sm:text-sm text-gray-600">Current Total</p>
               </div>
             </div>
+
+            {/* Payment Reference - Subtle Display */}
+            {booking.paymentReference && (
+              <div className="mt-4 pt-3 border-t border-gray-200">
+                <p className="text-xs text-gray-500 text-center">
+                  Payment Reference: <span className="font-mono font-semibold text-gray-700">{booking.paymentReference}</span>
+                </p>
+              </div>
+            )}
           </CardContent>
         </Card>
 
