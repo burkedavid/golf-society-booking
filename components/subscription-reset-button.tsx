@@ -65,7 +65,8 @@ export function SubscriptionResetButton({ currentYear, totalMembers }: Subscript
       <AlertDialogTrigger asChild>
         <Button
           variant="outline"
-          className="w-full sm:w-auto bg-orange-50 border-orange-300 text-orange-700 hover:bg-orange-100 hover:text-orange-800 hover:border-orange-400"
+          className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-indigo-600 border-blue-700 text-white hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl transition-all duration-200 font-semibold"
+          title={`Reset all ${totalMembers} member subscriptions to year ${nextYear}. All members will be marked as unpaid and subscription dates will be cleared.`}
         >
           <CalendarClock className="w-4 h-4 mr-2" />
           <span className="hidden sm:inline">Start New Year ({currentYear} → {nextYear})</span>

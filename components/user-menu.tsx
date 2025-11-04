@@ -12,11 +12,20 @@ interface UserMenuProps {
 }
 
 export function UserMenu({ variant = 'default' }: UserMenuProps) {
-  const { data: session } = useSession()
+  const { data: session, status } = useSession()
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
 
-  console.log('UserMenu session:', session) // Debug log
+  console.log('UserMenu status:', status, 'session:', session) // Debug log
+
+  // Show loading state while session is being fetched
+  if (status === 'loading') {
+    return (
+      <div className="flex items-center space-x-2">
+        <div className="animate-pulse w-8 h-8 bg-gray-200 rounded-full" />
+      </div>
+    )
+  }
 
   if (!session) {
     console.log('UserMenu: No session found') // Debug log
@@ -41,6 +50,11 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
   const handleSettings = () => {
     setIsOpen(false)
     router.push('/admin/settings')
+  }
+
+  const handleProfile = () => {
+    setIsOpen(false)
+    router.push('/profile')
   }
 
   const buttonClasses = variant === 'header' 
@@ -100,6 +114,18 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
                   >
                     <Settings className="w-4 h-4 mr-2" />
                     Settings
+                  </Button>
+                )}
+
+                {session.user.role !== 'admin' && (
+                  <Button
+                    onClick={handleProfile}
+                    variant="outline"
+                    size="sm"
+                    className="w-full mt-3 text-green-600 border-green-200 hover:bg-green-50"
+                  >
+                    <User className="w-4 h-4 mr-2" />
+                    Profile
                   </Button>
                 )}
 

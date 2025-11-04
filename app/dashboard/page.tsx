@@ -163,28 +163,8 @@ export default async function Dashboard() {
                   <span className="sm:hidden">#{session.user.memberNumber}</span>
                 </div>
               </div>
-              <Link href="/profile" className="hidden sm:block">
-                <Button variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
-                  <Users className="w-4 h-4 mr-2" />
-                  Profile
-                </Button>
-              </Link>
               <ClientUserMenu variant="header" />
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile Profile Link - Only show on small screens */}
-      <div className="sm:hidden bg-green-700 border-t border-green-600">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex justify-center py-3">
-            <Link href="/profile">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-green-600">
-                <Users className="w-4 h-4 mr-1" />
-                Profile • HC: {session.user.handicap}
-              </Button>
-            </Link>
           </div>
         </div>
       </div>
