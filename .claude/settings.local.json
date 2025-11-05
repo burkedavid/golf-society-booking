@@ -20,5 +20,8 @@
     ],
     "deny": [],
     "ask": []
-  }
+  },
+  "disabledMcpjsonServers": [
+    "atlassian"
+  ]
 }

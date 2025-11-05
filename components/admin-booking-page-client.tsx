@@ -80,6 +80,14 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
     })
   }, [outing.bookings, paymentFilter])
 
+  // Calculate total people in filtered bookings (members + guests)
+  const filteredTotalPeople = useMemo(() => {
+    return filteredBookings.reduce((total: number, booking: any) => {
+      const guests = JSON.parse(booking.guests || '[]')
+      return total + 1 + guests.length // 1 for member + number of guests
+    }, 0)
+  }, [filteredBookings])
+
   // Clear all filters
   const clearFilters = () => {
     setPaymentFilter('all')
@@ -467,7 +475,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                 <div className="flex-1">
                   <CardTitle className="flex items-center text-lg sm:text-xl mb-1">
                     <Users className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-                    Bookings ({filteredBookings.length}{filteredBookings.length !== outing.bookings.length && ` of ${outing.bookings.length}`})
+                    Bookings ({filteredBookings.length}{filteredBookings.length !== outing.bookings.length && ` of ${outing.bookings.length}`}) - {filteredTotalPeople} {filteredTotalPeople === 1 ? 'Person' : 'People'}
                   </CardTitle>
                   <CardDescription className="text-blue-100 text-sm">
                     <span className="hidden sm:inline">Filter and manage member bookings, guest details, and meal choices</span>

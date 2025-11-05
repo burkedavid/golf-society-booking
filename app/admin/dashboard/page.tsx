@@ -431,7 +431,7 @@ export default async function AdminDashboard() {
                                 <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">
                                   <h4 className="font-semibold text-blue-900 flex items-center">
                                     <Users className="w-4 h-4 mr-2" />
-                                    View Booking Details ({outing.bookings.length})
+                                    View Booking Details ({outing.bookings.length}) - {totalPeople} {totalPeople === 1 ? 'Person' : 'People'}
                                   </h4>
                                   <div className="text-blue-600 group-open:rotate-180 transition-transform">
                                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
