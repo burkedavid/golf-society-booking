@@ -57,9 +57,9 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
     router.push('/profile')
   }
 
-  const buttonClasses = variant === 'header' 
-    ? "flex items-center space-x-2 text-white hover:text-green-100 hover:bg-white/10"
-    : "flex items-center space-x-2 text-gray-700 hover:text-gray-900"
+  const buttonClasses = variant === 'header'
+    ? "flex items-center space-x-2 text-white hover:text-green-100 hover:bg-white/10 h-12 sm:h-10 px-3 sm:px-4"
+    : "flex items-center space-x-2 text-gray-700 hover:text-gray-900 h-12 sm:h-10 px-3 sm:px-4"
 
   const iconClasses = variant === 'header' ? "text-white" : ""
 
@@ -70,9 +70,9 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
         onClick={() => setIsOpen(!isOpen)}
         className={buttonClasses}
       >
-        <User className={`w-4 h-4 ${iconClasses}`} />
+        <User className={`w-5 h-5 sm:w-4 sm:h-4 ${iconClasses}`} />
         <span className="hidden md:block">{session.user.name}</span>
-        <ChevronDown className={`w-4 h-4 ${iconClasses}`} />
+        <ChevronDown className={`w-5 h-5 sm:w-4 sm:h-4 ${iconClasses}`} />
       </Button>
 
       {isOpen && (

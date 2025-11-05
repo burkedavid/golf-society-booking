@@ -12,6 +12,6 @@ export default async function HomePage() {
   if (session.user.role === 'admin') {
     redirect('/admin/dashboard')
   } else {
-    redirect('/member/dashboard')
+    redirect('/dashboard')
   }
 } 
