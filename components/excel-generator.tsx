@@ -296,14 +296,34 @@ export function ExcelGenerator({ outing, bookings }: ExcelGeneratorProps) {
 
       // Create Blob and download link
       const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = fileName
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
+
+      // Check if we're on iOS
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+
+      if (isIOS) {
+        // iOS Safari: Open in new tab, then user can save from there
+        const url = URL.createObjectURL(blob)
+        const newWindow = window.open(url, '_blank')
+        if (newWindow) {
+          // Give user instructions
+          setTimeout(() => {
+            alert('Your Excel file has opened in a new tab. Tap the download icon (down arrow) at the top right to save it to your Files app.')
+          }, 500)
+        } else {
+          alert('Please enable pop-ups for this site to download Excel files on iOS.')
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 10000)
+      } else {
+        // Desktop/Android: Direct download
+        const url = URL.createObjectURL(blob)
+        const link = document.createElement('a')
+        link.href = url
+        link.download = fileName
+        document.body.appendChild(link)
+        link.click()
+        document.body.removeChild(link)
+        URL.revokeObjectURL(url)
+      }
 
     } catch (error) {
       console.error('Error generating Excel:', error)
