@@ -10,6 +10,7 @@ import { MealEditModal } from '@/components/meal-edit-modal'
 import { AdminBookingClient } from '@/components/admin-booking-client'
 import { BookingDeleteButton } from '@/components/booking-delete-button'
 import { PDFGenerator } from '@/components/pdf-generator'
+import { ExcelGenerator } from '@/components/excel-generator'
 import { ArrowLeft, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK } from '@/lib/utils'
@@ -238,36 +239,68 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                     <span className="sm:hidden">Meal breakdown for kitchen</span>
                   </CardDescription>
                 </div>
-                <PDFGenerator 
-                  outing={{
-                    id: outing.id,
-                    name: outing.name,
-                    description: outing.description || '',
-                    date: new Date(outing.date),
-                    time: outing.time || '',
-                    venue: outing.venue || '',
-                    capacity: outing.capacity,
-                    memberPrice: outing.memberPrice,
-                    guestPrice: outing.guestPrice || 0,
-                    registrationDeadline: new Date(outing.registrationDeadline)
-                  }}
-                  bookings={outing.bookings.map((booking: any) => ({
-                    id: booking.id,
-                    user: {
-                      name: booking.user.name,
-                      email: booking.user.email,
-                      phone: booking.user.phone,
-                      memberNumber: booking.user.memberNumber
-                    },
-                    guests: booking.guests,
-                    memberMeals: booking.memberMeals,
-                    guestMeals: booking.guestMeals,
-                    memberHandicap: booking.memberHandicap,
-                    totalCost: booking.totalCost,
-                    paymentStatus: booking.paymentStatus,
-                    createdAt: new Date(booking.createdAt)
-                  }))}
-                />
+                <div className="flex gap-2">
+                  <PDFGenerator
+                    outing={{
+                      id: outing.id,
+                      name: outing.name,
+                      description: outing.description || '',
+                      date: new Date(outing.date),
+                      time: outing.time || '',
+                      venue: outing.venue || '',
+                      capacity: outing.capacity,
+                      memberPrice: outing.memberPrice,
+                      guestPrice: outing.guestPrice || 0,
+                      registrationDeadline: new Date(outing.registrationDeadline)
+                    }}
+                    bookings={outing.bookings.map((booking: any) => ({
+                      id: booking.id,
+                      user: {
+                        name: booking.user.name,
+                        email: booking.user.email,
+                        phone: booking.user.phone,
+                        memberNumber: booking.user.memberNumber
+                      },
+                      guests: booking.guests,
+                      memberMeals: booking.memberMeals,
+                      guestMeals: booking.guestMeals,
+                      memberHandicap: booking.memberHandicap,
+                      totalCost: booking.totalCost,
+                      paymentStatus: booking.paymentStatus,
+                      createdAt: new Date(booking.createdAt)
+                    }))}
+                  />
+                  <ExcelGenerator
+                    outing={{
+                      id: outing.id,
+                      name: outing.name,
+                      description: outing.description || '',
+                      date: new Date(outing.date),
+                      time: outing.time || '',
+                      venue: outing.venue || '',
+                      capacity: outing.capacity,
+                      memberPrice: outing.memberPrice,
+                      guestPrice: outing.guestPrice || 0,
+                      registrationDeadline: new Date(outing.registrationDeadline)
+                    }}
+                    bookings={outing.bookings.map((booking: any) => ({
+                      id: booking.id,
+                      user: {
+                        name: booking.user.name,
+                        email: booking.user.email,
+                        phone: booking.user.phone,
+                        memberNumber: booking.user.memberNumber
+                      },
+                      guests: booking.guests,
+                      memberMeals: booking.memberMeals,
+                      guestMeals: booking.guestMeals,
+                      memberHandicap: booking.memberHandicap,
+                      totalCost: booking.totalCost,
+                      paymentStatus: booking.paymentStatus,
+                      createdAt: new Date(booking.createdAt)
+                    }))}
+                  />
+                </div>
               </div>
             </CardHeader>
             <CardContent className="p-4 sm:p-6">

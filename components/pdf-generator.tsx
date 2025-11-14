@@ -423,14 +423,14 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
         bookingDetails.push([
           (index + 1).toString(),
           booking.user.name,
-          `#${booking.user.memberNumber}`,
           'Member',
           booking.memberHandicap?.toString() || 'N/A',
           memberMeals.starter || '-',
           memberMeals.mainCourse || 'N/A',
           memberMeals.dessert || 'N/A',
           memberDietaryInfo,
-          paymentDisplay
+          paymentDisplay,
+          `£${booking.totalCost.toFixed(2)}`
         ])
 
         // Guest rows
@@ -442,13 +442,13 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
           bookingDetails.push([
             '',
             guest.name,
-            '',
             'Guest',
             guest.handicap?.toString() || 'N/A',
             guestMeal.starter || '-',
             guestMeal.mainCourse || 'N/A',
             guestMeal.dessert || 'N/A',
             guestDietaryInfo,
+            '-',
             '-'
           ])
         })
@@ -456,7 +456,7 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
 
       autoTable(doc, {
         startY: yPosition,
-        head: [['#', 'Name', 'Member #', 'Type', 'Hcap', 'Starter', 'Main', 'Dessert', 'Dietary Info', 'Paid?']],
+        head: [['#', 'Name', 'Type', 'Hcap', 'Starter', 'Main', 'Dessert', 'Dietary Info', 'Paid?', 'Amount']],
         body: bookingDetails,
         theme: 'striped',
         headStyles: {
@@ -471,15 +471,15 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
         },
         columnStyles: {
           0: { cellWidth: 8, halign: 'center' },
-          1: { cellWidth: 22 },
-          2: { cellWidth: 18, halign: 'center' },
-          3: { cellWidth: 15, halign: 'center' },
-          4: { cellWidth: 12, halign: 'center' },
-          5: { cellWidth: 19 },
-          6: { cellWidth: 19 },
-          7: { cellWidth: 19 },
-          8: { cellWidth: 33 },
-          9: { cellWidth: 15, halign: 'center' }
+          1: { cellWidth: 25 },
+          2: { cellWidth: 15, halign: 'center' },
+          3: { cellWidth: 12, halign: 'center' },
+          4: { cellWidth: 18 },
+          5: { cellWidth: 18 },
+          6: { cellWidth: 18 },
+          7: { cellWidth: 35 },
+          8: { cellWidth: 15, halign: 'center' },
+          9: { cellWidth: 20, halign: 'right' }
         },
         margin: { left: 5, right: 5 },
         didDrawPage: (data: any) => {
