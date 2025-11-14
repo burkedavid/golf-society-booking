@@ -506,9 +506,32 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
         }
       })
 
-      // Save the PDF
+      // Save the PDF using Blob for better iOS compatibility
       const fileName = `${outing.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_booking_summary_${new Date().toISOString().split('T')[0]}.pdf`
-      doc.save(fileName)
+
+      // Get PDF as Blob
+      const blob = doc.output('blob')
+
+      // Create object URL
+      const url = URL.createObjectURL(blob)
+
+      // Create and trigger download link
+      const link = document.createElement('a')
+      link.href = url
+      link.download = fileName
+      link.style.display = 'none'
+      document.body.appendChild(link)
+
+      // Add a small delay for iOS
+      setTimeout(() => {
+        link.click()
+
+        // Clean up after download
+        setTimeout(() => {
+          document.body.removeChild(link)
+          URL.revokeObjectURL(url)
+        }, 100)
+      }, 10)
 
     } catch (error) {
       console.error('Error generating PDF:', error)
