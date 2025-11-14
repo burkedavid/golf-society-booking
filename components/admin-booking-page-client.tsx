@@ -352,9 +352,9 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                       {/* Starters - Only show if there are starters */}
                       {totalStarters > 0 && (
-                        <div className="bg-pink-50 rounded-lg p-4 border border-pink-200">
+                        <div className="bg-orange-50 rounded-lg p-4 border border-orange-200">
                           <div className="flex items-center justify-between mb-3">
-                            <h4 className="font-bold text-pink-900 flex items-center text-sm">
+                            <h4 className="font-bold text-orange-900 flex items-center text-sm">
                               <Utensils className="w-4 h-4 mr-1" />
                               Starters ({totalStarters})
                             </h4>
@@ -365,7 +365,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                               .map(([dish, count]) => (
                               <div key={dish} className="flex justify-between items-center text-xs">
                                 <span className="text-gray-700 truncate pr-2">{dish}</span>
-                                <span className="bg-pink-600 text-white px-2 py-1 rounded text-xs font-bold">{count}</span>
+                                <span className="bg-orange-600 text-white px-2 py-1 rounded text-xs font-bold">{count}</span>
                               </div>
                             ))}
                           </div>

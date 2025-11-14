@@ -262,7 +262,7 @@ export function MenuManagementModal({ outingId, outingName, currentMenu }: MenuM
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Starters */}
-            {renderMenuCategory('Starters', starters, 'starters', 'border-pink-200')}
+            {renderMenuCategory('Starters', starters, 'starters', 'border-orange-200')}
 
             {/* Main Courses */}
             {renderMenuCategory('Main Courses', mainCourses, 'mainCourses', 'border-green-200')}
