@@ -288,9 +288,22 @@ export function ExcelGenerator({ outing, bookings }: ExcelGeneratorProps) {
 
       XLSX.utils.book_append_sheet(workbook, bookingDetailsSheet, 'Booking Details')
 
-      // Save the Excel file
+      // Save the Excel file - use Blob approach for iOS compatibility
       const fileName = `${outing.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_booking_summary_${new Date().toISOString().split('T')[0]}.xlsx`
-      XLSX.writeFile(workbook, fileName)
+
+      // Write workbook to binary array
+      const wbout = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' })
+
+      // Create Blob and download link
+      const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = fileName
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
 
     } catch (error) {
       console.error('Error generating Excel:', error)
