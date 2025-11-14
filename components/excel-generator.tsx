@@ -288,42 +288,24 @@ export function ExcelGenerator({ outing, bookings }: ExcelGeneratorProps) {
 
       XLSX.utils.book_append_sheet(workbook, bookingDetailsSheet, 'Booking Details')
 
-      // Save the Excel file - use Blob approach for iOS compatibility
+      // Save the Excel file
       const fileName = `${outing.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_booking_summary_${new Date().toISOString().split('T')[0]}.xlsx`
 
-      // Write workbook to binary array
-      const wbout = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' })
+      // Write workbook to base64 for better iOS compatibility
+      const wbout = XLSX.write(workbook, { bookType: 'xlsx', type: 'base64' })
 
-      // Create Blob and download link
-      const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+      // Create download link with data URL
+      const link = document.createElement('a')
+      link.href = `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${wbout}`
+      link.download = fileName
+      link.style.display = 'none'
+      document.body.appendChild(link)
+      link.click()
 
-      // Check if we're on iOS
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
-
-      if (isIOS) {
-        // iOS Safari: Open in new tab, then user can save from there
-        const url = URL.createObjectURL(blob)
-        const newWindow = window.open(url, '_blank')
-        if (newWindow) {
-          // Give user instructions
-          setTimeout(() => {
-            alert('Your Excel file has opened in a new tab. Tap the download icon (down arrow) at the top right to save it to your Files app.')
-          }, 500)
-        } else {
-          alert('Please enable pop-ups for this site to download Excel files on iOS.')
-        }
-        setTimeout(() => URL.revokeObjectURL(url), 10000)
-      } else {
-        // Desktop/Android: Direct download
-        const url = URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = url
-        link.download = fileName
-        document.body.appendChild(link)
-        link.click()
+      // Clean up
+      setTimeout(() => {
         document.body.removeChild(link)
-        URL.revokeObjectURL(url)
-      }
+      }, 100)
 
     } catch (error) {
       console.error('Error generating Excel:', error)
