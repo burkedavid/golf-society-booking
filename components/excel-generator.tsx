@@ -291,34 +291,21 @@ export function ExcelGenerator({ outing, bookings }: ExcelGeneratorProps) {
       // Save the Excel file
       const fileName = `${outing.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_booking_summary_${new Date().toISOString().split('T')[0]}.xlsx`
 
-      // Write workbook to binary array buffer for better compatibility
-      const wbout = XLSX.write(workbook, { bookType: 'xlsx', type: 'buffer' })
+      // Write workbook to base64 for iOS compatibility
+      const wbout = XLSX.write(workbook, { bookType: 'xlsx', type: 'base64' })
 
-      // Create Blob with proper MIME type
-      const blob = new Blob([wbout], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      })
-
-      // Create object URL
-      const url = URL.createObjectURL(blob)
-
-      // Create and trigger download link
+      // Create download link with data URL
       const link = document.createElement('a')
-      link.href = url
+      link.href = `data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,${wbout}`
       link.download = fileName
       link.style.display = 'none'
       document.body.appendChild(link)
+      link.click()
 
-      // Add a small delay for iOS
+      // Clean up
       setTimeout(() => {
-        link.click()
-
-        // Clean up after download
-        setTimeout(() => {
-          document.body.removeChild(link)
-          URL.revokeObjectURL(url)
-        }, 100)
-      }, 10)
+        document.body.removeChild(link)
+      }, 100)
 
     } catch (error) {
       console.error('Error generating Excel:', error)
