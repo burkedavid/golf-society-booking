@@ -695,9 +695,9 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                 {updatingPayment === booking.id ? (
                                   <div className="w-3 h-3 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" />
                                 ) : booking.paymentStatus === 'paid' ? (
-                                  <XCircle className="w-6 h-6 text-red-600" />
+                                  <XCircle className="w-7 h-7 text-red-600" />
                                 ) : (
-                                  <CheckCircle className="w-6 h-6 text-green-600" />
+                                  <CheckCircle className="w-7 h-7 text-green-600" />
                                 )}
                               </Button>
                             )}
