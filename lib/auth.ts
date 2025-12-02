@@ -54,10 +54,22 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
+        // Initial login - set token from user object
         token.role = user.role
         token.memberNumber = user.memberNumber
         token.handicap = user.handicap
         token.phone = user.phone
+      } else if (token.sub) {
+        // Subsequent requests - fetch fresh data from database
+        const freshUser = await prisma.user.findUnique({
+          where: { id: token.sub },
+          select: { handicap: true, phone: true, email: true }
+        })
+        if (freshUser) {
+          token.handicap = freshUser.handicap
+          token.phone = freshUser.phone
+          token.email = freshUser.email
+        }
       }
       return token
     },

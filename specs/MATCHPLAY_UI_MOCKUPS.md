@@ -1,8 +1,173 @@
 # Matchplay Competition System - UI Mockups
 
 **Project**: Irish Golf Society Scotland Booking System
-**Date**: 2025-01-04
+**Date**: 2025-12-02 (Updated)
 **Purpose**: Visual mockups for navigation and competition viewing
+**Status**: ✅ Working React mockup created and approved
+
+---
+
+## Working Mockup Reference
+
+A fully functional React mockup was created at `/app/matchplay/page.tsx` with static data. This section documents the key implementation patterns for future reference.
+
+### Mockup Location (to be reverted but saved here)
+- **Main page**: `/app/matchplay/page.tsx`
+- **User menu update**: `/components/user-menu.tsx` (added Competitions button)
+
+### Key Design Decisions from Mockup
+
+1. **Purple Theme** - Competitions use purple gradient (`from-purple-800 via-purple-700 to-indigo-800`) to differentiate from green event booking
+2. **Route**: `/matchplay` - simple, memorable URL
+3. **Access Point**: User menu dropdown with purple "Competitions" button (Trophy icon)
+4. **Three Views**: List → Detail → Bracket (progressive disclosure)
+
+### Icons Used (from lucide-react)
+```typescript
+import { Trophy, Calendar, MapPin, Users, ChevronRight, ArrowLeft, Clock, Check, AlertCircle } from 'lucide-react'
+```
+
+### Status Badge Implementation
+```typescript
+const getStatusBadge = (status: string) => {
+  switch (status) {
+    case 'open':
+      return <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Open for Entries</Badge>
+    case 'in_progress':
+      return <Badge className="bg-yellow-100 text-yellow-700 hover:bg-yellow-100">In Progress</Badge>
+    case 'completed':
+      return <Badge className="bg-gray-100 text-gray-700 hover:bg-gray-100">Completed</Badge>
+    default:
+      return <Badge>{status}</Badge>
+  }
+}
+```
+
+### User Menu Addition (components/user-menu.tsx)
+```typescript
+// Add Trophy to imports
+import { User, LogOut, ChevronDown, Settings, Trophy } from 'lucide-react'
+
+// Add handler
+const handleCompetitions = () => {
+  setIsOpen(false)
+  router.push('/matchplay')
+}
+
+// Add button (for non-admin users, after Profile button)
+{session.user.role !== 'admin' && (
+  <>
+    <Button
+      onClick={handleProfile}
+      variant="outline"
+      size="sm"
+      className="w-full mt-3 text-green-600 border-green-200 hover:bg-green-50"
+    >
+      <User className="w-4 h-4 mr-2" />
+      Profile
+    </Button>
+    <Button
+      onClick={handleCompetitions}
+      variant="outline"
+      size="sm"
+      className="w-full mt-2 text-purple-600 border-purple-200 hover:bg-purple-50"
+    >
+      <Trophy className="w-4 h-4 mr-2" />
+      Competitions
+    </Button>
+  </>
+)}
+```
+
+### Mock Data Structure (for reference)
+```typescript
+interface Competition {
+  id: string
+  name: string
+  description: string
+  status: 'open' | 'in_progress' | 'completed'
+  startDate: string
+  endDate: string
+  entryDeadline: string
+  venue: string
+  maxEntries: number
+  currentEntries: number
+  currentRound: string | null
+  userEntered: boolean
+  userEliminated: boolean
+  nextOpponent: {
+    name: string
+    handicap: number
+    email: string
+    phone: string
+  } | null
+  userMatches: {
+    round: string
+    opponent: string
+    result: string
+    won: boolean
+  }[]
+  winner?: string  // for completed competitions
+  userFinish?: string  // e.g., "Semi Finals (3rd Place)"
+}
+
+interface BracketMatch {
+  id: number
+  player1: string        // Player 1 has HOME TIE (chooses venue)
+  player2: string        // Player 2 is away
+  winner: string | null
+  result: string | null
+  isUserMatch: boolean
+  pending?: boolean
+  player1HasHomeTie: true  // Always true - player1 position = home tie
+}
+```
+
+### Filter Tabs Implementation
+```typescript
+type FilterType = 'all' | 'entered' | 'available' | 'completed'
+
+const [filter, setFilter] = useState<FilterType>('all')
+
+// Filter buttons
+{[
+  { key: 'all', label: 'All Competitions' },
+  { key: 'entered', label: 'My Competitions' },
+  { key: 'available', label: 'Available to Enter' },
+  { key: 'completed', label: 'Completed' },
+].map((tab) => (
+  <Button
+    key={tab.key}
+    variant={filter === tab.key ? 'default' : 'outline'}
+    size="sm"
+    onClick={() => setFilter(tab.key as FilterType)}
+    className={filter === tab.key ? 'bg-purple-600 hover:bg-purple-700' : ''}
+  >
+    {tab.label}
+  </Button>
+))}
+```
+
+### Bracket Card Styling (match highlighting)
+```typescript
+<Card
+  className={`
+    ${match.isUserMatch && match.winner ? 'border-2 border-green-500 bg-green-50' : ''}
+    ${match.isUserMatch && match.pending ? 'border-2 border-yellow-500 bg-yellow-50' : ''}
+    ${!match.isUserMatch ? 'bg-gray-50' : ''}
+  `}
+>
+```
+
+### Header Gradient (purple theme)
+```typescript
+<div className="bg-gradient-to-r from-purple-800 via-purple-700 to-indigo-800 shadow-xl">
+```
+
+### Page Background
+```typescript
+<div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+```
 
 ---
 
@@ -284,41 +449,42 @@ Navigates to /member/competitions
 │  🏆 Spring Matchplay Championship 2025 - Tournament Bracket                     │
 │                                                                                  │
 │  [Round 1]    [Round 2]    [Quarter Finals]    [Semi Finals]       [Final]     │
+│  🏠 = Home tie (chooses venue)                                                  │
 └─────────────────────────────────────────────────────────────────────────────────┘
 
     ROUND 1            ROUND 2          QUARTER FINALS      SEMI FINALS         FINAL
 
- 1. S. O'Connor ─┐
-                 ├─ S. O'Connor ─┐
- 2. M. Kelly ────┘   (3&2) ✅    │
-                                 ├─ S. O'Connor ─┐
- 3. D. Burke ────┐               │   (2&1) ✅    │
-                 ├─ D. Burke ────┘               │
- 4. T. Wilson ───┘   (4&3)                       │
-                                                 ├─ S. O'Connor ─┐
- 5. J. Murphy ───┐                               │     (?)  ⏳   │
-                 ├─ J. Murphy ───┐               │               │
- 6. R. Smith ────┘   (2&1)       │               │               │
-                                 ├─ J. Murphy ───┘               │
- 7. P. Jones ────┐               │   (5&4)                       │
-                 ├─ P. Jones ────┘                               │
- 8. K. Brown ────┘   (1up)                                       │
-                                                                 ├─ WINNER
- 9. A. Taylor ───┐                                               │
-                 ├─ A. Taylor ───┐                               │
-10. L. Evans ────┘   (3&2)       │                               │
-                                 ├─ A. Taylor ───┐               │
-11. C. White ────┐               │   (2up)       │               │
-                 ├─ C. White ────┘               │               │
-12. N. Green ────┘   (4&2)                       │               │
-                                                 ├─ W. Clark ────┘
-13. W. Clark ────┐                               │   (6&5)
-                 ├─ W. Clark ────┐               │
-14. H. Scott ────┘   (5&3)       │               │
-                                 ├─ W. Clark ────┘
-15. G. Young ────┐               │   (3&1)
-                 ├─ G. Young ────┘
-16. B. King ─────┘   (2&1)
+ 1. 🏠 S. O'Connor ┐
+                   ├─ 🏠 S. O'Connor ┐
+ 2. M. Kelly ──────┘   (3&2) ✅      │
+                                     ├─ 🏠 S. O'Connor ┐
+ 3. 🏠 D. Burke ───┐                 │   (2&1) ✅      │
+                   ├─ D. Burke ──────┘                 │
+ 4. T. Wilson ─────┘   (4&3)                           │
+                                                       ├─ 🏠 S. O'Connor ┐
+ 5. 🏠 J. Murphy ──┐                                   │     (?)  ⏳     │
+                   ├─ J. Murphy ─────┐                 │                 │
+ 6. R. Smith ──────┘   (2&1)         │                 │                 │
+                                     ├─ J. Murphy ─────┘                 │
+ 7. 🏠 P. Jones ───┐                 │   (5&4)                           │
+                   ├─ P. Jones ──────┘                                   │
+ 8. K. Brown ──────┘   (1up)                                             │
+                                                                         ├─ WINNER
+ 9. 🏠 A. Taylor ──┐                                                     │
+                   ├─ 🏠 A. Taylor ──┐                                   │
+10. L. Evans ──────┘   (3&2)         │                                   │
+                                     ├─ 🏠 A. Taylor ──┐                 │
+11. 🏠 C. White ───┐                 │   (2up)         │                 │
+                   ├─ C. White ──────┘                 │                 │
+12. N. Green ──────┘   (4&2)                           │                 │
+                                                       ├─ W. Clark ──────┘
+13. 🏠 W. Clark ───┐                                   │   (6&5)
+                   ├─ W. Clark ──────┐                 │
+14. H. Scott ──────┘   (5&3)         │                 │
+                                     ├─ 🏠 W. Clark ───┘
+15. 🏠 G. Young ───┐                 │   (3&1)
+                   ├─ G. Young ──────┘
+16. B. King ───────┘   (2&1)
 
 
 Legend:
@@ -328,7 +494,10 @@ Legend:
 ⏳ Current match (ready to play)
 ✅ Match completed
 (3&2) = Result (3 holes up with 2 to play)
+🏠 = Home tie (this player chooses the venue)
 ```
+
+**Home Tie Rule**: The player in position 1 of each match (top/odd-numbered) has the home tie and chooses where the match is played.
 
 ### Interactive Bracket Features
 
@@ -341,6 +510,9 @@ Legend:
 │                                                                  │
 │  🟢 Seamus O'Connor (YOU)    vs    John Murphy                  │
 │     Handicap: 31.8                 Handicap: 12.4               │
+│     🏠 HOME TIE                                                 │
+│                                                                  │
+│  🏠 You have the home tie - you choose the venue               │
 │                                                                  │
 │  Match Status: Ready to Play ⏳                                 │
 │  Scheduled: Play by April 15, 2025                              │
@@ -773,11 +945,12 @@ For very small screens, rounds can be stacked vertically:
 
 1. **Member's Path Highlighted**: User's route through bracket always in green
 2. **Clear Status Indicators**: Use icons and colors consistently (✅ ⏳ ❌ ⏸️)
-3. **Touch-Friendly**: All interactive elements 48x48px minimum on mobile
-4. **Progressive Disclosure**: Show summary, expand for details
-5. **Contextual Actions**: "Report Result" only appears for user's active matches
-6. **Real-time Updates**: Bracket updates when results are reported
-7. **Accessibility**: Proper contrast ratios, keyboard navigation, screen reader support
+3. **Home Tie Visible**: 🏠 icon clearly shows who chooses the venue for each match
+4. **Touch-Friendly**: All interactive elements 48x48px minimum on mobile
+5. **Progressive Disclosure**: Show summary, expand for details
+6. **Contextual Actions**: "Report Result" only appears for user's active matches
+7. **Real-time Updates**: Bracket updates when results are reported
+8. **Accessibility**: Proper contrast ratios, keyboard navigation, screen reader support
 
 ---
 

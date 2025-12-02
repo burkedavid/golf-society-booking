@@ -87,19 +87,20 @@
 ## Table of Contents
 
 1. [Executive Summary](#executive-summary)
-2. [What Happens After Entry Deadline?](#what-happens-after-entry-deadline)
-3. [Navigation & Access Points](#navigation--access-points)
-4. [Database Schema](#database-schema)
-5. [API Endpoints](#api-endpoints)
-6. [Component Architecture](#component-architecture)
-7. [UI Flow Descriptions](#ui-flow-descriptions)
-8. [Matchplay Logic](#matchplay-logic)
-9. [Automatic Progression Technology](#automatic-progression-technology)
-10. [Implementation Stages (Review-as-You-Go)](#implementation-stages-review-as-you-go-approach)
-11. [Testing Strategy](#testing-strategy)
-12. [File Structure](#file-structure)
-13. [Architectural Decisions](#architectural-decisions)
-14. [Potential Issues & Solutions](#potential-issues--solutions)
+2. [Build Order - Detailed Steps](#build-order---detailed-steps)
+3. [What Happens After Entry Deadline?](#what-happens-after-entry-deadline)
+4. [Navigation & Access Points](#navigation--access-points)
+5. [Database Schema](#database-schema)
+6. [API Endpoints](#api-endpoints)
+7. [Component Architecture](#component-architecture)
+8. [UI Flow Descriptions](#ui-flow-descriptions)
+9. [Matchplay Logic](#matchplay-logic)
+10. [Automatic Progression Technology](#automatic-progression-technology)
+11. [Implementation Stages (Review-as-You-Go)](#implementation-stages-review-as-you-go-approach)
+12. [Testing Strategy](#testing-strategy)
+13. [File Structure](#file-structure)
+14. [Architectural Decisions](#architectural-decisions)
+15. [Potential Issues & Solutions](#potential-issues--solutions)
 
 ---
 
@@ -114,6 +115,7 @@ This plan outlines the implementation of a single-elimination matchplay tourname
 - **Opt in/out of competitions before entry deadline** ⚠️
 - See countdown timer for entry deadline
 - View competition brackets showing route to final
+- **See home tie indicator (who chooses venue) for each match** 🏠
 - See current match(es) and opponent details
 - Report match results
 - Track progress of all matches
@@ -142,6 +144,116 @@ This plan outlines the implementation of a single-elimination matchplay tourname
 - `cancelled` - Competition cancelled
 
 **Important**: Competition status remains `open` after entry deadline passes. The deadline is enforced by date/time comparison, not by status change. Status only changes to `draw_made` when admin generates the draw.
+
+**Home Tie System** 🏠:
+- Player 1 (top position in bracket) has the "home tie" for each match
+- Home tie player chooses the venue/course for the match
+- Clearly indicated in bracket view and match details
+- Helps coordinate where matches will be played
+
+---
+
+## Build Order - Detailed Steps
+
+This section provides a granular step-by-step build order for implementation. Each step maps to the broader stages defined above.
+
+### Phase 1: Database Foundation
+| Step | Task | Stage |
+|------|------|-------|
+| 1 | Add Competition model to Prisma schema | Stage 1 |
+| 2 | Add CompetitionEntry model (member entries) | Stage 1 |
+| 3 | Add Match model (bracket matches) | Stage 1 |
+| 4 | Update User model with competition relations | Stage 1 |
+| 5 | Run database migration | Stage 1 |
+
+### Phase 2: Admin - Competition Management
+| Step | Task | Stage |
+|------|------|-------|
+| 6 | Create admin competitions list page (`/admin/competitions`) | Stage 2 |
+| 7 | Create competition form (create/edit) | Stage 2 |
+| 8 | Build entries management view (see who entered) | Stage 2 |
+| 9 | Implement delete competition with tiered warnings | Stage 2 |
+
+### Phase 3: Member - Entry System
+| Step | Task | Stage |
+|------|------|-------|
+| 10 | Create member competitions page (`/matchplay`) | Stage 3 |
+| 11 | Build competition card component (show status, deadline countdown) | Stage 3 |
+| 12 | Implement "Enter Competition" functionality | Stage 3 |
+| 13 | Implement "Withdraw" functionality | Stage 3 |
+| 14 | Add deadline enforcement (disable entry after deadline) | Stage 3 |
+
+### Phase 4: Draw Generation
+| Step | Task | Stage |
+|------|------|-------|
+| 15 | Build draw generation algorithm (randomise, calculate byes) | Stage 4 |
+| 16 | Create bracket structure in database | Stage 4 |
+| 17 | Add admin "Generate Draw" button and confirmation modal | Stage 4 |
+| 18 | Handle bye assignments (auto-advance players) | Stage 4 |
+
+### Phase 5: Bracket Visualisation
+| Step | Task | Stage |
+|------|------|-------|
+| 19 | Build bracket display component (show all rounds) | Stage 6 |
+| 20 | Add home tie indicators (🏠) | Stage 6 |
+| 21 | Highlight user's path through bracket | Stage 6 |
+| 22 | Show match status (pending/ready/completed) | Stage 6 |
+
+### Phase 6: Match Management
+| Step | Task | Stage |
+|------|------|-------|
+| 23 | Build match detail view (opponent info, contact details) | Stage 5 |
+| 24 | Create "Report Result" modal for members | Stage 5 |
+| 25 | Implement result submission API | Stage 5 |
+| 26 | Auto-advance winner to next round | Stage 5 |
+| 27 | Add admin result override capability | Stage 5 |
+
+### Phase 7: Dashboard Integration
+| Step | Task | Stage |
+|------|------|-------|
+| 28 | Add competition card to member dashboard | Stage 7 |
+| 29 | Add competition stats to admin dashboard | Stage 7 |
+| 30 | Add "Competitions" button to user menu (✅ Done in mockup) | Stage 0 |
+
+### Phase 8: Polish & Notifications (Optional)
+| Step | Task | Stage |
+|------|------|-------|
+| 31 | Email notifications (entry confirmation, draw made, your turn) | Stage 7 |
+| 32 | Competition completion and winner display | Stage 7 |
+| 33 | Archive/history view for past competitions | Stage 7 |
+
+### Dependencies Diagram
+
+```
+Phase 1 (Database)
+    │
+    ├──────────────────┐
+    ▼                  ▼
+Phase 2 (Admin)    Phase 3 (Member Entry)
+    │                  │
+    └────────┬─────────┘
+             ▼
+      Phase 4 (Draw Generation)
+             │
+    ┌────────┴────────┐
+    ▼                 ▼
+Phase 5 (Bracket)  Phase 6 (Match Mgmt)
+    │                 │
+    └────────┬────────┘
+             ▼
+      Phase 7 (Dashboard)
+             │
+             ▼
+      Phase 8 (Polish)
+```
+
+**Key Dependencies:**
+- Phase 1 must be completed first (database foundation)
+- Phases 2 & 3 can run in parallel after Phase 1
+- Phase 4 requires both Phase 2 & 3 complete
+- Phases 5 & 6 require Phase 4 complete
+- Phase 7 can start after Phase 5
+- Phase 8 is optional/final polish
 
 ---
 
@@ -607,8 +719,8 @@ model Match {
   competitionId   String
   roundNumber     Int         // 1 = first round, 2 = second round, etc. Final = max round
   matchNumber     Int         // Position within round (1, 2, 3, etc.)
-  player1Id       String?     // Null if bye
-  player2Id       String?     // Null if bye
+  player1Id       String?     // Null if bye - Player 1 has HOME TIE (chooses venue)
+  player2Id       String?     // Null if bye - Player 2 is away
   winnerId        String?     // Set when match is completed
   resultNotes     String?     // e.g., "3&2", "Won on 18th", "Opponent withdrew"
   status          String      @default("pending") // 'pending' | 'ready' | 'in_progress' | 'completed' | 'walkover'
@@ -622,13 +734,15 @@ model Match {
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   competition     Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
-  player1         User?       @relation("MatchPlayer1", fields: [player1Id], references: [id], onDelete: SetNull)
-  player2         User?       @relation("MatchPlayer2", fields: [player2Id], references: [id], onDelete: SetNull)
+  player1         User?       @relation("MatchPlayer1", fields: [player1Id], references: [id], onDelete: SetNull)  // HOME TIE
+  player2         User?       @relation("MatchPlayer2", fields: [player2Id], references: [id], onDelete: SetNull)  // AWAY
   winner          User?       @relation("MatchWinner", fields: [winnerId], references: [id], onDelete: SetNull)
 
   @@unique([competitionId, roundNumber, matchNumber])
   @@map("matches")
 }
+
+// NOTE: Player 1 (player1Id) always has the HOME TIE and chooses the venue for the match
 ```
 
 ### Updated User Model
@@ -1453,32 +1567,32 @@ export function getRoundName(roundNumber: number, totalRounds: number): string {
 
 ---
 
-### 🔍 Stage 0: Planning Finalization & Navigation Setup
+### ✅ Stage 0: Planning Finalization & Navigation Setup - COMPLETE
 **Goal**: Finalize requirements and add navigation entry points
+**Status**: ✅ COMPLETE (2025-12-02)
 
-**⚠️ THIS STAGE MUST BE COMPLETED BEFORE ANY CODE IS WRITTEN**
+**What Was Done**:
+- ✅ Created full working UI mockup at `/app/matchplay/page.tsx`
+- ✅ Added "Competitions" button to user menu (`/components/user-menu.tsx`)
+- ✅ Purple theme approved for competitions (differentiates from green events)
+- ✅ Three-view structure: List → Detail → Bracket
+- ✅ Filter tabs: All, My Competitions, Available to Enter, Completed
+- ✅ Bracket visualization with horizontal scrolling rounds
+- ✅ User's matches highlighted in green, pending in yellow
 
-**Requirements Sign-Off**:
-- [ ] Review and approve all functional requirements
-- [ ] Confirm golf matchplay rules and scoring format (stroke play vs match play scoring)
-- [ ] Decide on handicap allowances/seeding approach (random vs handicap-based)
-- [ ] Confirm match scheduling requirements (dates, notifications, reminders)
-- [ ] Review edge cases (withdrawals, disputes, walkovers)
-- [ ] Final stakeholder approval
+**Key Decisions Made**:
+- Route: `/matchplay` (simple, memorable)
+- Access: User menu dropdown (purple Competitions button with Trophy icon)
+- Theme: Purple gradient (`from-purple-800 via-purple-700 to-indigo-800`)
+- Only one competition per year expected
 
-**Navigation Implementation**:
-- [ ] Update `/app/dashboard/page.tsx` - Add "My Competitions" card (purple theme)
-- [ ] Update `/components/user-menu.tsx` - Add "Competitions" button for members
-- [ ] Update `/app/admin/dashboard/page.tsx` - Add competition stats card
-- [ ] Import `Trophy` icon from `lucide-react`
+**Files Created/Modified** (mockup - to be reverted):
+- `/app/matchplay/page.tsx` - Full mockup with static data
+- `/components/user-menu.tsx` - Added Competitions button
 
-**Review Checkpoint**:
-- ✅ Test navigation on mobile and desktop
-- ✅ Verify purple theme matches mockups
-- ✅ Confirm menu placement is intuitive
-- ✅ Get user feedback on navigation before building features
+**Reference**: See `MATCHPLAY_UI_MOCKUPS.md` for full code snippets preserved from mockup
 
-**📋 REVIEW REQUIRED: Navigation UX approval before Stage 1**
+**📋 APPROVED: UI mockup approved, ready for Stage 1 when needed**
 
 ---
 
@@ -1981,10 +2095,10 @@ for (let i = 0; i < 8; i++) {
 ### Test Scenarios
 
 1. **Bracket Generation**:
-   - 2 entries (1 match)
-   - 3 entries (1 bye)
+   - 2 entries (1 match - the Final)
+   - 3 entries (1 bye in 4-player bracket)
    - 4 entries (no byes)
-   - 5 entries (3 byes)
+   - 5 entries (3 byes in 8-player bracket)
    - 8, 16, 32 entries
 
 2. **Match Progression**:
@@ -1992,12 +2106,47 @@ for (let i = 0; i < 8; i++) {
    - Opponent reports different winner (dispute)
    - Admin verifies result
    - Winner automatically progresses
+   - **Verify winner goes to correct slot (player1Id vs player2Id)**
 
 3. **Edge Cases**:
    - Player withdraws before draw
    - Player withdraws after draw (walkover)
    - Competition with 0 entries (can't generate draw)
    - Entry deadline passed (can't enter)
+   - **Entry deadline passes at exact time being tested**
+   - **Admin tries to override after next match completed**
+   - **User deleted while in active competition**
+   - **Simultaneous result submissions**
+
+### Critical Test Matrix
+
+| Test Case | Expected Result | Priority |
+|-----------|-----------------|----------|
+| Generate draw with 2 entries | 1 match (Final), no byes | HIGH |
+| Generate draw with 3 entries | 4-bracket, 1 bye, bye player in R2 | HIGH |
+| Winner from Match 1 | Goes to next match player1Id slot | HIGH |
+| Winner from Match 2 | Goes to next match player2Id slot | HIGH |
+| Bye match at generation | Winner auto-set, status=walkover | HIGH |
+| Enter after deadline | 409 error, entry rejected | HIGH |
+| Withdraw after deadline | 409 error, withdrawal rejected | HIGH |
+| Withdraw after draw made | 409 error, contact admin | MEDIUM |
+| Both players submit result | First wins, second gets 409 | MEDIUM |
+| Admin override before next match | Allowed, winner updated | MEDIUM |
+| Admin override after next match completed | Blocked or warned (Q10) | MEDIUM |
+| Final match completed | Competition status → completed | HIGH |
+| Delete competition with entries | Shows Level 2 warning | MEDIUM |
+| Delete competition with matches | Requires typing 'DELETE' | MEDIUM |
+
+### Home Tie Test Cases
+
+| Test Case | Expected Result |
+|-----------|-----------------|
+| Match 1 (odd number) | Player 1 has home tie 🏠 |
+| Match 2 (even number) | Player 1 has home tie 🏠 |
+| Winner of Match 1 | Goes to next match as Player 1 (home tie) |
+| Winner of Match 2 | Goes to next match as Player 2 (away) |
+| Bracket display | 🏠 icon next to all Player 1 names |
+| Match detail view | Clear "You have the home tie" message |
 
 ---
 
@@ -2115,6 +2264,88 @@ for (let i = 0; i < 8; i++) {
 - Optimize queries with proper includes
 - Paginate match list view
 - Bracket viewer: collapsible rounds
+
+### Issue 8: Admin Override After Winner Advanced
+**Problem**: Admin changes match result after winner already played next round
+**Solution**:
+- Option A: Block override after next match played (simplest)
+- Option B: Implement cascade reversal (complex):
+  1. Check if winner's next match is completed
+  2. If completed, recursively reverse results
+  3. Replace player in all subsequent matches
+- **Recommendation**: Block override after next match played (Business Decision Q10)
+
+### Issue 9: User Deleted After Draw
+**Problem**: User account deleted while in active competition
+**Solution**:
+- Prisma `onDelete: SetNull` on Match relations (player1Id, player2Id, winnerId)
+- When player deleted, their match slots become null
+- Admin must manually award walkovers for affected matches
+- Consider: Block user deletion if in active competition
+
+### Issue 10: Timezone Issues with Deadlines
+**Problem**: Entry deadline stored in UTC, displayed in user's local time
+**Solution**:
+- Store all dates in UTC (PostgreSQL default)
+- Display using `toLocaleString()` with user's timezone
+- Clearly show timezone on deadline display
+- Server-side validation always uses UTC comparison
+
+### Issue 11: Next Match Calculation Error
+**Problem**: Odd/even match number calculation for slot assignment could be wrong
+**Solution**:
+- Odd match numbers (1, 3, 5...) → winner goes to player1Id of next match
+- Even match numbers (2, 4, 6...) → winner goes to player2Id of next match
+- Formula: `nextMatchNumber = Math.ceil(matchNumber / 2)`
+- Formula: `slot = matchNumber % 2 === 1 ? 'player1Id' : 'player2Id'`
+- **Critical**: Test thoroughly with 4, 8, 16 player brackets
+
+### Issue 12: Round Naming Logic
+**Problem**: Round names (Quarter Finals, Semi Finals) depend on total rounds
+**Solution**:
+```typescript
+function getRoundName(roundNumber: number, totalRounds: number): string {
+  const roundsFromFinal = totalRounds - roundNumber
+  switch (roundsFromFinal) {
+    case 0: return 'Final'
+    case 1: return 'Semi Finals'
+    case 2: return 'Quarter Finals'
+    case 3: return 'Round of 16'
+    case 4: return 'Round of 32'
+    default: return `Round ${roundNumber}`
+  }
+}
+```
+- **Edge case**: 2-player bracket has 1 round, which is the Final
+
+### Issue 13: Bye Player Advancing Incorrectly
+**Problem**: Player with bye should auto-advance at draw generation, not later
+**Solution**:
+- At draw generation, immediately set winnerId for bye matches
+- Status for bye matches should be 'walkover' not 'pending'
+- Winner from bye match auto-placed in next round immediately
+- **Critical**: Don't wait for result submission on bye matches
+
+### Issue 14: Competition Status Transitions
+**Problem**: Invalid state transitions could corrupt data
+**Solution**:
+- Valid transitions only:
+  - `open` → `draw_made` (admin generates draw)
+  - `open` → `cancelled` (admin cancels)
+  - `draw_made` → `in_progress` (first match result submitted)
+  - `in_progress` → `completed` (final match completed)
+  - Any status → `cancelled` (admin cancels)
+- Enforce transitions in API endpoints
+- Log all status changes for audit
+
+### Issue 15: Member Sees Wrong "Current Match"
+**Problem**: After winning, member might see completed match instead of next
+**Solution**:
+- Query for user's matches where:
+  - (player1Id = userId OR player2Id = userId)
+  - AND status IN ('ready', 'in_progress')
+  - AND winnerId IS NULL
+- If no active match, check if user was eliminated or won tournament
 
 ---
 
