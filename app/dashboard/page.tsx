@@ -270,7 +270,7 @@ export default async function Dashboard() {
                           <EventIcon className={`w-4 h-4 sm:w-6 sm:h-6 mr-1 sm:mr-3 ${eventConfig.colors.iconColor}`} />
                           {outing.name}
                         </h3>
-                        <p className="text-gray-600 mb-3 sm:mb-6 text-xs sm:text-lg leading-relaxed line-clamp-2 sm:line-clamp-none">{outing.description}</p>
+                        <p className="text-gray-600 mb-3 sm:mb-6 text-xs sm:text-lg leading-relaxed">{outing.description}</p>
                         
                         {/* Mobile-First Compact Information Grid */}
                         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-4 lg:gap-6 mb-3 sm:mb-6">
