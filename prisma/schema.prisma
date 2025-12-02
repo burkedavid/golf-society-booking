@@ -40,8 +40,8 @@ model Outing {
   description          String?
   eventType            String    @default("golf_outing") // 'golf_outing' | 'agm' | 'christmas_dinner'
   date                 DateTime
-  time                 String
-  venue                String
+  time                 String?   // Optional for draft events (TBC)
+  venue                String?   // Optional for draft events (TBC)
   capacity             Int
   memberPrice          Float?    // Optional for draft events (TBC pricing)
   guestPrice           Float?    // Optional for AGMs and draft events

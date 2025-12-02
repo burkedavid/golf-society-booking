@@ -186,8 +186,8 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
                 value={formData.time}
                 onChange={(e) => handleChange('time', e.target.value)}
                 className="mt-1"
-                placeholder="e.g., 10:00 AM"
-                required
+                placeholder={formData.status === 'draft' ? "TBC" : "e.g., 10:00 AM"}
+                required={formData.status !== 'draft'}
               />
             </div>
           </div>
@@ -204,7 +204,8 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
                 value={formData.venue}
                 onChange={(e) => handleChange('venue', e.target.value)}
                 className="mt-1"
-                required
+                placeholder={formData.status === 'draft' ? "TBC" : ""}
+                required={formData.status !== 'draft'}
               />
             </div>
 
@@ -271,7 +272,7 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label htmlFor="registrationDeadline" className="text-sm font-medium text-gray-700">
-                Registration Deadline
+                Registration Deadline {formData.status !== 'draft' && '*'}
               </Label>
               <Input
                 id="registrationDeadline"
@@ -279,8 +280,11 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
                 value={formData.registrationDeadline}
                 onChange={(e) => handleChange('registrationDeadline', e.target.value)}
                 className="mt-1"
-                required
+                required={formData.status !== 'draft'}
               />
+              {formData.status === 'draft' && (
+                <p className="text-xs text-gray-500 mt-1">Leave empty if deadline TBC</p>
+              )}
             </div>
 
             <div>

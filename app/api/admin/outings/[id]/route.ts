@@ -30,15 +30,28 @@ export async function PUT(
       mealOrderingDeadline
     } = body
 
-    // Validate required fields (prices optional for draft status)
+    // Validate required fields
     const isDraft = status === 'draft'
-    if (!name || !date || !venue || capacity === undefined) {
-      return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+
+    // Always required: name, date, capacity
+    if (!name || !date || capacity === undefined) {
+      return NextResponse.json({ error: 'Missing required fields: name, date, and capacity are required' }, { status: 400 })
     }
 
-    // For non-draft events, require prices
-    if (!isDraft && (memberPrice === undefined || memberPrice === null)) {
-      return NextResponse.json({ error: 'Member price is required for non-draft events' }, { status: 400 })
+    // For non-draft events, require venue, time, prices, and registration deadline
+    if (!isDraft) {
+      if (!venue) {
+        return NextResponse.json({ error: 'Venue is required for non-draft events' }, { status: 400 })
+      }
+      if (!time) {
+        return NextResponse.json({ error: 'Time is required for non-draft events' }, { status: 400 })
+      }
+      if (memberPrice === undefined || memberPrice === null) {
+        return NextResponse.json({ error: 'Member price is required for non-draft events' }, { status: 400 })
+      }
+      if (!registrationDeadline) {
+        return NextResponse.json({ error: 'Registration deadline is required for non-draft events' }, { status: 400 })
+      }
     }
 
     // Check if outing exists
@@ -59,7 +72,7 @@ export async function PUT(
         status: status || existingOuting.status,
         date: new Date(date),
         time: time?.trim() || null,
-        venue: venue.trim(),
+        venue: venue?.trim() || null,
         capacity: parseInt(capacity),
         memberPrice: memberPrice !== undefined && memberPrice !== null && memberPrice !== '' ? parseFloat(memberPrice) : null,
         guestPrice: guestPrice !== undefined && guestPrice !== null && guestPrice !== '' ? parseFloat(guestPrice) : null,
