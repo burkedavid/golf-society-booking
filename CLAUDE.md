@@ -14,6 +14,9 @@ npm run start        # Start production server
 npm run db:push      # Update database schema from Prisma
 npm run db:seed      # Seed database with sample data and menu options
 npm run db:studio    # Open Prisma Studio database GUI
+npm run db:backup    # Backup database to local file (database-backups/)
+npm run db:backup:prod  # Backup production database
+npm run db:backup:dev   # Backup development database
 
 # Code Quality
 npm run lint         # Run ESLint checks
