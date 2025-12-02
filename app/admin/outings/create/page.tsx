@@ -27,6 +27,7 @@ export default function CreateOutingPage() {
     name: '',
     description: '',
     eventType: 'golf_outing',
+    status: 'draft',
     date: '',
     time: '',
     venue: '',
@@ -266,13 +267,14 @@ export default function CreateOutingPage() {
         },
         body: JSON.stringify({
           ...formData,
+          status: formData.status,
           capacity: parseInt(formData.capacity),
-          memberPrice: parseFloat(formData.memberPrice),
-          guestPrice: formData.eventType === 'agm' ? null : parseFloat(formData.guestPrice),
+          memberPrice: formData.memberPrice ? parseFloat(formData.memberPrice) : null,
+          guestPrice: formData.eventType === 'agm' ? null : (formData.guestPrice ? parseFloat(formData.guestPrice) : null),
           maxGuests: getEventTypeConfig().maxGuests,
           guestLabel: getEventTypeConfig().guestLabel,
           date: new Date(formData.date).toISOString(),
-          registrationDeadline: new Date(formData.registrationDeadline + 'T23:59:59').toISOString(),
+          registrationDeadline: formData.registrationDeadline ? new Date(formData.registrationDeadline + 'T23:59:59').toISOString() : undefined,
           mealOrderingEnabled: formData.mealOrderingEnabled,
           mealOrderingDeadline: formData.mealOrderingDeadline ? new Date(formData.mealOrderingDeadline).toISOString() : undefined,
           starterOptions: getEventTypeConfig().requiresStarters || (formData.mealOrderingEnabled && selectedStarters.length > 0) ? selectedStarters : [],
@@ -329,19 +331,42 @@ export default function CreateOutingPage() {
             </CardHeader>
             <CardContent className="p-8">
               <div className="space-y-6">
-                {/* Event Type Selector */}
-                <div>
-                  <Label htmlFor="eventType">Event Type *</Label>
-                  <Select value={formData.eventType} onValueChange={(value) => handleSelectChange('eventType', value)}>
-                    <SelectTrigger className="mt-1">
-                      <SelectValue placeholder="Select event type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="golf_outing">Golf Outing</SelectItem>
-                      <SelectItem value="agm">AGM (Annual General Meeting)</SelectItem>
-                      <SelectItem value="christmas_dinner">Christmas Dinner</SelectItem>
-                    </SelectContent>
-                  </Select>
+                {/* Event Type and Status */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <Label htmlFor="eventType">Event Type *</Label>
+                    <Select value={formData.eventType} onValueChange={(value) => handleSelectChange('eventType', value)}>
+                      <SelectTrigger className="mt-1">
+                        <SelectValue placeholder="Select event type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="golf_outing">Golf Outing</SelectItem>
+                        <SelectItem value="agm">AGM (Annual General Meeting)</SelectItem>
+                        <SelectItem value="christmas_dinner">Christmas Dinner</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="status">Booking Status *</Label>
+                    <Select value={formData.status} onValueChange={(value) => handleSelectChange('status', value)}>
+                      <SelectTrigger className="mt-1">
+                        <SelectValue placeholder="Select status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="draft">Draft (Coming Soon)</SelectItem>
+                        <SelectItem value="open">Open (Accepting Bookings)</SelectItem>
+                        <SelectItem value="closed">Closed (Registration Ended)</SelectItem>
+                        <SelectItem value="cancelled">Cancelled</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-sm text-gray-500 mt-1">
+                      {formData.status === 'draft' && "Event visible but bookings disabled. Use for TBC events."}
+                      {formData.status === 'open' && "Members can book this event."}
+                      {formData.status === 'closed' && "No new bookings allowed."}
+                      {formData.status === 'cancelled' && "Event cancelled and hidden from members."}
+                    </p>
+                  </div>
                 </div>
 
                 {/* Basic Information */}
@@ -440,23 +465,27 @@ export default function CreateOutingPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="time">{formData.eventType === 'golf_outing' ? 'Meet Time' : 'Event Time'} *</Label>
+                    <Label htmlFor="time">{formData.eventType === 'golf_outing' ? 'Meet Time' : 'Event Time'} {formData.status !== 'draft' && '*'}</Label>
                     <Input
                       id="time"
                       name="time"
-                      type="time"
+                      type="text"
                       value={formData.time}
                       onChange={handleInputChange}
-                      required
+                      placeholder="e.g. 10:00"
+                      required={formData.status !== 'draft'}
                       className="mt-1"
                     />
+                    {formData.status === 'draft' && (
+                      <p className="text-sm text-gray-500 mt-1">Leave empty if time not yet confirmed</p>
+                    )}
                   </div>
                 </div>
 
                 {/* Pricing */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <Label htmlFor="memberPrice">Member Price (£) *</Label>
+                    <Label htmlFor="memberPrice">Member Price (£) {formData.status !== 'draft' && '*'}</Label>
                     <div className="relative mt-1">
                       <PoundSterling className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                       <Input
@@ -466,17 +495,20 @@ export default function CreateOutingPage() {
                         step="0.01"
                         value={formData.memberPrice}
                         onChange={handleInputChange}
-                        placeholder="0.00"
-                        required
+                        placeholder={formData.status === 'draft' ? "TBC - leave empty" : "0.00"}
+                        required={formData.status !== 'draft'}
                         min="0"
                         className="pl-10"
                       />
                     </div>
+                    {formData.status === 'draft' && (
+                      <p className="text-sm text-gray-500 mt-1">Leave empty if pricing not yet confirmed</p>
+                    )}
                   </div>
 
                   {formData.eventType !== 'agm' && (
                     <div>
-                      <Label htmlFor="guestPrice">{getEventTypeConfig().guestLabel} Price (£) *</Label>
+                      <Label htmlFor="guestPrice">{getEventTypeConfig().guestLabel} Price (£) {formData.status !== 'draft' && '*'}</Label>
                       <div className="relative mt-1">
                         <PoundSterling className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                         <Input
@@ -486,8 +518,8 @@ export default function CreateOutingPage() {
                           step="0.01"
                           value={formData.guestPrice}
                           onChange={handleInputChange}
-                          placeholder="0.00"
-                          required
+                          placeholder={formData.status === 'draft' ? "TBC - leave empty" : "0.00"}
+                          required={formData.status !== 'draft'}
                           min="0"
                           className="pl-10"
                         />
@@ -498,18 +530,20 @@ export default function CreateOutingPage() {
 
                 {/* Registration Deadline */}
                 <div>
-                  <Label htmlFor="registrationDeadline">Registration Deadline *</Label>
+                  <Label htmlFor="registrationDeadline">Registration Deadline {formData.status !== 'draft' && '*'}</Label>
                   <Input
                     id="registrationDeadline"
                     name="registrationDeadline"
                     type="date"
                     value={formData.registrationDeadline}
                     onChange={handleInputChange}
-                    required
+                    required={formData.status !== 'draft'}
                     className="mt-1"
                   />
                   <p className="text-sm text-gray-500 mt-1">
-                    Members won't be able to book after this date (deadline is at end of day)
+                    {formData.status === 'draft'
+                      ? "Optional for draft events - set when you open bookings"
+                      : "Members won't be able to book after this date (deadline is at end of day)"}
                   </p>
                 </div>
 
@@ -521,7 +555,8 @@ export default function CreateOutingPage() {
                       Meal Ordering
                     </CardTitle>
                     <CardDescription>
-                      Enable meal pre-ordering for events that include dining
+                      Enable meal pre-ordering for events that include dining.
+                      {formData.status === 'draft' && ' For draft events, this can be configured later.'}
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">

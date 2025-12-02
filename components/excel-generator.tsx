@@ -36,9 +36,9 @@ interface Outing {
   time?: string
   venue?: string
   capacity: number
-  memberPrice: number
-  guestPrice: number
-  registrationDeadline: Date
+  memberPrice: number | null
+  guestPrice: number | null
+  registrationDeadline: Date | null
 }
 
 interface ExcelGeneratorProps {
@@ -81,9 +81,9 @@ export function ExcelGenerator({ outing, bookings }: ExcelGeneratorProps) {
         ['Time', outing.time || 'TBC'],
         ['Venue', outing.venue || 'TBC'],
         ['Capacity', `${outing.capacity} players`],
-        ['Member Price', `£${outing.memberPrice.toFixed(2)}`],
-        ['Guest Price', `£${outing.guestPrice.toFixed(2)}`],
-        ['Registration Deadline', new Date(outing.registrationDeadline).toLocaleDateString('en-GB')],
+        ['Member Price', outing.memberPrice != null ? `£${outing.memberPrice.toFixed(2)}` : 'TBC'],
+        ['Guest Price', outing.guestPrice != null ? `£${outing.guestPrice.toFixed(2)}` : 'TBC'],
+        ['Registration Deadline', outing.registrationDeadline ? new Date(outing.registrationDeadline).toLocaleDateString('en-GB') : 'TBC'],
         [],
         ['Booking Summary'],
         ['Total Bookings', bookings.length],

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { CalendarDays, MapPin, Users, PoundSterling, Clock, Save, X, Utensils } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
@@ -20,12 +21,13 @@ interface OutingEditModalProps {
     time: string
     venue: string
     capacity: number
-    memberPrice: number
-    guestPrice: number
-    registrationDeadline: string
+    memberPrice: number | null
+    guestPrice: number | null
+    registrationDeadline: string | null
     mealOrderingEnabled?: boolean
     mealOrderingDeadline?: string | null
     eventType?: string
+    status?: string
   }
 }
 
@@ -35,13 +37,14 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
   const [formData, setFormData] = useState({
     name: outing.name,
     description: outing.description || '',
+    status: outing.status || 'draft',
     date: new Date(outing.date).toISOString().split('T')[0],
     time: outing.time || '',
     venue: outing.venue || '',
     capacity: outing.capacity.toString(),
-    memberPrice: outing.memberPrice.toString(),
-    guestPrice: outing.guestPrice.toString(),
-    registrationDeadline: new Date(outing.registrationDeadline).toISOString().split('T')[0],
+    memberPrice: outing.memberPrice?.toString() || '',
+    guestPrice: outing.guestPrice?.toString() || '',
+    registrationDeadline: outing.registrationDeadline ? new Date(outing.registrationDeadline).toISOString().split('T')[0] : '',
     mealOrderingEnabled: outing.mealOrderingEnabled || false,
     mealOrderingDeadline: outing.mealOrderingDeadline ? new Date(outing.mealOrderingDeadline).toISOString().split('T')[0] : ''
   })
@@ -59,13 +62,14 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
         body: JSON.stringify({
           name: formData.name,
           description: formData.description,
+          status: formData.status,
           date: new Date(formData.date).toISOString(),
           time: formData.time,
           venue: formData.venue,
           capacity: parseInt(formData.capacity),
-          memberPrice: parseFloat(formData.memberPrice),
-          guestPrice: parseFloat(formData.guestPrice),
-          registrationDeadline: new Date(formData.registrationDeadline + 'T23:59:59').toISOString(),
+          memberPrice: formData.memberPrice ? parseFloat(formData.memberPrice) : null,
+          guestPrice: formData.guestPrice ? parseFloat(formData.guestPrice) : null,
+          registrationDeadline: formData.registrationDeadline ? new Date(formData.registrationDeadline + 'T23:59:59').toISOString() : null,
           mealOrderingEnabled: formData.mealOrderingEnabled,
           mealOrderingDeadline: formData.mealOrderingDeadline ? new Date(formData.mealOrderingDeadline + 'T23:59:59').toISOString() : null
         }),
@@ -102,6 +106,30 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Status */}
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <Label htmlFor="status" className="text-sm font-medium text-gray-700">
+              Booking Status
+            </Label>
+            <Select value={formData.status} onValueChange={(value) => handleChange('status', value)}>
+              <SelectTrigger className="mt-1 bg-white">
+                <SelectValue placeholder="Select status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="draft">Draft (Coming Soon)</SelectItem>
+                <SelectItem value="open">Open (Accepting Bookings)</SelectItem>
+                <SelectItem value="closed">Closed (Registration Ended)</SelectItem>
+                <SelectItem value="cancelled">Cancelled</SelectItem>
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-gray-600 mt-1">
+              {formData.status === 'draft' && "Event visible but bookings disabled. Use for TBC events."}
+              {formData.status === 'open' && "Members can book this event."}
+              {formData.status === 'closed' && "No new bookings allowed."}
+              {formData.status === 'cancelled' && "Event cancelled and hidden from members."}
+            </p>
+          </div>
+
           {/* Basic Information */}
           <div className="grid grid-cols-1 gap-4">
             <div>
@@ -127,7 +155,6 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
                 onChange={(e) => handleChange('description', e.target.value)}
                 className="mt-1"
                 rows={3}
-                required
               />
             </div>
           </div>
@@ -203,7 +230,7 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
             <div>
               <Label htmlFor="memberPrice" className="text-sm font-medium text-gray-700 flex items-center">
                 <PoundSterling className="w-4 h-4 mr-1" />
-                Member Price
+                Member Price {formData.status !== 'draft' && '*'}
               </Label>
               <Input
                 id="memberPrice"
@@ -211,16 +238,20 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
                 step="0.01"
                 value={formData.memberPrice}
                 onChange={(e) => handleChange('memberPrice', e.target.value)}
+                placeholder={formData.status === 'draft' ? "TBC - leave empty" : "0.00"}
                 className="mt-1"
                 min="0"
-                required
+                required={formData.status !== 'draft'}
               />
+              {formData.status === 'draft' && (
+                <p className="text-xs text-gray-500 mt-1">Leave empty if pricing TBC</p>
+              )}
             </div>
 
             <div>
               <Label htmlFor="guestPrice" className="text-sm font-medium text-gray-700 flex items-center">
                 <PoundSterling className="w-4 h-4 mr-1" />
-                Guest Price
+                Guest Price {formData.status !== 'draft' && '*'}
               </Label>
               <Input
                 id="guestPrice"
@@ -228,9 +259,10 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
                 step="0.01"
                 value={formData.guestPrice}
                 onChange={(e) => handleChange('guestPrice', e.target.value)}
+                placeholder={formData.status === 'draft' ? "TBC - leave empty" : "0.00"}
                 className="mt-1"
                 min="0"
-                required
+                required={formData.status !== 'draft'}
               />
             </div>
           </div>
@@ -286,7 +318,8 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
               </Label>
             </div>
             <p className="text-xs text-gray-600 mt-2 ml-7">
-              When enabled, members must select meals during booking
+              When enabled, members must select meals during booking.
+              {formData.status === 'draft' && ' For draft events, this can be configured later.'}
             </p>
           </div>
 

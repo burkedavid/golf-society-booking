@@ -17,9 +17,9 @@ interface AdminBookingClientProps {
     time: string
     venue: string
     capacity: number
-    memberPrice: number
-    guestPrice: number
-    registrationDeadline: string
+    memberPrice: number | null
+    guestPrice: number | null
+    registrationDeadline: string | null
     mealOrderingEnabled?: boolean
     mealOrderingDeadline?: string | null
     eventType?: string

@@ -26,9 +26,9 @@ interface AdminBookingPageClientProps {
     time: string | null
     venue: string | null
     capacity: number
-    memberPrice: number
+    memberPrice: number | null
     guestPrice: number | null
-    registrationDeadline: string
+    registrationDeadline: string | null
     mealOrderingEnabled: boolean
     mealOrderingDeadline: string | null
     bookings: {
@@ -191,7 +191,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                 venue: outing.venue || '',
                 capacity: outing.capacity,
                 memberPrice: outing.memberPrice,
-                guestPrice: outing.guestPrice || 0,
+                guestPrice: outing.guestPrice,
                 registrationDeadline: outing.registrationDeadline,
                 mealOrderingEnabled: outing.mealOrderingEnabled,
                 mealOrderingDeadline: outing.mealOrderingDeadline,
@@ -250,8 +250,8 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                       venue: outing.venue || '',
                       capacity: outing.capacity,
                       memberPrice: outing.memberPrice,
-                      guestPrice: outing.guestPrice || 0,
-                      registrationDeadline: new Date(outing.registrationDeadline)
+                      guestPrice: outing.guestPrice,
+                      registrationDeadline: outing.registrationDeadline ? new Date(outing.registrationDeadline) : null
                     }}
                     bookings={outing.bookings.map((booking: any) => ({
                       id: booking.id,
@@ -280,8 +280,8 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                       venue: outing.venue || '',
                       capacity: outing.capacity,
                       memberPrice: outing.memberPrice,
-                      guestPrice: outing.guestPrice || 0,
-                      registrationDeadline: new Date(outing.registrationDeadline)
+                      guestPrice: outing.guestPrice,
+                      registrationDeadline: outing.registrationDeadline ? new Date(outing.registrationDeadline) : null
                     }}
                     bookings={outing.bookings.map((booking: any) => ({
                       id: booking.id,

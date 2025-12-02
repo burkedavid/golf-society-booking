@@ -5,7 +5,8 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function formatDateUK(date: Date | string): string {
+export function formatDateUK(date: Date | string | null | undefined): string {
+  if (!date) return 'TBC'
   const dateObj = typeof date === 'string' ? new Date(date) : date
   return dateObj.toLocaleDateString('en-GB', {
     day: '2-digit',

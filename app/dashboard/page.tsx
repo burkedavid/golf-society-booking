@@ -108,23 +108,26 @@ export default async function Dashboard() {
   })
 
   // Separate upcoming and past outings, excluding ones the user has already booked
+  // Also hide cancelled events from members
   const upcomingOutings = allOutings
     .filter(outing => {
       const isUpcoming = new Date(outing.date) >= now
       const notBooked = !bookedOutingIds.has(outing.id)
-      
+      const notCancelled = outing.status !== 'cancelled'
+
       // Debug specific outing
       if (outing.name.includes('Christmas')) {
         console.log(`Christmas Dinner Debug:`, {
           outingId: outing.id,
           isUpcoming,
           notBooked,
+          status: outing.status,
           inBookedIds: bookedOutingIds.has(outing.id),
           allBookedIds: Array.from(bookedOutingIds)
         })
       }
-      
-      return isUpcoming && notBooked
+
+      return isUpcoming && notBooked && notCancelled
     })
     .reverse() // Show earliest upcoming first
   const pastOutings = allOutings.filter(outing => new Date(outing.date) < now).slice(0, 5) // Limit to last 5 past events
@@ -247,8 +250,12 @@ export default async function Dashboard() {
                 }, 0)
                 const availableSpaces = outing.capacity - totalPeople
                 const progressPercentage = (totalPeople / outing.capacity) * 100
-                const daysUntilDeadline = Math.ceil((new Date(outing.registrationDeadline).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
-                const registrationOpen = new Date(outing.registrationDeadline) >= now
+                const daysUntilDeadline = outing.registrationDeadline
+                  ? Math.ceil((new Date(outing.registrationDeadline).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
+                  : null
+                const registrationOpen = outing.registrationDeadline
+                  ? new Date(outing.registrationDeadline) >= now
+                  : false // If no deadline set, registration isn't open yet
                 
                 // Get event-specific configuration
                 const eventConfig = getEventConfig(outing.eventType)
@@ -274,7 +281,7 @@ export default async function Dashboard() {
                               <span className="font-semibold text-blue-800 text-xs sm:text-sm">Date</span>
                             </div>
                             <p className="text-gray-900 font-medium text-xs sm:text-base">{formatDateUK(outing.date)}</p>
-                            <p className="text-gray-600 text-xs sm:text-sm mt-0 sm:mt-1">{outing.time}</p>
+                            <p className="text-gray-600 text-xs sm:text-sm mt-0 sm:mt-1">{outing.time || 'TBC'}</p>
                           </div>
 
                           {/* Venue - Full Width on Mobile, allows wrapping */}
@@ -293,7 +300,8 @@ export default async function Dashboard() {
                               <span className="font-semibold text-yellow-800 text-xs sm:text-sm">Deadline</span>
                             </div>
                             <p className="text-gray-900 font-medium text-xs sm:text-base">
-                              {daysUntilDeadline > 0 ? `${daysUntilDeadline} days left` : 'Registration closed'}
+                              {daysUntilDeadline === null ? 'TBC' :
+                               daysUntilDeadline > 0 ? `${daysUntilDeadline} days left` : 'Registration closed'}
                             </p>
                           </div>
 
@@ -303,8 +311,12 @@ export default async function Dashboard() {
                               <PoundSterling className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-green-600" />
                               <span className="font-semibold text-green-800 text-xs sm:text-sm">Price</span>
                             </div>
-                            <p className="text-gray-900 font-medium text-xs sm:text-base">£{outing.memberPrice}</p>
-                            <p className="text-gray-600 text-xs mt-0 sm:mt-1">£{outing.guestPrice} guest</p>
+                            <p className="text-gray-900 font-medium text-xs sm:text-base">
+                              {outing.memberPrice != null ? `£${outing.memberPrice}` : 'TBC'}
+                            </p>
+                            <p className="text-gray-600 text-xs mt-0 sm:mt-1">
+                              {outing.guestPrice != null ? `£${outing.guestPrice} guest` : 'Guest: TBC'}
+                            </p>
                           </div>
                         </div>
 
@@ -316,11 +328,14 @@ export default async function Dashboard() {
                               <span className="font-semibold text-gray-800 text-xs sm:text-sm">Status</span>
                             </div>
                             <span className={`px-1 sm:px-2 py-0.5 sm:py-1 rounded-full text-xs font-medium ${
-                              daysUntilDeadline > 7 ? 'bg-green-100 text-green-700' : 
-                              daysUntilDeadline > 0 ? 'bg-yellow-100 text-yellow-700' : 'bg-red-100 text-red-700'
+                              outing.status === 'draft' ? 'bg-blue-100 text-blue-700' :
+                              outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 7 ? 'bg-green-100 text-green-700' :
+                              outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 0 ? 'bg-yellow-100 text-yellow-700' :
+                              'bg-red-100 text-red-700'
                             }`}>
-                              {daysUntilDeadline > 7 ? 'Open' : 
-                               daysUntilDeadline > 0 ? 'Closing Soon' : 'Closed'}
+                              {outing.status === 'draft' ? 'Coming Soon' :
+                               outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 7 ? 'Open' :
+                               outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 0 ? 'Closing Soon' : 'Closed'}
                             </span>
                           </div>
                           
@@ -349,7 +364,7 @@ export default async function Dashboard() {
                       {/* Compact Book Now Button */}
                       <div className="flex-shrink-0 lg:ml-8">
                         <div className="text-center lg:text-right">
-                          {registrationOpen && outing.memberPrice > 0 ? (
+                          {outing.status === 'open' && registrationOpen ? (
                             <Link href={`/book/${outing.id}`}>
                               <Button
                                 className={`w-full lg:w-auto ${outing.eventType === 'christmas_dinner' ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'} text-white font-semibold px-4 sm:px-8 py-2 sm:py-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 text-sm sm:text-lg min-w-[120px] sm:min-w-[140px]`}
@@ -362,7 +377,9 @@ export default async function Dashboard() {
                               className={`w-full lg:w-auto ${outing.eventType === 'christmas_dinner' ? 'bg-red-600' : 'bg-green-600'} text-white font-semibold px-4 sm:px-8 py-2 sm:py-4 rounded-lg shadow-lg transition-all duration-300 text-sm sm:text-lg min-w-[120px] sm:min-w-[140px] opacity-50 cursor-not-allowed`}
                               disabled
                             >
-                              {outing.memberPrice === 0 ? 'Coming Soon' : 'Reg Closed'}
+                              {outing.status === 'draft' ? 'Coming Soon' :
+                               outing.status === 'closed' ? 'Reg Closed' :
+                               outing.status === 'cancelled' ? 'Cancelled' : 'Reg Closed'}
                             </Button>
                           )}
                         </div>
@@ -427,7 +444,7 @@ export default async function Dashboard() {
                                 </p>
                                 <p className="flex items-center">
                                   <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-green-500 flex-shrink-0" />
-                                  <span>{formatDateUK(booking.outing.date)} at {booking.outing.time}</span>
+                                  <span>{formatDateUK(booking.outing.date)} at {booking.outing.time || 'TBC'}</span>
                                 </p>
                               </div>
                             </div>

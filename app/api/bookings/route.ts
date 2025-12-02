@@ -59,8 +59,8 @@ export async function POST(request: NextRequest) {
         throw new Error('Outing not found')
       }
 
-      // Check if registration is still open
-      if (new Date() > new Date(outing.registrationDeadline)) {
+      // Check if registration is still open (if deadline is set)
+      if (outing.registrationDeadline && new Date() > new Date(outing.registrationDeadline)) {
         throw new Error('Registration deadline has passed')
       }
 

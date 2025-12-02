@@ -37,7 +37,7 @@ export default async function AdminBookingsPage({ params }: { params: { outingId
         outing={{
           ...outing,
           date: outing.date.toISOString(),
-          registrationDeadline: outing.registrationDeadline.toISOString(),
+          registrationDeadline: outing.registrationDeadline?.toISOString() || null,
           mealOrderingDeadline: outing.mealOrderingDeadline?.toISOString() || null,
           bookings: outing.bookings.map(booking => ({
             ...booking,

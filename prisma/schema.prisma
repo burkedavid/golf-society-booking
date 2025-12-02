@@ -43,15 +43,15 @@ model Outing {
   time                 String
   venue                String
   capacity             Int
-  memberPrice          Float
-  guestPrice           Float?    // Optional for AGMs
+  memberPrice          Float?    // Optional for draft events (TBC pricing)
+  guestPrice           Float?    // Optional for AGMs and draft events
   maxGuests            Int       @default(5) // 5 for golf, 1 for Christmas, 0 for AGM
   guestLabel           String    @default("Guest") // "Guest", "Partner/Spouse", etc.
-  registrationDeadline DateTime
+  registrationDeadline DateTime? // Optional for draft events
   mealOrderingEnabled  Boolean   @default(false) // Whether meal ordering is available
   mealOrderingRequired Boolean   @default(false) // Whether meals must be pre-selected
   mealOrderingDeadline DateTime? // When meal ordering closes (optional)
-  status               String    @default("active") // 'open' | 'closed' | 'cancelled'
+  status               String    @default("draft") // 'draft' | 'open' | 'closed' | 'cancelled'
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
   bookings             Booking[]

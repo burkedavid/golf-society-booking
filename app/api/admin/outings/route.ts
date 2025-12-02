@@ -14,15 +14,16 @@ const createOutingSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
   eventType: z.enum(['golf_outing', 'agm', 'christmas_dinner']).default('golf_outing'),
+  status: z.enum(['draft', 'open', 'closed', 'cancelled']).default('draft'),
   date: z.string(),
   time: z.string(),
   venue: z.string().min(1),
   capacity: z.number().positive(),
-  memberPrice: z.number().min(0),
+  memberPrice: z.number().min(0).nullable().optional(), // Optional for draft events
   guestPrice: z.number().min(0).nullable().optional(),
   maxGuests: z.number().min(0).max(5),
   guestLabel: z.string(),
-  registrationDeadline: z.string(),
+  registrationDeadline: z.string().optional(), // Optional for draft events
   mealOrderingEnabled: z.boolean().optional().default(false),
   mealOrderingDeadline: z.string().optional(),
   starterOptions: z.array(menuOptionSchema).optional(),
@@ -49,18 +50,18 @@ export async function POST(request: NextRequest) {
           name: validatedData.name,
           description: validatedData.description || '',
           eventType: validatedData.eventType,
+          status: validatedData.status,
           date: new Date(validatedData.date),
           time: validatedData.time,
           venue: validatedData.venue,
           capacity: validatedData.capacity,
-          memberPrice: validatedData.memberPrice,
-          guestPrice: validatedData.guestPrice || null,
+          memberPrice: validatedData.memberPrice ?? null,
+          guestPrice: validatedData.guestPrice ?? null,
           maxGuests: validatedData.maxGuests,
           guestLabel: validatedData.guestLabel,
-          registrationDeadline: new Date(validatedData.registrationDeadline),
+          registrationDeadline: validatedData.registrationDeadline ? new Date(validatedData.registrationDeadline) : null,
           mealOrderingEnabled: validatedData.mealOrderingEnabled || false,
-          mealOrderingDeadline: validatedData.mealOrderingDeadline ? new Date(validatedData.mealOrderingDeadline) : null,
-          status: 'open'
+          mealOrderingDeadline: validatedData.mealOrderingDeadline ? new Date(validatedData.mealOrderingDeadline) : null
         }
       })
 

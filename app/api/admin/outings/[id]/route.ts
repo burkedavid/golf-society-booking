@@ -18,6 +18,7 @@ export async function PUT(
     const {
       name,
       description,
+      status,
       date,
       time,
       venue,
@@ -29,9 +30,15 @@ export async function PUT(
       mealOrderingDeadline
     } = body
 
-    // Validate required fields
-    if (!name || !date || !venue || capacity === undefined || memberPrice === undefined || guestPrice === undefined) {
+    // Validate required fields (prices optional for draft status)
+    const isDraft = status === 'draft'
+    if (!name || !date || !venue || capacity === undefined) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+    }
+
+    // For non-draft events, require prices
+    if (!isDraft && (memberPrice === undefined || memberPrice === null)) {
+      return NextResponse.json({ error: 'Member price is required for non-draft events' }, { status: 400 })
     }
 
     // Check if outing exists
@@ -49,13 +56,14 @@ export async function PUT(
       data: {
         name: name.trim(),
         description: description?.trim() || null,
+        status: status || existingOuting.status,
         date: new Date(date),
         time: time?.trim() || null,
         venue: venue.trim(),
         capacity: parseInt(capacity),
-        memberPrice: parseFloat(memberPrice),
-        guestPrice: parseFloat(guestPrice),
-        registrationDeadline: new Date(registrationDeadline),
+        memberPrice: memberPrice !== undefined && memberPrice !== null && memberPrice !== '' ? parseFloat(memberPrice) : null,
+        guestPrice: guestPrice !== undefined && guestPrice !== null && guestPrice !== '' ? parseFloat(guestPrice) : null,
+        registrationDeadline: registrationDeadline ? new Date(registrationDeadline) : null,
         mealOrderingEnabled: mealOrderingEnabled !== undefined ? mealOrderingEnabled : existingOuting.mealOrderingEnabled,
         mealOrderingDeadline: mealOrderingDeadline ? new Date(mealOrderingDeadline) : null
       }
