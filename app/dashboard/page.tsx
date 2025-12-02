@@ -237,7 +237,7 @@ export default async function Dashboard() {
               Upcoming Society Events
             </CardTitle>
             <CardDescription className="text-green-100 text-xs sm:text-base">
-              Join us for golf, dinners, meetings, and great craic with fellow members!
+              Book your place at upcoming events
             </CardDescription>
           </CardHeader>
           <CardContent className="p-3 sm:p-8">
