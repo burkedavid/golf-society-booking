@@ -234,7 +234,7 @@ export default async function Dashboard() {
           <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-3 sm:p-6">
             <CardTitle className="text-lg sm:text-2xl flex items-center">
               <CalendarDays className="w-4 h-4 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
-              {new Date().getFullYear()} Society Events
+              Upcoming Society Events
             </CardTitle>
             <CardDescription className="text-green-100 text-xs sm:text-base">
               Join us for golf, dinners, meetings, and great craic with fellow members!
