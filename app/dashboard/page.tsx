@@ -160,7 +160,7 @@ export default async function Dashboard() {
                   <span className="hidden sm:inline">Member Dashboard</span>
                   <span className="sm:hidden">Dashboard</span>
                 </h1>
-                <p className="text-white text-sm sm:text-lg">Welcome back, {session.user.name}</p>
+                <p className="text-white text-sm sm:text-lg">Welcome, {session.user.name?.split(' ')[0]} {session.user.name?.split(' ')[1]?.[0] ? `${session.user.name.split(' ')[1][0]}.` : ''}</p>
               </div>
             </div>
             <div className="flex items-center space-x-2 sm:space-x-6">
