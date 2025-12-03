@@ -212,7 +212,7 @@ export default async function Dashboard() {
                   <Clock className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-[10px] sm:text-xs font-medium text-blue-700 leading-tight">Soon</p>
+                  <p className="text-[10px] sm:text-xs font-medium text-blue-700 leading-tight">Future</p>
                   <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{comingSoonOutings.length}</p>
                 </div>
               </div>
