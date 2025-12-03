@@ -130,6 +130,11 @@ export default async function Dashboard() {
       return isUpcoming && notBooked && notCancelled
     })
     .reverse() // Show earliest upcoming first
+
+  // Split into available (open) and coming soon (draft)
+  const availableOutings = upcomingOutings.filter(outing => outing.status === 'open')
+  const comingSoonOutings = upcomingOutings.filter(outing => outing.status === 'draft')
+
   const pastOutings = allOutings.filter(outing => new Date(outing.date) < now).slice(0, 5) // Limit to last 5 past events
 
   return (
@@ -184,45 +189,59 @@ export default async function Dashboard() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-12">
-        {/* Ultra-Compact Stats Cards for Mobile - Landscape Optimized */}
-        <div className="grid grid-cols-3 landscape:grid-cols-3 sm:grid-cols-3 gap-2 landscape:gap-4 sm:gap-3 lg:gap-6 mb-4 sm:mb-8 lg:mb-12">
+        {/* Ultra-Compact Stats Cards for Mobile - 4 columns on mobile */}
+        <div className="grid grid-cols-4 gap-1.5 sm:gap-3 lg:gap-6 mb-4 sm:mb-8 lg:mb-12">
           <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 shadow-lg hover:shadow-xl transition-all duration-300">
-            <CardContent className="p-2 sm:p-3 lg:p-6">
-              <div className="flex flex-col items-center text-center space-y-1">
+            <CardContent className="p-1.5 sm:p-3 lg:p-6">
+              <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
                 <div className="p-1 sm:p-2 lg:p-3 bg-green-600 rounded-full">
-                  <CalendarDays className="w-4 h-4 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
+                  <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-xs sm:text-xs font-medium text-green-700 leading-tight">Available</p>
-                  <p className="text-lg sm:text-lg lg:text-2xl font-bold text-gray-900">{upcomingOutings.length}</p>
+                  <p className="text-[10px] sm:text-xs font-medium text-green-700 leading-tight">Available</p>
+                  <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{availableOutings.length}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          
+
+          <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 shadow-lg hover:shadow-xl transition-all duration-300">
+            <CardContent className="p-1.5 sm:p-3 lg:p-6">
+              <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
+                <div className="p-1 sm:p-2 lg:p-3 bg-blue-600 rounded-full">
+                  <Clock className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
+                </div>
+                <div>
+                  <p className="text-[10px] sm:text-xs font-medium text-blue-700 leading-tight">Soon</p>
+                  <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{comingSoonOutings.length}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           <Card className="bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200 shadow-lg hover:shadow-xl transition-all duration-300">
-            <CardContent className="p-2 sm:p-3 lg:p-6">
-              <div className="flex flex-col items-center text-center space-y-1">
+            <CardContent className="p-1.5 sm:p-3 lg:p-6">
+              <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
                 <div className="p-1 sm:p-2 lg:p-3 bg-emerald-600 rounded-full">
-                  <Users className="w-4 h-4 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
+                  <Users className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-xs sm:text-xs font-medium text-emerald-700 leading-tight">Bookings</p>
-                  <p className="text-lg sm:text-lg lg:text-2xl font-bold text-gray-900">{userBookings.length}</p>
+                  <p className="text-[10px] sm:text-xs font-medium text-emerald-700 leading-tight">Booked</p>
+                  <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{userBookings.length}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
-          
+
           <Card className="bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-200 shadow-lg hover:shadow-xl transition-all duration-300">
-            <CardContent className="p-2 sm:p-3 lg:p-6">
-              <div className="flex flex-col items-center text-center space-y-1">
+            <CardContent className="p-1.5 sm:p-3 lg:p-6">
+              <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
                 <div className="p-1 sm:p-2 lg:p-3 bg-yellow-600 rounded-full">
-                  <Trophy className="w-4 h-4 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
+                  <Trophy className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-xs sm:text-xs font-medium text-yellow-700 leading-tight">Handicap</p>
-                  <p className="text-lg sm:text-lg lg:text-2xl font-bold text-gray-900">{session.user.handicap}</p>
+                  <p className="text-[10px] sm:text-xs font-medium text-yellow-700 leading-tight">H/Cap</p>
+                  <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{session.user.handicap}</p>
                 </div>
               </div>
             </CardContent>
