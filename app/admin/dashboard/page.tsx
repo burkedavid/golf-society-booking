@@ -75,6 +75,10 @@ export default async function AdminDashboard() {
   const upcomingOutings = allOutings.filter(outing => new Date(outing.date) >= now).reverse() // Reverse to show earliest upcoming first
   const pastOutings = allOutings.filter(outing => new Date(outing.date) < now).slice(0, 5) // Limit to last 5 past events
 
+  // Separate open vs draft outings
+  const openOutings = upcomingOutings.filter(outing => outing.status === 'open')
+  const draftOutings = upcomingOutings.filter(outing => outing.status === 'draft')
+
   const totalMembers = await prisma.user.count({
     where: {
       role: 'member'
@@ -188,69 +192,82 @@ export default async function AdminDashboard() {
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
         {/* Mobile-Optimized Admin Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 sm:gap-3 lg:gap-6 mb-8 sm:mb-8 lg:mb-12">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-3 lg:gap-4 mb-8 sm:mb-8 lg:mb-12">
           <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-3 sm:p-3 lg:p-4">
-              <CardTitle className="text-sm sm:text-sm font-medium flex items-center justify-center lg:justify-start">
-                <CalendarDays className="w-4 h-4 sm:w-4 sm:h-4 mr-2 sm:mr-2" />
-                Total Outings
+            <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
+              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
+                <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                Open
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">{allOutings.length}</div>
-              <p className="text-sm sm:text-sm text-gray-600">All events</p>
+            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
+              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{openOutings.length}</div>
+              <p className="text-xs sm:text-sm text-gray-600">Bookable</p>
             </CardContent>
           </Card>
 
           <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-3 sm:p-3 lg:p-4">
-              <CardTitle className="text-sm sm:text-sm font-medium flex items-center justify-center lg:justify-start">
-                <Users className="w-4 h-4 sm:w-4 sm:h-4 mr-2 sm:mr-2" />
-                Total Members
+            <CardHeader className="bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
+              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
+                <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                Draft
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">{totalMembers}</div>
-              <p className="text-sm sm:text-sm text-gray-600">Registered</p>
+            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
+              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{draftOutings.length}</div>
+              <p className="text-xs sm:text-sm text-gray-600">Coming soon</p>
             </CardContent>
           </Card>
 
           <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-t-lg p-3 sm:p-3 lg:p-4">
-              <CardTitle className="text-sm sm:text-sm font-medium flex items-center justify-center lg:justify-start">
-                <Trophy className="w-4 h-4 sm:w-4 sm:h-4 mr-2 sm:mr-2" />
-                Total Bookings
+            <CardHeader className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
+              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
+                <Users className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                Members
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">{totalBookings}</div>
-              <p className="text-sm sm:text-sm text-gray-600">All time</p>
+            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
+              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{totalMembers}</div>
+              <p className="text-xs sm:text-sm text-gray-600">Registered</p>
             </CardContent>
           </Card>
 
           <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-yellow-600 to-orange-600 text-white rounded-t-lg p-3 sm:p-3 lg:p-4">
-              <CardTitle className="text-sm sm:text-sm font-medium flex items-center justify-center lg:justify-start">
-                <PoundSterling className="w-4 h-4 sm:w-4 sm:h-4 mr-2 sm:mr-2" />
-                Total Revenue
+            <CardHeader className="bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
+              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
+                <Trophy className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                Bookings
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">£{totalRevenue._sum.totalCost?.toFixed(2) || '0.00'}</div>
-              <p className="text-sm sm:text-sm text-gray-600">All time revenue</p>
+            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
+              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{totalBookings}</div>
+              <p className="text-xs sm:text-sm text-gray-600">All time</p>
             </CardContent>
           </Card>
 
-          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300 sm:col-span-2 lg:col-span-1">
-            <CardHeader className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-t-lg p-3 sm:p-3 lg:p-4">
-              <CardTitle className="text-sm sm:text-sm font-medium flex items-center justify-center lg:justify-start">
-                <CreditCard className="w-4 h-4 sm:w-4 sm:h-4 mr-2 sm:mr-2" />
-                Paid Subscriptions
+          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
+            <CardHeader className="bg-gradient-to-r from-yellow-600 to-orange-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
+              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
+                <PoundSterling className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                Revenue
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-4 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900">{paidMembers}/{totalMembers}</div>
-              <p className="text-sm sm:text-sm text-gray-600">{Math.round((paidMembers / totalMembers) * 100)}% paid</p>
+            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
+              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">£{totalRevenue._sum.totalCost?.toFixed(2) || '0.00'}</div>
+              <p className="text-xs sm:text-sm text-gray-600">All time</p>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
+            <CardHeader className="bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
+              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
+                <CreditCard className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                Subs Paid
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
+              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{paidMembers}/{totalMembers}</div>
+              <p className="text-xs sm:text-sm text-gray-600">{Math.round((paidMembers / totalMembers) * 100)}% paid</p>
             </CardContent>
           </Card>
         </div>
