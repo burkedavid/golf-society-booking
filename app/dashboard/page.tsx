@@ -191,6 +191,7 @@ export default async function Dashboard() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-6">
         {/* Ultra-Compact Stats Cards for Mobile - 4 columns on mobile */}
         <div className="grid grid-cols-4 gap-1.5 sm:gap-3 lg:gap-6 mb-4 sm:mb-8 lg:mb-12">
+          {/* Available - Green (action/go) */}
           <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardContent className="p-1.5 sm:p-3 lg:p-6">
               <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
@@ -205,34 +206,37 @@ export default async function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 shadow-lg hover:shadow-xl transition-all duration-300">
+          {/* Future - Purple (anticipation/upcoming) */}
+          <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardContent className="p-1.5 sm:p-3 lg:p-6">
               <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
-                <div className="p-1 sm:p-2 lg:p-3 bg-blue-600 rounded-full">
+                <div className="p-1 sm:p-2 lg:p-3 bg-purple-600 rounded-full">
                   <Clock className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-[10px] sm:text-xs font-medium text-blue-700 leading-tight">Future</p>
+                  <p className="text-[10px] sm:text-xs font-medium text-purple-700 leading-tight">Future</p>
                   <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{comingSoonOutings.length}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-gradient-to-br from-emerald-50 to-emerald-100 border-emerald-200 shadow-lg hover:shadow-xl transition-all duration-300">
+          {/* Booked - Blue (confirmed/trust) */}
+          <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardContent className="p-1.5 sm:p-3 lg:p-6">
               <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
-                <div className="p-1 sm:p-2 lg:p-3 bg-emerald-600 rounded-full">
+                <div className="p-1 sm:p-2 lg:p-3 bg-blue-600 rounded-full">
                   <Users className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-[10px] sm:text-xs font-medium text-emerald-700 leading-tight">Booked</p>
+                  <p className="text-[10px] sm:text-xs font-medium text-blue-700 leading-tight">Booked</p>
                   <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{userBookings.length}</p>
                 </div>
               </div>
             </CardContent>
           </Card>
 
+          {/* Handicap - Yellow/Gold (achievement/trophy) */}
           <Card className="bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-200 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardContent className="p-1.5 sm:p-3 lg:p-6">
               <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
@@ -339,10 +343,10 @@ export default async function Dashboard() {
                           </div>
 
                           {/* Venue - Full width below on mobile, in grid on desktop */}
-                          <div className="bg-blue-50 rounded-lg p-1.5 sm:p-4 border border-blue-100 col-span-3 sm:col-span-1">
+                          <div className="bg-cyan-50 rounded-lg p-1.5 sm:p-4 border border-cyan-100 col-span-3 sm:col-span-1">
                             <div className="flex items-center mb-0.5 sm:mb-2">
-                              <MapPin className="w-2.5 h-2.5 sm:w-4 sm:h-4 mr-0.5 sm:mr-2 text-blue-600 flex-shrink-0" />
-                              <span className="font-semibold text-blue-800 text-[10px] sm:text-sm">Venue</span>
+                              <MapPin className="w-2.5 h-2.5 sm:w-4 sm:h-4 mr-0.5 sm:mr-2 text-cyan-600 flex-shrink-0" />
+                              <span className="font-semibold text-cyan-700 text-[10px] sm:text-sm">Venue</span>
                             </div>
                             <p className="text-gray-900 font-medium text-[10px] sm:text-base leading-snug break-words">{outing.venue}</p>
                           </div>
