@@ -292,58 +292,59 @@ export default async function Dashboard() {
                         <p className="text-gray-600 mb-3 sm:mb-6 text-xs sm:text-lg leading-relaxed">{outing.description}</p>
                         
                         {/* Mobile-First Compact Information Grid */}
-                        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-2 sm:gap-4 lg:gap-6 mb-3 sm:mb-6">
+                        {/* Row 1: Date, Deadline, Price - 3 columns on mobile */}
+                        <div className="grid grid-cols-3 sm:grid-cols-2 xl:grid-cols-4 gap-1.5 sm:gap-4 lg:gap-6 mb-2 sm:mb-4">
                           {/* Date & Time */}
-                          <div className="bg-blue-50 rounded-lg p-2 sm:p-4 border border-blue-100">
-                            <div className="flex items-center mb-1 sm:mb-2">
-                              <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-blue-600" />
-                              <span className="font-semibold text-blue-800 text-xs sm:text-sm">Date</span>
+                          <div className="bg-blue-50 rounded-lg p-1.5 sm:p-4 border border-blue-100">
+                            <div className="flex items-center mb-0.5 sm:mb-2">
+                              <CalendarDays className="w-2.5 h-2.5 sm:w-4 sm:h-4 mr-0.5 sm:mr-2 text-blue-600" />
+                              <span className="font-semibold text-blue-800 text-[10px] sm:text-sm">Date</span>
                             </div>
-                            <p className="text-gray-900 font-medium text-xs sm:text-base">{formatDateUK(outing.date)}</p>
-                            <p className="text-gray-600 text-xs sm:text-sm mt-0 sm:mt-1">{outing.time || 'TBC'}</p>
-                          </div>
-
-                          {/* Venue - Full Width on Mobile, allows wrapping */}
-                          <div className="bg-blue-50 rounded-lg p-2 sm:p-4 border border-blue-100 col-span-2 sm:col-span-1">
-                            <div className="flex items-center mb-1 sm:mb-2">
-                              <MapPin className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-blue-600 flex-shrink-0" />
-                              <span className="font-semibold text-blue-800 text-xs sm:text-sm">Venue</span>
-                            </div>
-                            <p className="text-gray-900 font-medium text-xs sm:text-base leading-snug break-words">{outing.venue}</p>
+                            <p className="text-gray-900 font-medium text-[10px] sm:text-base leading-tight">{formatDateUK(outing.date)}</p>
+                            <p className="text-gray-600 text-[9px] sm:text-sm mt-0 sm:mt-1">{outing.time || 'TBC'}</p>
                           </div>
 
                           {/* Registration Deadline */}
-                          <div className="bg-yellow-50 rounded-lg p-2 sm:p-4 border border-yellow-100">
-                            <div className="flex items-center mb-1 sm:mb-2">
-                              <Clock className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-yellow-600" />
-                              <span className="font-semibold text-yellow-800 text-xs sm:text-sm">Deadline</span>
+                          <div className="bg-yellow-50 rounded-lg p-1.5 sm:p-4 border border-yellow-100">
+                            <div className="flex items-center mb-0.5 sm:mb-2">
+                              <Clock className="w-2.5 h-2.5 sm:w-4 sm:h-4 mr-0.5 sm:mr-2 text-yellow-600" />
+                              <span className="font-semibold text-yellow-800 text-[10px] sm:text-sm">Deadline</span>
                             </div>
-                            <p className="text-gray-900 font-medium text-xs sm:text-base">
+                            <p className="text-gray-900 font-medium text-[10px] sm:text-base leading-tight">
                               {daysUntilDeadline === null ? 'TBC' :
-                               daysUntilDeadline > 0 ? `${daysUntilDeadline} days left` : 'Registration closed'}
+                               daysUntilDeadline > 0 ? `${daysUntilDeadline} days` : 'Closed'}
                             </p>
                           </div>
 
                           {/* Pricing */}
-                          <div className="bg-green-50 rounded-lg p-2 sm:p-4 border border-green-100">
-                            <div className="flex items-center mb-1 sm:mb-2">
-                              <PoundSterling className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-green-600" />
-                              <span className="font-semibold text-green-800 text-xs sm:text-sm">Price</span>
+                          <div className="bg-green-50 rounded-lg p-1.5 sm:p-4 border border-green-100">
+                            <div className="flex items-center mb-0.5 sm:mb-2">
+                              <PoundSterling className="w-2.5 h-2.5 sm:w-4 sm:h-4 mr-0.5 sm:mr-2 text-green-600" />
+                              <span className="font-semibold text-green-800 text-[10px] sm:text-sm">Price</span>
                             </div>
-                            <p className="text-gray-900 font-medium text-xs sm:text-base">
+                            <p className="text-gray-900 font-medium text-[10px] sm:text-base leading-tight">
                               {outing.memberPrice != null ? `£${outing.memberPrice}` : 'TBC'}
                             </p>
                             {outing.eventType !== 'agm' && (
                               outing.guestsEnabled ? (
-                                <p className="text-gray-600 text-xs mt-0 sm:mt-1">
-                                  {outing.guestPrice != null ? `£${outing.guestPrice} guest` : 'Guest: TBC'}
+                                <p className="text-gray-600 text-[9px] sm:text-xs mt-0 sm:mt-1">
+                                  {outing.guestPrice != null ? `Guest: £${outing.guestPrice}` : 'Guest: TBC'}
                                 </p>
                               ) : (
-                                <p className="text-purple-600 text-xs mt-0 sm:mt-1 font-medium">
+                                <p className="text-purple-600 text-[9px] sm:text-xs mt-0 sm:mt-1 font-medium">
                                   Members only
                                 </p>
                               )
                             )}
+                          </div>
+
+                          {/* Venue - Full width below on mobile, in grid on desktop */}
+                          <div className="bg-blue-50 rounded-lg p-1.5 sm:p-4 border border-blue-100 col-span-3 sm:col-span-1">
+                            <div className="flex items-center mb-0.5 sm:mb-2">
+                              <MapPin className="w-2.5 h-2.5 sm:w-4 sm:h-4 mr-0.5 sm:mr-2 text-blue-600 flex-shrink-0" />
+                              <span className="font-semibold text-blue-800 text-[10px] sm:text-sm">Venue</span>
+                            </div>
+                            <p className="text-gray-900 font-medium text-[10px] sm:text-base leading-snug break-words">{outing.venue}</p>
                           </div>
                         </div>
 
