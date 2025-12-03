@@ -177,18 +177,18 @@ export default async function Dashboard() {
         </div>
       </div>
 
-      {/* Compact Hero Section - Much smaller on mobile */}
-      <div className="bg-gradient-to-r from-green-600 to-emerald-600 text-white py-6 sm:py-12">
+      {/* Compact Hero Section */}
+      <div className="bg-gradient-to-r from-green-600 to-emerald-600 text-white py-3 sm:py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-2xl sm:text-4xl font-bold mb-2 sm:mb-4">Irish Golf Society Scotland</h2>
-          <p className="text-sm sm:text-xl text-green-100 max-w-3xl mx-auto">
+          <h2 className="text-xl sm:text-3xl font-bold mb-1 sm:mb-2">Irish Golf Society Scotland</h2>
+          <p className="text-xs sm:text-base text-green-100 max-w-3xl mx-auto leading-tight">
             Join us in celebrating golf and fostering connections among the Irish in Scotland through exciting events and friendly competition.
           </p>
         </div>
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-6">
         {/* Ultra-Compact Stats Cards for Mobile - 4 columns on mobile */}
         <div className="grid grid-cols-4 gap-1.5 sm:gap-3 lg:gap-6 mb-4 sm:mb-8 lg:mb-12">
           <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 shadow-lg hover:shadow-xl transition-all duration-300">
