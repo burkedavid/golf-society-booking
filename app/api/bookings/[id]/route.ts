@@ -132,6 +132,16 @@ export async function PUT(
 
     const validatedData = updateBookingSchema.parse(body)
 
+    // Check if trying to add guests when guests are disabled
+    const existingGuests = JSON.parse(existingBooking.guests || '[]')
+    const newGuestCount = validatedData.guestNames.filter(name => name.trim().length > 0).length
+
+    if (newGuestCount > existingGuests.length && !existingBooking.outing.guestsEnabled) {
+      return NextResponse.json({
+        error: 'Guest bookings are not currently available for this event'
+      }, { status: 400 })
+    }
+
     // Create guests array
     const guests = validatedData.guestNames.map((name, index) => ({
       name: name.trim(),

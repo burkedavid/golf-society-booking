@@ -37,6 +37,8 @@ interface Booking {
     mealOrderingEnabled: boolean
     mealOrderingRequired: boolean
     mealOrderingDeadline?: string
+    guestsEnabled: boolean
+    maxGuests: number
     menu: {
       starter: (string | { name: string; [key: string]: any })[]
       mainCourse: (string | { name: string; [key: string]: any })[]
@@ -416,27 +418,64 @@ export default function ManageBooking({ params }: { params: { bookingId: string 
             {/* Guest Count */}
             <div className="overflow-x-hidden">
               <Label className="text-sm sm:text-base font-semibold mb-3 block">Number of Guests</Label>
-              <div className="flex items-center justify-center sm:justify-start space-x-3 sm:space-x-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleGuestCountChange(Math.max(0, guestCount - 1))}
-                  className="w-10 h-10"
-                >
-                  <Minus className="w-4 h-4" />
-                </Button>
-                <span className="text-xl font-bold w-12 text-center">{guestCount}</span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleGuestCountChange(guestCount + 1)}
-                  className="w-10 h-10"
-                >
-                  <Plus className="w-4 h-4" />
-                </Button>
-              </div>
+              {booking.outing.guestsEnabled ? (
+                <div className="flex items-center justify-center sm:justify-start space-x-3 sm:space-x-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleGuestCountChange(Math.max(0, guestCount - 1))}
+                    className="w-10 h-10"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </Button>
+                  <span className="text-xl font-bold w-12 text-center">{guestCount}</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleGuestCountChange(Math.min(booking.outing.maxGuests || 5, guestCount + 1))}
+                    className="w-10 h-10"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
+              ) : guestCount > 0 ? (
+                // Already have guests, can only remove
+                <div>
+                  <div className="flex items-center justify-center sm:justify-start space-x-3 sm:space-x-4 mb-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleGuestCountChange(Math.max(0, guestCount - 1))}
+                      className="w-10 h-10"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </Button>
+                    <span className="text-xl font-bold w-12 text-center">{guestCount}</span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled
+                      className="w-10 h-10 opacity-50"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  <p className="text-sm text-yellow-700 bg-yellow-50 p-2 rounded">
+                    Adding more guests is not currently available. You can only remove existing guests.
+                  </p>
+                </div>
+              ) : (
+                <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                  <p className="text-sm text-yellow-800">
+                    Guest bookings are not currently available for this event.
+                    You&apos;ll be notified when the admin enables guest bookings.
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Member Meal Choices */}

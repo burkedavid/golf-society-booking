@@ -31,6 +31,8 @@ interface AdminBookingPageClientProps {
     registrationDeadline: string | null
     mealOrderingEnabled: boolean
     mealOrderingDeadline: string | null
+    status: string
+    guestsEnabled: boolean
     bookings: {
       id: string
       memberHandicap: number | null
@@ -195,7 +197,9 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                 registrationDeadline: outing.registrationDeadline,
                 mealOrderingEnabled: outing.mealOrderingEnabled,
                 mealOrderingDeadline: outing.mealOrderingDeadline,
-                eventType: outing.eventType
+                eventType: outing.eventType,
+                status: outing.status,
+                guestsEnabled: outing.guestsEnabled
               }} bookingCount={outing.bookings.length} menu={outing.menu} />
             </div>
           </CardHeader>

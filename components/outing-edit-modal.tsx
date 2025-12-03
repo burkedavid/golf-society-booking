@@ -28,6 +28,7 @@ interface OutingEditModalProps {
     mealOrderingDeadline?: string | null
     eventType?: string
     status?: string
+    guestsEnabled?: boolean
   }
 }
 
@@ -46,7 +47,8 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
     guestPrice: outing.guestPrice?.toString() || '',
     registrationDeadline: outing.registrationDeadline ? new Date(outing.registrationDeadline).toISOString().split('T')[0] : '',
     mealOrderingEnabled: outing.mealOrderingEnabled || false,
-    mealOrderingDeadline: outing.mealOrderingDeadline ? new Date(outing.mealOrderingDeadline).toISOString().split('T')[0] : ''
+    mealOrderingDeadline: outing.mealOrderingDeadline ? new Date(outing.mealOrderingDeadline).toISOString().split('T')[0] : '',
+    guestsEnabled: outing.guestsEnabled !== false  // Default to true if not set
   })
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -71,7 +73,8 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
           guestPrice: formData.guestPrice ? parseFloat(formData.guestPrice) : null,
           registrationDeadline: formData.registrationDeadline ? new Date(formData.registrationDeadline + 'T23:59:59').toISOString() : null,
           mealOrderingEnabled: formData.mealOrderingEnabled,
-          mealOrderingDeadline: formData.mealOrderingDeadline ? new Date(formData.mealOrderingDeadline + 'T23:59:59').toISOString() : null
+          mealOrderingDeadline: formData.mealOrderingDeadline ? new Date(formData.mealOrderingDeadline + 'T23:59:59').toISOString() : null,
+          guestsEnabled: outing.eventType === 'agm' ? false : formData.guestsEnabled
         }),
       })
 
@@ -252,7 +255,7 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
             <div>
               <Label htmlFor="guestPrice" className="text-sm font-medium text-gray-700 flex items-center">
                 <PoundSterling className="w-4 h-4 mr-1" />
-                Guest Price {formData.status !== 'draft' && '*'}
+                Guest Price {formData.status !== 'draft' && formData.guestsEnabled && '*'}
               </Label>
               <Input
                 id="guestPrice"
@@ -260,11 +263,15 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
                 step="0.01"
                 value={formData.guestPrice}
                 onChange={(e) => handleChange('guestPrice', e.target.value)}
-                placeholder={formData.status === 'draft' ? "TBC - leave empty" : "0.00"}
+                placeholder={formData.status === 'draft' || !formData.guestsEnabled ? "TBC - leave empty" : "0.00"}
                 className="mt-1"
                 min="0"
-                required={formData.status !== 'draft'}
+                required={formData.status !== 'draft' && formData.guestsEnabled}
+                disabled={!formData.guestsEnabled}
               />
+              {!formData.guestsEnabled && (
+                <p className="text-xs text-gray-500 mt-1">Not required when guest bookings disabled</p>
+              )}
             </div>
           </div>
 
@@ -305,6 +312,30 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
               </p>
             </div>
           </div>
+
+          {/* Guest Bookings Toggle - Not shown for AGM */}
+          {outing.eventType !== 'agm' && (
+            <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
+              <div className="flex items-center space-x-3">
+                <input
+                  id="guestsEnabled"
+                  type="checkbox"
+                  checked={formData.guestsEnabled}
+                  onChange={(e) => setFormData(prev => ({ ...prev, guestsEnabled: e.target.checked }))}
+                  className="w-4 h-4 text-purple-600 rounded focus:ring-purple-500"
+                />
+                <Label htmlFor="guestsEnabled" className="text-sm font-medium text-gray-900 cursor-pointer flex items-center">
+                  <Users className="w-4 h-4 mr-2 text-purple-600" />
+                  Allow guest bookings
+                </Label>
+              </div>
+              <p className="text-xs text-gray-600 mt-2 ml-7">
+                {formData.guestsEnabled
+                  ? 'Members can bring guests to this event.'
+                  : 'Members can only book for themselves. Enable later to allow guest additions.'}
+              </p>
+            </div>
+          )}
 
           {/* Meal Ordering Toggle */}
           <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">

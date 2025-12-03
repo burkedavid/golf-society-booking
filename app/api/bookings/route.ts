@@ -108,6 +108,11 @@ export async function POST(request: NextRequest) {
         }
       }, 0)
 
+      // Check if guest bookings are enabled
+      if (validatedData.guestCount > 0 && !outing.guestsEnabled) {
+        throw new Error('Guest bookings are not currently available for this event')
+      }
+
       // Check guest count against outing limits
       if (validatedData.guestCount > outing.maxGuests) {
         throw new Error(`Maximum ${outing.maxGuests} guests allowed for this event`)

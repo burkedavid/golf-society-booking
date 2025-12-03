@@ -22,6 +22,7 @@ const createOutingSchema = z.object({
   memberPrice: z.number().min(0).nullable().optional(), // Optional for draft events
   guestPrice: z.number().min(0).nullable().optional(),
   maxGuests: z.number().min(0).max(5),
+  guestsEnabled: z.boolean().optional().default(true),
   guestLabel: z.string(),
   registrationDeadline: z.string().optional(), // Optional for draft events
   mealOrderingEnabled: z.boolean().optional().default(false),
@@ -58,6 +59,7 @@ export async function POST(request: NextRequest) {
           memberPrice: validatedData.memberPrice ?? null,
           guestPrice: validatedData.guestPrice ?? null,
           maxGuests: validatedData.maxGuests,
+          guestsEnabled: validatedData.guestsEnabled ?? true,
           guestLabel: validatedData.guestLabel,
           registrationDeadline: validatedData.registrationDeadline ? new Date(validatedData.registrationDeadline) : null,
           mealOrderingEnabled: validatedData.mealOrderingEnabled || false,

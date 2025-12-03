@@ -27,7 +27,8 @@ export async function PUT(
       guestPrice,
       registrationDeadline,
       mealOrderingEnabled,
-      mealOrderingDeadline
+      mealOrderingDeadline,
+      guestsEnabled
     } = body
 
     // Validate required fields
@@ -78,7 +79,8 @@ export async function PUT(
         guestPrice: guestPrice !== undefined && guestPrice !== null && guestPrice !== '' ? parseFloat(guestPrice) : null,
         registrationDeadline: registrationDeadline ? new Date(registrationDeadline) : null,
         mealOrderingEnabled: mealOrderingEnabled !== undefined ? mealOrderingEnabled : existingOuting.mealOrderingEnabled,
-        mealOrderingDeadline: mealOrderingDeadline ? new Date(mealOrderingDeadline) : null
+        mealOrderingDeadline: mealOrderingDeadline ? new Date(mealOrderingDeadline) : null,
+        guestsEnabled: guestsEnabled !== undefined ? guestsEnabled : existingOuting.guestsEnabled
       }
     })
 

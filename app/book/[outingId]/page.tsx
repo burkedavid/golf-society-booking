@@ -38,6 +38,7 @@ interface Outing {
   eventType: string
   mealOrderingEnabled: boolean
   mealOrderingDeadline?: string
+  guestsEnabled: boolean
   menu: {
     starter: MenuItem[]
     mainCourse: MenuItem[]
@@ -461,7 +462,8 @@ export default function BookOuting({ params }: { params: { outingId: string } })
   }, 0) || 0
   
   const availableSpaces = outing.capacity - totalPeople
-  const maxGuests = outing.eventType === 'agm' ? 0 : Math.min(5, availableSpaces - 1) // No guests for AGMs
+  // No guests for AGMs, or if guestsEnabled is false
+  const maxGuests = (outing.eventType === 'agm' || !outing.guestsEnabled) ? 0 : Math.min(5, availableSpaces - 1)
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
@@ -549,18 +551,27 @@ export default function BookOuting({ params }: { params: { outingId: string } })
                   {outing.eventType !== 'agm' && (
                     <div>
                       <Label htmlFor="guestCount" className="text-base sm:text-lg font-semibold text-gray-800">Number of Guests</Label>
-                      <Select value={guestCount.toString()} onValueChange={(value: string) => handleGuestCountChange(parseInt(value))}>
-                        <SelectTrigger className="mt-2 h-12 text-base">
-                          <SelectValue placeholder="Select number of guests" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Array.from({ length: maxGuests + 1 }, (_, i) => (
-                            <SelectItem key={i} value={i.toString()}>
-                              {i} {i === 1 ? 'guest' : 'guests'}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      {outing.guestsEnabled ? (
+                        <Select value={guestCount.toString()} onValueChange={(value: string) => handleGuestCountChange(parseInt(value))}>
+                          <SelectTrigger className="mt-2 h-12 text-base">
+                            <SelectValue placeholder="Select number of guests" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {Array.from({ length: maxGuests + 1 }, (_, i) => (
+                              <SelectItem key={i} value={i.toString()}>
+                                {i} {i === 1 ? 'guest' : 'guests'}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <div className="mt-2 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                          <p className="text-sm text-yellow-800">
+                            Guest bookings are not currently available for this event.
+                            You can add guests later if the admin enables guest bookings.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   )}
 

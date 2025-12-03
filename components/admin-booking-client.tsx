@@ -23,6 +23,8 @@ interface AdminBookingClientProps {
     mealOrderingEnabled?: boolean
     mealOrderingDeadline?: string | null
     eventType?: string
+    status?: string
+    guestsEnabled?: boolean
   }
   bookingCount: number
   menu?: {

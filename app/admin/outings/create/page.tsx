@@ -36,7 +36,8 @@ export default function CreateOutingPage() {
     guestPrice: '',
     registrationDeadline: '',
     mealOrderingEnabled: false,
-    mealOrderingDeadline: ''
+    mealOrderingDeadline: '',
+    guestsEnabled: true  // Can be disabled for members-first booking
   })
 
   // Database menu options
@@ -272,6 +273,7 @@ export default function CreateOutingPage() {
           memberPrice: formData.memberPrice ? parseFloat(formData.memberPrice) : null,
           guestPrice: formData.eventType === 'agm' ? null : (formData.guestPrice ? parseFloat(formData.guestPrice) : null),
           maxGuests: getEventTypeConfig().maxGuests,
+          guestsEnabled: formData.eventType === 'agm' ? false : formData.guestsEnabled,
           guestLabel: getEventTypeConfig().guestLabel,
           date: new Date(formData.date).toISOString(),
           registrationDeadline: formData.registrationDeadline ? new Date(formData.registrationDeadline + 'T23:59:59').toISOString() : undefined,
@@ -508,7 +510,7 @@ export default function CreateOutingPage() {
 
                   {formData.eventType !== 'agm' && (
                     <div>
-                      <Label htmlFor="guestPrice">{getEventTypeConfig().guestLabel} Price (£) {formData.status !== 'draft' && '*'}</Label>
+                      <Label htmlFor="guestPrice">{getEventTypeConfig().guestLabel} Price (£) {formData.status !== 'draft' && formData.guestsEnabled && '*'}</Label>
                       <div className="relative mt-1">
                         <PoundSterling className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                         <Input
@@ -518,12 +520,16 @@ export default function CreateOutingPage() {
                           step="0.01"
                           value={formData.guestPrice}
                           onChange={handleInputChange}
-                          placeholder={formData.status === 'draft' ? "TBC - leave empty" : "0.00"}
-                          required={formData.status !== 'draft'}
+                          placeholder={formData.status === 'draft' || !formData.guestsEnabled ? "TBC - leave empty" : "0.00"}
+                          required={formData.status !== 'draft' && formData.guestsEnabled}
+                          disabled={!formData.guestsEnabled}
                           min="0"
                           className="pl-10"
                         />
                       </div>
+                      {!formData.guestsEnabled && (
+                        <p className="text-sm text-gray-500 mt-1">Not required when guest bookings disabled</p>
+                      )}
                     </div>
                   )}
                 </div>
@@ -546,6 +552,52 @@ export default function CreateOutingPage() {
                       : "Members won't be able to book after this date (deadline is at end of day)"}
                   </p>
                 </div>
+
+                {/* Guest Bookings Configuration - Not shown for AGM */}
+                {formData.eventType !== 'agm' && (
+                  <Card className="border-purple-200 bg-purple-50/50">
+                    <CardHeader>
+                      <CardTitle className="flex items-center text-purple-800">
+                        <Users className="w-5 h-5 mr-2" />
+                        Guest Bookings
+                      </CardTitle>
+                      <CardDescription>
+                        Control whether members can bring guests to this event.
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="flex items-center space-x-3">
+                        <input
+                          type="checkbox"
+                          id="guestsEnabled"
+                          checked={formData.guestsEnabled}
+                          onChange={(e) => handleCheckboxChange('guestsEnabled', e.target.checked)}
+                          className="w-4 h-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+                        />
+                        <Label htmlFor="guestsEnabled" className="font-medium">
+                          Allow guest bookings
+                        </Label>
+                      </div>
+
+                      {!formData.guestsEnabled && (
+                        <div className="ml-7 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                          <h4 className="font-medium text-yellow-800 mb-2">Members-First Booking:</h4>
+                          <ul className="text-sm text-yellow-700 space-y-1">
+                            <li>• Members can book for themselves only</li>
+                            <li>• You can enable guest bookings later once capacity is confirmed</li>
+                            <li>• Members will be able to add guests to existing bookings when enabled</li>
+                          </ul>
+                        </div>
+                      )}
+
+                      {formData.guestsEnabled && (
+                        <p className="ml-7 text-sm text-gray-600">
+                          Members can bring up to {getEventTypeConfig().maxGuests} guests per booking.
+                        </p>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
 
                 {/* Meal Ordering Configuration */}
                 <Card className="border-orange-200 bg-orange-50/50">
