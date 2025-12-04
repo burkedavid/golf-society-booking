@@ -352,45 +352,45 @@ export default async function Dashboard() {
                           </div>
                         </div>
 
-                        {/* Compact Booking Status for Mobile */}
-                        <div className="bg-gray-50 rounded-lg p-2 sm:p-4 border border-gray-200">
-                          <div className="flex items-center justify-between mb-2 sm:mb-3">
-                            <div className="flex items-center">
-                              <Users className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-gray-600" />
-                              <span className="font-semibold text-gray-800 text-xs sm:text-sm">Status</span>
+                        {/* Compact Booking Status for Mobile - Hidden for draft events */}
+                        {outing.status !== 'draft' && (
+                          <div className="bg-gray-50 rounded-lg p-2 sm:p-4 border border-gray-200">
+                            <div className="flex items-center justify-between mb-2 sm:mb-3">
+                              <div className="flex items-center">
+                                <Users className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-gray-600" />
+                                <span className="font-semibold text-gray-800 text-xs sm:text-sm">Status</span>
+                              </div>
+                              <span className={`px-1 sm:px-2 py-0.5 sm:py-1 rounded-full text-xs font-medium ${
+                                outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 7 ? 'bg-green-100 text-green-700' :
+                                outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 0 ? 'bg-yellow-100 text-yellow-700' :
+                                'bg-red-100 text-red-700'
+                              }`}>
+                                {outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 7 ? 'Open' :
+                                 outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 0 ? 'Closing Soon' : 'Closed'}
+                              </span>
                             </div>
-                            <span className={`px-1 sm:px-2 py-0.5 sm:py-1 rounded-full text-xs font-medium ${
-                              outing.status === 'draft' ? 'bg-blue-100 text-blue-700' :
-                              outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 7 ? 'bg-green-100 text-green-700' :
-                              outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 0 ? 'bg-yellow-100 text-yellow-700' :
-                              'bg-red-100 text-red-700'
-                            }`}>
-                              {outing.status === 'draft' ? 'Coming Soon' :
-                               outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 7 ? 'Open' :
-                               outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 0 ? 'Closing Soon' : 'Closed'}
-                            </span>
+
+                            {/* Compact Progress Bar */}
+                            <div className="mb-1 sm:mb-2">
+                              <div className="flex justify-between text-xs sm:text-sm text-gray-600 mb-1">
+                                <span>{totalPeople} booked</span>
+                                <span>{availableSpaces} left</span>
+                              </div>
+                              <div className="w-full bg-gray-200 rounded-full h-2 sm:h-3">
+                                <div
+                                  className={`h-2 sm:h-3 rounded-full transition-all duration-300 ${
+                                    progressPercentage >= 90 ? 'bg-red-500' :
+                                    progressPercentage >= 70 ? 'bg-yellow-500' : 'bg-green-500'
+                                  }`}
+                                  style={{ width: `${Math.min(progressPercentage, 100)}%` }}
+                                ></div>
+                              </div>
+                              <div className="text-center text-xs text-gray-500 mt-0.5 sm:mt-1">
+                                {Math.round(progressPercentage)}% full • {outing.capacity} total
+                              </div>
+                            </div>
                           </div>
-                          
-                          {/* Compact Progress Bar */}
-                          <div className="mb-1 sm:mb-2">
-                            <div className="flex justify-between text-xs sm:text-sm text-gray-600 mb-1">
-                              <span>{totalPeople} booked</span>
-                              <span>{availableSpaces} left</span>
-                            </div>
-                            <div className="w-full bg-gray-200 rounded-full h-2 sm:h-3">
-                              <div 
-                                className={`h-2 sm:h-3 rounded-full transition-all duration-300 ${
-                                  progressPercentage >= 90 ? 'bg-red-500' :
-                                  progressPercentage >= 70 ? 'bg-yellow-500' : 'bg-green-500'
-                                }`}
-                                style={{ width: `${Math.min(progressPercentage, 100)}%` }}
-                              ></div>
-                            </div>
-                            <div className="text-center text-xs text-gray-500 mt-0.5 sm:mt-1">
-                              {Math.round(progressPercentage)}% full • {outing.capacity} total
-                            </div>
-                          </div>
-                        </div>
+                        )}
                       </div>
                       
                       {/* Compact Book Now Button */}
