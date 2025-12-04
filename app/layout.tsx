@@ -66,12 +66,33 @@ export default function RootLayout({
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
         <link rel="manifest" href="/manifest.json" />
+
+        {/* Critical CSS - Prevents white flash on PWA launch */}
+        <style dangerouslySetInnerHTML={{ __html: `
+          html, body { background-color: #065f46; }
+          body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #065f46 0%, #059669 100%);
+            z-index: 9999;
+            transition: opacity 0.3s ease-out;
+          }
+          body.loaded::before {
+            opacity: 0;
+            pointer-events: none;
+          }
+        `}} />
       </head>
       <body className={inter.className}>
         <AuthProvider>
           {children}
           <Toaster />
         </AuthProvider>
+        {/* Remove loading overlay once app is ready */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          document.body.classList.add('loaded');
+        `}} />
       </body>
     </html>
   )
