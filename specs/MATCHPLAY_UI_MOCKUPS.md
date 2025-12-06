@@ -21,6 +21,7 @@ A fully functional React mockup was created at `/app/matchplay/page.tsx` with st
 2. **Route**: `/matchplay` - simple, memorable URL
 3. **Access Point**: User menu dropdown with purple "Competitions" button (Trophy icon)
 4. **Three Views**: List → Detail → Bracket (progressive disclosure)
+5. **No Entry Fees** - Matchplay competitions are free to enter for all members (no payment UI required)
 
 ### Icons Used (from lucide-react)
 ```typescript
@@ -336,7 +337,7 @@ Navigates to /matchplay
 ├─────────────────────────────────────────────────────────────────┤
 │  📍 Loch Lomond | 📅 June 1 - August 31, 2025                  │
 │                                                                  │
-│  Status: Open for Entries • Deadline: June 15, 11:59 PM BST    │
+│  Status: Open for Entries • Deadline: June 15    │
 │  12 members entered • Max: 32 members                           │
 │                                                                  │
 │  ⏳ 45 days left to enter                                       │
@@ -441,6 +442,59 @@ Navigates to /matchplay
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+### 3. Admin Competition Details - Entries Tab (🆕)
+
+Admin can add/remove members from competitions before the draw is generated.
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  🏆 Summer Knockout Cup - Manage Entries                        │
+│                                                   Status: Open   │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  Tabs: [📋 Entries (12)]  [🏆 Bracket]  [📊 Matches]            │
+│                                                                  │
+│  ┌────────────────────────────────────────────────────────────┐ │
+│  │  12 Members Entered     Entry Deadline: June 15, 2025      │ │
+│  │                                      [+ Add Member] 🆕     │ │
+│  └────────────────────────────────────────────────────────────┘ │
+│                                                                  │
+│  ┌────────────────────────────────────────────────────────────┐ │
+│  │  👤 Seamus O'Connor         IGS001    H: 12.4    [Remove]  │ │
+│  │     Entered: Jun 1, 2025                                   │ │
+│  ├────────────────────────────────────────────────────────────┤ │
+│  │  👤 Michael Kelly           IGS003    H: 8.2     [Remove]  │ │
+│  │     Entered: Jun 2, 2025                                   │ │
+│  ├────────────────────────────────────────────────────────────┤ │
+│  │  👤 Patrick Murphy          IGS007    H: 15.6    [Remove]  │ │
+│  │     Entered: Jun 3, 2025 (Added by admin)                  │ │
+│  ├────────────────────────────────────────────────────────────┤ │
+│  │  ... more entries ...                                      │ │
+│  └────────────────────────────────────────────────────────────┘ │
+│                                                                  │
+│  Note: Add/Remove disabled after draw is generated              │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+**Add Member Modal** (reuses existing `MemberSearchSelect` component):
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Add Member to Competition                              [X]     │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  Search Member:                                                  │
+│  ┌──────────────────────────────────────────────────────────┐  │
+│  │ [Search by name, email, or member number...]           🔍│  │
+│  └──────────────────────────────────────────────────────────┘  │
+│                                                                  │
+│  Selected: Patrick Murphy (IGS007) - Handicap: 15.6            │
+│                                                                  │
+│  [Cancel]                               [Add to Competition]    │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
 ---
 
 ## Competition List View
@@ -458,7 +512,7 @@ Navigates to /matchplay
 │  format with matches played at various courses.                 │
 │                                                                  │
 │  📅 Tournament Dates: March 1 - May 31, 2025                   │
-│  ⏰ Entry Deadline: March 15, 2025, 11:59 PM GMT               │
+│  ⏰ Entry Deadline: March 15, 2025               │
 │     (✅ You entered on Mar 2)                                   │
 │  👥 Participants: 16 / 32 max                                   │
 │                                                                  │
@@ -564,7 +618,7 @@ Legend:
 │  🏠 You have the home tie - you choose the venue               │
 │                                                                  │
 │  Match Status: Ready to Play ⏳                                 │
-│  ⏰ Play by: April 15, 2025, 11:59 PM BST                       │
+│  ⏰ Play by: April 15, 2025                       │
 │                                                                  │
 │  Contact Opponent:                                              │
 │  📧 john.murphy@email.com                                       │
@@ -995,28 +1049,28 @@ For very small screens, rounds can be stacked vertically:
 │  🟢 GREEN (> 7 days remaining)                                  │
 │  ┌────────────────────────────────────────────────────────┐    │
 │  │ ⏳ 14 days left to enter                               │    │
-│  │    Entry Deadline: June 15, 11:59 PM BST              │    │
+│  │    Entry Deadline: June 15              │    │
 │  │    [Enter Competition] ────────────────────────────→  │    │
 │  └────────────────────────────────────────────────────────┘    │
 │                                                                  │
 │  🟡 YELLOW (3-7 days remaining)                                 │
 │  ┌────────────────────────────────────────────────────────┐    │
 │  │ ⏳ 5 days left to enter          ← Yellow background   │    │
-│  │    Entry Deadline: June 15, 11:59 PM BST              │    │
+│  │    Entry Deadline: June 15              │    │
 │  │    [Enter Competition] ────────────────────────────→  │    │
 │  └────────────────────────────────────────────────────────┘    │
 │                                                                  │
 │  🔴 RED (< 3 days remaining)                                    │
 │  ┌────────────────────────────────────────────────────────┐    │
 │  │ ⚠️ 5 hours left to enter!        ← Red background      │    │
-│  │    Entry Deadline: June 15, 11:59 PM BST              │    │
+│  │    Entry Deadline: June 15              │    │
 │  │    [Enter Now!] ───────────────────────────────────→  │    │
 │  └────────────────────────────────────────────────────────┘    │
 │                                                                  │
 │  ⚫ CLOSED (deadline passed)                                    │
 │  ┌────────────────────────────────────────────────────────┐    │
 │  │ 🔒 Entries Closed                 ← Gray background     │    │
-│  │    Entry Deadline: June 15, 11:59 PM BST (passed)     │    │
+│  │    Entry Deadline: June 15 (passed)     │    │
 │  │    16 members entered                                 │    │
 │  │    [View Bracket] (if draw generated)                 │    │
 │  └────────────────────────────────────────────────────────┘    │
@@ -1061,25 +1115,15 @@ const getCountdownStyle = (deadline: Date) => {
 │  Round Deadlines (Optional)                                     │
 │  Set play-by dates for each round. Leave blank for no deadline. │
 │                                                                  │
-│  Round 1 (8 matches):                                           │
 │  ┌────────────────────────────────────────────────────────┐    │
-│  │ [April 15, 2025    ▼]  [11:59 PM ▼]  [BST ▼]          │    │
+│  │ 💡 Suggested dates based on competition dates (editable) │    │
+│  │    [Clear All]  [No Deadlines]                          │    │
 │  └────────────────────────────────────────────────────────┘    │
 │                                                                  │
-│  Round 2 - Quarter Finals (4 matches):                          │
-│  ┌────────────────────────────────────────────────────────┐    │
-│  │ [April 30, 2025    ▼]  [11:59 PM ▼]  [BST ▼]          │    │
-│  └────────────────────────────────────────────────────────┘    │
-│                                                                  │
-│  Round 3 - Semi Finals (2 matches):                             │
-│  ┌────────────────────────────────────────────────────────┐    │
-│  │ [May 15, 2025      ▼]  [11:59 PM ▼]  [BST ▼]          │    │
-│  └────────────────────────────────────────────────────────┘    │
-│                                                                  │
-│  Round 4 - Final (1 match):                                     │
-│  ┌────────────────────────────────────────────────────────┐    │
-│  │ [May 31, 2025      ▼]  [11:59 PM ▼]  [BST ▼]          │    │
-│  └────────────────────────────────────────────────────────┘    │
+│  Round 1 (8 matches):          [April 15, 2025    ▼]  [✓]      │
+│  Round 2 - Quarter Finals:     [April 30, 2025    ▼]           │
+│  Round 3 - Semi Finals:        [May 15, 2025      ▼]           │
+│  Round 4 - Final:              [May 31, 2025      ▼]           │
 │                                                                  │
 │  ⚠️ Note: Overdue matches will be flagged for admin attention.  │
 │     No automatic walkovers - admin decides resolution.          │
@@ -1139,14 +1183,14 @@ const getCountdownStyle = (deadline: Date) => {
 │  🔴 Spring Matchplay Championship 2025                          │
 │  ┌────────────────────────────────────────────────────────┐    │
 │  │  Quarter Final: S. O'Connor vs J. Murphy               │    │
-│  │  Due: April 15, 11:59 PM BST (3 days overdue)         │    │
+│  │  Due: April 15 (3 days overdue)         │    │
 │  │                                                        │    │
 │  │  [Contact Players]    [Award Walkover ▼]    [Extend]  │    │
 │  └────────────────────────────────────────────────────────┘    │
 │                                                                  │
 │  ┌────────────────────────────────────────────────────────┐    │
 │  │  Quarter Final: D. Burke vs P. Jones                   │    │
-│  │  Due: April 15, 11:59 PM BST (3 days overdue)         │    │
+│  │  Due: April 15 (3 days overdue)         │    │
 │  │                                                        │    │
 │  │  [Contact Players]    [Award Walkover ▼]    [Extend]  │    │
 │  └────────────────────────────────────────────────────────┘    │
@@ -1165,7 +1209,7 @@ const getCountdownStyle = (deadline: Date) => {
 │  Filter: [All] [Pending] [⚠️ Overdue (2)] [Completed]          │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  QUARTER FINALS                    Due: April 15, 11:59 PM BST  │
+│  QUARTER FINALS                    Due: April 15  │
 │                                                                  │
 │  🔴 OVERDUE                                                     │
 │  ┌────────────────────────────────────────────────────────┐    │
@@ -1286,7 +1330,7 @@ const getCountdownStyle = (deadline: Date) => {
 │  ⏳ PENDING - Awaiting result                                   │
 │  ┌────────────────────────────────────────────────────────┐    │
 │  │ S. O'Connor vs J. Murphy                               │    │
-│  │ Status: Pending • Play by: April 15, 2025, 11:59 PM BST│    │
+│  │ Status: Pending • Play by: April 15, 2025│    │
 │  └────────────────────────────────────────────────────────┘    │
 │                                                                  │
 │  ✅ COMPLETED - Result recorded                                 │
@@ -1310,7 +1354,7 @@ const getCountdownStyle = (deadline: Date) => {
 │  🔴 OVERDUE - Past deadline, no result                          │
 │  ┌────────────────────────────────────────────────────────┐    │
 │  │ 🔴 A. Taylor vs W. Clark                               │    │
-│  │ Status: Overdue • Due: April 15, 11:59 PM BST (3 days ago)│   │
+│  │ Status: Overdue • Due: April 15 (3 days ago)│   │
 │  └────────────────────────────────────────────────────────┘    │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
@@ -1456,7 +1500,7 @@ const getCountdownStyle = (deadline: Date) => {
 │  ┌────────────────────┐ │
 │  │ ⏳ 14 days left    │ │
 │  │ Deadline: Jun 15   │ │
-│  │ 11:59 PM BST       │ │
+│  │       │ │
 │  └────────────────────┘ │
 │                          │
 │  12 / 32 entered         │
@@ -1475,7 +1519,7 @@ const getCountdownStyle = (deadline: Date) => {
 │  ┌────────────────────┐ │
 │  │ ⏳ 5 days left     │ │  ← Yellow bg
 │  │ Deadline: Jun 15   │ │
-│  │ 11:59 PM BST       │ │
+│  │       │ │
 │  └────────────────────┘ │
 │                          │
 │  18 / 32 entered         │
@@ -1494,7 +1538,7 @@ const getCountdownStyle = (deadline: Date) => {
 │  ┌────────────────────┐ │
 │  │ ⚠️ 5 hours left!   │ │  ← Red bg, urgent
 │  │ Deadline: Jun 15   │ │
-│  │ 11:59 PM BST       │ │
+│  │       │ │
 │  └────────────────────┘ │
 │                          │
 │  24 / 32 entered         │
@@ -1573,25 +1617,25 @@ Instead of a complex modal, mobile uses a multi-step wizard:
 │  Round 1 (8 matches)     │
 │  ┌────────────────────┐ │
 │  │ Apr 15, 2025  ▼    │ │
-│  │ 11:59 PM BST       │ │
+│  │       │ │
 │  └────────────────────┘ │
 │                          │
 │  Quarter Finals          │
 │  ┌────────────────────┐ │
 │  │ Apr 30, 2025  ▼    │ │
-│  │ 11:59 PM BST       │ │
+│  │       │ │
 │  └────────────────────┘ │
 │                          │
 │  Semi Finals             │
 │  ┌────────────────────┐ │
 │  │ May 15, 2025  ▼    │ │
-│  │ 11:59 PM BST       │ │
+│  │       │ │
 │  └────────────────────┘ │
 │                          │
 │  Final                   │
 │  ┌────────────────────┐ │
 │  │ May 31, 2025  ▼    │ │
-│  │ 11:59 PM BST       │ │
+│  │       │ │
 │  └────────────────────┘ │
 │                          │
 │ ┌──────────┐┌──────────┐│
@@ -1652,7 +1696,7 @@ Instead of a complex modal, mobile uses a multi-step wizard:
 │ ┌────────────────────┐  │
 │ │ 🔴 S. O'Connor     │  │
 │ │    vs J. Murphy    │  │
-│ │ Due: Apr 15 BST    │  │
+│ │ Due: Apr 15    │  │
 │ │ (3 days overdue)   │  │
 │ │                    │  │
 │ │ ┌────────────────┐ │  │
@@ -1666,7 +1710,7 @@ Instead of a complex modal, mobile uses a multi-step wizard:
 │ ┌────────────────────┐  │
 │ │ 🔴 D. Burke        │  │
 │ │    vs P. Jones     │  │
-│ │ Due: Apr 15 BST    │  │
+│ │ Due: Apr 15    │  │
 │ │ (3 days overdue)   │  │
 │ │ [📞 Contact]       │  │
 │ │ [⚖️ Resolve]       │  │
@@ -1928,7 +1972,7 @@ Accessed by tapping a match in the bracket:
 │  └────────────────────┘ │
 │                          │
 │  ⏰ Play by:             │
-│  Apr 15, 11:59 PM BST   │
+│  Apr 15   │
 │                          │
 │  Contact Opponent:       │
 │  ┌────────────────────┐ │
@@ -1978,7 +2022,7 @@ For large brackets, show only the user's route:
 │  │ 🟢 YOU             │ │
 │  │    vs J. Murphy    │ │
 │  │                    │ │
-│  │ Play by: Apr 15 BST│ │
+│  │ Play by: Apr 15│ │
 │  │                    │ │
 │  │ [Report Result]    │ │
 │  └────────────────────┘ │
@@ -2341,7 +2385,7 @@ When phone is rotated to landscape (640-768px width), switch to horizontal brack
 │  longer enter.           │
 │                          │
 │  Deadline was:           │
-│  June 15, 11:59 PM BST   │
+│  June 15   │
 │                          │
 │ ┌────────────────────┐  │
 │ │        OK          │  │
@@ -2534,7 +2578,7 @@ When phone is rotated to landscape (640-768px width), switch to horizontal brack
 │              No Entries Yet                                       │
 │                                                                   │
 │        No members have entered this competition.                  │
-│        Entry deadline: June 15, 11:59 PM BST                     │
+│        Entry deadline: June 15                     │
 │                                                                   │
 │        Share the competition with members to                      │
 │        encourage sign-ups.                                        │
@@ -2556,7 +2600,7 @@ When phone is rotated to landscape (640-768px width), switch to horizontal brack
 ├──────────────────────────┤
 │                          │
 │  🟢 ⏳ 10 days left      │
-│  Deadline: Jun 15 BST    │
+│  Deadline: Jun 15    │
 │                          │
 │  12 / 32 entered         │
 │  ▓▓▓▓▓▓▓░░░░░░░░░░░░░░  │
@@ -2579,7 +2623,7 @@ When phone is rotated to landscape (640-768px width), switch to horizontal brack
 │  Entered: Jun 2, 2025    │
 │                          │
 │  🟢 ⏳ 10 days left      │
-│  Deadline: Jun 15 BST    │
+│  Deadline: Jun 15    │
 │                          │
 │  13 / 32 entered         │
 │  ▓▓▓▓▓▓▓░░░░░░░░░░░░░░  │
@@ -2669,7 +2713,7 @@ When phone is rotated to landscape (640-768px width), switch to horizontal brack
 │  🟡 In Progress          │
 │                          │
 │  vs J. Murphy            │
-│  Play by: Jul 10 BST     │
+│  Play by: Jul 10     │
 │                          │
 │ ┌────────────────────┐  │
 │ │   View Bracket     │  │  ← Purple, prominent
@@ -2734,7 +2778,7 @@ When phone is rotated to landscape (640-768px width), switch to horizontal brack
 │  Competition: Spring Matchplay 2025                              │
 │  Match: Quarter Final - S. O'Connor vs J. Murphy                 │
 │                                                                   │
-│  Current deadline: April 15, 11:59 PM BST (3 days overdue)       │
+│  Current deadline: April 15 (3 days overdue)       │
 │                                                                   │
 ├──────────────────────────────────────────────────────────────────┤
 │                                                                   │
@@ -2742,10 +2786,6 @@ When phone is rotated to landscape (640-768px width), switch to horizontal brack
 │  ┌────────────────────────────────────────────────────────┐     │
 │  │ April 22, 2025                                      ▼  │     │
 │  └────────────────────────────────────────────────────────┘     │
-│  ┌────────────────────────────────────────────────────────┐     │
-│  │ 11:59 PM                                            ▼  │     │
-│  └────────────────────────────────────────────────────────┘     │
-│  Timezone: BST (British Summer Time)                            │
 │                                                                   │
 │  ┌────────────────────────────────────────────────────────┐     │
 │  │ [✓] Notify both players by email                       │     │
@@ -2780,7 +2820,7 @@ When phone is rotated to landscape (640-768px width), switch to horizontal brack
 │  │ Apr 22, 2025   ▼   │ │
 │  └────────────────────┘ │
 │  ┌────────────────────┐ │
-│  │ 11:59 PM BST   ▼   │ │
+│  │   ▼   │ │
 │  └────────────────────┘ │
 │                          │
 │  ┌────────────────────┐ │

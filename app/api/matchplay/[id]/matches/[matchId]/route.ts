@@ -1,0 +1,170 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { prisma } from '@/lib/db'
+import { z } from 'zod'
+
+const reportResultSchema = z.object({
+  winnerId: z.string(),
+  resultNotes: z.string().optional()
+})
+
+// PUT - Report match result
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string; matchId: string }> }
+) {
+  try {
+    const session = await getServerSession(authOptions)
+
+    if (!session?.user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { id, matchId } = await params
+    const userId = session.user.id
+    const isAdmin = session.user.role === 'admin'
+
+    const body = await request.json()
+    const { winnerId, resultNotes } = reportResultSchema.parse(body)
+
+    // Get match with competition
+    const match = await prisma.match.findUnique({
+      where: { id: matchId },
+      include: {
+        competition: true
+      }
+    })
+
+    if (!match || match.competitionId !== id) {
+      return NextResponse.json({ error: 'Match not found' }, { status: 404 })
+    }
+
+    // Check user is a participant (unless admin)
+    if (!isAdmin && match.player1Id !== userId && match.player2Id !== userId) {
+      return NextResponse.json(
+        { error: 'You are not a participant in this match' },
+        { status: 403 }
+      )
+    }
+
+    // Check match is ready to be played
+    if (match.status !== 'ready' && match.status !== 'in_progress') {
+      return NextResponse.json(
+        { error: 'Match is not ready to be played' },
+        { status: 400 }
+      )
+    }
+
+    // Validate winner is one of the players
+    if (winnerId !== match.player1Id && winnerId !== match.player2Id) {
+      return NextResponse.json(
+        { error: 'Winner must be one of the match participants' },
+        { status: 400 }
+      )
+    }
+
+    // Update match and advance winner in transaction
+    const result = await prisma.$transaction(async (tx: any) => {
+      // Update match
+      const updatedMatch = await tx.match.update({
+        where: { id: matchId },
+        data: {
+          winnerId,
+          resultNotes: resultNotes || null,
+          status: 'completed',
+          completedAt: new Date(),
+          reportedBy: userId,
+          reportedAt: new Date(),
+          adminVerified: isAdmin
+        }
+      })
+
+      // Calculate total rounds
+      const maxRound = await tx.match.aggregate({
+        where: { competitionId: id },
+        _max: { roundNumber: true }
+      })
+      const totalRounds = maxRound._max.roundNumber || 1
+
+      // Advance winner to next round if not final
+      if (match.roundNumber < totalRounds) {
+        const nextRound = match.roundNumber + 1
+        const isOddMatch = match.matchNumber % 2 === 1
+        const nextMatchNumber = Math.ceil(match.matchNumber / 2)
+
+        const nextMatch = await tx.match.findUnique({
+          where: {
+            competitionId_roundNumber_matchNumber: {
+              competitionId: id,
+              roundNumber: nextRound,
+              matchNumber: nextMatchNumber
+            }
+          }
+        })
+
+        if (nextMatch) {
+          const updateData = isOddMatch
+            ? { player1Id: winnerId }
+            : { player2Id: winnerId }
+
+          const updated = await tx.match.update({
+            where: { id: nextMatch.id },
+            data: updateData
+          })
+
+          // If both players set, mark as ready
+          if (updated.player1Id && updated.player2Id) {
+            await tx.match.update({
+              where: { id: nextMatch.id },
+              data: { status: 'ready' }
+            })
+          }
+        }
+      } else {
+        // This was the final - update competition status
+        await tx.competition.update({
+          where: { id },
+          data: { status: 'completed' }
+        })
+      }
+
+      // Check if all first round matches are complete - update to in_progress
+      if (match.competition.status === 'draw_made') {
+        const pendingFirstRoundMatches = await tx.match.count({
+          where: {
+            competitionId: id,
+            roundNumber: 1,
+            status: { not: 'completed' }
+          }
+        })
+
+        if (pendingFirstRoundMatches === 0) {
+          await tx.competition.update({
+            where: { id },
+            data: { status: 'in_progress' }
+          })
+        }
+      }
+
+      return updatedMatch
+    })
+
+    return NextResponse.json({
+      success: true,
+      match: result
+    })
+
+  } catch (error) {
+    console.error('Error reporting match result:', error)
+
+    if (error instanceof z.ZodError) {
+      return NextResponse.json({
+        error: 'Validation failed',
+        details: error.errors
+      }, { status: 400 })
+    }
+
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}

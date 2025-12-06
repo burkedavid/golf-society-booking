@@ -37,6 +37,12 @@ model User {
   // Score relations
   playerScores    Score[]   @relation("PlayerScores")
   recordedScores  Score[]   @relation("RecordedScores")
+  // Matchplay competition relations
+  competitionEntries    CompetitionEntry[]
+  competitionsCreated   Competition[]      @relation("CompetitionCreator")
+  matchesAsPlayer1      Match[]            @relation("MatchPlayer1")
+  matchesAsPlayer2      Match[]            @relation("MatchPlayer2")
+  matchesWon            Match[]            @relation("MatchWinner")
 
   @@map("users")
 }
@@ -225,4 +231,81 @@ model Score {
   @@index([outingId, playerId])
   @@index([outingId, guestName])
   @@map("scores")
+}
+
+// ============================================
+// MATCHPLAY COMPETITION MODELS
+// ============================================
+
+model Competition {
+  id              String              @id @default(cuid())
+  name            String
+  description     String?
+  startDate       DateTime
+  endDate         DateTime?
+  entryDeadline   DateTime            // Deadline for members to enter
+  status          String              @default("open") // 'open' | 'draw_made' | 'in_progress' | 'completed' | 'cancelled' | 'archived'
+  maxEntries      Int?                // Optional cap on entries
+  format          String              @default("single_elimination")
+  drawGeneratedAt DateTime?
+  drawGeneratedBy String?             // Admin user ID who generated draw
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  createdBy       String?             // Admin user ID (nullable if admin deleted)
+  creator         User?               @relation("CompetitionCreator", fields: [createdBy], references: [id], onDelete: SetNull)
+  entries         CompetitionEntry[]
+  matches         Match[]
+
+  @@map("competitions")
+}
+
+model CompetitionEntry {
+  id              String      @id @default(cuid())
+  competitionId   String
+  userId          String
+  enteredAt       DateTime    @default(now())
+  enteredByAdmin  Boolean     @default(false) // True if admin added this entry
+  withdrawn       Boolean     @default(false)
+  withdrawnAt     DateTime?
+  withdrawnReason String?
+  seedPosition    Int?        // For future: seeding based on handicap
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  competition     Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([competitionId, userId]) // Prevent duplicate entries
+  @@map("competition_entries")
+}
+
+model Match {
+  id              String      @id @default(cuid())
+  competitionId   String
+  roundNumber     Int         // 1 = first round, 2 = second round, etc. Final = max round
+  matchNumber     Int         // Position within round (1, 2, 3, etc.)
+  player1Id       String?     // Null if bye - Player 1 has HOME TIE (chooses venue)
+  player2Id       String?     // Null if bye - Player 2 is away
+  winnerId        String?     // Set when match is completed
+  resultNotes     String?     // e.g., "3&2", "Won on 18th", "Opponent withdrew"
+  status          String      @default("pending") // 'pending' | 'ready' | 'in_progress' | 'completed' | 'walkover'
+  roundDeadline   DateTime?   // Play-by date for this match
+  scheduledDate   DateTime?   // Optional: when match should be played by
+  completedAt     DateTime?
+  reportedBy      String?     // User ID who reported result
+  reportedAt      DateTime?
+  adminVerified   Boolean     @default(false)
+  verifiedBy      String?     // Admin user ID who verified result
+  verifiedAt      DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  competition     Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  player1         User?       @relation("MatchPlayer1", fields: [player1Id], references: [id], onDelete: SetNull)
+  player2         User?       @relation("MatchPlayer2", fields: [player2Id], references: [id], onDelete: SetNull)
+  winner          User?       @relation("MatchWinner", fields: [winnerId], references: [id], onDelete: SetNull)
+
+  @@unique([competitionId, roundNumber, matchNumber])
+  @@index([competitionId])
+  @@index([player1Id])
+  @@index([player2Id])
+  @@map("matches")
 }

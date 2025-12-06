@@ -1,0 +1,112 @@
+import { redirect } from 'next/navigation'
+import { getServerSession } from 'next-auth'
+import Link from 'next/link'
+import { authOptions } from '@/lib/auth'
+import { prisma } from '@/lib/db'
+import { Button } from '@/components/ui/button'
+import { ClientUserMenu } from '@/components/client-user-menu'
+import { ArrowLeft, Trophy } from 'lucide-react'
+import { MatchplayListClient } from '@/components/matchplay-list-client'
+
+export default async function MatchplayPage() {
+  const session = await getServerSession(authOptions)
+
+  if (!session) {
+    redirect('/auth/signin')
+  }
+
+  // Fetch competitions the member can see (open, active, and completed ones)
+  const competitions = await prisma.competition.findMany({
+    where: {
+      status: { in: ['open', 'draw_made', 'in_progress', 'completed'] }
+    },
+    include: {
+      _count: {
+        select: {
+          entries: { where: { withdrawn: false } }
+        }
+      },
+      entries: {
+        where: {
+          userId: session.user.id,
+          withdrawn: false
+        },
+        select: { id: true }
+      },
+      matches: {
+        include: {
+          player1: { select: { id: true, name: true } },
+          player2: { select: { id: true, name: true } },
+          winner: { select: { id: true, name: true } }
+        },
+        orderBy: [
+          { roundNumber: 'asc' },
+          { matchNumber: 'asc' }
+        ]
+      }
+    },
+    orderBy: [
+      { status: 'asc' },
+      { startDate: 'desc' }
+    ]
+  })
+
+  // Transform competitions to include winner info
+  const competitionsWithWinner = competitions.map(comp => {
+    // Find final match (highest round number)
+    const finalMatch = comp.matches.length > 0
+      ? comp.matches.reduce((max, m) => m.roundNumber > max.roundNumber ? m : max, comp.matches[0])
+      : null
+    const winner = finalMatch?.winner || null
+
+    // Filter to user's pending matches for the list display
+    const userPendingMatches = comp.matches.filter(m =>
+      (m.player1Id === session.user.id || m.player2Id === session.user.id) && !m.winnerId
+    )
+
+    return {
+      ...comp,
+      matches: userPendingMatches,
+      winner
+    }
+  })
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-purple-800 via-purple-700 to-indigo-800 shadow-xl">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center py-4 sm:py-6 space-y-3 sm:space-y-0">
+            <div className="flex items-center space-x-2 sm:space-x-4">
+              <Link href="/member/dashboard">
+                <Button variant="ghost" size="sm" className="text-white hover:bg-purple-700">
+                  <ArrowLeft className="w-4 h-4 mr-1 sm:mr-2" />
+                  <span className="hidden sm:inline">Back to Dashboard</span>
+                  <span className="sm:hidden">Back</span>
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-xl sm:text-3xl font-bold text-white flex items-center">
+                  <Trophy className="w-5 h-5 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-purple-200" />
+                  Competitions
+                </h1>
+                <p className="text-purple-100 text-sm sm:text-base">
+                  Enter matchplay tournaments and view your matches
+                </p>
+              </div>
+            </div>
+            <ClientUserMenu variant="header" />
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <MatchplayListClient
+          competitions={JSON.parse(JSON.stringify(competitionsWithWinner))}
+          userId={session.user.id}
+        />
+      </div>
+    </div>
+  )
+}

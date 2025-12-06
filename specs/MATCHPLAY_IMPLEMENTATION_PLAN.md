@@ -123,6 +123,8 @@ This plan outlines the implementation of a single-elimination matchplay tourname
 **Admin Features:**
 - Create new matchplay competitions **with entry deadline** ⚠️
 - View list of members who opted into each competition
+- **Add members to competition** (useful for late entries or testing) 🆕
+- **Remove members from competition** (before draw is generated) 🆕
 - Generate random draw/bracket after entry deadline (single elimination format)
 - Manually adjust bracket if needed before finalizing
 - View and update any match result
@@ -152,6 +154,11 @@ This plan outlines the implementation of a single-elimination matchplay tourname
 - Clearly indicated in bracket view and match details
 - Helps coordinate where matches will be played
 
+**No Entry Fees** 💰:
+- Matchplay competitions are free to enter for all members
+- No payment processing or fee collection required
+- Entry is simply open/closed based on deadline
+
 ---
 
 ## Build Order - Detailed Steps
@@ -173,6 +180,9 @@ This section provides a granular step-by-step build order for implementation. Ea
 | 6 | Create admin competitions list page (`/admin/competitions`) |
 | 7 | Create competition form (create/edit) |
 | 8 | Build entries management view (see who entered) |
+| 8a | Add "Add Member" button with member search modal 🆕 |
+| 8b | Add "Remove" button on each entry row (with confirmation) 🆕 |
+| 8c | Create API endpoints for admin add/remove entries 🆕 |
 | 9 | Implement delete competition with tiered warnings |
 
 ### Stage 3: Member - Entry System
@@ -664,7 +674,7 @@ Admin Dashboard
 │ ┌────────────────────────────────┐ │
 │ │ Status: Quarter Finals          │ │
 │ │ vs J. Murphy                    │ │
-│ │ Play by: Apr 15, 11:59 PM BST  │ │
+│ │ Play by: Apr 15                │ │
 │ └────────────────────────────────┘ │
 │                                    │
 │ ┌──────────────┐ ┌──────────────┐ │
@@ -1110,6 +1120,24 @@ PUT /api/admin/competitions/[id]/matches/[matchId]
 - **Inherited**: Future rounds inherit deadline offset (e.g., "2 weeks per round")
 - **Manual**: Admin can edit individual match deadlines anytime
 
+**Auto-Suggested Deadlines** 🆕:
+When admin generates the draw, the system suggests round deadlines based on:
+- Competition start date and end date
+- Number of rounds in the bracket
+- Even distribution of time across rounds
+
+Example for a 16-player bracket (4 rounds) running March 1 - May 31 (92 days):
+| Round | Suggested Deadline | Calculation |
+|-------|-------------------|-------------|
+| Round 1 | March 24 | ~3 weeks from start |
+| Quarter Finals | April 14 | ~3 weeks after R1 |
+| Semi Finals | May 5 | ~3 weeks after QF |
+| Final | May 26 | ~3 weeks after SF |
+
+- Suggestions are **pre-filled but editable** - admin can adjust any date
+- If no end date set, defaults to 2 weeks per round
+- Admin can also choose "No deadlines" to skip this entirely
+
 **No Auto-Walkover**: We don't automatically award walkovers because:
 - Either player could be at fault
 - Admin should investigate before deciding
@@ -1334,6 +1362,30 @@ PUT /api/admin/competitions/[id]/matches/[matchId]
 - **Auth**: Required (admin only)
 - **Response**: Full entry list with user details
 
+#### `POST /api/admin/competitions/[id]/entries` 🆕
+- **Purpose**: Admin adds a member to competition (bypasses deadline)
+- **Auth**: Required (admin only)
+- **Body**: `{ memberId: string }`
+- **Validation**:
+  - Competition must be in `open` status (draw not yet generated)
+  - Member must not already be entered
+  - Member must exist and be active
+- **Errors**:
+  - `400`: "Member already entered in this competition"
+  - `400`: "Cannot add entries after draw has been generated"
+  - `404`: "Member not found"
+- **Response**: `{ success: true, entry: CompetitionEntry }`
+
+#### `DELETE /api/admin/competitions/[id]/entries/[entryId]` 🆕
+- **Purpose**: Admin removes a member from competition
+- **Auth**: Required (admin only)
+- **Validation**:
+  - Competition must be in `open` status (draw not yet generated)
+- **Errors**:
+  - `400`: "Cannot remove entries after draw has been generated"
+  - `404`: "Entry not found"
+- **Response**: `{ success: true }`
+
 ---
 
 ## Component Architecture
@@ -1357,7 +1409,11 @@ PUT /api/admin/competitions/[id]/matches/[matchId]
 #### `/app/admin/competitions/[id]/page.tsx`
 - Competition management dashboard
 - Tabs:
-  1. **Entries Tab**: List of entered members
+  1. **Entries Tab**: List of entered members with add/remove functionality 🆕
+     - Shows all current entries with member details
+     - "Add Member" button opens member search modal (reuse `MemberSearchSelect` component)
+     - Remove button on each entry row (with confirmation)
+     - Add/remove only available when competition status is `open`
   2. **Bracket Tab**: Visual bracket with match management
   3. **Matches Tab**: Table view of all matches with status filters
 - Action buttons: Generate Draw, Edit Competition, Close Competition
@@ -1366,6 +1422,10 @@ PUT /api/admin/competitions/[id]/matches/[matchId]
 
 - **`/components/admin-competition-list.tsx`**: Competition cards for admin dashboard
 - **`/components/competition-edit-modal.tsx`**: Modal for editing competition details
+- **`/components/admin-add-entry-modal.tsx`**: Modal for admin to add member to competition 🆕
+  - Uses existing `MemberSearchSelect` component for member search
+  - Validates member not already entered
+  - Calls `POST /api/admin/competitions/[id]/entries`
 - **`/components/competition-delete-button.tsx`**: Delete competition with 4-level warning system
   - Fetches competition details (entry count, match count, status)
   - Shows appropriate warning based on competition state
@@ -2169,8 +2229,7 @@ export function getRoundName(roundNumber: number, totalRounds: number): string {
 
 **Entry Deadline UI Features**:
 - [ ] **Deadline Display**: Show deadline prominently on competition cards
-  - Example: "Entry Deadline: 25 Mar 2025, 11:59 PM GMT"
-  - Always include timezone indicator (GMT/BST based on UK timezone)
+  - Example: "Entry Deadline: 25 Mar 2025"
   - Color coding: Green (>7 days), Yellow (2-7 days), Red (< 2 days)
 - [ ] **Countdown Timer**: Real-time countdown on competition detail page
   - Example: "5 days, 3 hours remaining to enter"
@@ -2811,36 +2870,28 @@ await prisma.match.update({
 - Admin must manually award walkovers for affected matches
 - Consider: Block user deletion if in active competition
 
-### Issue 10: Timezone Issues with Deadlines
-**Problem**: Entry deadline stored in UTC, displayed in user's local time. Users could be confused about actual cutoff.
-**Solution**:
-- Store all dates in UTC (PostgreSQL default)
-- Display all deadlines with explicit timezone indicator
-- Use UK timezone (GMT/BST) as the reference since this is a UK-based golf society
+### Issue 10: Date Display
+**Approach**: Keep it simple - this is a UK-based society, no timezone display needed.
 
 **Display Format**:
 ```
-"Entry Deadline: 25 Mar 2025, 11:59 PM GMT"
-"Entry Deadline: 15 Jun 2025, 11:59 PM BST"
+"Entry Deadline: 25 Mar 2025"
+"Play by: 15 Apr 2025"
 ```
 
 **Implementation**:
 ```typescript
 function formatDeadline(date: Date): string {
-  return date.toLocaleString('en-GB', {
+  return date.toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: 'Europe/London',
-    timeZoneName: 'short'  // Shows GMT or BST automatically
+    year: 'numeric'
   })
 }
 ```
 
-- Server-side validation always uses UTC comparison
-- Countdown timer shows relative time ("5 days, 3 hours") which is timezone-agnostic
+- All members are UK-based, so no timezone confusion
+- Countdown timer shows relative time ("5 days remaining") for urgency
 
 ### Issue 11: Next Match Calculation Error
 **Problem**: Odd/even match number calculation for slot assignment could be wrong

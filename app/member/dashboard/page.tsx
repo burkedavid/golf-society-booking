@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { CalendarDays, MapPin, Clock, Users, PoundSterling, Gift } from 'lucide-react'
+import { CalendarDays, MapPin, Clock, Users, PoundSterling, Gift, Trophy, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { UserMenu } from '@/components/user-menu'
 import { formatDateUK } from '@/lib/utils'
@@ -48,6 +48,46 @@ export default async function MemberDashboard() {
       createdAt: 'desc'
     }
   })
+
+  // Fetch active competitions
+  const activeCompetitions = await prisma.competition.findMany({
+    where: {
+      status: { in: ['open', 'draw_made', 'in_progress'] }
+    },
+    include: {
+      _count: {
+        select: {
+          entries: { where: { withdrawn: false } }
+        }
+      },
+      entries: {
+        where: {
+          userId: session.user.id,
+          withdrawn: false
+        },
+        select: { id: true }
+      },
+      matches: {
+        where: {
+          OR: [
+            { player1Id: session.user.id },
+            { player2Id: session.user.id }
+          ],
+          winnerId: null
+        },
+        select: { id: true }
+      }
+    },
+    orderBy: { startDate: 'asc' },
+    take: 3
+  })
+
+  // Check if there are any competitions (including completed) to show the card
+  const hasAnyCompetitions = await prisma.competition.count({
+    where: {
+      status: { in: ['open', 'draw_made', 'in_progress', 'completed'] }
+    }
+  }) > 0
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
@@ -185,6 +225,81 @@ export default async function MemberDashboard() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Competitions Card */}
+        {hasAnyCompetitions && (
+          <Card className="mb-6 sm:mb-8 border-2 border-purple-200 bg-gradient-to-br from-purple-50 to-indigo-50">
+            <CardHeader className="pb-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-lg sm:text-xl flex items-center text-purple-800">
+                    <Trophy className="w-5 h-5 mr-2 text-purple-600" />
+                    Matchplay Competitions
+                  </CardTitle>
+                  <CardDescription className="text-sm text-purple-600">
+                    Enter matchplay tournaments and track your matches
+                  </CardDescription>
+                </div>
+                <Link href="/matchplay">
+                  <Button variant="outline" size="sm" className="border-purple-300 text-purple-700 hover:bg-purple-100">
+                    View All
+                    <ChevronRight className="w-4 h-4 ml-1" />
+                  </Button>
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {activeCompetitions.length > 0 ? (
+                <div className="space-y-3">
+                  {activeCompetitions.map((comp: any) => {
+                    const isEntered = comp.entries.length > 0
+                    const hasPendingMatch = comp.matches.length > 0
+
+                    return (
+                      <Link key={comp.id} href={`/matchplay/${comp.id}`}>
+                        <div className="flex items-center justify-between p-3 rounded-lg bg-white border border-purple-100 hover:shadow-md transition-shadow cursor-pointer">
+                          <div className="flex items-center space-x-3">
+                            <div className="p-2 bg-purple-100 rounded-lg">
+                              <Trophy className="w-4 h-4 text-purple-600" />
+                            </div>
+                            <div>
+                              <p className="font-medium text-gray-800">{comp.name}</p>
+                              <p className="text-xs text-gray-500">
+                                {comp._count.entries} entries • Starts {formatDateUK(comp.startDate)}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex flex-col items-end space-y-1">
+                            {isEntered ? (
+                              <span className="text-xs px-2 py-1 rounded bg-green-100 text-green-700">Entered</span>
+                            ) : comp.status === 'open' ? (
+                              <span className="text-xs px-2 py-1 rounded bg-purple-100 text-purple-700">Open</span>
+                            ) : (
+                              <span className="text-xs px-2 py-1 rounded bg-blue-100 text-blue-700">In Progress</span>
+                            )}
+                            {hasPendingMatch && (
+                              <span className="text-xs text-purple-600 font-medium">Match pending!</span>
+                            )}
+                          </div>
+                        </div>
+                      </Link>
+                    )
+                  })}
+                </div>
+              ) : (
+                <div className="text-center py-4">
+                  <p className="text-gray-500 text-sm mb-3">No active competitions at the moment.</p>
+                  <Link href="/matchplay">
+                    <Button variant="outline" size="sm" className="border-purple-300 text-purple-700 hover:bg-purple-100">
+                      View Past Competitions
+                      <ChevronRight className="w-4 h-4 ml-1" />
+                    </Button>
+                  </Link>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Booking History - Mobile Optimized */}
         <Card>

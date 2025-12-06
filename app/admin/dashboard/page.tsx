@@ -102,9 +102,26 @@ export default async function AdminDashboard() {
       subscriptionPaid: true
     }
   })
-  
+
   const paidMembers = subscriptionStats.find(stat => stat.subscriptionPaid)?._count.subscriptionPaid || 0
   const unpaidMembers = subscriptionStats.find(stat => !stat.subscriptionPaid)?._count.subscriptionPaid || 0
+
+  // Fetch active competitions
+  const activeCompetitions = await prisma.competition.findMany({
+    where: {
+      status: { in: ['open', 'draw_made', 'in_progress'] }
+    },
+    include: {
+      _count: {
+        select: {
+          entries: { where: { withdrawn: false } },
+          matches: true
+        }
+      }
+    },
+    orderBy: { startDate: 'asc' },
+    take: 3
+  })
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
@@ -147,6 +164,12 @@ export default async function AdminDashboard() {
                   Members
                 </Button>
               </Link>
+              <Link href="/admin/competitions" className="hidden sm:block">
+                <Button variant="outline" className="bg-purple-600/80 border-purple-400/50 text-white hover:bg-purple-500">
+                  <Trophy className="w-4 h-4 mr-2" />
+                  Competitions
+                </Button>
+              </Link>
               <Link href="/admin/outings/create" className="hidden sm:block">
                 <Button className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg">
                   <Plus className="w-4 h-4 mr-2" />
@@ -162,11 +185,17 @@ export default async function AdminDashboard() {
       {/* Mobile Navigation - Only show on small screens */}
       <div className="sm:hidden bg-green-700 border-t border-green-600">
         <div className="max-w-7xl mx-auto px-4">
-          <div className="flex justify-center space-x-4 py-3">
+          <div className="flex justify-center space-x-2 py-3">
             <Link href="/admin/members">
               <Button variant="ghost" size="sm" className="text-white hover:bg-green-600">
                 <UserCog className="w-4 h-4 mr-1" />
                 Members
+              </Button>
+            </Link>
+            <Link href="/admin/competitions">
+              <Button variant="ghost" size="sm" className="text-white hover:bg-purple-600 bg-purple-500/50">
+                <Trophy className="w-4 h-4 mr-1" />
+                Comps
               </Button>
             </Link>
             <Link href="/admin/outings/create">
@@ -271,6 +300,63 @@ export default async function AdminDashboard() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Competitions Quick Card */}
+        {activeCompetitions.length > 0 && (
+          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm mb-8 border-2 border-purple-200">
+            <CardHeader className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-t-lg p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-2 sm:space-y-0">
+                <div>
+                  <CardTitle className="text-xl sm:text-2xl flex items-center">
+                    <Trophy className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
+                    Active Competitions
+                  </CardTitle>
+                  <CardDescription className="text-purple-100 text-sm sm:text-base">
+                    Matchplay tournaments in progress
+                  </CardDescription>
+                </div>
+                <Link href="/admin/competitions">
+                  <Button className="bg-white/20 hover:bg-white/30 text-white border-white/30">
+                    Manage All
+                  </Button>
+                </Link>
+              </div>
+            </CardHeader>
+            <CardContent className="p-4 sm:p-6">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {activeCompetitions.map((comp: any) => (
+                  <Link key={comp.id} href={`/admin/competitions/${comp.id}`}>
+                    <div className="p-4 bg-purple-50 border border-purple-100 rounded-lg hover:shadow-md hover:border-purple-300 transition-all cursor-pointer">
+                      <div className="flex items-start justify-between mb-2">
+                        <h4 className="font-semibold text-gray-800">{comp.name}</h4>
+                        <span className={`text-xs px-2 py-1 rounded ${
+                          comp.status === 'open' ? 'bg-green-100 text-green-700' :
+                          comp.status === 'draw_made' ? 'bg-blue-100 text-blue-700' :
+                          'bg-purple-100 text-purple-700'
+                        }`}>
+                          {comp.status === 'open' ? 'Open' :
+                           comp.status === 'draw_made' ? 'Draw Made' : 'In Progress'}
+                        </span>
+                      </div>
+                      <div className="flex items-center space-x-4 text-sm text-gray-600">
+                        <div className="flex items-center">
+                          <Users className="w-3 h-3 mr-1" />
+                          {comp._count.entries} entries
+                        </div>
+                        {comp._count.matches > 0 && (
+                          <div className="flex items-center">
+                            <Trophy className="w-3 h-3 mr-1" />
+                            {comp._count.matches} matches
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Enhanced Outings List */}
         <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">

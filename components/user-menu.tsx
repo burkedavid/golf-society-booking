@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { User, LogOut, ChevronDown, Settings } from 'lucide-react'
+import { User, LogOut, ChevronDown, Settings, Trophy } from 'lucide-react'
 import { ProfileAvatar } from '@/components/profile-avatar'
 
 interface UserMenuProps {
@@ -56,6 +56,11 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
   const handleProfile = () => {
     setIsOpen(false)
     router.push('/profile')
+  }
+
+  const handleCompetitions = () => {
+    setIsOpen(false)
+    router.push('/matchplay')
   }
 
   const buttonClasses = variant === 'header'
@@ -123,15 +128,26 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
                 )}
 
                 {session.user.role !== 'admin' && (
-                  <Button
-                    onClick={handleProfile}
-                    variant="outline"
-                    size="sm"
-                    className="w-full mt-3 text-green-600 border-green-200 hover:bg-green-50"
-                  >
-                    <User className="w-4 h-4 mr-2" />
-                    Profile
-                  </Button>
+                  <>
+                    <Button
+                      onClick={handleCompetitions}
+                      variant="outline"
+                      size="sm"
+                      className="w-full mt-3 text-purple-600 border-purple-200 hover:bg-purple-50"
+                    >
+                      <Trophy className="w-4 h-4 mr-2" />
+                      Competitions
+                    </Button>
+                    <Button
+                      onClick={handleProfile}
+                      variant="outline"
+                      size="sm"
+                      className="w-full mt-2 text-green-600 border-green-200 hover:bg-green-50"
+                    >
+                      <User className="w-4 h-4 mr-2" />
+                      Profile
+                    </Button>
+                  </>
                 )}
 
                 <Button
