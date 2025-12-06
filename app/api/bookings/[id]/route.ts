@@ -7,18 +7,19 @@ import { z } from 'zod'
 // GET /api/bookings/[id] - Get booking details
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
-    
+
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     const booking = await prisma.booking.findFirst({
       where: {
-        id: params.id,
+        id: id,
         userId: session.user.id // Ensure user can only access their own bookings
       },
       include: {
@@ -94,11 +95,12 @@ const updateBookingSchema = z.object({
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
-    
+
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -106,7 +108,7 @@ export async function PUT(
     // Check if booking exists and belongs to user
     const existingBooking = await prisma.booking.findFirst({
       where: {
-        id: params.id,
+        id: id,
         userId: session.user.id
       },
       include: {
@@ -127,7 +129,7 @@ export async function PUT(
     // Security: Don't log sensitive booking data (names, meal choices, user IDs)
     // Only log generic info for debugging
     if (process.env.NODE_ENV === 'development') {
-      console.log('📝 Updating booking:', params.id)
+      console.log('📝 Updating booking:', id)
     }
 
     const validatedData = updateBookingSchema.parse(body)
@@ -150,7 +152,7 @@ export async function PUT(
 
     // Update the booking
     const updatedBooking = await prisma.booking.update({
-      where: { id: params.id },
+      where: { id: id },
       data: {
         guests: JSON.stringify(guests),
         memberMeals: JSON.stringify(validatedData.memberMeals),
@@ -184,11 +186,12 @@ export async function PUT(
 // DELETE /api/bookings/[id] - Cancel booking
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
-    
+
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -196,7 +199,7 @@ export async function DELETE(
     // Check if booking exists and belongs to user
     const existingBooking = await prisma.booking.findFirst({
       where: {
-        id: params.id,
+        id: id,
         userId: session.user.id
       },
       include: {
@@ -215,7 +218,7 @@ export async function DELETE(
 
     // Delete the booking
     await prisma.booking.delete({
-      where: { id: params.id }
+      where: { id: id }
     })
 
     return NextResponse.json({

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -50,7 +50,8 @@ interface Outing {
   bookings?: any[]
 }
 
-export default function BookOuting({ params }: { params: { outingId: string } }) {
+export default function BookOuting({ params }: { params: Promise<{ outingId: string }> }) {
+  const { outingId } = use(params)
   const { data: session, status } = useSession()
   const router = useRouter()
   const [outing, setOuting] = useState<Outing | null>(null)
@@ -84,14 +85,14 @@ export default function BookOuting({ params }: { params: { outingId: string } })
 
   const fetchOuting = async () => {
     try {
-      const response = await fetch(`/api/outings/${params.outingId}`)
+      const response = await fetch(`/api/outings/${outingId}`)
       if (response.ok) {
         const data = await response.json()
         setOuting(data)
         
         // Check for existing booking by this user
         if (session?.user?.id) {
-          const existingBookingResponse = await fetch(`/api/bookings/check?outingId=${params.outingId}&userId=${session.user.id}`)
+          const existingBookingResponse = await fetch(`/api/bookings/check?outingId=${outingId}&userId=${session.user.id}`)
           if (existingBookingResponse.ok) {
             const existingBookingData = await existingBookingResponse.json()
             if (existingBookingData.hasBooking) {

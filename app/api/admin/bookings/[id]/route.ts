@@ -27,9 +27,10 @@ const updateBookingSchema = z.object({
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session || session.user.role !== 'admin') {
@@ -41,7 +42,7 @@ export async function PUT(
 
     // Check if booking exists
     const existingBooking = await prisma.booking.findUnique({
-      where: { id: params.id },
+      where: { id: id },
       include: {
         user: true,
         outing: true
@@ -73,7 +74,7 @@ export async function PUT(
 
     // Update the booking
     const updatedBooking = await prisma.booking.update({
-      where: { id: params.id },
+      where: { id: id },
       data: updateData,
       include: {
         user: true,
@@ -101,9 +102,10 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session || session.user.role !== 'admin') {
@@ -112,7 +114,7 @@ export async function DELETE(
 
     // Check if booking exists
     const existingBooking = await prisma.booking.findUnique({
-      where: { id: params.id },
+      where: { id: id },
       include: {
         user: true,
         outing: true
@@ -125,7 +127,7 @@ export async function DELETE(
 
     // Delete the booking (this will remove all associated data including guests and meals)
     await prisma.booking.delete({
-      where: { id: params.id }
+      where: { id: id }
     })
 
     return NextResponse.json({ 

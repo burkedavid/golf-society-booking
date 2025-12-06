@@ -5,9 +5,10 @@ import { prisma } from '@/lib/db'
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session || session.user.role !== 'admin') {
@@ -57,7 +58,7 @@ export async function PUT(
 
     // Check if outing exists
     const existingOuting = await prisma.outing.findUnique({
-      where: { id: params.id }
+      where: { id: id }
     })
 
     if (!existingOuting) {
@@ -66,7 +67,7 @@ export async function PUT(
 
     // Update the outing
     const updatedOuting = await prisma.outing.update({
-      where: { id: params.id },
+      where: { id: id },
       data: {
         name: name.trim(),
         description: description?.trim() || null,
@@ -100,9 +101,10 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session || session.user.role !== 'admin') {
@@ -111,7 +113,7 @@ export async function DELETE(
 
     // Check if outing exists and get booking count
     const existingOuting = await prisma.outing.findUnique({
-      where: { id: params.id },
+      where: { id: id },
       include: {
         _count: {
           select: {
@@ -128,17 +130,17 @@ export async function DELETE(
     // Delete all associated data in the correct order (due to foreign key constraints)
     // 1. Delete all bookings (this will cascade to delete guest data and meal data)
     await prisma.booking.deleteMany({
-      where: { outingId: params.id }
+      where: { outingId: id }
     })
 
     // 2. Delete menu items
     await prisma.menu.deleteMany({
-      where: { outingId: params.id }
+      where: { outingId: id }
     })
 
     // 3. Finally delete the outing
     await prisma.outing.delete({
-      where: { id: params.id }
+      where: { id: id }
     })
 
     return NextResponse.json({ 

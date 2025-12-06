@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -47,7 +47,8 @@ interface Booking {
   }
 }
 
-export default function ManageBooking({ params }: { params: { bookingId: string } }) {
+export default function ManageBooking({ params }: { params: Promise<{ bookingId: string }> }) {
+  const { bookingId } = use(params)
   const { data: session, status } = useSession()
   const router = useRouter()
   const [booking, setBooking] = useState<Booking | null>(null)
@@ -80,7 +81,7 @@ export default function ManageBooking({ params }: { params: { bookingId: string 
 
   const fetchBooking = async () => {
     try {
-      const response = await fetch(`/api/bookings/${params.bookingId}`)
+      const response = await fetch(`/api/bookings/${bookingId}`)
       if (response.ok) {
         const data = await response.json()
         setBooking(data)
@@ -254,7 +255,7 @@ export default function ManageBooking({ params }: { params: { bookingId: string 
     console.log('Sending booking update request:', JSON.stringify(requestData, null, 2))
 
     try {
-      const response = await fetch(`/api/bookings/${params.bookingId}`, {
+      const response = await fetch(`/api/bookings/${bookingId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -293,7 +294,7 @@ export default function ManageBooking({ params }: { params: { bookingId: string 
     setCancelling(true)
 
     try {
-      const response = await fetch(`/api/bookings/${params.bookingId}`, {
+      const response = await fetch(`/api/bookings/${bookingId}`, {
         method: 'DELETE',
       })
 

@@ -12,11 +12,12 @@ const updateSubscriptionSchema = z.object({
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
-    
+
     if (!session?.user || session.user.role !== 'admin') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -26,7 +27,7 @@ export async function PATCH(
 
     // Check if member exists
     const existingMember = await prisma.user.findUnique({
-      where: { id: params.id }
+      where: { id: id }
     })
 
     if (!existingMember) {
@@ -35,7 +36,7 @@ export async function PATCH(
 
     // Update subscription status
     const updatedMember = await prisma.user.update({
-      where: { id: params.id },
+      where: { id: id },
       data: {
         subscriptionPaid: validatedData.subscriptionPaid,
         subscriptionYear: validatedData.subscriptionYear,

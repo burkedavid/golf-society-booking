@@ -36,16 +36,17 @@ interface Member {
 }
 
 interface PageProps {
-  searchParams: {
+  searchParams: Promise<{
     page?: string
     search?: string
     subscription?: string
     handicapMin?: string
     handicapMax?: string
-  }
+  }>
 }
 
 export default async function MembersPage({ searchParams }: PageProps) {
+  const resolvedSearchParams = await searchParams
   const session = await getServerSession(authOptions)
 
   if (!session || session.user.role !== 'admin') {
@@ -53,13 +54,13 @@ export default async function MembersPage({ searchParams }: PageProps) {
   }
 
   // Pagination setup
-  const currentPage = parseInt(searchParams.page || '1')
+  const currentPage = parseInt(resolvedSearchParams.page || '1')
   const pageSize = 20
   const skip = (currentPage - 1) * pageSize
-  const searchTerm = searchParams.search || ''
-  const subscriptionFilter = searchParams.subscription
-  const handicapMin = searchParams.handicapMin ? parseFloat(searchParams.handicapMin) : undefined
-  const handicapMax = searchParams.handicapMax ? parseFloat(searchParams.handicapMax) : undefined
+  const searchTerm = resolvedSearchParams.search || ''
+  const subscriptionFilter = resolvedSearchParams.subscription
+  const handicapMin = resolvedSearchParams.handicapMin ? parseFloat(resolvedSearchParams.handicapMin) : undefined
+  const handicapMax = resolvedSearchParams.handicapMax ? parseFloat(resolvedSearchParams.handicapMax) : undefined
 
   // Build where clause for search and filters
   const whereClause = {

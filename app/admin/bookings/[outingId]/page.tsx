@@ -4,7 +4,8 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { AdminBookingPageClient } from '@/components/admin-booking-page-client'
 
-export default async function AdminBookingsPage({ params }: { params: { outingId: string } }) {
+export default async function AdminBookingsPage({ params }: { params: Promise<{ outingId: string }> }) {
+  const { outingId } = await params
   const session = await getServerSession(authOptions)
 
   if (!session || session.user.role !== 'admin') {
@@ -13,7 +14,7 @@ export default async function AdminBookingsPage({ params }: { params: { outingId
 
   // Fetch outing with all bookings
   const outing = await prisma.outing.findUnique({
-    where: { id: params.outingId },
+    where: { id: outingId },
     include: {
       bookings: {
         include: {

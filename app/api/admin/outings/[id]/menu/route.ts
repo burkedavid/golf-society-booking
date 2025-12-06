@@ -21,9 +21,10 @@ const updateMenuSchema = z.object({
 // PUT /api/admin/outings/[id]/menu - Update menu options for an outing
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session || session.user.role !== 'admin') {
@@ -35,7 +36,7 @@ export async function PUT(
 
     // Check if outing exists
     const outing = await prisma.outing.findUnique({
-      where: { id: params.id },
+      where: { id: id },
       include: { menu: true }
     })
 
@@ -74,7 +75,7 @@ export async function PUT(
       // Create new menu
       menu = await prisma.menu.create({
         data: {
-          outingId: params.id,
+          outingId: id,
           starterOptions: JSON.stringify(starterOptions),
           mainCourseOptions: JSON.stringify(mainCourseOptions),
           dessertOptions: JSON.stringify(dessertOptions)
@@ -83,7 +84,7 @@ export async function PUT(
 
       // Enable meal ordering if creating menu
       await prisma.outing.update({
-        where: { id: params.id },
+        where: { id: id },
         data: { mealOrderingEnabled: true }
       })
     }

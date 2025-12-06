@@ -1,10 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  experimental: {
-    serverComponentsExternalPackages: ['@prisma/client', 'bcryptjs', 'sharp'],
-    outputFileTracingIgnores: ['**/*'],
-  },
-  outputFileTracing: false,
+  serverExternalPackages: ['@prisma/client', 'bcryptjs', 'sharp'],
   images: {
     remotePatterns: [
       {

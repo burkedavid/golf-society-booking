@@ -5,16 +5,16 @@ import { prisma } from '@/lib/db'
 import { safeJsonParse } from '@/lib/utils'
 
 // PUT - Update menu option
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
-    
+
     if (!session?.user || session.user.role !== 'admin') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     const { type, name, description, allergens, isActive } = await request.json()
-    const { id } = params
 
     if (!name || !description) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
@@ -62,16 +62,16 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 }
 
 // DELETE - Delete menu option (soft delete by setting isActive to false)
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
-    
+
     if (!session?.user || session.user.role !== 'admin') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     const { type } = await request.json()
-    const { id } = params
 
     if (type === 'main') {
       await prisma.commonMainCourse.update({

@@ -6,9 +6,10 @@ import { safeJsonParse } from '@/lib/utils'
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { outingId: string } }
+  { params }: { params: Promise<{ outingId: string }> }
 ) {
   try {
+    const { outingId } = await params
     const session = await getServerSession(authOptions)
 
     if (!session) {
@@ -17,7 +18,7 @@ export async function GET(
 
     const outing = await prisma.outing.findUnique({
       where: {
-        id: params.outingId
+        id: outingId
       },
       include: {
         menu: true,

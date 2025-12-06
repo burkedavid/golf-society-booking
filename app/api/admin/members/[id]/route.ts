@@ -8,11 +8,12 @@ import crypto from 'crypto'
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
-    
+
     if (!session?.user || session.user.role !== 'admin') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -34,7 +35,7 @@ export async function PATCH(
     const existingUser = await prisma.user.findFirst({
       where: {
         email,
-        id: { not: params.id }
+        id: { not: id }
       }
     })
 
@@ -44,7 +45,7 @@ export async function PATCH(
 
     // Update the member
     const updatedMember = await prisma.user.update({
-      where: { id: params.id },
+      where: { id },
       data: {
         name,
         email,
@@ -73,11 +74,12 @@ export async function PATCH(
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
-    
+
     if (!session?.user || session.user.role !== 'admin') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -88,7 +90,7 @@ export async function POST(
     if (action === 'reset-password') {
       // Fetch user info first to get email for notification
       const user = await prisma.user.findUnique({
-        where: { id: params.id },
+        where: { id },
         select: { name: true, email: true, memberNumber: true }
       })
 
@@ -102,7 +104,7 @@ export async function POST(
 
       // Update the user's password
       await prisma.user.update({
-        where: { id: params.id },
+        where: { id },
         data: {
           passwordHash: hashedPassword
         }
@@ -139,9 +141,10 @@ export async function POST(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session || session.user.role !== 'admin') {
@@ -150,7 +153,7 @@ export async function DELETE(
 
     // Check if member exists
     const existingMember = await prisma.user.findUnique({
-      where: { id: params.id },
+      where: { id },
       include: {
         bookings: true,
         _count: {
@@ -182,7 +185,7 @@ export async function DELETE(
 
     // Delete the member and all related data (cascade will handle bookings and password reset tokens)
     await prisma.user.delete({
-      where: { id: params.id }
+      where: { id }
     })
 
     return NextResponse.json({ 
