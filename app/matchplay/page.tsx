@@ -60,8 +60,9 @@ export default async function MatchplayPage() {
     const winner = finalMatch?.winner || null
 
     // Filter to user's pending matches for the list display
+    // Use player1?.id and player2?.id since we're using include (not raw fields)
     const userPendingMatches = comp.matches.filter(m =>
-      (m.player1Id === session.user.id || m.player2Id === session.user.id) && !m.winnerId
+      (m.player1?.id === session.user.id || m.player2?.id === session.user.id) && !m.winnerId
     )
 
     return {

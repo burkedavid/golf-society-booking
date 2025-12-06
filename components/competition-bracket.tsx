@@ -16,13 +16,25 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import {
   Trophy,
   User,
   Clock,
   CheckCircle2,
   Crown,
   ChevronRight,
-  Loader2
+  Loader2,
+  RotateCcw,
+  Edit2
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 import { useToast } from '@/components/ui/use-toast'
@@ -71,7 +83,10 @@ export function CompetitionBracket({
 }: CompetitionBracketProps) {
   const [selectedMatch, setSelectedMatch] = useState<Match | null>(null)
   const [resultDialogOpen, setResultDialogOpen] = useState(false)
+  const [editResultDialogOpen, setEditResultDialogOpen] = useState(false)
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isResetting, setIsResetting] = useState(false)
   const [selectedWinner, setSelectedWinner] = useState<string | null>(null)
   const [resultNotes, setResultNotes] = useState('')
   const { toast } = useToast()
@@ -189,6 +204,96 @@ export function CompetitionBracket({
     }
   }
 
+  // Admin: Open edit result dialog for completed match
+  const handleEditResultClick = (match: Match) => {
+    setSelectedMatch(match)
+    setSelectedWinner(match.winnerId)
+    setResultNotes(match.resultNotes || '')
+    setEditResultDialogOpen(true)
+  }
+
+  // Admin: Submit corrected result
+  const handleCorrectResult = async () => {
+    if (!selectedMatch || !selectedWinner) return
+
+    setIsSubmitting(true)
+    try {
+      const response = await fetch(`/api/admin/competitions/${competitionId}/matches/${selectedMatch.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          winnerId: selectedWinner,
+          resultNotes: resultNotes || undefined
+        })
+      })
+
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || 'Failed to update result')
+      }
+
+      toast({
+        title: 'Result corrected',
+        description: 'The match result has been updated. Refreshing...'
+      })
+
+      setEditResultDialogOpen(false)
+      setSelectedMatch(null)
+
+      setTimeout(() => {
+        window.location.hash = 'bracket'
+        window.location.reload()
+      }, 500)
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive'
+      })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  // Admin: Reset match result
+  const handleResetResult = async () => {
+    if (!selectedMatch) return
+
+    setIsResetting(true)
+    try {
+      const response = await fetch(`/api/admin/competitions/${competitionId}/matches/${selectedMatch.id}`, {
+        method: 'DELETE'
+      })
+
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || 'Failed to reset result')
+      }
+
+      toast({
+        title: 'Result reset',
+        description: 'The match result has been cleared. Refreshing...'
+      })
+
+      setResetConfirmOpen(false)
+      setEditResultDialogOpen(false)
+      setSelectedMatch(null)
+
+      setTimeout(() => {
+        window.location.hash = 'bracket'
+        window.location.reload()
+      }, 500)
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive'
+      })
+    } finally {
+      setIsResetting(false)
+    }
+  }
+
   const PlayerSlot = ({ player, isWinner, isBye }: { player: Player | null, isWinner: boolean, isBye: boolean }) => {
     if (isBye) {
       return (
@@ -274,6 +379,23 @@ export function CompetitionBracket({
           <div className="flex items-center justify-end text-xs text-purple-600 mt-1">
             <span>Report result</span>
             <ChevronRight className="w-3 h-3" />
+          </div>
+        )}
+        {/* Admin edit button for completed matches */}
+        {isAdmin && match.winnerId && (
+          <div className="flex items-center justify-end mt-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-6 px-2 text-xs text-gray-500 hover:text-purple-600"
+              onClick={(e) => {
+                e.stopPropagation()
+                handleEditResultClick(match)
+              }}
+            >
+              <Edit2 className="w-3 h-3 mr-1" />
+              Edit Result
+            </Button>
           </div>
         )}
       </div>
@@ -434,6 +556,165 @@ export function CompetitionBracket({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Admin Edit Result Dialog */}
+      <Dialog open={editResultDialogOpen} onOpenChange={setEditResultDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Match Result</DialogTitle>
+            <DialogDescription>
+              Correct the winner or reset the result entirely.
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedMatch && (
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label>Select Winner</Label>
+                <div className="space-y-2">
+                  {selectedMatch.player1 && (
+                    <div
+                      className={`p-3 border rounded-lg cursor-pointer transition-all ${
+                        selectedWinner === selectedMatch.player1.id
+                          ? 'border-purple-500 bg-purple-50'
+                          : 'border-gray-200 hover:border-purple-300'
+                      }`}
+                      onClick={() => setSelectedWinner(selectedMatch.player1!.id)}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2">
+                          <User className="w-4 h-4 text-gray-400" />
+                          <span className="font-medium">{selectedMatch.player1.name}</span>
+                          {selectedMatch.player1.handicap !== null && (
+                            <span className="text-sm text-gray-500">
+                              (Handicap: {selectedMatch.player1.handicap})
+                            </span>
+                          )}
+                        </div>
+                        {selectedWinner === selectedMatch.player1.id && (
+                          <CheckCircle2 className="w-5 h-5 text-purple-600" />
+                        )}
+                      </div>
+                    </div>
+                  )}
+                  {selectedMatch.player2 && (
+                    <div
+                      className={`p-3 border rounded-lg cursor-pointer transition-all ${
+                        selectedWinner === selectedMatch.player2.id
+                          ? 'border-purple-500 bg-purple-50'
+                          : 'border-gray-200 hover:border-purple-300'
+                      }`}
+                      onClick={() => setSelectedWinner(selectedMatch.player2!.id)}
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center space-x-2">
+                          <User className="w-4 h-4 text-gray-400" />
+                          <span className="font-medium">{selectedMatch.player2.name}</span>
+                          {selectedMatch.player2.handicap !== null && (
+                            <span className="text-sm text-gray-500">
+                              (Handicap: {selectedMatch.player2.handicap})
+                            </span>
+                          )}
+                        </div>
+                        {selectedWinner === selectedMatch.player2.id && (
+                          <CheckCircle2 className="w-5 h-5 text-purple-600" />
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="editResultNotes">Result Notes (optional)</Label>
+                <Textarea
+                  id="editResultNotes"
+                  value={resultNotes}
+                  onChange={(e) => setResultNotes(e.target.value)}
+                  placeholder="e.g., 3&2, 19th hole, walkover..."
+                  rows={2}
+                />
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="flex-col sm:flex-row gap-2">
+            <Button
+              variant="outline"
+              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+              onClick={() => setResetConfirmOpen(true)}
+              disabled={isSubmitting || isResetting}
+            >
+              <RotateCcw className="w-4 h-4 mr-2" />
+              Reset Result
+            </Button>
+            <div className="flex gap-2 ml-auto">
+              <Button
+                variant="outline"
+                onClick={() => setEditResultDialogOpen(false)}
+                disabled={isSubmitting}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleCorrectResult}
+                disabled={!selectedWinner || isSubmitting}
+                className="bg-purple-600 hover:bg-purple-700"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 mr-2" />
+                    Save Changes
+                  </>
+                )}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reset Confirmation Dialog */}
+      <AlertDialog open={resetConfirmOpen} onOpenChange={setResetConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reset Match Result?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will clear the winner and revert the match to pending status.
+              The player will be removed from the next round.
+              {selectedMatch && selectedMatch.roundNumber === Object.keys(rounds).length && (
+                <span className="block mt-2 text-amber-600 font-medium">
+                  This is the final match - the competition will be marked as &quot;In Progress&quot; again.
+                </span>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isResetting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleResetResult}
+              disabled={isResetting}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {isResetting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Resetting...
+                </>
+              ) : (
+                <>
+                  <RotateCcw className="w-4 h-4 mr-2" />
+                  Reset Result
+                </>
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }

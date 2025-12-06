@@ -339,7 +339,76 @@ interface MenuItem {
 - `scoresFinalized`: Timestamp when scores are locked
 - `guestsEligibleForPodium`: Whether guests can win 1st/2nd/3rd prizes
 
+### Matchplay Competition System
+
+**Overview**: Full knockout-style matchplay tournament system where members compete head-to-head in bracket format.
+
+**Member Pages**:
+- `/matchplay` - List all competitions (open, in progress, completed) with entry/withdraw actions
+- `/matchplay/[id]` - Competition detail with bracket view, entry status, and winner celebration
+
+**Admin Pages**:
+- `/admin/competitions` - Manage all competitions with status filters
+- `/admin/competitions/create` - Create new competition with dates and entry limits
+- `/admin/competitions/[id]` - Full competition management with entries, bracket, and results
+
+**Key Features**:
+- **Entry Management**: Members can enter/withdraw before deadline; admins can add/remove entries anytime before draw
+- **Draw Generation**: Auto-generates seeded bracket with BYEs for non-power-of-2 entries
+- **Result Reporting**: Both admins and match participants can submit results
+- **Winner Advancement**: Winners auto-advance to next round; final match completion marks competition complete
+- **Winner Display**: Prominent celebration card on completed competitions showing champion and runner-up
+
+**Database Models** (in `prisma/schema.prisma`):
+- **Competition**: Tournament metadata (name, dates, status, maxEntries, entryDeadline)
+- **CompetitionEntry**: Member entries with timestamps and withdrawal tracking
+- **Match**: Individual matches with players, results, round/match numbers, and deadlines
+
+**Competition Statuses**:
+- `open` - Accepting entries (green badge, pulsing)
+- `draw_made` - Bracket generated, matches can begin (blue badge)
+- `in_progress` - At least one match completed (purple badge, pulsing)
+- `completed` - Final match played, winner determined (gray badge)
+- `cancelled` / `archived` - Inactive states
+
+**Key Components**:
+- `components/admin-competition-detail-client.tsx` - Admin management with tabs (Entries/Bracket), edit modal, draw generation
+- `components/admin-competitions-client.tsx` - Admin list with status filters and quick actions
+- `components/matchplay-detail-client.tsx` - Member view with winner celebration card
+- `components/matchplay-list-client.tsx` - Member competition list with entry actions
+- `components/competition-bracket.tsx` - Visual bracket display with result submission dialog
+
+**API Endpoints**:
+- `GET/POST /api/admin/competitions` - List/create competitions
+- `GET/PUT/DELETE /api/admin/competitions/[id]` - Manage single competition
+- `POST/DELETE /api/admin/competitions/[id]/entries` - Admin entry management
+- `POST /api/admin/competitions/[id]/generate-draw` - Generate bracket
+- `PUT /api/matchplay/[id]/matches/[matchId]` - Submit match result (admin or participants)
+- `POST/DELETE /api/matchplay/[id]/enter` - Member entry/withdrawal
+
+**Bracket Algorithm** (`/api/admin/competitions/[id]/generate-draw`):
+1. Calculates bracket size (next power of 2)
+2. Seeds entries by entry date (first = seed 1)
+3. Positions seeds to avoid early clashes (1v8, 4v5, 2v7, 3v6 pattern)
+4. Assigns BYEs to fill empty slots
+5. Creates all rounds with proper match linking
+6. BYE winners auto-advance to next round
+
+**URL Hash Navigation**:
+- Admin detail page uses URL hash (`#entries`, `#bracket`) to preserve tab state on refresh
+- After submitting match result, page reloads with `#bracket` to stay on bracket view
+
+**Status Badge Styling**:
+All status badges use consistent styling with `whitespace-nowrap` to prevent text wrapping:
+```tsx
+<span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200 whitespace-nowrap">
+  <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
+  Open
+</span>
+```
+
 ### Recent Updates (2025)
+- **Matchplay Competitions**: Full knockout tournament system with brackets, seeding, and result tracking
 - **Scores Tracking**: Full Stableford scoring with leaderboard and prize management for golf outings
 - **Payment Reference System**: Bank transfer references with member name, event type, and date
 - **Guest Limit Increased**: From 3 to 5 guests per booking (schema + validation)
