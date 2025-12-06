@@ -89,9 +89,13 @@ export default function RootLayout({
           {children}
           <Toaster />
         </AuthProvider>
-        {/* Remove loading overlay once app is ready */}
+        {/* Remove loading overlay once app is ready - use requestAnimationFrame to wait for hydration */}
         <script dangerouslySetInnerHTML={{ __html: `
-          document.body.classList.add('loaded');
+          requestAnimationFrame(function() {
+            requestAnimationFrame(function() {
+              document.body.classList.add('loaded');
+            });
+          });
         `}} />
       </body>
     </html>
