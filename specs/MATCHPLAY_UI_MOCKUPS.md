@@ -27,6 +27,34 @@ A fully functional React mockup was created at `/app/matchplay/page.tsx` with st
 import { Trophy, Calendar, MapPin, Users, ChevronRight, ArrowLeft, Clock, Check, AlertCircle } from 'lucide-react'
 ```
 
+### Profile Photos Integration
+
+Use the existing `ProfileAvatar` component (`/components/profile-avatar.tsx`) to display member photos throughout the competition UI:
+
+```typescript
+import ProfileAvatar from '@/components/profile-avatar'
+
+// In match displays
+<ProfileAvatar
+  user={{ name: 'Seamus O\'Connor', profileImageUrl: '/api/profile/image/...' }}
+  size="md"  // 'sm' | 'md' | 'lg'
+  className="border-2 border-green-500"  // Highlight user's matches
+/>
+```
+
+**Where to display profile photos:**
+1. **Bracket matches**: Small (24px) photos next to player names in bracket slots
+2. **Match detail modal**: Medium (40px) photos for both players in the matchup header
+3. **Competition entry list**: Small photos next to entrant names (admin view)
+4. **Winner displays**: Large (64px) photo with trophy icon for champion
+5. **Opponent card**: Medium photo when showing "Your next match" details
+
+**ProfileAvatar Features:**
+- Auto-generates initials fallback when no photo available
+- Displays member initials with consistent color based on name
+- Accepts Vercel Blob URL for uploaded photos
+- Responsive sizing: `sm`=24px, `md`=40px, `lg`=64px
+
 ### Status Badge Implementation
 ```typescript
 const getStatusBadge = (status: string) => {
@@ -106,6 +134,7 @@ interface Competition {
     handicap: number
     email: string
     phone: string
+    profileImageUrl: string | null  // Vercel Blob URL for profile photo
   } | null
   userMatches: {
     round: string
@@ -119,8 +148,14 @@ interface Competition {
 
 interface BracketMatch {
   id: number
-  player1: string        // Player 1 has HOME TIE (chooses venue)
-  player2: string        // Player 2 is away
+  player1: {
+    name: string
+    profileImageUrl: string | null  // Vercel Blob URL for profile photo
+  }
+  player2: {
+    name: string
+    profileImageUrl: string | null
+  }
   winner: string | null
   result: string | null
   isUserMatch: boolean
@@ -515,9 +550,16 @@ Legend:
 │                                                                  │
 │  🎯 Quarter Final - Match 1                                     │
 │                                                                  │
-│  🟢 Seamus O'Connor (YOU)    vs    John Murphy                  │
-│     Handicap: 31.8                 Handicap: 12.4               │
-│     🏠 HOME TIE                                                 │
+│  ┌─────────────────────────────────────────────────────────┐   │
+│  │  [👤 Photo]  Seamus O'Connor (YOU)     vs    [👤 Photo]  John Murphy    │
+│  │  ──────────  Handicap: 31.8               ──────────  Handicap: 12.4   │
+│  │              🏠 HOME TIE                                               │
+│  └─────────────────────────────────────────────────────────┘   │
+│                                                                  │
+│  📷 Profile photos displayed using ProfileAvatar component      │
+│     - Size: md (40px) for match detail view                    │
+│     - Green border for current user's photo                    │
+│     - Initials fallback if no photo uploaded                   │
 │                                                                  │
 │  🏠 You have the home tie - you choose the venue               │
 │                                                                  │
@@ -533,6 +575,21 @@ Legend:
 │  └────────────────────────────────────────────────────────┘    │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
+```
+
+**Profile Photo Implementation in Match Details:**
+```typescript
+<div className="flex items-center gap-4">
+  <ProfileAvatar
+    user={{ name: player1.name, profileImageUrl: player1.profileImageUrl }}
+    size="md"
+    className={isCurrentUser ? "ring-2 ring-green-500" : ""}
+  />
+  <div>
+    <p className="font-semibold">{player1.name}</p>
+    <p className="text-sm text-gray-500">Handicap: {player1.handicap}</p>
+  </div>
+</div>
 ```
 
 ### Report Result Modal

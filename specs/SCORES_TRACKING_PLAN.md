@@ -290,6 +290,36 @@ const eligibleForPodium = scores.filter(s =>
 
 ## Phase 2: Admin Score Entry UI
 
+### Profile Photo Integration
+
+Use the existing `ProfileAvatar` component (`/components/profile-avatar.tsx`) to display member photos in score entry and leaderboard views:
+
+```typescript
+import ProfileAvatar from '@/components/profile-avatar'
+
+// In player rows (score entry grid)
+<ProfileAvatar
+  user={{ name: player.name, profileImageUrl: player.profileImageUrl }}
+  size="sm"  // 24px - compact for grid view
+/>
+
+// In leaderboard podium
+<ProfileAvatar
+  user={{ name: winner.name, profileImageUrl: winner.profileImageUrl }}
+  size="lg"  // 64px - prominent for podium display
+  className="ring-4 ring-yellow-400"  // Gold ring for 1st place
+/>
+```
+
+**Profile Photo Display Points:**
+| Location | Size | Notes |
+|----------|------|-------|
+| Score entry grid (desktop) | `sm` (24px) | Next to player name in each row |
+| Score entry card (mobile) | `md` (40px) | Prominent in card header |
+| Leaderboard table | `sm` (24px) | Left of player name |
+| Podium winners (1st/2nd/3rd) | `lg` (64px) | With medal ring colors |
+| My Score History (member) | `sm` (24px) | Avatar in header |
+
 ### Spreadsheet-Style Entry (Recommended)
 
 A single-page grid view optimised for rapid Stableford score entry:
@@ -300,16 +330,17 @@ A single-page grid view optimised for rapid Stableford score entry:
 │  Date: 10/04/2026  |  Players: 24                      [Save All] [Leaderboard]│
 ├─────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                 │
-│  ┌──────────────────┬────────┬────────┬────────┬────────┬────────┬───────────┐ │
-│  │ Player           │ Points │ Back 9 │ Back 6 │ Back 3 │ Last   │ DNS       │ │
-│  ├──────────────────┼────────┼────────┼────────┼────────┼────────┼───────────┤ │
-│  │ Seamus O'Sullivan│ [ 36 ] │ [ 18 ] │ [ 12 ] │ [  6 ] │ [  2 ] │ [ ]       │ │
-│  │ ├─ Guest: John   │ [ 32 ] │ [ 16 ] │ [ 10 ] │ [  5 ] │ [  2 ] │ [ ]       │ │
-│  │ Patrick Murphy   │ [ 36 ] │ [ 19 ] │ [ 13 ] │ [  7 ] │ [  3 ] │ [ ]       │ │
-│  │ David Burke      │ [ 38 ] │ [ 20 ] │ [ 14 ] │ [  8 ] │ [  4 ] │ [ ]       │ │
-│  │ Michael Kelly    │ [    ] │ [    ] │ [    ] │ [    ] │ [    ] │ [✓] DNS   │ │
-│  └──────────────────┴────────┴────────┴────────┴────────┴────────┴───────────┘ │
+│  ┌────────┬──────────────────┬────────┬────────┬────────┬────────┬────────┬───────────┐ │
+│  │ Photo  │ Player           │ Points │ Back 9 │ Back 6 │ Back 3 │ Last   │ DNS       │ │
+│  ├────────┼──────────────────┼────────┼────────┼────────┼────────┼────────┼───────────┤ │
+│  │ [👤]   │ Seamus O'Sullivan│ [ 36 ] │ [ 18 ] │ [ 12 ] │ [  6 ] │ [  2 ] │ [ ]       │ │
+│  │        │ ├─ Guest: John   │ [ 32 ] │ [ 16 ] │ [ 10 ] │ [  5 ] │ [  2 ] │ [ ]       │ │
+│  │ [👤]   │ Patrick Murphy   │ [ 36 ] │ [ 19 ] │ [ 13 ] │ [  7 ] │ [  3 ] │ [ ]       │ │
+│  │ [👤]   │ David Burke      │ [ 38 ] │ [ 20 ] │ [ 14 ] │ [  8 ] │ [  4 ] │ [ ]       │ │
+│  │ [👤]   │ Michael Kelly    │ [    ] │ [    ] │ [    ] │ [    ] │ [    ] │ [✓] DNS   │ │
+│  └────────┴──────────────────┴────────┴────────┴────────┴────────┴────────┴───────────┘ │
 │                                                                                 │
+│  📷 Profile photos from ProfileAvatar component (initials fallback for guests) │
 │  💡 Tip: Only enter countback scores for players in contention for prizes      │
 │                                                                                 │
 │  [Tab = next field]  [Enter = next row]                    Auto-saving... ✓    │
@@ -333,7 +364,13 @@ On mobile, show one player at a time with swipe navigation:
 │ ← 3 of 24 →                                │
 ├─────────────────────────────────────────────┤
 │                                             │
+│     ┌─────────┐                             │
+│     │  [👤]   │  ← ProfileAvatar (md: 40px) │
+│     │ Photo   │                             │
+│     └─────────┘                             │
+│                                             │
 │ 🏌️ Patrick Murphy                          │
+│    Handicap: 14.2                           │
 │                                             │
 │ Total Points                                │
 │ ┌─────────────────────────────────────────┐ │
@@ -352,6 +389,19 @@ On mobile, show one player at a time with swipe navigation:
 └─────────────────────────────────────────────┘
 ```
 
+**Mobile Implementation:**
+```typescript
+<div className="flex flex-col items-center p-4">
+  <ProfileAvatar
+    user={{ name: player.name, profileImageUrl: player.profileImageUrl }}
+    size="md"
+    className="mb-2"
+  />
+  <h2 className="text-lg font-semibold">{player.name}</h2>
+  <p className="text-sm text-gray-500">Handicap: {player.handicap}</p>
+</div>
+```
+
 ---
 
 ## Phase 3: Leaderboard & Results
@@ -362,24 +412,25 @@ The system automatically calculates positions using countback when ties occur:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────┐
-│  🏆 Leaderboard - Spring Outing at Dundonald Links         [Export] [Print]    │
+│  🏆 Leaderboard - Spring Outing at Dundonald Links                             │
 │  Date: 10/04/2026  |  24 players  |  Positions auto-calculated                 │
 ├─────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                 │
-│  ┌────┬───────────────────────────────┬────────┬──────────────────────┬────────┐ │
-│  │ #  │ Player                        │ Points │ Countback            │ Prize  │ │
-│  ├────┼───────────────────────────────┼────────┼──────────────────────┼────────┤ │
-│  │ 1  │ David Burke                   │ 38     │ 20 / 14 / 8 / 4      │ 🥇 1st │ │
-│  │ 2  │ Patrick Murphy                │ 36     │ 19 / 13 / 7 / 3      │ 🥈 2nd │ │
-│  │ 3  │ Seamus O'Sullivan             │ 36     │ 18 / 12 / 6 / 2      │ 🥉 3rd │ │
-│  │ 4  │ 👤 John Smith (Guest)         │ 32     │ 16 / 10 / 5 / 2      │ ⭐ BG  │ │
-│  │ T5 │ Mary Smith                    │ 30     │ -  / -  / - / -      │        │ │
-│  │ T5 │ 👤 Sarah Jones (Guest)        │ 30     │ -  / -  / - / -      │        │ │
-│  │ 7  │ Michael Kelly                 │ 28     │ -  / -  / - / -      │ 🚗 LD  │ │
-│  │ 8  │ 👤 Tom Brown (Guest)          │ 26     │ -  / -  / - / -      │ 🎯 NP  │ │
-│  │ -  │ James Wilson                  │ DNS    │ -                    │ -      │ │
-│  └────┴───────────────────────────────┴────────┴──────────────────────┴────────┘ │
+│  ┌────┬───────┬───────────────────────────────┬────────┬──────────────────────┬────────┐ │
+│  │ #  │ Photo │ Player                        │ Points │ Countback            │ Prize  │ │
+│  ├────┼───────┼───────────────────────────────┼────────┼──────────────────────┼────────┤ │
+│  │ 1  │ [👤]  │ David Burke                   │ 38     │ 20 / 14 / 8 / 4      │ 🥇 1st │ │
+│  │ 2  │ [👤]  │ Patrick Murphy                │ 36     │ 19 / 13 / 7 / 3      │ 🥈 2nd │ │
+│  │ 3  │ [👤]  │ Seamus O'Sullivan             │ 36     │ 18 / 12 / 6 / 2      │ 🥉 3rd │ │
+│  │ 4  │ [JS]  │ 👤 John Smith (Guest)         │ 32     │ 16 / 10 / 5 / 2      │ ⭐ BG  │ │
+│  │ T5 │ [👤]  │ Mary Smith                    │ 30     │ -  / -  / - / -      │        │ │
+│  │ T5 │ [SJ]  │ 👤 Sarah Jones (Guest)        │ 30     │ -  / -  / - / -      │        │ │
+│  │ 7  │ [👤]  │ Michael Kelly                 │ 28     │ -  / -  / - / -      │ 🚗 LD  │ │
+│  │ 8  │ [TB]  │ 👤 Tom Brown (Guest)          │ 26     │ -  / -  / - / -      │ 🎯 NP  │ │
+│  │ -  │ [👤]  │ James Wilson                  │ DNS    │ -                    │ -      │ │
+│  └────┴───────┴───────────────────────────────┴────────┴──────────────────────┴────────┘ │
 │                                                                                 │
+│  📷 [👤] = Member photo, [XX] = Guest initials (no photo upload for guests)    │
 │  Legend: 👤 = Guest  |  BG = Best Guest  |  LD = Longest Drive  |  NP = Nearest Pin
 │                                                                                 │
 │  Note: Patrick (36 pts) beats Seamus (36 pts) on Back 9 countback (19 vs 18)   │
@@ -389,7 +440,7 @@ The system automatically calculates positions using countback when ties occur:
 │  │ 1st Place:      David Burke (38 pts)           [Auto-assigned]            │ │
 │  │ 2nd Place:      Patrick Murphy (36 pts)        [Auto-assigned]            │ │
 │  │ 3rd Place:      Seamus O'Sullivan (36 pts)     [Auto-assigned]            │ │
-│  │ Best Guest:     [Select guest    ▼]  Currently: John (32 pts)             │ │
+│  │ Best Guest:     [John Smith ▼]        (auto-selected: highest guest)      │ │
 │  │ Longest Drive:  [Select player   ▼]                                       │ │
 │  │ Nearest Pin:    [Select player   ▼]                                       │ │
 │  └────────────────────────────────────────────────────────────────────────────┘ │
@@ -397,14 +448,73 @@ The system automatically calculates positions using countback when ties occur:
 ```
 
 **Leaderboard Features:**
+- **Profile photos** - ProfileAvatar component next to each player name
 - **Auto-sort** by points, then countback
 - **Auto-assign** 1st/2nd/3rd based on leaderboard position
-- **Best Guest** - dropdown filtered to guests only, suggests highest scoring guest
+- **Best Guest** - dropdown filtered to guests only, **auto-selects highest scoring guest** (admin can override)
 - **Longest Drive / Nearest Pin** - dropdown of all players
 - **T prefix** for tied positions (T5 = tied 5th)
 - **Countback display** shows which tiebreaker decided
 - **DNS players** shown at bottom, greyed out
-- **Export** to PDF or Excel
+
+**Leaderboard Row Implementation:**
+```typescript
+// Leaderboard row with profile photo
+<tr className={position <= 3 ? 'bg-yellow-50' : ''}>
+  <td>{isTied ? `T${position}` : position}</td>
+  <td>
+    <ProfileAvatar
+      user={{ name: player.name, profileImageUrl: player.profileImageUrl }}
+      size="sm"
+    />
+  </td>
+  <td className="font-semibold">{player.name}</td>
+  <td>{score.totalPoints}</td>
+  <td className="text-gray-500 text-sm">
+    {score.back9Points} / {score.back6Points} / {score.back3Points} / {score.lastHolePoints}
+  </td>
+  <td>{getPrizeBadge(score)}</td>
+</tr>
+```
+
+**Podium Winner Display (Top 3):**
+```typescript
+// Featured podium display with large profile photos
+<div className="flex justify-center gap-8 mb-8">
+  {/* 2nd Place */}
+  <div className="text-center">
+    <ProfileAvatar
+      user={secondPlace}
+      size="lg"
+      className="ring-4 ring-gray-300 mx-auto"  // Silver ring
+    />
+    <p className="font-semibold mt-2">{secondPlace.name}</p>
+    <p className="text-2xl">🥈</p>
+  </div>
+
+  {/* 1st Place - Elevated */}
+  <div className="text-center -mt-4">
+    <ProfileAvatar
+      user={firstPlace}
+      size="lg"
+      className="ring-4 ring-yellow-400 mx-auto w-20 h-20"  // Gold ring, larger
+    />
+    <p className="font-bold mt-2">{firstPlace.name}</p>
+    <p className="text-3xl">🥇</p>
+  </div>
+
+  {/* 3rd Place */}
+  <div className="text-center">
+    <ProfileAvatar
+      user={thirdPlace}
+      size="lg"
+      className="ring-4 ring-amber-600 mx-auto"  // Bronze ring
+    />
+    <p className="font-semibold mt-2">{thirdPlace.name}</p>
+    <p className="text-2xl">🥉</p>
+  </div>
+</div>
+```
 
 ### Future: Member View
 
@@ -513,15 +623,25 @@ interface LeaderboardResponse {
 }
 ```
 
-### Step 3: Admin UI Components
-1. `ScoreEntryPage` - Full-page grid view at `/admin/outings/[id]/scores`
-2. `LeaderboardView` - Results display with auto-calculated positions
-3. Add "Record Scores" button to admin booking management page
-4. Prize assignment dropdown component
+### Step 3: Admin UI - Tab-Based Approach
 
-### Record Scores Button Placement
+Scores functionality is integrated into the existing admin booking management page (`/admin/bookings/[outingId]`) as a new tab, keeping all outing management in one place.
 
-The "Record Scores" button appears on the admin booking management page for golf outings.
+**Page Structure:**
+```
+/admin/bookings/[outingId]
+├── Bookings Tab (existing - default view)
+├── Scores Tab (new - record/view scores)
+└── Menu button/modal (existing)
+```
+
+**Why tabs instead of separate pages:**
+1. **Consistency** - Follows existing pattern of managing outing aspects in one location
+2. **Context** - Bookings and scores are directly related (same players)
+3. **Workflow** - Admin can easily switch between viewing bookings and recording scores
+4. **Data efficiency** - Outing data already loaded, reduces API calls
+
+### Tab Layout
 
 **Desktop Layout:**
 
@@ -531,13 +651,16 @@ The "Record Scores" button appears on the admin booking management page for golf
 │  📅 10/04/2026  |  🏌️ 24 booked  |  ⛳ Golf Outing                               │
 ├──────────────────────────────────────────────────────────────────────────────────┤
 │                                                                                  │
-│  [📋 Edit Menu]  [✏️ Edit Outing]  [📊 Record Scores]  [🏆 Leaderboard]         │
-│                                                    ↑                             │
-│                                            Green button, visible                 │
-│                                            after event date                      │
+│  ┌─────────────┐ ┌─────────────┐                    [📋 Edit Menu] [✏️ Edit]    │
+│  │  Bookings   │ │   Scores    │   ← Tab navigation                             │
+│  └─────────────┘ └─────────────┘                                                │
+│        ↑              ↑                                                         │
+│    (default)    (shows after event date for golf outings only)                  │
 │                                                                                  │
 │  ┌──────────────────────────────────────────────────────────────────────────┐   │
-│  │  Booking Cards...                                                        │   │
+│  │  Tab Content Area                                                        │   │
+│  │  - Bookings: Booking cards (existing)                                    │   │
+│  │  - Scores: Score entry grid + leaderboard                                │   │
 │  └──────────────────────────────────────────────────────────────────────────┘   │
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -552,44 +675,61 @@ The "Record Scores" button appears on the admin booking management page for golf
 │  📅 10/04/2026  |  ⛳ Golf                  │
 │  🏌️ 24 booked                               │
 │                                             │
-│  ┌─────────────────────────────────────────┐│
-│  │  📊 Record Scores                       ││  ← Full width
-│  └─────────────────────────────────────────┘│
-│  ┌─────────────────────────────────────────┐│
-│  │  🏆 View Leaderboard                    ││
-│  └─────────────────────────────────────────┘│
+│  ┌───────────────┬───────────────┐          │
+│  │   Bookings    │    Scores     │  ← Tabs  │
+│  └───────────────┴───────────────┘          │
 │                                             │
-│  ┌──────────────┐ ┌──────────────┐          │
-│  │ Edit Menu   │ │ Edit Outing │          │
-│  └──────────────┘ └──────────────┘          │
-│                                             │
-│  Booking Cards...                           │
+│  ┌─────────────────────────────────────────┐│
+│  │  Tab Content                            ││
+│  └─────────────────────────────────────────┘│
 │                                             │
 └─────────────────────────────────────────────┘
 ```
 
-**Button States:**
+### Scores Tab Visibility
 
-| Event State | Button | Behavior |
-|-------------|--------|----------|
-| Before event date | Hidden | Scores cannot be recorded yet |
-| Event date or after | "📊 Record Scores" | Navigates to score entry |
-| No bookings | Disabled | Tooltip: "No players to record" |
-| Scores complete | "📊 Edit Scores" | Same destination, different label |
-| Scores finalized | "📊 View Scores" | Read-only view |
+| Event Type | Event State | Scores Tab |
+|------------|-------------|------------|
+| Golf Outing | Before event date | Hidden |
+| Golf Outing | Event date (today) | Visible |
+| Golf Outing | Past event | Visible (admin records after returning from course) |
+| AGM | Any | Hidden (no scores for AGMs) |
+| Christmas Dinner | Any | Hidden (no scores) |
 
-**Button conditional logic:**
+**Tab conditional logic:**
 ```typescript
-// Only show for golf outings after the event date
-const showScoresButton =
+// Only show Scores tab for golf outings on/after the event date
+// Admin typically records scores after returning home from the course
+const showScoresTab =
   outing.eventType === 'golf_outing' &&
-  isPast(outing.date)
+  (isToday(outing.date) || isPast(outing.date))
+```
 
-// Button text based on scores status
-const scoresButtonText =
-  outing.scoresStatus === 'finalized' ? 'View Scores' :
-  outing.scoresStatus === 'complete' ? 'Edit Scores' :
-  'Record Scores'
+**Note:** There's no time limit on recording scores. The admin can record or update scores at any point after the event date - whether that's the same evening, the next day, or weeks later.
+
+### Scores Tab Content
+
+The Scores tab contains two sections that can be toggled:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│  Scores Tab                                                                      │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                  │
+│  ┌──────────────────┐ ┌──────────────────┐                                      │
+│  │  📊 Entry Grid   │ │  🏆 Leaderboard  │   ← Sub-navigation                   │
+│  └──────────────────┘ └──────────────────┘                                      │
+│                                                                                  │
+│  Entry Grid View:                                                               │
+│  - Spreadsheet-style score entry (desktop)                                      │
+│  - Card-based swipe entry (mobile)                                              │
+│  - Auto-save on blur                                                            │
+│                                                                                  │
+│  Leaderboard View:                                                              │
+│  - Sorted results with positions                                                │
+│  - Prize assignment dropdowns                                                   │
+│                                                                                  │
+└─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### Step 4: Position Calculation Logic
@@ -813,7 +953,7 @@ When players have identical countback scores (extremely rare), admin must manual
 │                                                                 │
 │  ... leaderboard (read-only) ...                                │
 │                                                                 │
-│  [📄 Export PDF]  [📊 Export Excel]  [🖨️ Print]  [🔓 Unlock]   │
+│  [🔓 Unlock]                                                   │
 │                                                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -878,53 +1018,12 @@ function checkCanFinalize(outing: Outing, scores: Score[]): FinalizationCheck {
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### Step 5: Export & Reporting
-
-**PDF Export Format:**
-- A4 portrait orientation
-- Golf society logo/header at top
-- Event name, date, venue prominently displayed
-- Leaderboard table with columns: Position, Player, Points, Countback, Prize
-- Guest indicator (👤) before guest names
-- Tied positions shown with "T" prefix
-- Prize emoji legend at bottom
-- Footer: "Generated on [date] by Irish Golf Society Scotland"
-
-**Excel Export Format:**
-```
-Sheet 1: Leaderboard
-| Position | Player Name | Guest | Points | Back 9 | Back 6 | Back 3 | Last | Prizes |
-|----------|-------------|-------|--------|--------|--------|--------|------|--------|
-| 1        | David Burke | No    | 38     | 20     | 14     | 8      | 4    | 1st    |
-| 2        | Patrick M.  | No    | 36     | 19     | 13     | 7      | 3    | 2nd    |
-...
-
-Sheet 2: Event Details
-- Event Name
-- Date
-- Venue
-- Total Players
-- Scores Entered
-- Did Not Play count
-- Generated timestamp
-```
-
-**Print-Friendly View:**
-- CSS `@media print` styles
-- Single-page layout where possible
-- No navigation/buttons printed
-- Black text, minimal color (only for prizes)
-- Landscape for many players, portrait for ≤12
-
----
-
 ## Data Entry UX Priorities
 
 ### Speed is Key
 - **Tab navigation** between inputs
 - **Auto-calculate** net scores and points
 - **Pre-fill handicaps** from booking data
-- **Bulk paste** from Excel/clipboard (future)
 - **Auto-save** with debounce (no submit button needed)
 
 ### Mobile Optimised
@@ -1232,7 +1331,6 @@ When implementing both Scores Tracking and Match Play features, consider:
 - Match Play is standalone and can follow independently
 
 ### Shared Patterns
-- PDF/Excel export utilities can be shared
 - Admin entry management patterns are similar
 - Leaderboard and Bracket views are separate (different visualizations)
 
@@ -1252,7 +1350,6 @@ When implementing both Scores Tracking and Match Play features, consider:
 | 2 | Score entry UI | Medium-High |
 | 3 | Leaderboard/Results | Medium |
 | 4 | API endpoints | Medium |
-| 5 | Export/Print | Low |
 
 **Total Estimate**: Medium-sized feature, can be built incrementally.
 

@@ -34,6 +34,9 @@ model User {
   bookings        Booking[] @relation("UserBookings")
   adminBookings   Booking[] @relation("AdminBookings")
   passwordResetTokens PasswordResetToken[]
+  // Score relations
+  playerScores    Score[]   @relation("PlayerScores")
+  recordedScores  Score[]   @relation("RecordedScores")
 
   @@map("users")
 }
@@ -57,10 +60,15 @@ model Outing {
   mealOrderingRequired Boolean   @default(false) // Whether meals must be pre-selected
   mealOrderingDeadline DateTime? // When meal ordering closes (optional)
   status               String    @default("draft") // 'draft' | 'open' | 'closed' | 'cancelled'
+  // Scores tracking fields
+  scoresStatus         String    @default("no_scores") // 'no_scores' | 'partial' | 'complete' | 'finalized'
+  scoresFinalized      DateTime? // When scores were finalized/locked
+  guestsEligibleForPodium Boolean @default(false) // Can guests win 1st/2nd/3rd?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
   bookings             Booking[]
   menu                 Menu?
+  scores               Score[]
 
   @@map("outings")
 }
@@ -97,6 +105,7 @@ model Booking {
   user          User     @relation("UserBookings", fields: [userId], references: [id], onDelete: Cascade)
   bookedByAdmin User?    @relation("AdminBookings", fields: [bookedByAdminId], references: [id], onDelete: SetNull)
   outing        Outing   @relation(fields: [outingId], references: [id], onDelete: Cascade)
+  scores        Score[]
 
   @@map("bookings")
 }
@@ -159,4 +168,61 @@ model SystemSettings {
   updatedBy              String?  // Admin user ID who made the change
 
   @@map("system_settings")
+}
+
+model Score {
+  id              String   @id @default(cuid())
+
+  // Direct outing relation for easy leaderboard queries
+  outingId        String
+  outing          Outing   @relation(fields: [outingId], references: [id], onDelete: Cascade)
+
+  // Booking relation (optional - tracks WHO booked this player)
+  bookingId       String?
+  booking         Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  // Player identification
+  playerId        String?  // User ID for members, null for guests
+  guestName       String?  // Guest name if not a member
+  isGuest         Boolean  @default(false)
+
+  // Stableford scoring
+  totalPoints     Int?     // Total Stableford points (e.g., 36)
+
+  // Countback data for tiebreakers
+  back9Points     Int?     // Points on holes 10-18
+  back6Points     Int?     // Points on holes 13-18
+  back3Points     Int?     // Points on holes 16-18
+  lastHolePoints  Int?     // Points on hole 18 only
+
+  // Competition results
+  position        Int?     // Final leaderboard position (1, 2, 3...)
+  isTied          Boolean  @default(false)
+
+  // Individual prizes
+  isWinner        Boolean  @default(false) // 1st place overall
+  isRunnerUp      Boolean  @default(false) // 2nd place overall
+  isThird         Boolean  @default(false) // 3rd place overall
+  isBestGuest     Boolean  @default(false) // Best guest score
+  isLongestDrive  Boolean  @default(false) // Longest drive winner
+  isNearestPin    Boolean  @default(false) // Nearest the pin winner
+
+  // Player info on the day
+  playingHandicap Float?   // Handicap used for the round
+
+  // Metadata
+  didNotPlay      Boolean  @default(false) // Booked but didn't play (DNS)
+  recordedById    String   // Admin user ID who recorded
+  notes           String?  // Any notes about the round
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  player          User?    @relation("PlayerScores", fields: [playerId], references: [id], onDelete: SetNull)
+  recordedBy      User     @relation("RecordedScores", fields: [recordedById], references: [id])
+
+  @@index([outingId])
+  @@index([outingId, playerId])
+  @@index([outingId, guestName])
+  @@map("scores")
 }

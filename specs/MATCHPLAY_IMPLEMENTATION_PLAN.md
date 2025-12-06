@@ -1177,11 +1177,19 @@ PUT /api/admin/competitions/[id]/matches/[matchId]
   rounds: [{
     roundNumber: number
     roundName: string // "Round 1", "Quarter Finals", "Semi Finals", "Final"
-    matches: Match[]
+    matches: [{
+      id: string
+      player1: { id, name, handicap, profileImageUrl } | null
+      player2: { id, name, handicap, profileImageUrl } | null
+      winner: { id, name } | null
+      resultNotes: string | null
+      status: 'pending' | 'ready' | 'completed'
+    }]
   }]
   userMatches: Match[] // Current user's matches in this competition
 }
 ```
+- **Note**: Include `profileImageUrl` for each player to enable photo display in bracket UI
 
 #### `POST /api/matchplay/[id]/matches/[matchId]/result`
 - **Purpose**: Report match result
@@ -1389,6 +1397,23 @@ PUT /api/admin/competitions/[id]/matches/[matchId]
 
 - **`/components/competition-card.tsx`**: Individual competition card for member view
 - **`/components/competition-enter-button.tsx`**: Enter/withdraw functionality with confirmation
+
+### Shared Components (Existing)
+
+- **`/components/profile-avatar.tsx`**: Display member profile photos with initials fallback
+  - **Usage in competitions**: Display photos next to player names in brackets, match details, and entry lists
+  - **Sizes**: `sm` (24px) for bracket slots, `md` (40px) for match details, `lg` (64px) for winner displays
+  - **Props**: `user: { name, profileImageUrl }`, `size`, `className`
+  - **Features**: Automatic initials generation, consistent color by name hash, Vercel Blob URL support
+
+**Profile Photo Integration Points:**
+| Component | Photo Usage | Size |
+|-----------|-------------|------|
+| `bracket-viewer.tsx` | Next to player names in bracket slots | `sm` |
+| `match-result-modal.tsx` | Header showing both players | `md` |
+| Admin entries list | Entry list showing all entrants | `sm` |
+| Competition winner card | Champion display with trophy | `lg` |
+| "Your Next Match" card | Opponent details | `md` |
 
 ---
 

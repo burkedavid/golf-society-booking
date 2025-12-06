@@ -147,22 +147,24 @@ export function MemberSearchSelect({ onSelect, selectedMember }: MemberSearchSel
           )}
 
           {isOpen && searchResults.length > 0 && (
-            <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
+            <div className="absolute z-[100] w-full mt-1 bg-white border-2 border-green-500 rounded-lg shadow-2xl ring-1 ring-green-500/20 max-h-[50vh] overflow-y-auto">
+              <div className="bg-green-600 text-white text-xs font-medium px-3 py-1 sticky top-0 z-10">
+                {searchResults.length} member{searchResults.length !== 1 ? 's' : ''} found
+              </div>
               {searchResults.map((member, index) => (
                 <button
                   key={member.id}
                   type="button"
                   onClick={() => handleSelectMember(member)}
-                  className={`w-full text-left px-4 py-3 hover:bg-green-50 focus:bg-green-50 focus:outline-none border-b border-gray-100 last:border-b-0 ${
-                    index === highlightedIndex ? 'bg-green-50' : ''
+                  className={`w-full text-left px-3 py-2 hover:bg-green-100 focus:bg-green-100 focus:outline-none border-b border-gray-100 last:border-b-0 transition-colors ${
+                    index === highlightedIndex ? 'bg-green-100 border-l-4 border-l-green-600' : ''
                   }`}
                   onMouseEnter={() => setHighlightedIndex(index)}
                 >
-                  <div className="font-medium text-gray-900">{member.name}</div>
+                  <div className="font-semibold text-gray-900">{member.name}</div>
                   <div className="text-sm text-gray-600">
-                    {member.memberNumber} • Handicap: {member.handicap}
+                    {member.memberNumber} • H: {member.handicap}
                   </div>
-                  <div className="text-sm text-gray-500">{member.email}</div>
                 </button>
               ))}
             </div>

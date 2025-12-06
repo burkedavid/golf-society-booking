@@ -12,7 +12,8 @@ import { BookingDeleteButton } from '@/components/booking-delete-button'
 import { PDFGenerator } from '@/components/pdf-generator'
 import { ExcelGenerator } from '@/components/excel-generator'
 import { ProfileAvatar } from '@/components/profile-avatar'
-import { ArrowLeft, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle } from 'lucide-react'
+import { ScoresTab } from '@/components/scores-tab'
+import { ArrowLeft, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
@@ -69,6 +70,14 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
   const [paymentFilter, setPaymentFilter] = useState<string>('all')
   const [expandedBookings, setExpandedBookings] = useState<Set<string>>(new Set())
   const [updatingPayment, setUpdatingPayment] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState<'bookings' | 'scores'>('bookings')
+
+  // Determine if scores tab should be shown (golf outings only, on or after event date)
+  const eventDate = new Date(outing.date)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  eventDate.setHours(0, 0, 0, 0)
+  const showScoresTab = outing.eventType === 'golf_outing' && eventDate <= today
 
   // Calculate total people
   const totalPeople = outing.bookings.reduce((total: number, booking: any) => {
@@ -229,6 +238,54 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
           </CardContent>
         </Card>
 
+        {/* Tab Navigation - Only show if scores tab is available */}
+        {showScoresTab && (
+          <div className="flex gap-2 mb-6">
+            <Button
+              variant={activeTab === 'bookings' ? 'default' : 'outline'}
+              onClick={() => setActiveTab('bookings')}
+              className={activeTab === 'bookings' ? 'bg-blue-600 hover:bg-blue-700' : ''}
+            >
+              <Users className="w-4 h-4 mr-2" />
+              Bookings
+            </Button>
+            <Button
+              variant={activeTab === 'scores' ? 'default' : 'outline'}
+              onClick={() => setActiveTab('scores')}
+              className={activeTab === 'scores' ? 'bg-green-600 hover:bg-green-700' : ''}
+            >
+              <Trophy className="w-4 h-4 mr-2" />
+              Scores
+            </Button>
+          </div>
+        )}
+
+        {/* Scores Tab Content */}
+        {showScoresTab && activeTab === 'scores' && (
+          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
+            <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-4 sm:p-6">
+              <CardTitle className="flex items-center text-lg sm:text-xl">
+                <Trophy className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                Scores & Leaderboard
+              </CardTitle>
+              <CardDescription className="text-green-100 text-sm">
+                Record scores, view leaderboard, and assign prizes
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-4 sm:p-6">
+              <ScoresTab
+                outingId={outing.id}
+                outingName={outing.name}
+                eventDate={new Date(outing.date)}
+                eventType={outing.eventType}
+              />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Bookings Tab Content - Show when bookings tab is active or when scores tab is not available */}
+        {(activeTab === 'bookings' || !showScoresTab) && (
+          <>
         {/* Meal Summary for Catering - Mobile Optimized */}
         {outing.bookings.length > 0 && (
           <Card className="mb-6 sm:mb-8 shadow-xl border-0 bg-white/80 backdrop-blur-sm">
@@ -814,6 +871,8 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
             )}
           </CardContent>
         </Card>
+          </>
+        )}
       </div>
     </>
   )

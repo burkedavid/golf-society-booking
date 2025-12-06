@@ -39,6 +39,7 @@ npm run type-check   # TypeScript type checking (not in package.json - check if 
 - **Bookings**: Member reservations with guest information and individual meal selections
 - **Menus**: Event-specific menus with starter (Christmas Dinner), main courses and desserts
 - **CommonStarter/CommonMainCourse/CommonDessert**: Seeded menu options for reuse across outings
+- **Scores**: Stableford scoring with countback tiebreakers, prizes (1st/2nd/3rd, Best Guest, Longest Drive, Nearest Pin)
 
 ### Application Structure
 - **Root Pages**: Landing, auth, member dashboard, profile management
@@ -309,7 +310,37 @@ interface MenuItem {
 
 **Admin View**: Payment reference appears on booking cards at `/admin/bookings/[outingId]`
 
+### Scores Tracking System (Golf Outings Only)
+
+**Overview**: Admins can record Stableford scores for golf outings, view leaderboards with auto-calculated positions, and assign prizes.
+
+**Access**: Scores tab appears on `/admin/bookings/[outingId]` for golf outings on or after the event date.
+
+**Features**:
+- **Score Entry**: Card-based interface to enter total points and countback data (Back 9, Back 6, Back 3, Last Hole)
+- **Leaderboard**: Auto-calculated positions with tie detection using countback comparison
+- **Prize Assignment**: 1st/2nd/3rd auto-suggested from leaderboard, Best Guest auto-selects highest scoring guest
+- **Special Prizes**: Manual dropdowns for Longest Drive and Nearest Pin
+
+**Key Components**:
+- `components/scores-tab.tsx`: Main scores UI with entry, leaderboard, and prizes views
+- `app/api/admin/outings/[id]/scores/route.ts`: GET/POST/DELETE for score data
+- `app/api/admin/outings/[id]/leaderboard/route.ts`: GET leaderboard with positions
+- `app/api/admin/outings/[id]/prizes/route.ts`: GET/POST prize assignments
+
+**Score Model Fields**:
+- `totalPoints`: Total Stableford points (0-50)
+- `back9Points`, `back6Points`, `back3Points`, `lastHolePoints`: Countback tiebreaker data
+- `isWinner`, `isRunnerUp`, `isThird`, `isBestGuest`, `isLongestDrive`, `isNearestPin`: Prize flags
+- `didNotPlay`: DNS marker for players who booked but didn't play
+
+**Outing Fields Added**:
+- `scoresStatus`: 'no_scores' | 'partial' | 'complete' (auto-updated based on entries)
+- `scoresFinalized`: Timestamp when scores are locked
+- `guestsEligibleForPodium`: Whether guests can win 1st/2nd/3rd prizes
+
 ### Recent Updates (2025)
+- **Scores Tracking**: Full Stableford scoring with leaderboard and prize management for golf outings
 - **Payment Reference System**: Bank transfer references with member name, event type, and date
 - **Guest Limit Increased**: From 3 to 5 guests per booking (schema + validation)
 - **Meal Management Tools**: Admin can edit menus and meal selections separately
