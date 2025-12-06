@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MemberEditModal } from '@/components/member-edit-modal'
 import { PasswordResetButton } from '@/components/password-reset-button'
+import { ProfileAvatar } from '@/components/profile-avatar'
 import { Users, Mail, Phone, Trophy, Search, X, CreditCard, CheckCircle, XCircle, ChevronLeft, ChevronRight, List, Filter, RotateCcw } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 
@@ -22,6 +23,7 @@ interface Member {
   subscriptionPaid: boolean
   subscriptionYear: number
   subscriptionPaidDate: Date | null
+  profileImageUrl?: string | null
   _count: {
     bookings: number
   }
@@ -313,11 +315,10 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                     <tr key={member.id} className="hover:bg-gray-50">
                       <td className="px-3 py-3">
                         <div className="flex items-center min-w-0">
-                          <div className="w-7 h-7 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
-                            <span className="text-white font-bold text-xs">
-                              {member.name.split(' ').map((n: string) => n[0]).join('')}
-                            </span>
-                          </div>
+                          <ProfileAvatar
+                            user={{ name: member.name, profileImageUrl: member.profileImageUrl }}
+                            size="sm"
+                          />
                           <div className="ml-2 min-w-0 flex-1">
                             <div className="text-sm font-medium text-gray-900 truncate">{member.name}</div>
                             <div className="text-xs text-gray-500">#{member.memberNumber}</div>

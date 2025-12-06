@@ -6,6 +6,7 @@ import { signOut, useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { User, LogOut, ChevronDown, Settings } from 'lucide-react'
+import { ProfileAvatar } from '@/components/profile-avatar'
 
 interface UserMenuProps {
   variant?: 'default' | 'header'
@@ -70,7 +71,10 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
         onClick={() => setIsOpen(!isOpen)}
         className={buttonClasses}
       >
-        <User className={`w-5 h-5 sm:w-4 sm:h-4 ${iconClasses}`} />
+        <ProfileAvatar
+          user={{ name: session.user.name, profileImageUrl: session.user.profileImageUrl }}
+          size="sm"
+        />
         <span className="hidden md:block">{session.user.name}</span>
         <ChevronDown className={`w-5 h-5 sm:w-4 sm:h-4 ${iconClasses}`} />
       </Button>
@@ -87,9 +91,10 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
           <Card className="absolute right-0 mt-2 w-80 z-50 shadow-xl border-2">
             <CardContent className="p-4">
               <div className="flex items-center space-x-3 mb-4">
-                <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center flex-shrink-0">
-                  <User className="w-5 h-5 text-green-600" />
-                </div>
+                <ProfileAvatar
+                  user={{ name: session.user.name, profileImageUrl: session.user.profileImageUrl }}
+                  size="md"
+                />
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-gray-900 truncate">{session.user.name}</p>
                   <p className="text-sm text-gray-500 truncate">{session.user.email}</p>

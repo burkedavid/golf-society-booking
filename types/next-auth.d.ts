@@ -10,6 +10,7 @@ declare module 'next-auth' {
       memberNumber: string
       handicap: number
       phone: string | null
+      profileImageUrl: string | null
     }
   }
 
@@ -21,6 +22,7 @@ declare module 'next-auth' {
     memberNumber: string
     handicap: number
     phone: string | null
+    profileImageUrl: string | null
   }
 }
 
@@ -30,5 +32,6 @@ declare module 'next-auth/jwt' {
     memberNumber: string
     handicap: number
     phone: string | null
+    profileImageUrl: string | null
   }
 } 

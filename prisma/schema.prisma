@@ -25,6 +25,10 @@ model User {
   subscriptionYear Int       @default(2025)
   subscriptionPaidDate DateTime?
   role            String    @default("member") // 'admin' | 'member'
+  // Profile photo fields
+  profileImageUrl String?   // Vercel Blob URL
+  profileImageKey String?   // Blob key for deletion
+  lastPhotoUpload DateTime? // Rate limiting
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   bookings        Booking[] @relation("UserBookings")

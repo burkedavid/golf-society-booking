@@ -25,6 +25,7 @@ interface Member {
   subscriptionPaid: boolean
   subscriptionYear: number
   subscriptionPaidDate: Date | null
+  profileImageUrl?: string | null
   _count: {
     bookings: number
   }

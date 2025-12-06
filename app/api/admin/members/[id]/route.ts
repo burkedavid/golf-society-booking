@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
+import { del } from '@vercel/blob'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import bcrypt from 'bcryptjs'
@@ -167,6 +168,16 @@ export async function DELETE(
     // Prevent deletion of admin users
     if (existingMember.role === 'admin') {
       return NextResponse.json({ error: 'Cannot delete admin users' }, { status: 400 })
+    }
+
+    // Delete profile image from Vercel Blob if exists
+    if (existingMember.profileImageKey) {
+      try {
+        await del(existingMember.profileImageKey)
+      } catch (error) {
+        console.error('Failed to delete profile image from blob:', error)
+        // Continue with user deletion even if blob deletion fails
+      }
     }
 
     // Delete the member and all related data (cascade will handle bookings and password reset tokens)

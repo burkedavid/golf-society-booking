@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { User, Mail, Phone, Trophy, Save, Loader2, Lock, Key, Copy, Check } from 'lucide-react'
+import { User, Mail, Phone, Trophy, Save, Loader2, Lock, Key, Copy, Check, Camera } from 'lucide-react'
+import { ProfilePhotoUpload } from '@/components/profile-photo-upload'
 
 interface User {
   id: string
@@ -16,6 +17,7 @@ interface User {
   memberNumber: string
   handicap: number
   role: string
+  profileImageUrl?: string | null
 }
 
 interface ProfileClientProps {
@@ -25,6 +27,7 @@ interface ProfileClientProps {
 export function ProfileClient({ user }: ProfileClientProps) {
   // Use local state for current user data that can be updated
   const [currentUser, setCurrentUser] = useState(user)
+  const [profileImageUrl, setProfileImageUrl] = useState(user.profileImageUrl)
   const [formData, setFormData] = useState({
     email: user.email,
     phone: user.phone || '',
@@ -206,6 +209,28 @@ export function ProfileClient({ user }: ProfileClientProps) {
               <p className="text-xl sm:text-2xl font-bold text-emerald-800">{currentUser.handicap}</p>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Profile Photo - Mobile Optimized */}
+      <Card className="bg-white border-gray-200">
+        <CardHeader className="p-4 sm:p-6">
+          <CardTitle className="text-lg sm:text-xl flex items-center text-gray-800">
+            <Camera className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+            Profile Photo
+          </CardTitle>
+          <CardDescription className="text-sm sm:text-base">
+            Add a photo so other members can recognize you
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-4 sm:p-6 pt-0">
+          <ProfilePhotoUpload
+            user={{ name: currentUser.name, profileImageUrl }}
+            onPhotoChange={(url) => {
+              setProfileImageUrl(url)
+              router.refresh()
+            }}
+          />
         </CardContent>
       </Card>
 

@@ -42,7 +42,8 @@ export const authOptions: NextAuthOptions = {
           role: user.role,
           memberNumber: user.memberNumber,
           handicap: user.handicap,
-          phone: user.phone
+          phone: user.phone,
+          profileImageUrl: user.profileImageUrl
         }
       }
     })
@@ -59,16 +60,18 @@ export const authOptions: NextAuthOptions = {
         token.memberNumber = user.memberNumber
         token.handicap = user.handicap
         token.phone = user.phone
+        token.profileImageUrl = user.profileImageUrl
       } else if (token.sub) {
         // Subsequent requests - fetch fresh data from database
         const freshUser = await prisma.user.findUnique({
           where: { id: token.sub },
-          select: { handicap: true, phone: true, email: true }
+          select: { handicap: true, phone: true, email: true, profileImageUrl: true }
         })
         if (freshUser) {
           token.handicap = freshUser.handicap
           token.phone = freshUser.phone
           token.email = freshUser.email
+          token.profileImageUrl = freshUser.profileImageUrl
         }
       }
       return token
@@ -80,6 +83,7 @@ export const authOptions: NextAuthOptions = {
         session.user.memberNumber = token.memberNumber as string
         session.user.handicap = token.handicap as number
         session.user.phone = token.phone as string | null
+        session.user.profileImageUrl = token.profileImageUrl as string | null
       }
       return session
     }
