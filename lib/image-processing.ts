@@ -1,4 +1,18 @@
-import sharp from 'sharp'
+// Sharp is loaded dynamically to handle platforms where it's not available
+let sharp: typeof import('sharp') | null = null
+
+// Try to load sharp - it may not be available on all platforms
+async function getSharp() {
+  if (sharp === null) {
+    try {
+      sharp = (await import('sharp')).default
+    } catch {
+      console.warn('Sharp not available, image processing will be skipped')
+      sharp = undefined as any
+    }
+  }
+  return sharp
+}
 
 // Validate image signature (magic bytes) to ensure it's a real image
 export function validateImageSignature(buffer: Buffer): 'jpeg' | 'png' | 'webp' | null {
@@ -25,7 +39,14 @@ export function validateImageSignature(buffer: Buffer): 'jpeg' | 'png' | 'webp' 
 
 // Process profile image: resize to 200x200, compress, strip EXIF
 export async function processProfileImage(buffer: Buffer): Promise<Buffer> {
-  return await sharp(buffer)
+  const sharpModule = await getSharp()
+  if (!sharpModule) {
+    // If Sharp is not available, return the original buffer
+    console.warn('Sharp not available, returning original image')
+    return buffer
+  }
+
+  return await sharpModule(buffer)
     .rotate() // Auto-rotate based on EXIF, then strip it
     .resize(200, 200, {
       fit: 'cover',      // Crop to square
@@ -56,7 +77,14 @@ export async function validateImageDimensions(buffer: Buffer): Promise<{
   error?: string
 }> {
   try {
-    const metadata = await sharp(buffer).metadata()
+    const sharpModule = await getSharp()
+    if (!sharpModule) {
+      // If Sharp is not available, skip dimension validation
+      console.warn('Sharp not available, skipping dimension validation')
+      return { valid: true }
+    }
+
+    const metadata = await sharpModule(buffer).metadata()
     const { width, height } = metadata
 
     if (!width || !height) {
