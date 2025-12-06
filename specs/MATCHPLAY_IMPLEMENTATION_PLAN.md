@@ -46,7 +46,7 @@
                              ↓
 ┌──────────────────────────────────────────────────────────────────┐
 │  🔍 Stage 3: Member Entry System                                 │
-│  ├─ Member opt-in/out functionality                               │
+│  ├─ Member enter/withdraw functionality                            │
 │  ├─ Competition list for members                                  │
 │  └─ 📋 REVIEW REQUIRED: Member UX approval ✓                     │
 └──────────────────────────────────────────────────────────────────┘
@@ -106,13 +106,13 @@
 
 ## Executive Summary
 
-This plan outlines the implementation of a single-elimination matchplay tournament system that integrates seamlessly with the existing golf society booking application. The system will support multiple simultaneous competitions with member opt-in, automatic bracket generation, result reporting, and comprehensive admin management.
+This plan outlines the implementation of a single-elimination matchplay tournament system that integrates seamlessly with the existing golf society booking application. The system will support multiple simultaneous competitions with member entry/withdraw, automatic bracket generation, result reporting, and comprehensive admin management.
 
 ### Core Features
 
 **Member Features:**
 - View all active matchplay competitions
-- **Opt in/out of competitions before entry deadline** ⚠️
+- **Enter/withdraw from competitions before entry deadline** ⚠️
 - See countdown timer for entry deadline
 - View competition brackets showing route to final
 - **See home tie indicator (who chooses venue) for each match** 🏠
@@ -130,10 +130,10 @@ This plan outlines the implementation of a single-elimination matchplay tourname
 
 **Entry Deadline System** ⚠️:
 - Admin sets entry deadline when creating competition
-- Members can opt in/out only before deadline
+- Members can enter/withdraw only before deadline
 - Visual countdown timer shows time remaining
 - Color-coded urgency indicators (green → yellow → red)
-- Opt-in button automatically disables after deadline
+- Enter button automatically disables after deadline
 - Admin can generate draw after deadline passes (or with override)
 
 **Competition States:**
@@ -142,6 +142,7 @@ This plan outlines the implementation of a single-elimination matchplay tourname
 - `in_progress` - Matches being played
 - `completed` - Tournament finished
 - `cancelled` - Competition cancelled
+- `archived` - Soft-deleted, hidden from default views but data preserved
 
 **Important**: Competition status remains `open` after entry deadline passes. The deadline is enforced by date/time comparison, not by status change. Status only changes to `draw_made` when admin generates the draw.
 
@@ -155,105 +156,98 @@ This plan outlines the implementation of a single-elimination matchplay tourname
 
 ## Build Order - Detailed Steps
 
-This section provides a granular step-by-step build order for implementation. Each step maps to the broader stages defined above.
+This section provides a granular step-by-step build order for implementation. Each step maps to the implementation stages defined above.
 
-### Phase 1: Database Foundation
-| Step | Task | Stage |
-|------|------|-------|
-| 1 | Add Competition model to Prisma schema | Stage 1 |
-| 2 | Add CompetitionEntry model (member entries) | Stage 1 |
-| 3 | Add Match model (bracket matches) | Stage 1 |
-| 4 | Update User model with competition relations | Stage 1 |
-| 5 | Run database migration | Stage 1 |
+### Stage 1: Database Foundation
+| Step | Task |
+|------|------|
+| 1 | Add Competition model to Prisma schema |
+| 2 | Add CompetitionEntry model (member entries) |
+| 3 | Add Match model (bracket matches) |
+| 4 | Update User model with competition relations |
+| 5 | Run database migration |
 
-### Phase 2: Admin - Competition Management
-| Step | Task | Stage |
-|------|------|-------|
-| 6 | Create admin competitions list page (`/admin/competitions`) | Stage 2 |
-| 7 | Create competition form (create/edit) | Stage 2 |
-| 8 | Build entries management view (see who entered) | Stage 2 |
-| 9 | Implement delete competition with tiered warnings | Stage 2 |
+### Stage 2: Admin - Competition Management
+| Step | Task |
+|------|------|
+| 6 | Create admin competitions list page (`/admin/competitions`) |
+| 7 | Create competition form (create/edit) |
+| 8 | Build entries management view (see who entered) |
+| 9 | Implement delete competition with tiered warnings |
 
-### Phase 3: Member - Entry System
-| Step | Task | Stage |
-|------|------|-------|
-| 10 | Create member competitions page (`/matchplay`) | Stage 3 |
-| 11 | Build competition card component (show status, deadline countdown) | Stage 3 |
-| 12 | Implement "Enter Competition" functionality | Stage 3 |
-| 13 | Implement "Withdraw" functionality | Stage 3 |
-| 14 | Add deadline enforcement (disable entry after deadline) | Stage 3 |
+### Stage 3: Member - Entry System
+| Step | Task |
+|------|------|
+| 10 | Create member competitions page (`/matchplay`) |
+| 11 | Build competition card component (show status, deadline countdown) |
+| 12 | Implement "Enter Competition" functionality |
+| 13 | Implement "Withdraw" functionality |
+| 14 | Add deadline enforcement (disable entry after deadline) |
 
-### Phase 4: Draw Generation
-| Step | Task | Stage |
-|------|------|-------|
-| 15 | Build draw generation algorithm (randomise, calculate byes) | Stage 4 |
-| 16 | Create bracket structure in database | Stage 4 |
-| 17 | Add admin "Generate Draw" button and confirmation modal | Stage 4 |
-| 18 | Handle bye assignments (auto-advance players) | Stage 4 |
+### Stage 4: Draw Generation
+| Step | Task |
+|------|------|
+| 15 | Build draw generation algorithm (randomise, calculate byes) |
+| 16 | Create bracket structure in database |
+| 17 | Add admin "Generate Draw" button and confirmation modal |
+| 18 | Handle bye assignments (auto-advance players) |
 
-### Phase 5: Bracket Visualisation
-| Step | Task | Stage |
-|------|------|-------|
-| 19 | Build bracket display component (show all rounds) | Stage 6 |
-| 20 | Add home tie indicators (🏠) | Stage 6 |
-| 21 | Highlight user's path through bracket | Stage 6 |
-| 22 | Show match status (pending/ready/completed) | Stage 6 |
+### Stage 5: Match Management
+| Step | Task |
+|------|------|
+| 19 | Build match detail view (opponent info, contact details) |
+| 20 | Create "Report Result" modal for members |
+| 21 | Implement result submission API |
+| 22 | Auto-advance winner to next round |
+| 23 | Add admin result override capability |
 
-### Phase 6: Match Management
-| Step | Task | Stage |
-|------|------|-------|
-| 23 | Build match detail view (opponent info, contact details) | Stage 5 |
-| 24 | Create "Report Result" modal for members | Stage 5 |
-| 25 | Implement result submission API | Stage 5 |
-| 26 | Auto-advance winner to next round | Stage 5 |
-| 27 | Add admin result override capability | Stage 5 |
+### Stage 6: Bracket Visualisation
+| Step | Task |
+|------|------|
+| 24 | Build bracket display component (show all rounds) |
+| 25 | Add home tie indicators (🏠) |
+| 26 | Highlight user's path through bracket |
+| 27 | Show match status (pending/ready/completed) |
 
-### Phase 7: Dashboard Integration
-| Step | Task | Stage |
-|------|------|-------|
-| 28 | Add competition card to member dashboard | Stage 7 |
-| 29 | Add competition stats to admin dashboard | Stage 7 |
-| 30 | Add "Competitions" button to user menu (✅ Done in mockup) | Stage 0 |
-
-### Phase 8: Polish & Notifications (Optional)
-| Step | Task | Stage |
-|------|------|-------|
-| 31 | Email notifications (entry confirmation, draw made, your turn) | Stage 7 |
-| 32 | Competition completion and winner display | Stage 7 |
-| 33 | Archive/history view for past competitions | Stage 7 |
+### Stage 7: Dashboard Integration & Polish
+| Step | Task |
+|------|------|
+| 28 | Add competition card to member dashboard |
+| 29 | Add competition stats to admin dashboard |
+| 30 | Add "Competitions" button to user menu (✅ Done in mockup) |
+| 31 | Email notifications (entry confirmation, draw made, your turn) |
+| 32 | Competition completion and winner display |
+| 33 | Archive/history view for past competitions |
+| 34 | Audit logging for status changes |
 
 ### Dependencies Diagram
 
 ```
-Phase 1 (Database)
+Stage 1 (Database)
     │
     ├──────────────────┐
     ▼                  ▼
-Phase 2 (Admin)    Phase 3 (Member Entry)
+Stage 2 (Admin)    Stage 3 (Member Entry)
     │                  │
     └────────┬─────────┘
              ▼
-      Phase 4 (Draw Generation)
+      Stage 4 (Draw Generation)
              │
     ┌────────┴────────┐
     ▼                 ▼
-Phase 5 (Bracket)  Phase 6 (Match Mgmt)
+Stage 5 (Match Mgmt)  Stage 6 (Bracket)
     │                 │
     └────────┬────────┘
              ▼
-      Phase 7 (Dashboard)
-             │
-             ▼
-      Phase 8 (Polish)
+      Stage 7 (Dashboard & Polish)
 ```
 
 **Key Dependencies:**
-- Phase 1 must be completed first (database foundation)
-- Phases 2 & 3 can run in parallel after Phase 1
-- Phase 4 requires both Phase 2 & 3 complete
-- Phases 5 & 6 require Phase 4 complete
-- Phase 7 can start after Phase 5
-- Phase 8 is optional/final polish
+- Stage 1 must be completed first (database foundation)
+- Stages 2 & 3 can run in parallel after Stage 1
+- Stage 4 requires both Stage 2 & 3 complete
+- Stages 5 & 6 require Stage 4 complete
+- Stage 7 can start after Stages 5 & 6
 
 ---
 
@@ -265,7 +259,7 @@ Phase 5 (Bracket)  Phase 6 (Match Mgmt)
 ┌─────────────────────────────────────────────────────────────────┐
 │  BEFORE DEADLINE                                                 │
 │  Status: 'open'                                                  │
-│  ├─ Members can opt in freely                                    │
+│  ├─ Members can enter freely                                      │
 │  ├─ Members can withdraw freely                                  │
 │  ├─ Countdown timer shows time remaining                         │
 │  └─ "Generate Draw" button disabled (shows countdown)            │
@@ -276,9 +270,9 @@ Phase 5 (Bracket)  Phase 6 (Match Mgmt)
 ┌─────────────────────────────────────────────────────────────────┐
 │  AFTER DEADLINE (Before Draw)                                    │
 │  Status: 'open' (still)                                          │
-│  ├─ ❌ Members CANNOT opt in (API returns 409 error)            │
+│  ├─ ❌ Members CANNOT enter (API returns 409 error)              │
 │  ├─ ❌ Members CANNOT withdraw (entries locked)                 │
-│  ├─ 🔒 Opt-in button disabled: "Entry deadline has passed"      │
+│  ├─ 🔒 Enter button disabled: "Entry deadline has passed"       │
 │  ├─ ✅ Admin sees "Generate Draw" button enabled                │
 │  ├─ 📊 Admin sees final entry count                             │
 │  └─ ⏳ Competition waits for admin to generate draw             │
@@ -304,7 +298,7 @@ Phase 5 (Bracket)  Phase 6 (Match Mgmt)
 1. **Competition List View** (`/member/competitions`):
    - Competition card shows: 🔒 "Entries Closed"
    - Entry deadline displayed: "Entry deadline: 25 Mar 2025 (passed)"
-   - Opt-in button disabled and grayed out
+   - Enter button disabled and grayed out
    - Message: "Entry deadline has passed"
 
 2. **If Member Already Entered**:
@@ -320,7 +314,7 @@ Phase 5 (Bracket)  Phase 6 (Match Mgmt)
    - (If draw generated) → Shows full bracket
 
 **What Members CANNOT Do:**
-- ❌ Opt into competition
+- ❌ Enter competition
 - ❌ Withdraw from competition
 - ❌ See the draw (until admin generates it)
 
@@ -398,7 +392,7 @@ Phase 5 (Bracket)  Phase 6 (Match Mgmt)
 
 **API Validation:**
 ```typescript
-// POST /api/competitions/[id]/enter
+// POST /api/matchplay/[id]/enter
 if (new Date() > competition.entryDeadline) {
   return NextResponse.json(
     { error: `Entry deadline has passed (was ${competition.entryDeadline})` },
@@ -406,7 +400,7 @@ if (new Date() > competition.entryDeadline) {
   )
 }
 
-// DELETE /api/competitions/[id]/enter
+// DELETE /api/matchplay/[id]/enter
 if (new Date() > competition.entryDeadline) {
   return NextResponse.json(
     { error: 'Entry deadline has passed, cannot withdraw' },
@@ -417,7 +411,7 @@ if (new Date() > competition.entryDeadline) {
 
 **UI State Updates:**
 - Countdown timers stop and show "Deadline passed"
-- Opt-in buttons disabled
+- Enter buttons disabled
 - Withdraw buttons hidden/disabled
 - Color coding changes to gray (closed state)
 
@@ -596,18 +590,18 @@ Detailed management interface for a specific competition.
 ```
 Member Dashboard
 ├─ "My Competitions" Card (quick view)
-│  └─ "View All" → /member/competitions
+│  └─ "View All" → /matchplay
 ├─ User Menu Dropdown
-│  └─ "Competitions" button → /member/competitions
+│  └─ "Competitions" button → /matchplay
 │
-/member/competitions (Full List)
+/matchplay (Full List)
 ├─ Filter: Available | My Competitions | Completed
 ├─ Competition Cards
 │  ├─ "Enter Competition" button
 │  ├─ "Withdraw" button (before draw)
-│  └─ "View Bracket" → /competitions/[id]
+│  └─ "View Bracket" → /matchplay/[id]
 │
-/competitions/[id] (Bracket View)
+/matchplay/[id] (Bracket View)
 ├─ Full bracket visualization
 ├─ User's matches highlighted
 └─ "Report Result" button (for user's matches)
@@ -639,19 +633,330 @@ Admin Dashboard
 └─ Actions: Generate Draw, Edit, Close
 ```
 
-### Mobile Considerations
+### Mobile-First Design Requirements
 
-#### Mobile Member Access:
-- Dashboard "My Competitions" card prominently placed
-- User menu dropdown accessible from hamburger menu
-- Horizontal scrollable bracket on mobile
-- Large tap targets for "Enter" / "Report Result" buttons
+> **Critical**: The majority of users will access the system from mobile devices. All features MUST be designed mobile-first, then enhanced for desktop.
 
-#### Mobile Admin Access:
+#### Core Mobile Principles
+
+1. **Touch-First Interaction**
+   - Minimum touch target: 48x48px (Apple HIG / Material Design standard)
+   - Adequate spacing between interactive elements (8px minimum)
+   - No hover-dependent functionality (hover states are enhancements only)
+   - Swipe gestures for common actions where appropriate
+
+2. **Thumb-Friendly Layout**
+   - Primary actions in bottom 60% of screen (thumb zone)
+   - Navigation at top, key actions at bottom
+   - Avoid actions requiring reach to top corners
+
+3. **Performance on Mobile Networks**
+   - Lazy load bracket data (fetch rounds on demand for large tournaments)
+   - Optimistic UI updates for result reporting
+   - Skeleton loaders instead of spinners
+
+#### Mobile Member Experience
+
+**Dashboard Competition Card:**
+```
+┌────────────────────────────────────┐
+│ 🏆 Spring Matchplay 2025           │
+│ ┌────────────────────────────────┐ │
+│ │ Status: Quarter Finals          │ │
+│ │ vs J. Murphy                    │ │
+│ │ Play by: Apr 15, 11:59 PM BST  │ │
+│ └────────────────────────────────┘ │
+│                                    │
+│ ┌──────────────┐ ┌──────────────┐ │
+│ │ View Bracket │ │Report Result │ │  ← Large touch targets
+│ └──────────────┘ └──────────────┘ │
+└────────────────────────────────────┘
+```
+
+**Competition List (Mobile):**
+- Full-width cards, vertically stacked
+- Countdown prominently displayed with color coding
+- Single tap to view details, dedicated button for primary action
+- Pull-to-refresh to update competition status
+
+**Bracket View (Mobile Options):**
+
+*Option A: Horizontal Scroll*
+- Rounds scroll horizontally
+- User's path highlighted and auto-scrolled into view
+- Pinch-to-zoom for large brackets
+- Round tabs at top for quick navigation
+
+*Option B: Vertical Stack*
+- Rounds stacked vertically, collapsible
+- User's matches expanded by default, others collapsed
+- "My Path" filter shows only matches in user's route
+- Less cognitive load, easier to follow
+
+*Option C: Hybrid Approach*
+- Default to vertical stack on phones (<768px)
+- Horizontal scroll on tablets (768px+)
+- Landscape phones (640-768px) switch to horizontal scroll
+- User preference saved in localStorage
+
+> **Decision**: Use Option C (Hybrid) with orientation detection:
+> - Portrait phones (<640px): Vertical stack with "My Path" filter
+> - Landscape phones (640-768px): Horizontal scroll (ideal for bracket viewing)
+> - Tablets (768px+): Horizontal scroll with full bracket
+> - To be validated in Stage 6 review with real user testing
+
+#### Mobile Admin Experience
+
+**Competition Management:**
+- List view with essential info only (name, status, entry count)
+- Tap to expand for actions
+- Full-screen modals for forms (not inline editing)
+- Swipe-to-reveal actions (archive, delete) as secondary option
+
+**Draw Generation (Mobile):**
+- Multi-step wizard instead of single modal (see UI Mockups: "Mobile Draw Generation Wizard")
+- Step 1: Review entries (entry count, format, byes needed, member list)
+- Step 2: Set round deadlines (optional date/time pickers for each round)
+- Step 3: Confirm and generate (summary checklist, warning, generate button)
+- Clear progress indicator (1/3, 2/3, 3/3)
+- Fixed bottom navigation buttons (Back / Next or Generate)
+- Each step is a full-screen view on mobile
+
+**Overdue Match Management (Mobile):**
+- Alert banner at top of admin view
+- Tap to see overdue matches list
+- Quick actions: Contact (opens phone/email), Walkover dropdown
+- Full-screen modal for detailed resolution
+
+#### Modal Behavior on Mobile
+
+All modals on mobile should follow these patterns:
+
+| Modal Type | Mobile Behavior |
+|------------|-----------------|
+| Confirmation (simple) | Bottom sheet, slides up from bottom |
+| Form (1-3 fields) | Bottom sheet with keyboard avoidance |
+| Form (complex) | Full-screen overlay with back button |
+| Bracket detail | Full-screen overlay |
+| Result entry | Bottom sheet with large input targets |
+
+**Bottom Sheet Implementation:**
+```typescript
+// Use existing Radix Dialog with mobile-specific styling
+// Includes safe area handling for notch/home indicator
+<Dialog>
+  <DialogContent className="
+    sm:max-w-md
+    max-sm:fixed max-sm:bottom-0 max-sm:left-0 max-sm:right-0
+    max-sm:top-auto max-sm:rounded-t-xl max-sm:rounded-b-none
+    max-sm:animate-slide-up
+    max-sm:pb-[env(safe-area-inset-bottom)]
+    max-sm:max-h-[calc(100vh-env(safe-area-inset-top))]
+  ">
+```
+
+**Keyboard Avoidance (for forms with inputs):**
+```typescript
+// For bottom sheets with inputs, handle iOS keyboard push behavior
+// Use viewport-based positioning that adjusts when keyboard appears
+<DialogContent className="
+  max-sm:max-h-[calc(100dvh-env(safe-area-inset-bottom))]
+  max-sm:overflow-y-auto
+">
+  {/* Input fields will scroll into view when focused */}
+</DialogContent>
+
+// Alternative: Use visualViewport API for precise keyboard handling
+useEffect(() => {
+  const handleResize = () => {
+    if (window.visualViewport) {
+      document.documentElement.style.setProperty(
+        '--keyboard-height',
+        `${window.innerHeight - window.visualViewport.height}px`
+      )
+    }
+  }
+  window.visualViewport?.addEventListener('resize', handleResize)
+  return () => window.visualViewport?.removeEventListener('resize', handleResize)
+}, [])
+```
+
+#### Touch Gesture Specifications
+
+| Gesture | Action | Context |
+|---------|--------|---------|
+| Tap | Select/Open | Everywhere |
+| Long press | Context menu (optional) | Match cards (admin) |
+| Swipe left on card | Reveal delete/archive | Competition/match cards (admin lists) |
+| Swipe right on card | Reveal quick action | Match cards (mark complete) |
+| Swipe left/right | Navigate rounds | Bracket view (horizontal mode) |
+| Pull down | Refresh list | Competition/match lists |
+| Pinch | Zoom bracket | Bracket view only |
+
+**Gesture Conflict Resolution:**
+
+The horizontal swipe gesture has different meanings depending on context:
+
+| Context | Single-finger swipe left/right | Implementation |
+|---------|-------------------------------|----------------|
+| Competition list (admin) | Reveal delete/archive actions | Use swipeable card component |
+| Match list (admin) | Reveal quick actions | Use swipeable card component |
+| Bracket view (horizontal) | Navigate between rounds | Native scroll, no swipe actions on cards |
+| Bracket view (vertical) | No horizontal swipe needed | Cards are full-width, no swipe actions |
+
+**Key Rule**: Bracket view cards do NOT have swipe-to-reveal actions. Admin actions on matches in bracket view use tap → full-screen modal instead. This prevents gesture conflicts.
+
+#### PWA & Offline Considerations
+
+The app is already PWA-enabled. For matchplay:
+
+**What Works Offline:**
+- View previously loaded bracket data
+- View competition list (cached)
+- View opponent contact details (cached)
+- Queue result submissions for sync
+
+**What Requires Online:**
+- Enter/withdraw from competition
+- Submit match results (queued if offline)
+- Generate draw (admin)
+- View real-time updates
+
+**Offline UX:**
+```
+┌────────────────────────────────────┐
+│ ⚠️ You're offline                  │
+│ Some features unavailable          │
+│ [Dismiss]                          │
+└────────────────────────────────────┘
+```
+
+**Background Sync (Service Worker):**
+```typescript
+// Queue result submission when offline
+if (!navigator.onLine) {
+  await saveToIndexedDB('pendingResults', { matchId, winnerId, result })
+  showToast('Result saved - will submit when online')
+}
+
+// Sync when connection restored
+self.addEventListener('sync', (event) => {
+  if (event.tag === 'sync-results') {
+    event.waitUntil(syncPendingResults())
+  }
+})
+```
+
+#### Responsive Breakpoints
+
+| Breakpoint | Target Devices | Layout Strategy |
+|------------|----------------|-----------------|
+| < 640px | Phones (portrait) | Single column, bottom sheets, vertical bracket |
+| 640-768px | Phones (landscape), small tablets | Single column, horizontal bracket, bottom sheets |
+| 768-1024px | Tablets | Two columns where appropriate, side panels |
+| > 1024px | Desktop/laptop | Full horizontal bracket, inline modals |
+
+**Landscape Phone (640-768px) Special Handling:**
+```typescript
+// Detect orientation for bracket layout switching
+const useOrientation = () => {
+  const [isLandscape, setIsLandscape] = useState(false)
+
+  useEffect(() => {
+    const checkOrientation = () => {
+      setIsLandscape(window.innerWidth > window.innerHeight && window.innerWidth < 768)
+    }
+    checkOrientation()
+    window.addEventListener('resize', checkOrientation)
+    return () => window.removeEventListener('resize', checkOrientation)
+  }, [])
+
+  return isLandscape
+}
+
+// In bracket component
+const isLandscapePhone = useOrientation()
+return isLandscapePhone ? <HorizontalBracket /> : <VerticalBracket />
+```
+
+**Landscape Benefits:**
+- Horizontal bracket fits naturally in landscape viewport
+- More rounds visible without scrolling
+- Competition cards can use 2-column grid
+- Ideal for reviewing full bracket at a glance
+
+#### Mobile Testing Requirements
+
+Before each stage review, verify:
+
+- [ ] All touch targets ≥ 48x48px
+- [ ] No horizontal scroll on main content (except bracket)
+- [ ] Forms work with mobile keyboard (no obscured inputs)
+- [ ] Bottom sheets don't overflow viewport
+- [ ] Pull-to-refresh works on lists
+- [ ] Back gesture (iOS swipe, Android back) works correctly
+- [ ] Works in both portrait and landscape
+- [ ] Performance acceptable on 3G connection (test with throttling)
+- [ ] Safe area insets respected (notch, home indicator)
+- [ ] Skeleton loaders shown during data fetch
+
+#### Mobile Loading States
+
+Mobile users on slow/patchy connections (common on golf courses) need clear feedback:
+
+**Skeleton Patterns:**
+```
+Competition List:
+┌──────────────────────────┐
+│ ████████████ ███████    │  ← Title skeleton
+│ ████████ ████           │  ← Subtitle skeleton
+│ ██████████████████████  │  ← Progress bar skeleton
+└──────────────────────────┘
+(Show 3 card skeletons)
+
+Bracket View:
+┌─────────────────────────────────────────┐
+│ ROUND 1        ROUND 2        ROUND 3   │
+│ ┌─────────┐   ┌─────────┐              │
+│ │ ██████  │   │         │              │
+│ │ ██████  │───│ ██████  │              │
+│ └─────────┘   │ ██████  │──            │
+│ ┌─────────┐   └─────────┘              │
+│ │ ██████  │                            │
+│ │ ██████  │───                         │
+│ └─────────┘                            │
+└─────────────────────────────────────────┘
+(Pulsing placeholder blocks)
+
+Match Detail:
+┌──────────────────────────┐
+│ ← ██████████████        │
+│                          │
+│  ┌────────────────────┐ │
+│  │ ████████████████   │ │
+│  │ ████████           │ │
+│  └────────────────────┘ │
+│         VS               │
+│  ┌────────────────────┐ │
+│  │ ████████████████   │ │
+│  │ ████████           │ │
+│  └────────────────────┘ │
+└──────────────────────────┘
+```
+
+**Loading State Rules:**
+1. Never show spinner without context text
+2. Skeleton loaders for initial page load
+3. Inline spinner for button actions (submit result, enter competition)
+4. Optimistic UI for result submission (show success immediately, sync in background)
+5. Pull-to-refresh shows spinner at top, content remains visible
+
+#### Mobile Admin Access
 - Admin dashboard cards stacked vertically
-- Competition list with swipeable cards
-- Bracket view: horizontal scroll or collapsible rounds
+- Competition list with tap-to-expand cards
+- Bracket view: vertical stack with collapsible rounds
 - Match editing via full-screen modal
+- Overdue alerts as dismissible banner
 
 ### Navigation Updates Required (Phase 0)
 
@@ -680,16 +985,18 @@ model Competition {
   description         String?
   startDate           DateTime
   endDate             DateTime?
-  entryDeadline       DateTime            // ⚠️ CRITICAL: Deadline for members to opt in (set by admin)
-  status              String              @default("open") // 'open' | 'draw_made' | 'in_progress' | 'completed' | 'cancelled'
+  entryDeadline       DateTime            // ⚠️ CRITICAL: Deadline for members to enter (set by admin)
+  status              String              @default("open") // 'open' | 'draw_made' | 'in_progress' | 'completed' | 'cancelled' | 'archived'
+  // Note: Use status === 'archived' for soft delete - preserves history while hiding from default views
   maxEntries          Int?                // Optional cap on entries
   format              String              @default("single_elimination") // For future: 'single_elimination' | 'double_elimination'
-  drawGenerated       Boolean             @default(false)
+  // Note: Use drawGeneratedAt !== null to check if draw is generated (no redundant boolean)
   drawGeneratedAt     DateTime?
   drawGeneratedBy     String?             // Admin user ID who generated draw
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @updatedAt
-  createdBy           String              // Admin user ID
+  createdBy           String?             // Admin user ID (nullable if admin deleted)
+  creator             User?               @relation("CompetitionCreator", fields: [createdBy], references: [id], onDelete: SetNull)
   entries             CompetitionEntry[]
   matches             Match[]
 
@@ -723,7 +1030,8 @@ model Match {
   player2Id       String?     // Null if bye - Player 2 is away
   winnerId        String?     // Set when match is completed
   resultNotes     String?     // e.g., "3&2", "Won on 18th", "Opponent withdrew"
-  status          String      @default("pending") // 'pending' | 'ready' | 'in_progress' | 'completed' | 'walkover'
+  status          String      @default("pending") // 'pending' | 'ready' | 'in_progress' | 'completed' | 'walkover' | 'cancelled'
+  roundDeadline   DateTime?   // Play-by date for this match - see "Round Deadline Behavior" section below
   scheduledDate   DateTime?   // Optional: when match should be played by
   completedAt     DateTime?
   reportedBy      String?     // User ID who reported result (for dispute tracking)
@@ -743,6 +1051,7 @@ model Match {
 }
 
 // NOTE: Player 1 (player1Id) always has the HOME TIE and chooses the venue for the match
+// NOTE: Use competition.drawGeneratedAt !== null to check if draw exists (no redundant boolean)
 ```
 
 ### Updated User Model
@@ -752,10 +1061,11 @@ Add these relations to the existing `User` model:
 ```prisma
 model User {
   // ... existing fields ...
-  competitionEntries  CompetitionEntry[]
-  matchesAsPlayer1    Match[]            @relation("MatchPlayer1")
-  matchesAsPlayer2    Match[]            @relation("MatchPlayer2")
-  matchesWon          Match[]            @relation("MatchWinner")
+  competitionEntries    CompetitionEntry[]
+  competitionsCreated   Competition[]      @relation("CompetitionCreator")
+  matchesAsPlayer1      Match[]            @relation("MatchPlayer1")
+  matchesAsPlayer2      Match[]            @relation("MatchPlayer2")
+  matchesWon            Match[]            @relation("MatchWinner")
 }
 ```
 
@@ -765,13 +1075,53 @@ model User {
 npx prisma migrate dev --name add_matchplay_competitions
 ```
 
+### Round Deadline Behavior
+
+The `roundDeadline` field on Match enables admin to set play-by dates for each round.
+
+**How It Works**:
+- Admin sets deadline when generating draw (optional, can be per-round or all at once)
+- Deadline is displayed to both players: "Play by: 15 Apr 2025"
+- Countdown shows time remaining
+
+**When Deadline Expires**:
+1. Match status remains 'ready' (no auto-walkover)
+2. Admin receives notification: "Match overdue: Player A vs Player B"
+3. Admin dashboard shows overdue matches highlighted in red
+4. Admin can then:
+   - Contact players to chase result
+   - Award walkover to either player
+   - Extend deadline
+   - Cancel match (if both unresponsive)
+
+**Admin Force Walkover**:
+```typescript
+// Admin endpoint to force walkover after deadline
+PUT /api/admin/competitions/[id]/matches/[matchId]
+{
+  status: 'walkover',
+  winnerId: 'player1-or-player2-id',
+  resultNotes: 'Walkover awarded - opponent unresponsive after deadline'
+}
+```
+
+**Setting Deadlines**:
+- **Per-round**: Admin sets deadline for each round when generating draw
+- **Inherited**: Future rounds inherit deadline offset (e.g., "2 weeks per round")
+- **Manual**: Admin can edit individual match deadlines anytime
+
+**No Auto-Walkover**: We don't automatically award walkovers because:
+- Either player could be at fault
+- Admin should investigate before deciding
+- Avoids unfair outcomes from technical issues
+
 ---
 
 ## API Endpoints
 
 ### Member Endpoints
 
-#### `GET /api/competitions`
+#### `GET /api/matchplay`
 - **Purpose**: List all active competitions (member view)
 - **Auth**: Required (any authenticated user)
 - **Query Params**: `status` (optional): 'open' | 'in_progress' | 'completed'
@@ -791,7 +1141,7 @@ npx prisma migrate dev --name add_matchplay_competitions
 }
 ```
 
-#### `POST /api/competitions/[id]/enter`
+#### `POST /api/matchplay/[id]/enter`
 - **Purpose**: Member opts into competition
 - **Auth**: Required (member only)
 - **Validation**:
@@ -805,7 +1155,7 @@ npx prisma migrate dev --name add_matchplay_competitions
   - `409`: "Competition is full (max {max} entries)"
 - **Response**: `{ success: true, entry: CompetitionEntry }`
 
-#### `DELETE /api/competitions/[id]/enter`
+#### `DELETE /api/matchplay/[id]/enter`
 - **Purpose**: Member withdraws from competition
 - **Auth**: Required (member only)
 - **Validation**:
@@ -817,7 +1167,7 @@ npx prisma migrate dev --name add_matchplay_competitions
   - `409`: "Draw already generated, cannot withdraw"
 - **Response**: `{ success: true }`
 
-#### `GET /api/competitions/[id]/bracket`
+#### `GET /api/matchplay/[id]/bracket`
 - **Purpose**: View competition bracket
 - **Auth**: Required (any authenticated user)
 - **Response**:
@@ -833,7 +1183,7 @@ npx prisma migrate dev --name add_matchplay_competitions
 }
 ```
 
-#### `POST /api/competitions/[id]/matches/[matchId]/result`
+#### `POST /api/matchplay/[id]/matches/[matchId]/result`
 - **Purpose**: Report match result
 - **Auth**: Required (must be player in match)
 - **Body**:
@@ -861,7 +1211,7 @@ npx prisma migrate dev --name add_matchplay_competitions
   description?: string        // Optional: Description
   startDate: string          // Required: Competition start date (ISO 8601)
   endDate?: string           // Optional: Competition end date
-  entryDeadline: string      // ⚠️ Required: Deadline for member opt-in (ISO 8601)
+  entryDeadline: string      // ⚠️ Required: Deadline for member entry (ISO 8601)
   maxEntries?: number        // Optional: Cap on entries (default: unlimited)
 }
 ```
@@ -884,7 +1234,12 @@ npx prisma migrate dev --name add_matchplay_competitions
 #### `PUT /api/admin/competitions/[id]`
 - **Purpose**: Update competition details
 - **Auth**: Required (admin only)
-- **Validation**: Cannot change if draw already generated
+- **Validation Rules**:
+  - **Before draw generated**: All fields can be edited
+  - **After draw generated** (`drawGeneratedAt !== null`):
+    - ❌ Cannot change: `entryDeadline`, `maxEntries`, `startDate`
+    - ✅ Can change: `name`, `description`, `endDate`
+  - Rationale: Changing entries/deadline after draw would invalidate the bracket
 
 #### `DELETE /api/admin/competitions/[id]`
 - **Purpose**: Delete competition and all associated data
@@ -1020,7 +1375,7 @@ npx prisma migrate dev --name add_matchplay_competitions
 - Member view of all competitions
 - List active competitions (open + in_progress)
 - Show user's entry status
-- Opt-in/opt-out buttons
+- Enter/withdraw buttons
 - View bracket link
 
 #### `/app/competitions/[id]/page.tsx`
@@ -1033,7 +1388,7 @@ npx prisma migrate dev --name add_matchplay_competitions
 ### Member Components
 
 - **`/components/competition-card.tsx`**: Individual competition card for member view
-- **`/components/competition-opt-in-button.tsx`**: Opt-in/out functionality with confirmation
+- **`/components/competition-enter-button.tsx`**: Enter/withdraw functionality with confirmation
 
 ---
 
@@ -1100,13 +1455,97 @@ export function generateBracket(entries: User[]): BracketStructure {
   // 3. Calculate number of rounds
   const totalRounds = Math.log2(bracketSize)
 
-  // 4. Create first round matches
+  // 4. Create first round matches with bye distribution
   // 5. Create empty matches for subsequent rounds
   // (See full implementation in codebase)
 
   return { matches: allMatches, totalRounds, bracketSize, byesNeeded }
 }
 ```
+
+### Bye Assignment Algorithm
+
+**Problem**: When entries don't fill a power-of-2 bracket, some players need byes (auto-advance to round 2).
+
+**Algorithm**: Distribute byes evenly across the bracket to avoid clustering.
+
+```typescript
+/**
+ * Assigns bye positions in a bracket to ensure balanced distribution.
+ * Byes are placed in alternating positions starting from position 1.
+ *
+ * Example: 5 entries in 8-bracket (3 byes needed)
+ * - Match 1: Player A vs BYE → Player A advances
+ * - Match 2: Player B vs Player C
+ * - Match 3: Player D vs BYE → Player D advances
+ * - Match 4: Player E vs BYE → Player E advances
+ *
+ * This ensures byes are spread across both halves of the bracket.
+ */
+export function assignByes(
+  entries: User[],
+  bracketSize: number
+): { matchups: Matchup[], byePositions: number[] } {
+  const byesNeeded = bracketSize - entries.length
+  const firstRoundMatches = bracketSize / 2
+
+  // Calculate bye positions - spread evenly
+  // For 3 byes in 4 matches: positions 1, 3, 4 (alternating, then fill)
+  const byePositions: number[] = []
+
+  if (byesNeeded > 0) {
+    // Start with odd positions (1, 3, 5, 7...)
+    for (let i = 1; i <= firstRoundMatches && byePositions.length < byesNeeded; i += 2) {
+      byePositions.push(i)
+    }
+    // Then even positions if more byes needed (2, 4, 6, 8...)
+    for (let i = 2; i <= firstRoundMatches && byePositions.length < byesNeeded; i += 2) {
+      byePositions.push(i)
+    }
+  }
+
+  // Create matchups
+  const matchups: Matchup[] = []
+  let entryIndex = 0
+
+  for (let matchNum = 1; matchNum <= firstRoundMatches; matchNum++) {
+    if (byePositions.includes(matchNum)) {
+      // This match has a bye - player1 gets bye, auto-advances
+      matchups.push({
+        matchNumber: matchNum,
+        player1Id: entries[entryIndex++].id,
+        player2Id: null,  // BYE
+        status: 'walkover',
+        winnerId: entries[entryIndex - 1].id  // Auto-advance
+      })
+    } else {
+      // Normal match - two players
+      matchups.push({
+        matchNumber: matchNum,
+        player1Id: entries[entryIndex++].id,
+        player2Id: entries[entryIndex++].id,
+        status: 'ready',
+        winnerId: null
+      })
+    }
+  }
+
+  return { matchups, byePositions }
+}
+```
+
+**Bye Distribution Examples**:
+
+| Entries | Bracket | Byes | Bye Positions | Result |
+|---------|---------|------|---------------|--------|
+| 2 | 2 | 0 | - | 1 match (Final) |
+| 3 | 4 | 1 | Match 1 | Player 1 advances, Match 2 plays normally |
+| 5 | 8 | 3 | Matches 1, 3, 4 | Spread across bracket halves |
+| 6 | 8 | 2 | Matches 1, 3 | One bye per half |
+| 7 | 8 | 1 | Match 1 | Single bye in top half |
+| 9 | 16 | 7 | 1, 3, 5, 7, 2, 4, 6 | Spread evenly |
+
+**Key Principle**: Odd-numbered match positions get byes first (1, 3, 5...), then even positions (2, 4, 6...). This ensures byes don't cluster in one half of the bracket.
 
 ### Match Result Progression
 
@@ -1153,7 +1592,7 @@ The automatic progression system uses **server-side backend logic** that runs im
 ┌─────────────────────────────────────────────────────────────┐
 │  STEP 2: API Endpoint Receives Request (Server)            │
 ├─────────────────────────────────────────────────────────────┤
-│  POST /api/competitions/[id]/matches/[matchId]/result      │
+│  POST /api/matchplay/[id]/matches/[matchId]/result         │
 │                                                             │
 │  Request Body: {                                            │
 │    winnerId: "user123",                                     │
@@ -1293,7 +1732,7 @@ Match Table:
 
 #### Implementation Code Example
 
-**File**: `/app/api/competitions/[id]/matches/[matchId]/result/route.ts`
+**File**: `/app/api/matchplay/[id]/matches/[matchId]/result/route.ts`
 
 ```typescript
 export async function POST(request: NextRequest) {
@@ -1651,7 +2090,7 @@ export function getRoundName(roundNumber: number, totalRounds: number): string {
 - [ ] **End Date** (optional, date picker)
 - [ ] **⚠️ Entry Deadline** (required, date + time picker)
   - Must be before start date
-  - Shows helper text: "Members cannot opt in after this date/time"
+  - Shows helper text: "Members cannot enter after this date/time"
   - Suggested default: 7 days before start date at 23:59
 - [ ] **Max Entries** (optional, number input, default: unlimited)
 
@@ -1687,28 +2126,30 @@ export function getRoundName(roundNumber: number, totalRounds: number): string {
 
 ---
 
-### 🔍 Stage 3: Member Entry System (Opt In/Out)
-**Goal**: Members can view competitions and opt in/out before entry deadline
+### 🔍 Stage 3: Member Entry System (Enter/Withdraw)
+**Goal**: Members can view competitions and enter/withdraw before entry deadline
 
 **API Endpoints**:
-- [ ] `GET /api/competitions` - List competitions (member view)
-- [ ] `GET /api/competitions/[id]` - Competition details
-- [ ] `POST /api/competitions/[id]/enter` - Opt in (enforces deadline)
-- [ ] `DELETE /api/competitions/[id]/enter` - Withdraw (before deadline only)
+- [ ] `GET /api/matchplay` - List competitions (member view)
+- [ ] `GET /api/matchplay/[id]` - Competition details
+- [ ] `POST /api/matchplay/[id]/enter` - Enter competition (enforces deadline)
+- [ ] `DELETE /api/matchplay/[id]/enter` - Withdraw (before deadline only)
 
 **Member UI Components**:
-- [ ] `/app/member/competitions/page.tsx` - Competition list for members
-- [ ] `/app/competitions/[id]/page.tsx` - Competition details page
-- [ ] `/components/competition-card.tsx` - Card showing status and opt-in button
-- [ ] `/components/competition-opt-in-button.tsx` - Opt in/out button with states
+- [ ] `/app/matchplay/page.tsx` - Competition list for members
+- [ ] `/app/matchplay/[id]/page.tsx` - Competition details and bracket view
+- [ ] `/components/competition-card.tsx` - Card showing status and enter button
+- [ ] `/components/competition-enter-button.tsx` - Enter/withdraw button with states
+- [ ] Pull-to-refresh on competition list (mobile)
 
 **Entry Deadline UI Features**:
 - [ ] **Deadline Display**: Show deadline prominently on competition cards
-  - Example: "Entry Deadline: 25 Mar 2025, 11:59 PM"
+  - Example: "Entry Deadline: 25 Mar 2025, 11:59 PM GMT"
+  - Always include timezone indicator (GMT/BST based on UK timezone)
   - Color coding: Green (>7 days), Yellow (2-7 days), Red (< 2 days)
 - [ ] **Countdown Timer**: Real-time countdown on competition detail page
   - Example: "5 days, 3 hours remaining to enter"
-- [ ] **Disabled State**: Opt-in button disabled after deadline passes
+- [ ] **Disabled State**: Enter button disabled after deadline passes
   - Show message: "Entry deadline has passed"
 - [ ] **Withdraw Rules**: Members can withdraw up until entry deadline
   - After deadline but before draw: Cannot withdraw
@@ -1724,7 +2165,7 @@ export function getRoundName(roundNumber: number, totalRounds: number): string {
 - Member views competition list with deadlines clearly visible
 - Member opts into open competition (before deadline)
 - Member withdraws from competition (before deadline only)
-- **⚠️ Deadline Enforcement**: Try to opt in after deadline (should show error)
+- **⚠️ Deadline Enforcement**: Try to enter after deadline (should show error)
 - **⚠️ Withdraw Restriction**: Try to withdraw after deadline (should show error)
 - Cannot withdraw after draw is made
 - See countdown timer update in real-time
@@ -1732,7 +2173,7 @@ export function getRoundName(roundNumber: number, totalRounds: number): string {
 - See list of entered members (if allowed)
 
 **Review Checkpoint**:
-- ✅ Is opt-in/out process clear?
+- ✅ Is enter/withdraw process clear?
 - ✅ **Is the entry deadline prominently displayed?**
 - ✅ **Is the countdown timer helpful or distracting?**
 - ✅ **Are the color codes intuitive?**
@@ -1769,10 +2210,15 @@ export function getRoundName(roundNumber: number, totalRounds: number): string {
 - [ ] Add "Generate Draw" button on admin competition page
   - Disabled if entry deadline not yet passed (show countdown)
   - Show warning if deadline not passed but allow override (decision needed)
-- [ ] Show confirmation modal with:
+- [ ] **Desktop**: Show confirmation modal with:
   - Entry count: "{X} members entered"
   - Bracket size: "Will create {Y}-player bracket with {Z} byes"
+  - Round deadline inputs (optional)
   - Entry list preview
+- [ ] **Mobile**: Multi-step wizard (see UI Mockups: "Mobile Draw Generation Wizard")
+  - Step 1: Review entries
+  - Step 2: Set round deadlines
+  - Step 3: Confirm and generate
 - [ ] Display success message with bracket preview
 
 **Draw Timing Decision** (decide during Stage 4 review):
@@ -1814,7 +2260,7 @@ export function getRoundName(roundNumber: number, totalRounds: number): string {
 **Goal**: Players report results, winners auto-progress to next round
 
 **API Endpoints**:
-- [ ] `POST /api/competitions/[id]/matches/[matchId]/result` - Report result
+- [ ] `POST /api/matchplay/[id]/matches/[matchId]/result` - Report result
 - [ ] `PUT /api/admin/competitions/[id]/matches/[matchId]` - Admin override
 - [ ] Implement automatic winner progression logic
 - [ ] Transaction-based updates for data integrity
@@ -1830,6 +2276,12 @@ export function getRoundName(roundNumber: number, totalRounds: number): string {
 - [ ] `/components/match-result-modal.tsx` - Report result (member and admin)
 - [ ] Show current match on member dashboard
 - [ ] Admin can override any result
+
+**Offline Support (PWA)**:
+- [ ] `/lib/offline-queue.ts` - IndexedDB operations for offline result queueing
+- [ ] Update service worker for background sync of results
+- [ ] Optimistic UI updates (show success immediately, sync in background)
+- [ ] Pending sync indicator when offline results queued
 
 **What You Can Test**:
 - Member reports match result
@@ -1859,11 +2311,17 @@ export function getRoundName(roundNumber: number, totalRounds: number): string {
 - [ ] Color coding: pending (gray), ready (blue), completed (green)
 - [ ] Winner highlighting with checkmark
 - [ ] Current user's matches highlighted
-- [ ] Mobile: horizontal scroll or stacked view
-- [ ] Desktop: full bracket view
+- [ ] Home tie indicator (🏠) on player 1 position
+- [ ] Desktop: full horizontal bracket view
+- [ ] Tablet: horizontal scroll bracket
+- [ ] Mobile portrait: vertical stack with collapsible rounds
+- [ ] Mobile landscape: horizontal scroll (orientation detection)
+- [ ] "My Path" filter toggle (shows only user's matches in their route to final)
+- [ ] Skeleton loader during bracket data fetch
+- [ ] Pull-to-refresh on bracket view
 
 **API Endpoint**:
-- [ ] `GET /api/competitions/[id]/bracket` - Structured bracket data
+- [ ] `GET /api/matchplay/[id]/bracket` - Structured bracket data
 - [ ] Returns rounds array with matches organized by round
 - [ ] Includes user's current matches
 
@@ -1912,6 +2370,14 @@ export function getRoundName(roundNumber: number, totalRounds: number): string {
 - [ ] Export bracket as PDF
 - [ ] Match scheduling (dates for each round)
 - [ ] Competition history/archive
+
+**Audit Logging** (for tracking state changes):
+- [ ] Log competition status changes (open → draw_made → in_progress → completed)
+- [ ] Log entry actions (enter, withdraw)
+- [ ] Log match result submissions and overrides
+- [ ] Log admin actions (generate draw, force walkover, edit competition)
+- [ ] Simple implementation: JSON field on Competition for status history, or console logging
+- [ ] Advanced implementation: Separate `MatchplayAuditLog` table for full audit trail
 
 **Testing**:
 - [ ] Full end-to-end test: Create → Enter → Draw → Play → Complete
@@ -2007,7 +2473,7 @@ Each stage follows this workflow:
 - Should we add filters or search?
 
 **Stage 3 (Member Entry)**:
-- Is it obvious how to opt in/out?
+- Is it obvious how to enter/withdraw?
 - Should members see who else entered?
 
 **Stage 4 (Draw Generation)**:
@@ -2161,19 +2627,17 @@ for (let i = 0; i < 8; i++) {
         page.tsx                  # Create competition form
       /[id]
         page.tsx                  # Competition management dashboard
-  /member
-    /competitions
-      page.tsx                    # Member competitions view
-  /competitions
+  /matchplay                      # Member-facing routes (simpler URL)
+    page.tsx                      # Member competitions list
     /[id]
-      page.tsx                    # Public bracket view
+      page.tsx                    # Bracket view for specific competition
   /api
-    /competitions
-      route.ts                    # GET (member), POST (admin)
+    /matchplay
+      route.ts                    # GET competitions (member view)
       /[id]
-        route.ts                  # GET, PUT, DELETE (admin)
+        route.ts                  # GET competition details
         /enter
-          route.ts                # POST (opt-in), DELETE (withdraw)
+          route.ts                # POST (enter), DELETE (withdraw)
         /bracket
           route.ts                # GET bracket data
         /matches
@@ -2201,10 +2665,14 @@ for (let i = 0; i < 8; i++) {
   bracket-viewer.tsx              # Visual bracket component
   match-result-modal.tsx          # Record/edit match results
   competition-card.tsx            # Competition card (member)
-  competition-opt-in-button.tsx   # Opt-in/out button
+  competition-enter-button.tsx    # Enter/Withdraw button
 
 /lib
   matchplay-utils.ts              # Bracket generation, progression logic
+  offline-queue.ts                # IndexedDB operations for offline result sync
+
+/public
+  sw.js                           # Service worker (update for result background sync)
 
 /prisma
   schema.prisma                   # Updated with Competition, Entry, Match models
@@ -2250,6 +2718,41 @@ for (let i = 0; i < 8; i++) {
 ### Issue 3: Member Withdraws Mid-Tournament
 **Solution**: Mark match as walkover, opponent progresses automatically. Add withdrawnReason field.
 
+### Issue 3b: Both Players Withdraw From Same Match
+**Problem**: Both players in a match withdraw after draw - no winner to progress.
+**Solution**:
+1. Match status set to 'cancelled' (new status added to schema)
+2. Admin receives notification of cancelled match
+3. Admin options:
+   - **Option A**: Award walkover to next round opponent (if one exists)
+   - **Option B**: Pull in a reserve player (if reserves list maintained)
+   - **Option C**: Leave bracket position empty - next round opponent gets walkover
+4. System cannot auto-resolve - requires admin decision
+5. UI shows clear "Match Cancelled - Admin Action Required" badge
+
+**Database Handling**:
+```typescript
+// When both players withdraw
+await prisma.match.update({
+  where: { id: matchId },
+  data: {
+    status: 'cancelled',
+    resultNotes: 'Both players withdrew',
+    player1Id: null,  // Or keep for history
+    player2Id: null,
+  }
+})
+
+// Next round match handling
+await prisma.match.update({
+  where: { id: nextMatchId },
+  data: {
+    // Leave slot empty, opponent gets walkover when they win their match
+    // OR admin manually resolves
+  }
+})
+```
+
 ### Issue 4: Mobile Bracket Visualization
 **Solution**: Horizontal scroll for rounds OR stack rounds vertically. Test both approaches.
 
@@ -2284,12 +2787,35 @@ for (let i = 0; i < 8; i++) {
 - Consider: Block user deletion if in active competition
 
 ### Issue 10: Timezone Issues with Deadlines
-**Problem**: Entry deadline stored in UTC, displayed in user's local time
+**Problem**: Entry deadline stored in UTC, displayed in user's local time. Users could be confused about actual cutoff.
 **Solution**:
 - Store all dates in UTC (PostgreSQL default)
-- Display using `toLocaleString()` with user's timezone
-- Clearly show timezone on deadline display
+- Display all deadlines with explicit timezone indicator
+- Use UK timezone (GMT/BST) as the reference since this is a UK-based golf society
+
+**Display Format**:
+```
+"Entry Deadline: 25 Mar 2025, 11:59 PM GMT"
+"Entry Deadline: 15 Jun 2025, 11:59 PM BST"
+```
+
+**Implementation**:
+```typescript
+function formatDeadline(date: Date): string {
+  return date.toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/London',
+    timeZoneName: 'short'  // Shows GMT or BST automatically
+  })
+}
+```
+
 - Server-side validation always uses UTC comparison
+- Countdown timer shows relative time ("5 days, 3 hours") which is timezone-agnostic
 
 ### Issue 11: Next Match Calculation Error
 **Problem**: Odd/even match number calculation for slot assignment could be wrong
@@ -2334,9 +2860,21 @@ function getRoundName(roundNumber: number, totalRounds: number): string {
   - `open` → `cancelled` (admin cancels)
   - `draw_made` → `in_progress` (first match result submitted)
   - `in_progress` → `completed` (final match completed)
-  - Any status → `cancelled` (admin cancels)
+  - `completed` → `archived` (admin archives for history)
+  - `cancelled` → `archived` (admin archives cancelled competition)
+  - `archived` → `completed` or `cancelled` (admin un-archives if needed)
+  - Any active status → `cancelled` (admin cancels at any point)
 - Enforce transitions in API endpoints
 - Log all status changes for audit
+
+**Transition Diagram**:
+```
+open ──────────────────────────────────────────┐
+  │                                            │
+  ├─→ draw_made ─→ in_progress ─→ completed ─→ archived
+  │                                            │
+  └─→ cancelled ───────────────────────────────┘
+```
 
 ### Issue 15: Member Sees Wrong "Current Match"
 **Problem**: After winning, member might see completed match instead of next
@@ -2382,6 +2920,58 @@ function getRoundName(roundNumber: number, totalRounds: number): string {
 - Paginate large match lists
 - Cache bracket data (short TTL)
 - Optimize with proper Prisma includes
+
+---
+
+## Architectural Considerations (Match Play + Scores Tracking)
+
+When implementing both Match Play and Scores Tracking features, consider:
+
+### Database Schema
+- Both features add relations to the User model
+- Keep migrations separate for independent deployability
+- No table conflicts - completely separate data models
+
+### Feature Separation
+- Match Play: Head-to-head knockout competitions (separate system)
+- Scores Tracking: Stableford scores for regular golf outings
+- These are independent - Match Play results are NOT Stableford points
+
+### Admin Dashboard Integration
+- Match Play: Separate dashboard card (purple theme)
+- Scores: Access via Outing detail page ("Record Scores" button)
+- No navigation conflicts between features
+
+### Implementation Order
+**Recommended: Scores Tracking first**
+- Simpler feature, faster to deliver
+- Uses existing Outing/Booking models
+- Match Play is standalone and can follow independently
+
+### Shared Patterns
+- PDF/Excel export utilities can be shared
+- Admin entry management patterns are similar
+- Bracket view (Match Play) and Leaderboard (Scores) are separate visualizations
+
+### Migration Strategy
+```
+1. 20251204_add_scores_table          (Scores Tracking)
+2. 20251205_add_matchplay_tables      (Match Play - when ready)
+```
+
+### User Model Extensions
+Both add to User model - combine in respective migrations:
+```prisma
+// From Scores Tracking
+playerScores    Score[]  @relation("PlayerScores")
+recordedScores  Score[]  @relation("RecordedScores")
+
+// From Match Play
+competitionEntries  CompetitionEntry[]
+matchesAsPlayer1    Match[]  @relation("MatchPlayer1")
+matchesAsPlayer2    Match[]  @relation("MatchPlayer2")
+matchesWon          Match[]  @relation("MatchWinner")
+```
 
 ---
 

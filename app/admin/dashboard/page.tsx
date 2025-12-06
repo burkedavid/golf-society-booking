@@ -548,26 +548,35 @@ export default async function AdminDashboard() {
 
                     return (
                       <div key={outing.id} className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow opacity-75">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-3">
-                            <div className="flex items-center space-x-2">
-                              <EventIcon className="w-4 h-4 text-gray-500" />
-                              <h4 className="font-medium text-gray-800">{outing.name}</h4>
-                            </div>
-                            <span className="text-sm text-gray-500">•</span>
-                            <span className="text-sm text-gray-600">{formatDateUK(outing.date)}</span>
+                        {/* Mobile: Stack vertically, Desktop: Single row */}
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+                          {/* Event name and date */}
+                          <div className="flex items-center space-x-2">
+                            <EventIcon className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                            <h4 className="font-medium text-gray-800">{outing.name}</h4>
+                            <span className="text-sm text-gray-500 hidden sm:inline">•</span>
+                            <span className="text-sm text-gray-600 hidden sm:inline">{formatDateUK(outing.date)}</span>
                           </div>
-                          <div className="flex items-center space-x-4 text-sm text-gray-500">
-                            <div className="flex items-center">
-                              <Users className="w-3 h-3 mr-1" />
-                              {totalPeople}/{outing.capacity}
-                            </div>
-                            <div className="flex items-center">
-                              <PoundSterling className="w-3 h-3 mr-1" />
-                              £{totalRevenue.toFixed(2)}
+
+                          {/* Mobile: Date on separate line */}
+                          <div className="text-sm text-gray-600 sm:hidden pl-6">
+                            {formatDateUK(outing.date)}
+                          </div>
+
+                          {/* Stats and button - always visible */}
+                          <div className="flex items-center justify-between sm:justify-end space-x-3 sm:space-x-4 text-sm text-gray-500">
+                            <div className="flex items-center space-x-3 sm:space-x-4">
+                              <div className="flex items-center">
+                                <Users className="w-3 h-3 mr-1" />
+                                {totalPeople}/{outing.capacity}
+                              </div>
+                              <div className="flex items-center">
+                                <PoundSterling className="w-3 h-3 mr-1" />
+                                £{totalRevenue.toFixed(2)}
+                              </div>
                             </div>
                             <Link href={`/admin/bookings/${outing.id}`}>
-                              <Button size="sm" variant="outline" className="text-xs">
+                              <Button size="sm" variant="outline" className="text-xs whitespace-nowrap">
                                 View Details
                               </Button>
                             </Link>

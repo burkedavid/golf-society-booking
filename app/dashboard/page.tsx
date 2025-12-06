@@ -15,6 +15,18 @@ import { formatDateUK } from '@/lib/utils'
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
 
+// Helper: Check if an event day is still "current" (today or future)
+// Events stay in "current bookings" until midnight of the day AFTER the event
+function isEventDayCurrent(eventDate: Date | string): boolean {
+  const now = new Date()
+  const eventDateObj = new Date(eventDate)
+  // Set to end of event day (midnight of next day)
+  const endOfEventDay = new Date(eventDateObj)
+  endOfEventDay.setDate(endOfEventDay.getDate() + 1)
+  endOfEventDay.setHours(0, 0, 0, 0)
+  return now < endOfEventDay
+}
+
 // Helper function to get event-specific styling and icons
 function getEventConfig(eventType: string) {
   switch (eventType) {
@@ -90,10 +102,11 @@ export default async function Dashboard() {
     }
   })
 
-  // Filter user bookings to only show upcoming events (past events are shown in Previous Events section)
+  // Filter user bookings to only show current events (today or future)
+  // Past events are shown in Previous Events section - events move to "past" at midnight AFTER the event day
   const now = new Date()
-  const userBookings = allUserBookings.filter(booking => new Date(booking.outing.date) >= now)
-  const pastUserBookings = allUserBookings.filter(booking => new Date(booking.outing.date) < now).slice(0, 5) // Last 5 past bookings
+  const userBookings = allUserBookings.filter(booking => isEventDayCurrent(booking.outing.date))
+  const pastUserBookings = allUserBookings.filter(booking => !isEventDayCurrent(booking.outing.date)).slice(0, 5) // Last 5 past bookings
 
   // Get IDs of outings the user has already booked (use all bookings, not just upcoming ones)
   const bookedOutingIds = new Set(allUserBookings.map(booking => booking.outing.id))
@@ -501,8 +514,8 @@ export default async function Dashboard() {
                             </div>
                           )}
 
-                          {/* Manage Button - Always visible on mobile for future events */}
-                          {new Date(booking.outing.date) >= now && (
+                          {/* Manage Button - Visible for current events (today or future) */}
+                          {isEventDayCurrent(booking.outing.date) && (
                             <div className="w-full">
                               <Link href={`/manage-booking/${booking.id}`}>
                                 <Button className="w-full bg-green-600 hover:bg-green-700 text-white shadow-md font-medium py-2 sm:py-1">

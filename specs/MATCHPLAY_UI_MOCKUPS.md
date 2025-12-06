@@ -33,10 +33,16 @@ const getStatusBadge = (status: string) => {
   switch (status) {
     case 'open':
       return <Badge className="bg-green-100 text-green-700 hover:bg-green-100">Open for Entries</Badge>
+    case 'draw_made':
+      return <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100">Draw Made</Badge>
     case 'in_progress':
       return <Badge className="bg-yellow-100 text-yellow-700 hover:bg-yellow-100">In Progress</Badge>
     case 'completed':
       return <Badge className="bg-gray-100 text-gray-700 hover:bg-gray-100">Completed</Badge>
+    case 'cancelled':
+      return <Badge className="bg-red-100 text-red-700 hover:bg-red-100">Cancelled</Badge>
+    case 'archived':
+      return <Badge className="bg-slate-100 text-slate-500 hover:bg-slate-100">Archived</Badge>
     default:
       return <Badge>{status}</Badge>
   }
@@ -129,7 +135,7 @@ type FilterType = 'all' | 'entered' | 'available' | 'completed'
 
 const [filter, setFilter] = useState<FilterType>('all')
 
-// Filter buttons
+// Filter buttons - shown at /matchplay
 {[
   { key: 'all', label: 'All Competitions' },
   { key: 'entered', label: 'My Competitions' },
@@ -225,7 +231,7 @@ const [filter, setFilter] = useState<FilterType>('all')
 │                                                                  │
 │  ─────────────────────────────────────────────────────────────  │
 │                                                                  │
-│                          [View All Competitions] ────────────→  │
+│                    [View All Competitions] ────→ /matchplay     │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 
@@ -258,7 +264,7 @@ const [filter, setFilter] = useState<FilterType>('all')
 ```
 User clicks [🏆 Competitions]
       ↓
-Navigates to /member/competitions
+Navigates to /matchplay
 ```
 
 ### 3. Member Competitions Page (Full List)
@@ -272,7 +278,7 @@ Navigates to /member/competitions
 └─────────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────────────┐
-│  Filter:  [Available to Enter]  [My Competitions]  [Completed]  │
+│  Filter:  [All]  [Available to Enter]  [My Competitions]  [Completed]│
 └─────────────────────────────────────────────────────────────────┘
 
 ┌─────────────────────────────────────────────────────────────────┐
@@ -295,7 +301,7 @@ Navigates to /member/competitions
 ├─────────────────────────────────────────────────────────────────┤
 │  📍 Loch Lomond | 📅 June 1 - August 31, 2025                  │
 │                                                                  │
-│  Status: Open for Entries • Entry Deadline: June 15             │
+│  Status: Open for Entries • Deadline: June 15, 11:59 PM BST    │
 │  12 members entered • Max: 32 members                           │
 │                                                                  │
 │  ⏳ 45 days left to enter                                       │
@@ -417,7 +423,8 @@ Navigates to /member/competitions
 │  format with matches played at various courses.                 │
 │                                                                  │
 │  📅 Tournament Dates: March 1 - May 31, 2025                   │
-│  ⏰ Entry Deadline: March 15, 2025 (✅ You entered on Mar 2)   │
+│  ⏰ Entry Deadline: March 15, 2025, 11:59 PM GMT               │
+│     (✅ You entered on Mar 2)                                   │
 │  👥 Participants: 16 / 32 max                                   │
 │                                                                  │
 │  🏅 Current Status: Quarter Finals                              │
@@ -515,7 +522,7 @@ Legend:
 │  🏠 You have the home tie - you choose the venue               │
 │                                                                  │
 │  Match Status: Ready to Play ⏳                                 │
-│  Scheduled: Play by April 15, 2025                              │
+│  ⏰ Play by: April 15, 2025, 11:59 PM BST                       │
 │                                                                  │
 │  Contact Opponent:                                              │
 │  📧 john.murphy@email.com                                       │
@@ -912,9 +919,1319 @@ For very small screens, rounds can be stacked vertically:
 │  🟡 [In Progress]          ← Yellow  │
 │  ✅ [Completed]            ← Gray    │
 │  🔴 [Cancelled]            ← Red     │
+│  📦 [Archived]             ← Slate   │
 │                                       │
 └──────────────────────────────────────┘
 ```
+
+---
+
+## Entry Deadline Countdown States
+
+### Countdown Color Progression
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Entry Deadline Visual States                                    │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  🟢 GREEN (> 7 days remaining)                                  │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ ⏳ 14 days left to enter                               │    │
+│  │    Entry Deadline: June 15, 11:59 PM BST              │    │
+│  │    [Enter Competition] ────────────────────────────→  │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  🟡 YELLOW (3-7 days remaining)                                 │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ ⏳ 5 days left to enter          ← Yellow background   │    │
+│  │    Entry Deadline: June 15, 11:59 PM BST              │    │
+│  │    [Enter Competition] ────────────────────────────→  │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  🔴 RED (< 3 days remaining)                                    │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ ⚠️ 5 hours left to enter!        ← Red background      │    │
+│  │    Entry Deadline: June 15, 11:59 PM BST              │    │
+│  │    [Enter Now!] ───────────────────────────────────→  │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  ⚫ CLOSED (deadline passed)                                    │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ 🔒 Entries Closed                 ← Gray background     │    │
+│  │    Entry Deadline: June 15, 11:59 PM BST (passed)     │    │
+│  │    16 members entered                                 │    │
+│  │    [View Bracket] (if draw generated)                 │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Countdown Implementation
+```typescript
+const getCountdownStyle = (deadline: Date) => {
+  const hoursLeft = (deadline.getTime() - Date.now()) / (1000 * 60 * 60)
+
+  if (hoursLeft <= 0) {
+    return { bg: 'bg-gray-100', text: 'text-gray-500', label: '🔒 Entries Closed' }
+  } else if (hoursLeft <= 72) { // 3 days
+    return { bg: 'bg-red-100', text: 'text-red-700', label: `⚠️ ${formatTimeLeft(hoursLeft)} left!` }
+  } else if (hoursLeft <= 168) { // 7 days
+    return { bg: 'bg-yellow-100', text: 'text-yellow-700', label: `⏳ ${formatDaysLeft(hoursLeft)} left` }
+  } else {
+    return { bg: 'bg-green-100', text: 'text-green-700', label: `⏳ ${formatDaysLeft(hoursLeft)} left` }
+  }
+}
+```
+
+---
+
+## Admin Draw Generation Modal
+
+### Generate Draw - With Round Deadlines
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                                                                  │
+│                    Generate Tournament Draw                      │
+│                                                                  │
+│  Competition: Spring Matchplay Championship 2025                │
+│  Entries: 16 members                                            │
+│  Format: Single Elimination (4 rounds to final)                 │
+│                                                                  │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  Round Deadlines (Optional)                                     │
+│  Set play-by dates for each round. Leave blank for no deadline. │
+│                                                                  │
+│  Round 1 (8 matches):                                           │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ [April 15, 2025    ▼]  [11:59 PM ▼]  [BST ▼]          │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  Round 2 - Quarter Finals (4 matches):                          │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ [April 30, 2025    ▼]  [11:59 PM ▼]  [BST ▼]          │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  Round 3 - Semi Finals (2 matches):                             │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ [May 15, 2025      ▼]  [11:59 PM ▼]  [BST ▼]          │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  Round 4 - Final (1 match):                                     │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ [May 31, 2025      ▼]  [11:59 PM ▼]  [BST ▼]          │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  ⚠️ Note: Overdue matches will be flagged for admin attention.  │
+│     No automatic walkovers - admin decides resolution.          │
+│                                                                  │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  Bye Assignment Preview (if odd number of entries):             │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ 16 entries = No byes required (perfect bracket)        │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  [Cancel]                              [Generate Draw] ────→    │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Generate Draw Button States
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Generate Draw Button States                                     │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  BEFORE DEADLINE (disabled):                                    │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ [⏳ Generate Draw]              ← Gray, disabled        │    │
+│  │    Entry deadline: 5 days remaining                    │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  AFTER DEADLINE (enabled, prominent):                           │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ [⚡ Generate Draw]              ← Purple, pulsing glow  │    │
+│  │    16 entries ready • Deadline passed                  │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  DRAW ALREADY GENERATED:                                        │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ [View Bracket]                  ← Standard button       │    │
+│  │    Draw generated on June 16, 2025                     │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Admin Overdue Matches View
+
+### Dashboard Alert Card
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  ⚠️ OVERDUE MATCHES                                     URGENT  │
+│  Matches past their play-by deadline requiring attention        │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  🔴 Spring Matchplay Championship 2025                          │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │  Quarter Final: S. O'Connor vs J. Murphy               │    │
+│  │  Due: April 15, 11:59 PM BST (3 days overdue)         │    │
+│  │                                                        │    │
+│  │  [Contact Players]    [Award Walkover ▼]    [Extend]  │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │  Quarter Final: D. Burke vs P. Jones                   │    │
+│  │  Due: April 15, 11:59 PM BST (3 days overdue)         │    │
+│  │                                                        │    │
+│  │  [Contact Players]    [Award Walkover ▼]    [Extend]  │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  [View All Matches] ─────────────────────────────────────────→ │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Admin Matches List with Overdue Highlighting
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Spring Matchplay Championship 2025 - All Matches               │
+│                                                                  │
+│  Filter: [All] [Pending] [⚠️ Overdue (2)] [Completed]          │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  QUARTER FINALS                    Due: April 15, 11:59 PM BST  │
+│                                                                  │
+│  🔴 OVERDUE                                                     │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │  Match 1: S. O'Connor vs J. Murphy                     │    │
+│  │  Status: Pending • 3 days overdue                      │    │
+│  │  Last contact: None                                    │    │
+│  │                                                        │    │
+│  │  Actions:                                              │    │
+│  │  [📧 Email Both] [📱 View Contacts] [⚖️ Walkover ▼]   │    │
+│  │                                                        │    │
+│  │  Award Walkover to:                                    │    │
+│  │  ( ) S. O'Connor                                       │    │
+│  │  ( ) J. Murphy                                         │    │
+│  │  [Extend Deadline] [Cancel Match]                      │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  🔴 OVERDUE                                                     │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │  Match 2: D. Burke vs P. Jones                         │    │
+│  │  Status: Pending • 3 days overdue                      │    │
+│  │  ...                                                   │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  ✅ COMPLETED                                                   │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │  Match 3: A. Taylor vs W. Clark                        │    │
+│  │  Result: W. Clark won 6&5                              │    │
+│  │  Played: April 12, 2025                                │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Cancelled Match States
+
+### Double Withdrawal - Bracket View
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Bracket showing cancelled match                                 │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│     ROUND 2          QUARTER FINALS      SEMI FINALS            │
+│                                                                  │
+│  S. O'Connor ───┐                                               │
+│                 ├─ S. O'Connor ───┐                             │
+│  M. Kelly ──────┘   (3&2)         │                             │
+│                                   ├─ ??? ───────┐               │
+│  ┌─────────────────────────────┐  │              │               │
+│  │ ⛔ MATCH CANCELLED          │  │              │               │
+│  │ D. Burke - WITHDRAWN       ──┘              │               │
+│  │ T. Wilson - WITHDRAWN                        │               │
+│  │ [Admin Action Required]     │                │               │
+│  └─────────────────────────────┘                │               │
+│                                                 ├─ WINNER       │
+│  J. Murphy ─────┐                               │               │
+│                 ├─ J. Murphy ─────┐             │               │
+│  R. Smith ──────┘   (2&1)         │             │               │
+│                                   ├─ J. Murphy ─┘               │
+│  P. Jones ──────┐                 │   (5&4)                     │
+│                 ├─ P. Jones ──────┘                             │
+│  K. Brown ──────┘   (1up)                                       │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Admin Action Required Modal
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                                                                  │
+│              ⛔ Match Cancelled - Action Required                │
+│                                                                  │
+│  Competition: Spring Matchplay Championship 2025                │
+│  Match: Quarter Final - Match 2                                 │
+│                                                                  │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │  D. Burke - WITHDRAWN (April 10, 2025)                 │    │
+│  │  Reason: "Personal reasons"                            │    │
+│  │                                                        │    │
+│  │  T. Wilson - WITHDRAWN (April 12, 2025)                │    │
+│  │  Reason: "Injury"                                      │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  Both players have withdrawn. Choose how to proceed:            │
+│                                                                  │
+│  ( ) Pull reserve player into bracket                           │
+│      └─ Available reserves: None entered                        │
+│                                                                  │
+│  ( ) Award bye to next round opponent                           │
+│      └─ S. O'Connor advances to Semi Finals                     │
+│                                                                  │
+│  ( ) Leave bracket position empty                               │
+│      └─ Semi Final will have 3 players (one gets bye)           │
+│                                                                  │
+│  (•) Mark match as void, restructure bracket                    │
+│      └─ Admin manually adjusts remaining matches                │
+│                                                                  │
+│  Admin Notes:                                                   │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ Both players withdrew due to scheduling conflicts.     │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  [Cancel]                              [Apply Resolution] ───→  │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Match Status in List View
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Match Status Types (Admin View)                                 │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  ⏳ PENDING - Awaiting result                                   │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ S. O'Connor vs J. Murphy                               │    │
+│  │ Status: Pending • Play by: April 15, 2025, 11:59 PM BST│    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  ✅ COMPLETED - Result recorded                                 │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ S. O'Connor defeated M. Kelly (3&2)                    │    │
+│  │ Status: Completed • Played: April 10, 2025             │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  🚶 WALKOVER - One player advanced without playing              │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ S. O'Connor (walkover)                                 │    │
+│  │ T. Wilson withdrew • April 12, 2025                    │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  ⛔ CANCELLED - Both players withdrew                           │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ ⛔ D. Burke vs T. Wilson                               │    │
+│  │ Status: Cancelled • [Action Required]                  │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  🔴 OVERDUE - Past deadline, no result                          │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │ 🔴 A. Taylor vs W. Clark                               │    │
+│  │ Status: Overdue • Due: April 15, 11:59 PM BST (3 days ago)│   │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Archived Competition Management
+
+### Admin Competition List with Archive Filter
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Manage Competitions                                             │
+│                                                                  │
+│  Filter: [🟢 Active (3)] [📦 Archived (5)] [All]               │
+│                                         [+ Create Competition]   │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  Showing: Archived Competitions                                  │
+│                                                                  │
+│  📦 Winter Championship 2024                                    │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │  Status: Archived (Completed Dec 31, 2024)             │    │
+│  │  Winner: David Burke                                   │    │
+│  │  16 participants • 15 matches played                   │    │
+│  │  Archived on: Jan 15, 2025                             │    │
+│  │                                                        │    │
+│  │  [View Results]    [Restore to Active]    [🗑️ Delete] │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  📦 Summer Knockout 2024                                        │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │  Status: Archived (Completed Aug 31, 2024)             │    │
+│  │  Winner: Seamus O'Connor                               │    │
+│  │  8 participants • 7 matches played                     │    │
+│  │  Archived on: Sep 10, 2024                             │    │
+│  │                                                        │    │
+│  │  [View Results]    [Restore to Active]    [🗑️ Delete] │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  📦 Spring Matchplay 2024                          CANCELLED    │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │  Status: Archived (Cancelled Apr 15, 2024)             │    │
+│  │  Reason: Insufficient entries                          │    │
+│  │  4 participants (minimum 8 required)                   │    │
+│  │  Archived on: Apr 20, 2024                             │    │
+│  │                                                        │    │
+│  │  [View Details]    [Restore to Active]    [🗑️ Delete] │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Archive Confirmation Modal
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                                                                  │
+│                    Archive Competition?                          │
+│                                                                  │
+│  Competition: Spring Matchplay Championship 2025                │
+│  Status: Completed                                              │
+│  Winner: Seamus O'Connor                                        │
+│                                                                  │
+│  Archiving will:                                                │
+│  ✓ Hide from active competition lists                          │
+│  ✓ Preserve all match history and results                      │
+│  ✓ Keep statistics for member records                          │
+│  ✓ Allow restoration at any time                               │
+│                                                                  │
+│  Archived competitions can be viewed by filtering the list.     │
+│                                                                  │
+│  [Cancel]                              [Archive Competition] →  │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Restore from Archive Modal
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                                                                  │
+│                   Restore Competition?                           │
+│                                                                  │
+│  Competition: Winter Championship 2024                          │
+│  Status: Archived (was Completed)                               │
+│  Archived on: Jan 15, 2025                                      │
+│                                                                  │
+│  Restoring will:                                                │
+│  ✓ Return competition to active list                           │
+│  ✓ Make visible to members again                               │
+│  ✓ Restore original status (Completed)                         │
+│                                                                  │
+│  [Cancel]                              [Restore Competition] →  │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Archived Badge in Member View
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  Member View - Completed Competitions (includes archived)        │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  Filter: [All] [My Competitions] [Available] [Completed]        │
+│                                                                  │
+│  🏆 Spring Matchplay 2025                              CURRENT  │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │  Status: In Progress                                   │    │
+│  │  Your position: Quarter Finals                         │    │
+│  │  [View Bracket] ─────────────────────────────────────→ │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  🏆 Winter Championship 2024                     📦 ARCHIVED   │
+│  ┌────────────────────────────────────────────────────────┐    │
+│  │  Status: Completed (Archived)          ← Muted styling │    │
+│  │  Winner: David Burke                                   │    │
+│  │  Your finish: Semi Finals (3rd place)                  │    │
+│  │  [View Results] ─────────────────────────────────────→ │    │
+│  └────────────────────────────────────────────────────────┘    │
+│                                                                  │
+│  Note: Archived competitions show historical records only.      │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Mobile-First Mockups (Additional Views)
+
+> **Note**: The majority of users access from mobile devices. These mockups show mobile-optimized versions of key features. All modals use bottom sheet pattern on mobile.
+
+### Mobile Competition Card - Countdown States
+
+```
+┌──────────────────────────┐
+│  🏆 Summer Knockout Cup   │
+├──────────────────────────┤
+│                          │
+│  🟢 GREEN (> 7 days)     │
+│  ┌────────────────────┐ │
+│  │ ⏳ 14 days left    │ │
+│  │ Deadline: Jun 15   │ │
+│  │ 11:59 PM BST       │ │
+│  └────────────────────┘ │
+│                          │
+│  12 / 32 entered         │
+│                          │
+│  ┌────────────────────┐ │
+│  │   Enter Competition │ │  ← 48px height
+│  └────────────────────┘ │
+│                          │
+└──────────────────────────┘
+
+┌──────────────────────────┐
+│  🏆 Summer Knockout Cup   │
+├──────────────────────────┤
+│                          │
+│  🟡 YELLOW (3-7 days)    │
+│  ┌────────────────────┐ │
+│  │ ⏳ 5 days left     │ │  ← Yellow bg
+│  │ Deadline: Jun 15   │ │
+│  │ 11:59 PM BST       │ │
+│  └────────────────────┘ │
+│                          │
+│  18 / 32 entered         │
+│                          │
+│  ┌────────────────────┐ │
+│  │   Enter Competition │ │
+│  └────────────────────┘ │
+│                          │
+└──────────────────────────┘
+
+┌──────────────────────────┐
+│  🏆 Summer Knockout Cup   │
+├──────────────────────────┤
+│                          │
+│  🔴 RED (< 3 days)       │
+│  ┌────────────────────┐ │
+│  │ ⚠️ 5 hours left!   │ │  ← Red bg, urgent
+│  │ Deadline: Jun 15   │ │
+│  │ 11:59 PM BST       │ │
+│  └────────────────────┘ │
+│                          │
+│  24 / 32 entered         │
+│                          │
+│  ┌────────────────────┐ │
+│  │    Enter Now!       │ │  ← Prominent CTA
+│  └────────────────────┘ │
+│                          │
+└──────────────────────────┘
+
+┌──────────────────────────┐
+│  🏆 Summer Knockout Cup   │
+├──────────────────────────┤
+│                          │
+│  ⚫ CLOSED               │
+│  ┌────────────────────┐ │
+│  │ 🔒 Entries Closed  │ │  ← Gray bg
+│  │ Deadline passed    │ │
+│  │ Awaiting draw      │ │
+│  └────────────────────┘ │
+│                          │
+│  28 members entered      │
+│                          │
+│  ┌────────────────────┐ │
+│  │   View Competition  │ │  ← Changed label
+│  └────────────────────┘ │
+│                          │
+└──────────────────────────┘
+```
+
+### Mobile Draw Generation Wizard (Admin)
+
+Instead of a complex modal, mobile uses a multi-step wizard:
+
+**Step 1: Review Entries**
+```
+┌──────────────────────────┐
+│ ← Generate Draw    1/3   │
+├──────────────────────────┤
+│                          │
+│  Spring Matchplay 2025   │
+│                          │
+│  ┌────────────────────┐ │
+│  │ 📊 16 Entries      │ │
+│  │ Format: Single     │ │
+│  │         Elimination │ │
+│  │ Rounds: 4          │ │
+│  │ Byes needed: 0     │ │
+│  └────────────────────┘ │
+│                          │
+│  Entered Members:        │
+│  ┌────────────────────┐ │
+│  │ S. O'Connor (31.8) │ │
+│  │ J. Murphy (12.4)   │ │
+│  │ D. Burke (18.2)    │ │
+│  │ ... 13 more        │ │
+│  │ [View All]         │ │
+│  └────────────────────┘ │
+│                          │
+│                          │
+│ ┌────────────────────┐  │
+│ │       Next →       │  │  ← Fixed bottom
+│ └────────────────────┘  │
+└──────────────────────────┘
+```
+
+**Step 2: Round Deadlines**
+```
+┌──────────────────────────┐
+│ ← Round Deadlines  2/3   │
+├──────────────────────────┤
+│                          │
+│  Set play-by dates       │
+│  (optional)              │
+│                          │
+│  Round 1 (8 matches)     │
+│  ┌────────────────────┐ │
+│  │ Apr 15, 2025  ▼    │ │
+│  │ 11:59 PM BST       │ │
+│  └────────────────────┘ │
+│                          │
+│  Quarter Finals          │
+│  ┌────────────────────┐ │
+│  │ Apr 30, 2025  ▼    │ │
+│  │ 11:59 PM BST       │ │
+│  └────────────────────┘ │
+│                          │
+│  Semi Finals             │
+│  ┌────────────────────┐ │
+│  │ May 15, 2025  ▼    │ │
+│  │ 11:59 PM BST       │ │
+│  └────────────────────┘ │
+│                          │
+│  Final                   │
+│  ┌────────────────────┐ │
+│  │ May 31, 2025  ▼    │ │
+│  │ 11:59 PM BST       │ │
+│  └────────────────────┘ │
+│                          │
+│ ┌──────────┐┌──────────┐│
+│ │  ← Back  ││  Next →  ││
+│ └──────────┘└──────────┘│
+└──────────────────────────┘
+```
+
+**Step 3: Confirm**
+```
+┌──────────────────────────┐
+│ ← Confirm Draw     3/3   │
+├──────────────────────────┤
+│                          │
+│  Ready to generate draw  │
+│                          │
+│  ┌────────────────────┐ │
+│  │ ✓ 16 participants  │ │
+│  │ ✓ 4 rounds         │ │
+│  │ ✓ No byes needed   │ │
+│  │ ✓ Deadlines set    │ │
+│  └────────────────────┘ │
+│                          │
+│  ⚠️ This action cannot  │
+│     be undone. The draw │
+│     will be visible to  │
+│     all members.        │
+│                          │
+│                          │
+│                          │
+│                          │
+│                          │
+│                          │
+│                          │
+│ ┌──────────┐┌──────────┐│
+│ │  ← Back  ││Generate ⚡││
+│ └──────────┘└──────────┘│
+└──────────────────────────┘
+```
+
+### Mobile Overdue Matches Alert (Admin)
+
+**Alert Banner (Collapsed)**
+```
+┌──────────────────────────┐
+│ ⚠️ 2 overdue matches  ▼ │  ← Tap to expand
+└──────────────────────────┘
+```
+
+**Alert Banner (Expanded)**
+```
+┌──────────────────────────┐
+│ ⚠️ 2 overdue matches  ▲ │
+├──────────────────────────┤
+│                          │
+│ Spring Matchplay 2025    │
+│                          │
+│ ┌────────────────────┐  │
+│ │ 🔴 S. O'Connor     │  │
+│ │    vs J. Murphy    │  │
+│ │ Due: Apr 15 BST    │  │
+│ │ (3 days overdue)   │  │
+│ │                    │  │
+│ │ ┌────────────────┐ │  │
+│ │ │  📞 Contact    │ │  │  ← Opens phone
+│ │ └────────────────┘ │  │
+│ │ ┌────────────────┐ │  │
+│ │ │  ⚖️ Resolve    │ │  │  ← Opens modal
+│ │ └────────────────┘ │  │
+│ └────────────────────┘  │
+│                          │
+│ ┌────────────────────┐  │
+│ │ 🔴 D. Burke        │  │
+│ │    vs P. Jones     │  │
+│ │ Due: Apr 15 BST    │  │
+│ │ (3 days overdue)   │  │
+│ │ [📞 Contact]       │  │
+│ │ [⚖️ Resolve]       │  │
+│ └────────────────────┘  │
+│                          │
+│ [View All Matches]       │
+│                          │
+└──────────────────────────┘
+```
+
+### Mobile Resolution Bottom Sheet (Admin)
+
+```
+┌──────────────────────────┐
+│                          │
+│                          │
+│        (main screen      │
+│         dimmed)          │
+│                          │
+│                          │
+├──────────────────────────┤  ← Slides up
+│  ━━━━                    │  ← Drag handle
+│                          │
+│  Resolve: S. O'Connor    │
+│  vs J. Murphy            │
+│                          │
+│  ┌────────────────────┐ │
+│  │ ○ Award to         │ │
+│  │   S. O'Connor      │ │
+│  └────────────────────┘ │
+│  ┌────────────────────┐ │
+│  │ ○ Award to         │ │
+│  │   J. Murphy        │ │
+│  └────────────────────┘ │
+│  ┌────────────────────┐ │
+│  │ ○ Extend deadline  │ │
+│  └────────────────────┘ │
+│  ┌────────────────────┐ │
+│  │ ○ Cancel match     │ │
+│  └────────────────────┘ │
+│                          │
+│ ┌────────────────────┐  │
+│ │   Apply Decision   │  │
+│ └────────────────────┘  │
+│                          │
+└──────────────────────────┘
+```
+
+### Mobile Cancelled Match View
+
+**In Bracket (Member View)**
+```
+┌──────────────────────────┐
+│  Quarter Finals          │
+├──────────────────────────┤
+│                          │
+│  ┌────────────────────┐ │
+│  │ 🟢 YOU    ✅       │ │
+│  │    vs              │ │
+│  │ M. Kelly           │ │
+│  │ Result: 3&2        │ │
+│  └────────────────────┘ │
+│                          │
+│  ┌────────────────────┐ │
+│  │ ⛔ CANCELLED       │ │  ← Red border
+│  │                    │ │
+│  │ D. Burke           │ │
+│  │ T. Wilson          │ │
+│  │                    │ │
+│  │ Both withdrew      │ │
+│  └────────────────────┘ │
+│                          │
+│  ┌────────────────────┐ │
+│  │ J. Murphy  ⏳      │ │
+│  │    vs              │ │
+│  │ R. Smith           │ │
+│  │ In Progress        │ │
+│  └────────────────────┘ │
+│                          │
+└──────────────────────────┘
+```
+
+**Admin Action Required (Full Screen)**
+```
+┌──────────────────────────┐
+│ ←  Match Cancelled       │
+├──────────────────────────┤
+│                          │
+│  ⛔ Both Players         │
+│     Withdrew             │
+│                          │
+│  ┌────────────────────┐ │
+│  │ D. Burke           │ │
+│  │ Withdrew: Apr 10   │ │
+│  │ "Personal reasons" │ │
+│  └────────────────────┘ │
+│                          │
+│  ┌────────────────────┐ │
+│  │ T. Wilson          │ │
+│  │ Withdrew: Apr 12   │ │
+│  │ "Injury"           │ │
+│  └────────────────────┘ │
+│                          │
+│  How to proceed?         │
+│                          │
+│  ┌────────────────────┐ │
+│  │ ○ Give bye to      │ │
+│  │   S. O'Connor      │ │
+│  │   (next opponent)  │ │
+│  └────────────────────┘ │
+│                          │
+│  ┌────────────────────┐ │
+│  │ ○ Leave empty      │ │
+│  │   (restructure     │ │
+│  │    bracket)        │ │
+│  └────────────────────┘ │
+│                          │
+│ ┌────────────────────┐  │
+│ │   Apply Resolution │  │
+│ └────────────────────┘  │
+│                          │
+└──────────────────────────┘
+```
+
+### Mobile Archive Management (Admin)
+
+**Competition List with Filters**
+```
+┌──────────────────────────┐
+│ ←  Competitions          │
+├──────────────────────────┤
+│                          │
+│ ┌────────┐ ┌──────────┐ │
+│ │🟢Active│ │📦Archived│ │  ← Tab pills
+│ │  (3)   │ │   (5)    │ │
+│ └────────┘ └──────────┘ │
+│                          │
+│  Showing: Archived       │
+│                          │
+│  ┌────────────────────┐ │
+│  │ 📦 Winter Champ    │ │
+│  │    2024            │ │
+│  │                    │ │
+│  │ Completed Dec 31   │ │
+│  │ Winner: D. Burke   │ │
+│  │                    │ │
+│  │ ┌────────────────┐ │ │
+│  │ │    Restore     │ │ │
+│  │ └────────────────┘ │ │
+│  │ ┌────────────────┐ │ │
+│  │ │ 🗑️ Delete      │ │ │
+│  │ └────────────────┘ │ │
+│  └────────────────────┘ │
+│                          │
+│  ┌────────────────────┐ │
+│  │ 📦 Summer Knockout │ │
+│  │    2024            │ │
+│  │                    │ │
+│  │ Completed Aug 31   │ │
+│  │ Winner: S.O'Connor │ │
+│  │                    │ │
+│  │ [Restore] [Delete] │ │
+│  └────────────────────┘ │
+│                          │
+└──────────────────────────┘
+```
+
+**Restore Confirmation (Bottom Sheet)**
+```
+┌──────────────────────────┐
+│                          │
+│        (dimmed)          │
+│                          │
+├──────────────────────────┤
+│  ━━━━                    │
+│                          │
+│  Restore Competition?    │
+│                          │
+│  Winter Championship     │
+│  2024                    │
+│                          │
+│  This will return it to  │
+│  the active list and     │
+│  make it visible to      │
+│  members.                │
+│                          │
+│ ┌──────────┐┌──────────┐│
+│ │  Cancel  ││  Restore ││
+│ └──────────┘└──────────┘│
+│                          │
+└──────────────────────────┘
+```
+
+### Mobile Report Result (Bottom Sheet)
+
+```
+┌──────────────────────────┐
+│                          │
+│        (bracket view     │
+│         dimmed)          │
+│                          │
+├──────────────────────────┤  ← Slides up
+│  ━━━━                    │  ← Drag handle
+│                          │
+│  Report Result           │
+│  Quarter Final           │
+│                          │
+│  YOU vs J. Murphy        │
+│                          │
+│  Who won?                │
+│                          │
+│  ┌────────────────────┐ │
+│  │ ○ I won            │ │  ← Large touch
+│  └────────────────────┘ │
+│  ┌────────────────────┐ │
+│  │ ○ J. Murphy won    │ │
+│  └────────────────────┘ │
+│                          │
+│  Result (e.g. 3&2):      │
+│  ┌────────────────────┐ │
+│  │ 3&2                │ │
+│  └────────────────────┘ │
+│                          │
+│ ┌────────────────────┐  │
+│ │   Submit Result    │  │
+│ └────────────────────┘  │
+│                          │
+│ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ │  ← Safe area (home indicator)
+└──────────────────────────┘
+```
+
+> **Safe Area Note**: All bottom sheets must include padding at the bottom for iPhone home indicator. Use `pb-[env(safe-area-inset-bottom)]` in Tailwind.
+
+### Mobile Match Detail (Full Screen)
+
+Accessed by tapping a match in the bracket:
+
+```
+┌──────────────────────────┐
+│ ←  Quarter Final         │
+├──────────────────────────┤
+│                          │
+│  🟢 YOUR MATCH           │
+│                          │
+│  ┌────────────────────┐ │
+│  │  🏠 YOU            │ │
+│  │  S. O'Connor       │ │
+│  │  Handicap: 31.8    │ │
+│  │                    │ │
+│  │  Home tie: You     │ │
+│  │  choose venue      │ │
+│  └────────────────────┘ │
+│                          │
+│         VS               │
+│                          │
+│  ┌────────────────────┐ │
+│  │  J. Murphy         │ │
+│  │  Handicap: 12.4    │ │
+│  └────────────────────┘ │
+│                          │
+│  ⏰ Play by:             │
+│  Apr 15, 11:59 PM BST   │
+│                          │
+│  Contact Opponent:       │
+│  ┌────────────────────┐ │
+│  │ 📞 07700 900123    │ │  ← Tap to call
+│  └────────────────────┘ │
+│  ┌────────────────────┐ │
+│  │ 📧 j.murphy@...    │ │  ← Tap to email
+│  └────────────────────┘ │
+│                          │
+│ ┌────────────────────┐  │
+│ │   Report Result    │  │  ← Fixed bottom
+│ └────────────────────┘  │
+│                          │
+└──────────────────────────┘
+```
+
+### Mobile "My Path" Filter
+
+For large brackets, show only the user's route:
+
+```
+┌──────────────────────────┐
+│ ←  Spring Matchplay      │
+├──────────────────────────┤
+│                          │
+│ ┌─────────┐ ┌─────────┐ │
+│ │Full     │ │My Path  │ │  ← Toggle
+│ │Bracket  │ │  ✓      │ │
+│ └─────────┘ └─────────┘ │
+│                          │
+│  Your Route to Final     │
+│                          │
+│  ROUND 1         ✅      │
+│  ┌────────────────────┐ │
+│  │ 🟢 YOU (3&2)       │ │
+│  │    beat M. Kelly   │ │
+│  └────────────────────┘ │
+│                          │
+│  ROUND 2         ✅      │
+│  ┌────────────────────┐ │
+│  │ 🟢 YOU (2&1)       │ │
+│  │    beat D. Burke   │ │
+│  └────────────────────┘ │
+│                          │
+│  QUARTER FINAL   ⏳      │
+│  ┌────────────────────┐ │
+│  │ 🟢 YOU             │ │
+│  │    vs J. Murphy    │ │
+│  │                    │ │
+│  │ Play by: Apr 15 BST│ │
+│  │                    │ │
+│  │ [Report Result]    │ │
+│  └────────────────────┘ │
+│                          │
+│  SEMI FINAL      ⏸️      │
+│  ┌────────────────────┐ │
+│  │ Winner of above    │ │
+│  │    vs TBD          │ │
+│  └────────────────────┘ │
+│                          │
+│  FINAL           ⏸️      │
+│  ┌────────────────────┐ │
+│  │ TBD vs TBD         │ │
+│  └────────────────────┘ │
+│                          │
+└──────────────────────────┘
+```
+
+### Mobile Pull-to-Refresh Pattern
+
+```
+┌──────────────────────────┐
+│ ←  Competitions          │
+├──────────────────────────┤
+│                          │
+│         ↓                │
+│    Pull to refresh       │
+│         ↓                │
+│                          │
+│  ┌────────────────────┐ │
+│  │ 🏆 Spring Match... │ │
+│  └────────────────────┘ │
+│                          │
+│  ┌────────────────────┐ │
+│  │ 🏆 Summer Knock... │ │
+│  └────────────────────┘ │
+│                          │
+└──────────────────────────┘
+
+       ↓ (pulling)
+
+┌──────────────────────────┐
+│ ←  Competitions          │
+├──────────────────────────┤
+│                          │
+│     ↻ Refreshing...      │
+│                          │
+│  ┌────────────────────┐ │
+│  │ 🏆 Spring Match... │ │
+│  └────────────────────┘ │
+│  ...                     │
+└──────────────────────────┘
+```
+
+### Mobile Offline State
+
+```
+┌──────────────────────────┐
+│ ⚠️ You're offline        │  ← Sticky banner
+├──────────────────────────┤
+│ ←  Spring Matchplay      │
+├──────────────────────────┤
+│                          │
+│  Bracket (cached)        │
+│                          │
+│  ┌────────────────────┐ │
+│  │ 🟢 YOU    ✅       │ │
+│  │    vs M. Kelly     │ │
+│  │ Result: 3&2        │ │
+│  └────────────────────┘ │
+│                          │
+│  ┌────────────────────┐ │
+│  │ 🟢 YOU    ⏳       │ │
+│  │    vs J. Murphy    │ │
+│  │                    │ │
+│  │ ┌────────────────┐ │ │
+│  │ │ Report Result  │ │ │
+│  │ │ (saves offline)│ │ │
+│  │ └────────────────┘ │ │
+│  └────────────────────┘ │
+│                          │
+└──────────────────────────┘
+```
+
+**Offline Result Submission**
+```
+┌──────────────────────────┐
+│ ⚠️ You're offline        │
+├──────────────────────────┤
+│                          │
+│  ━━━━                    │
+│                          │
+│  Report Result           │
+│  (will sync when online) │
+│                          │
+│  YOU vs J. Murphy        │
+│                          │
+│  ○ I won                 │
+│  ○ J. Murphy won         │
+│                          │
+│  Result: [         ]     │
+│                          │
+│ ┌────────────────────┐  │
+│ │ Save (sync later)  │  │
+│ └────────────────────┘  │
+│                          │
+└──────────────────────────┘
+```
+
+**After saving offline:**
+```
+┌──────────────────────────┐
+│ ⚠️ You're offline        │
+│ 1 result pending sync    │  ← Shows pending
+├──────────────────────────┤
+│ ...                      │
+```
+
+---
+
+## Mobile Loading States (Skeletons)
+
+> Mobile users on slow/patchy golf course connections need clear loading feedback. Use skeleton loaders instead of spinners.
+
+### Competition List Skeleton
+
+```
+┌──────────────────────────┐
+│ ←  Competitions          │
+├──────────────────────────┤
+│                          │
+│  ┌────────────────────┐ │
+│  │ ████████████ ████  │ │  ← Title
+│  │ ████████ ██████    │ │  ← Subtitle
+│  │                    │ │
+│  │ ██████████████████ │ │  ← Progress bar
+│  │                    │ │
+│  │ ┌────────────────┐ │ │
+│  │ │ ██████████████ │ │ │  ← Button
+│  │ └────────────────┘ │ │
+│  └────────────────────┘ │
+│                          │
+│  ┌────────────────────┐ │
+│  │ ████████████ ████  │ │
+│  │ ████████ ██████    │ │
+│  │ ██████████████████ │ │
+│  │ ┌────────────────┐ │ │
+│  │ │ ██████████████ │ │ │
+│  │ └────────────────┘ │ │
+│  └────────────────────┘ │
+│                          │
+│  ┌────────────────────┐ │
+│  │ ████████████ ████  │ │
+│  │ ...                │ │
+│  └────────────────────┘ │
+│                          │
+└──────────────────────────┘
+
+(Show 3 skeleton cards, pulsing animation)
+```
+
+### Bracket View Skeleton
+
+```
+┌──────────────────────────┐
+│ ←  ████████████████      │
+├──────────────────────────┤
+│                          │
+│  ┌─────────┐ ┌─────────┐│
+│  │Full     │ │My Path  ││  ← Tabs loaded
+│  │Bracket  │ │         ││
+│  └─────────┘ └─────────┘│
+│                          │
+│  ROUND 1                 │
+│  ┌────────────────────┐ │
+│  │ ██████████████     │ │
+│  │    vs              │ │
+│  │ ██████████████     │ │
+│  │ ████████           │ │
+│  └────────────────────┘ │
+│                          │
+│  ┌────────────────────┐ │
+│  │ ██████████████     │ │
+│  │    vs              │ │
+│  │ ██████████████     │ │
+│  │ ████████           │ │
+│  └────────────────────┘ │
+│                          │
+│  ROUND 2                 │
+│  ┌────────────────────┐ │
+│  │ ██████████████     │ │
+│  │    vs              │ │
+│  │ ██████████████     │ │
+│  └────────────────────┘ │
+│                          │
+└──────────────────────────┘
+
+(Pulsing placeholder blocks)
+```
+
+### Match Detail Skeleton
+
+```
+┌──────────────────────────┐
+│ ←  ██████████████        │
+├──────────────────────────┤
+│                          │
+│  ████████████            │
+│                          │
+│  ┌────────────────────┐ │
+│  │ ██████████████████ │ │
+│  │ ████████████       │ │
+│  │ ████████           │ │
+│  └────────────────────┘ │
+│                          │
+│         VS               │
+│                          │
+│  ┌────────────────────┐ │
+│  │ ██████████████████ │ │
+│  │ ████████████       │ │
+│  └────────────────────┘ │
+│                          │
+│  ████████████████████   │
+│  ████████████           │
+│                          │
+│  ┌────────────────────┐ │
+│  │ ██████████████████ │ │
+│  └────────────────────┘ │
+│  ┌────────────────────┐ │
+│  │ ██████████████████ │ │
+│  └────────────────────┘ │
+│                          │
+│ ┌────────────────────┐  │
+│ │ ██████████████████ │  │
+│ └────────────────────┘  │
+│                          │
+└──────────────────────────┘
+```
+
+### Loading State Rules
+
+1. **Never show spinner without context** - Always include "Loading..." text
+2. **Skeleton loaders for initial page load** - Match the layout structure
+3. **Inline spinner for button actions** - Submit result, enter competition
+4. **Optimistic UI for results** - Show success immediately, sync in background
+5. **Pull-to-refresh spinner** - Shows at top, content remains visible below
+
+---
+
+## Landscape Phone Bracket View
+
+When phone is rotated to landscape (640-768px width), switch to horizontal bracket:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ ←  Spring Matchplay 2025                                         [👤 ▼]    │
+├─────────────────────────────────────────────────────────────────────────────┤
+│                                                                             │
+│  ROUND 1        ROUND 2       QTR FINAL     SEMI FINAL      FINAL         │
+│                                                                             │
+│  ┌─────────┐                                                               │
+│  │🟢 YOU   │───┐                                                           │
+│  │ Kelly   │   ├─┐                                                         │
+│  └─────────┘   │ │                                                         │
+│  ┌─────────┐   │ ├───┐                                                     │
+│  │ Burke   │───┘ │   │                                                     │
+│  │ Wilson  │     │   │                                                     │
+│  └─────────┘     │   ├───┐                                                 │
+│  ┌─────────┐     │   │   │                                                 │
+│  │ Murphy  │───┐ │   │   │                                                 │
+│  │ Smith   │   ├─┘   │   │                                                 │
+│  └─────────┘   │     │   ├───┐                                             │
+│  ┌─────────┐   │     │   │   │                                             │
+│  │ Jones   │───┘     │   │   │     ┌─────────┐                             │
+│  │ Brown   │         │   │   │     │ WINNER  │                             │
+│  └─────────┘         │   │   ├─────│         │                             │
+│                      │   │   │     └─────────┘                             │
+│  ┌─────────┐         │   │   │                                             │
+│  │ Taylor  │───┐     │   │   │                                             │
+│  │ Evans   │   ├─┐   │   │   │                                             │
+│  └─────────┘   │ │   │   ├───┘                                             │
+│  ┌─────────┐   │ ├───┘   │                                                 │
+│  │ White   │───┘ │       │                                                 │
+│  │ Green   │     │       │                                                 │
+│  └─────────┘     │       │                                                 │
+│  ┌─────────┐     │       │                                                 │
+│  │ Clark   │───┐ │       │                                                 │
+│  │ Scott   │   ├─┘       │                                                 │
+│  └─────────┘   │         │                                                 │
+│  ┌─────────┐   │         │                                                 │
+│  │ Young   │───┘         │                                                 │
+│  │ King    │             │                                                 │
+│  └─────────┘─────────────┘                                                 │
+│                                                                             │
+│  ◀──────────────── Swipe to scroll ────────────────▶                       │
+│                                                                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+```
+
+**Landscape Benefits:**
+- Full bracket structure visible (or with minimal scroll)
+- Rounds laid out horizontally as intended
+- Better use of screen real estate
+- Ideal for reviewing entire tournament at a glance
+- User's path (🟢) clearly traced through bracket
+
+**Orientation Detection:**
+- Auto-switch from vertical stack to horizontal when landscape detected
+- Smooth transition animation
+- Remember preference in localStorage (optional)
 
 ---
 
@@ -928,16 +2245,498 @@ For very small screens, rounds can be stacked vertically:
 
 ### Tablet (768px - 1023px)
 - Bracket slightly condensed
-- Rounds may scroll horizontally
+- Rounds scroll horizontally
 - Match cards in 2-column grid
 - Navigation in top bar
 
-### Mobile (≤767px)
-- Vertical stacked bracket OR horizontal scroll
+### Landscape Phone (640px - 767px)
+- Horizontal bracket layout (like tablet)
+- Swipe to scroll between rounds
+- Better bracket visibility than portrait
+- 2-column competition cards
+
+### Portrait Phone (< 640px)
+- Vertical stacked bracket with collapsible rounds
+- "My Path" filter for simplified view
 - Match cards in 1-column stack
-- Hamburger menu for navigation
+- Bottom sheet modals
 - Large tap targets (48px minimum)
-- Floating "Report Result" button
+
+---
+
+## Error States
+
+### Entry Deadline Passed
+
+```
+┌──────────────────────────┐
+│                          │
+│        (dimmed)          │
+│                          │
+├──────────────────────────┤
+│  ━━━━                    │
+│                          │
+│  ❌ Can't Enter          │
+│                          │
+│  The entry deadline for  │
+│  this competition has    │
+│  passed. You can no      │
+│  longer enter.           │
+│                          │
+│  Deadline was:           │
+│  June 15, 11:59 PM BST   │
+│                          │
+│ ┌────────────────────┐  │
+│ │        OK          │  │
+│ └────────────────────┘  │
+│                          │
+│ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ │
+└──────────────────────────┘
+```
+
+### Network Error
+
+```
+┌──────────────────────────┐
+│                          │
+│        (dimmed)          │
+│                          │
+├──────────────────────────┤
+│  ━━━━                    │
+│                          │
+│  ⚠️ Connection Error     │
+│                          │
+│  Couldn't submit your    │
+│  result. Please check    │
+│  your connection and     │
+│  try again.              │
+│                          │
+│ ┌────────────────────┐  │
+│ │    Try Again       │  │
+│ └────────────────────┘  │
+│ ┌────────────────────┐  │
+│ │ Save Offline       │  │  ← If PWA enabled
+│ └────────────────────┘  │
+│                          │
+│ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ │
+└──────────────────────────┘
+```
+
+### Result Already Submitted
+
+```
+┌──────────────────────────┐
+│                          │
+│        (dimmed)          │
+│                          │
+├──────────────────────────┤
+│  ━━━━                    │
+│                          │
+│  ❌ Already Submitted    │
+│                          │
+│  A result has already    │
+│  been recorded for this  │
+│  match.                  │
+│                          │
+│  Result: J. Murphy       │
+│  won 3&2                 │
+│                          │
+│  If this is incorrect,   │
+│  contact an admin.       │
+│                          │
+│ ┌────────────────────┐  │
+│ │        OK          │  │
+│ └────────────────────┘  │
+│                          │
+│ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ │
+└──────────────────────────┘
+```
+
+### Withdraw Not Allowed
+
+```
+┌──────────────────────────┐
+│                          │
+│        (dimmed)          │
+│                          │
+├──────────────────────────┤
+│  ━━━━                    │
+│                          │
+│  🔒 Can't Withdraw       │
+│                          │
+│  You can no longer       │
+│  withdraw from this      │
+│  competition.            │
+│                          │
+│  The draw has already    │
+│  been generated. Contact │
+│  an admin if you need    │
+│  to withdraw.            │
+│                          │
+│ ┌────────────────────┐  │
+│ │        OK          │  │
+│ └────────────────────┘  │
+│                          │
+│ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ │
+└──────────────────────────┘
+```
+
+---
+
+## Empty States
+
+### No Competitions Available
+
+```
+┌──────────────────────────┐
+│ ←  Competitions          │
+├──────────────────────────┤
+│                          │
+│ [All] [Available] [My]   │
+│                          │
+│                          │
+│                          │
+│         🏆               │
+│                          │
+│  No Competitions         │
+│  Available               │
+│                          │
+│  There are no open       │
+│  competitions at the     │
+│  moment. Check back      │
+│  soon!                   │
+│                          │
+│                          │
+│                          │
+│                          │
+└──────────────────────────┘
+```
+
+### No Competitions Entered (My Competitions)
+
+```
+┌──────────────────────────┐
+│ ←  Competitions          │
+├──────────────────────────┤
+│                          │
+│ [All] [Available] [•My]  │
+│                          │
+│                          │
+│                          │
+│         🏌️               │
+│                          │
+│  No Competitions Yet     │
+│                          │
+│  You haven't entered     │
+│  any competitions.       │
+│                          │
+│ ┌────────────────────┐  │
+│ │  Browse Available  │  │
+│ └────────────────────┘  │
+│                          │
+│                          │
+│                          │
+└──────────────────────────┘
+```
+
+### No Completed Competitions
+
+```
+┌──────────────────────────┐
+│ ←  Competitions          │
+├──────────────────────────┤
+│                          │
+│ [All] [My] [•Completed]  │
+│                          │
+│                          │
+│                          │
+│         📋               │
+│                          │
+│  No Completed            │
+│  Competitions            │
+│                          │
+│  Completed competitions  │
+│  will appear here.       │
+│                          │
+│                          │
+│                          │
+│                          │
+│                          │
+└──────────────────────────┘
+```
+
+### Competition Has No Entries (Admin)
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│  Spring Matchplay 2025 - Entries                                 │
+├──────────────────────────────────────────────────────────────────┤
+│                                                                   │
+│                         👥                                        │
+│                                                                   │
+│              No Entries Yet                                       │
+│                                                                   │
+│        No members have entered this competition.                  │
+│        Entry deadline: June 15, 11:59 PM BST                     │
+│                                                                   │
+│        Share the competition with members to                      │
+│        encourage sign-ups.                                        │
+│                                                                   │
+│                   [Copy Link]                                     │
+│                                                                   │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Competition Card State Variations
+
+### Member: Not Entered, Before Deadline
+
+```
+┌──────────────────────────┐
+│  🏆 Summer Knockout Cup   │
+├──────────────────────────┤
+│                          │
+│  🟢 ⏳ 10 days left      │
+│  Deadline: Jun 15 BST    │
+│                          │
+│  12 / 32 entered         │
+│  ▓▓▓▓▓▓▓░░░░░░░░░░░░░░  │
+│                          │
+│ ┌────────────────────┐  │
+│ │  Enter Competition │  │  ← Green button
+│ └────────────────────┘  │
+│                          │
+└──────────────────────────┘
+```
+
+### Member: Entered, Before Deadline (Can Withdraw)
+
+```
+┌──────────────────────────┐
+│  🏆 Summer Knockout Cup   │
+├──────────────────────────┤
+│                          │
+│  ✅ You're Entered       │
+│  Entered: Jun 2, 2025    │
+│                          │
+│  🟢 ⏳ 10 days left      │
+│  Deadline: Jun 15 BST    │
+│                          │
+│  13 / 32 entered         │
+│  ▓▓▓▓▓▓▓░░░░░░░░░░░░░░  │
+│                          │
+│ ┌────────────────────┐  │
+│ │    Withdraw ↩️     │  │  ← Red/outline button
+│ └────────────────────┘  │
+│                          │
+└──────────────────────────┘
+```
+
+### Member: Entered, After Deadline (Locked, Awaiting Draw)
+
+```
+┌──────────────────────────┐
+│  🏆 Summer Knockout Cup   │
+├──────────────────────────┤
+│                          │
+│  🔒 Entry Locked         │
+│  Entered: Jun 2, 2025    │
+│                          │
+│  ⚫ Entries Closed       │
+│  Awaiting draw           │
+│                          │
+│  28 members entered      │
+│                          │
+│ ┌────────────────────┐  │
+│ │  View Competition  │  │  ← Gray button
+│ └────────────────────┘  │
+│                          │
+└──────────────────────────┘
+```
+
+### Member: Not Entered, After Deadline
+
+```
+┌──────────────────────────┐
+│  🏆 Summer Knockout Cup   │
+├──────────────────────────┤
+│                          │
+│  🔒 Entries Closed       │
+│  Deadline passed         │
+│                          │
+│  28 members entered      │
+│  Awaiting draw           │
+│                          │
+│ ┌────────────────────┐  │
+│ │  View Competition  │  │  ← Gray button
+│ └────────────────────┘  │
+│                          │
+└──────────────────────────┘
+```
+
+### Member: Entered, Draw Made
+
+```
+┌──────────────────────────┐
+│  🏆 Summer Knockout Cup   │
+├──────────────────────────┤
+│                          │
+│  ✅ You're Entered       │
+│  Draw made: Jun 16       │
+│                          │
+│  🔵 Draw Made            │
+│  Tournament starts soon  │
+│                          │
+│  Your first opponent:    │
+│  J. Murphy               │
+│                          │
+│ ┌────────────────────┐  │
+│ │   View Bracket     │  │  ← Purple button
+│ └────────────────────┘  │
+│                          │
+└──────────────────────────┘
+```
+
+### Member: Your Match Ready
+
+```
+┌──────────────────────────┐
+│  🏆 Summer Knockout Cup   │
+├──────────────────────────┤
+│                          │
+│  ⚡ Your Turn!           │
+│  Quarter Finals          │
+│                          │
+│  🟡 In Progress          │
+│                          │
+│  vs J. Murphy            │
+│  Play by: Jul 10 BST     │
+│                          │
+│ ┌────────────────────┐  │
+│ │   View Bracket     │  │  ← Purple, prominent
+│ └────────────────────┘  │
+│                          │
+└──────────────────────────┘
+```
+
+### Member: Eliminated
+
+```
+┌──────────────────────────┐
+│  🏆 Summer Knockout Cup   │
+├──────────────────────────┤
+│                          │
+│  ❌ Eliminated           │
+│  Lost in Quarter Finals  │
+│                          │
+│  🟡 In Progress          │
+│                          │
+│  Lost to: J. Murphy      │
+│  Result: 3&2             │
+│                          │
+│ ┌────────────────────┐  │
+│ │   View Bracket     │  │  ← Gray button
+│ └────────────────────┘  │
+│                          │
+└──────────────────────────┘
+```
+
+### Member: Winner!
+
+```
+┌──────────────────────────┐
+│  🏆 Summer Knockout Cup   │
+├──────────────────────────┤
+│                          │
+│  🏆 WINNER!              │
+│  You won the tournament! │
+│                          │
+│  ✅ Completed            │
+│                          │
+│  Final: Beat J. Murphy   │
+│  Result: 2&1             │
+│                          │
+│ ┌────────────────────┐  │
+│ │   View Bracket     │  │  ← Gold/yellow button
+│ └────────────────────┘  │
+│                          │
+└──────────────────────────┘
+```
+
+---
+
+## Admin: Extend Deadline Modal
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│                                                                   │
+│                     Extend Match Deadline                         │
+│                                                                   │
+│  Competition: Spring Matchplay 2025                              │
+│  Match: Quarter Final - S. O'Connor vs J. Murphy                 │
+│                                                                   │
+│  Current deadline: April 15, 11:59 PM BST (3 days overdue)       │
+│                                                                   │
+├──────────────────────────────────────────────────────────────────┤
+│                                                                   │
+│  New Deadline:                                                   │
+│  ┌────────────────────────────────────────────────────────┐     │
+│  │ April 22, 2025                                      ▼  │     │
+│  └────────────────────────────────────────────────────────┘     │
+│  ┌────────────────────────────────────────────────────────┐     │
+│  │ 11:59 PM                                            ▼  │     │
+│  └────────────────────────────────────────────────────────┘     │
+│  Timezone: BST (British Summer Time)                            │
+│                                                                   │
+│  ┌────────────────────────────────────────────────────────┐     │
+│  │ [✓] Notify both players by email                       │     │
+│  └────────────────────────────────────────────────────────┘     │
+│                                                                   │
+│  Note: This will reset the overdue status for this match.       │
+│                                                                   │
+├──────────────────────────────────────────────────────────────────┤
+│                                                                   │
+│  [Cancel]                                    [Extend Deadline]   │
+│                                                                   │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+### Mobile: Extend Deadline Bottom Sheet
+
+```
+┌──────────────────────────┐
+│                          │
+│        (dimmed)          │
+│                          │
+├──────────────────────────┤
+│  ━━━━                    │
+│                          │
+│  Extend Deadline         │
+│                          │
+│  S. O'Connor vs Murphy   │
+│  Current: Apr 15 (passed)│
+│                          │
+│  New Deadline:           │
+│  ┌────────────────────┐ │
+│  │ Apr 22, 2025   ▼   │ │
+│  └────────────────────┘ │
+│  ┌────────────────────┐ │
+│  │ 11:59 PM BST   ▼   │ │
+│  └────────────────────┘ │
+│                          │
+│  ┌────────────────────┐ │
+│  │ [✓] Notify players │ │
+│  └────────────────────┘ │
+│                          │
+│ ┌──────────┐┌──────────┐│
+│ │  Cancel  ││  Extend  ││
+│ └──────────┘└──────────┘│
+│                          │
+│ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ │
+└──────────────────────────┘
+```
 
 ---
 
