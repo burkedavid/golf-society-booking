@@ -301,10 +301,21 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                                     pendingMatch.roundNumber === 3 ? 'Quarter Final' :
                                     pendingMatch.roundNumber === 4 ? 'Semi Final' :
                                     pendingMatch.roundNumber === 5 ? 'Final' : `Round ${pendingMatch.roundNumber}`
+
+                  // Check if opponent is known yet
+                  const isWaitingForOpponent = !opponent
+
                   return (
-                    <div className="mb-3 p-3 bg-gradient-to-r from-orange-50 to-amber-50 border-l-4 border-orange-400 rounded-r-lg">
-                      <p className="text-xs font-medium text-orange-600 mb-2">
-                        🏌️ Your next match is ready - good luck!
+                    <div className={`mb-3 p-3 border-l-4 rounded-r-lg ${
+                      isWaitingForOpponent
+                        ? 'bg-gradient-to-r from-blue-50 to-sky-50 border-blue-400'
+                        : 'bg-gradient-to-r from-orange-50 to-amber-50 border-orange-400'
+                    }`}>
+                      <p className={`text-xs font-medium mb-2 ${isWaitingForOpponent ? 'text-blue-600' : 'text-orange-600'}`}>
+                        {isWaitingForOpponent
+                          ? '⏳ Waiting for your opponent...'
+                          : '🏌️ Your next match is ready - good luck!'
+                        }
                       </p>
                       <div className="flex items-center gap-3">
                         {/* Opponent Profile Photo */}
@@ -315,37 +326,50 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                           />
                         )}
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center text-sm font-medium text-orange-800">
+                          <div className={`flex items-center text-sm font-medium ${isWaitingForOpponent ? 'text-blue-800' : 'text-orange-800'}`}>
                             <Swords className="w-4 h-4 mr-1.5 flex-shrink-0" />
-                            <span className="truncate">{roundName} vs {opponent?.name}</span>
+                            <span className="truncate">
+                              {isWaitingForOpponent
+                                ? `${roundName} - opponent TBD`
+                                : `${roundName} vs ${opponent?.name}`
+                              }
+                            </span>
                           </div>
-                          {pendingMatch.roundDeadline && (
-                            <p className="text-xs text-orange-600 mt-0.5">
-                              Play by {formatDateUK(new Date(pendingMatch.roundDeadline))}
+                          {isWaitingForOpponent ? (
+                            <p className="text-xs text-blue-600 mt-0.5">
+                              Your opponent will be decided by an earlier match
                             </p>
-                          )}
-                          {/* Opponent Contact - Compact */}
-                          {opponent && (opponent.email || opponent.phone) && (
-                            <div className="flex flex-wrap gap-2 mt-1.5">
-                              {opponent.email && (
-                                <a
-                                  href={`mailto:${opponent.email}`}
-                                  className="inline-flex items-center text-xs text-orange-700 hover:text-orange-900 bg-white/60 px-2 py-0.5 rounded"
-                                >
-                                  <Mail className="w-3 h-3 mr-1" />
-                                  Email
-                                </a>
+                          ) : (
+                            <>
+                              {pendingMatch.roundDeadline && (
+                                <p className="text-xs text-orange-600 mt-0.5">
+                                  Play by {formatDateUK(new Date(pendingMatch.roundDeadline))}
+                                </p>
                               )}
-                              {opponent.phone && (
-                                <a
-                                  href={`tel:${opponent.phone}`}
-                                  className="inline-flex items-center text-xs text-orange-700 hover:text-orange-900 bg-white/60 px-2 py-0.5 rounded"
-                                >
-                                  <Phone className="w-3 h-3 mr-1" />
-                                  Call
-                                </a>
+                              {/* Opponent Contact - Compact */}
+                              {opponent && (opponent.email || opponent.phone) && (
+                                <div className="flex flex-wrap gap-2 mt-1.5">
+                                  {opponent.email && (
+                                    <a
+                                      href={`mailto:${opponent.email}`}
+                                      className="inline-flex items-center text-xs text-orange-700 hover:text-orange-900 bg-white/60 px-2 py-0.5 rounded"
+                                    >
+                                      <Mail className="w-3 h-3 mr-1" />
+                                      Email
+                                    </a>
+                                  )}
+                                  {opponent.phone && (
+                                    <a
+                                      href={`tel:${opponent.phone}`}
+                                      className="inline-flex items-center text-xs text-orange-700 hover:text-orange-900 bg-white/60 px-2 py-0.5 rounded"
+                                    >
+                                      <Phone className="w-3 h-3 mr-1" />
+                                      Call
+                                    </a>
+                                  )}
+                                </div>
                               )}
-                            </div>
+                            </>
                           )}
                         </div>
                       </div>

@@ -7,7 +7,7 @@ import { prisma } from '@/lib/db'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
-import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Star, TrendingUp, Settings, Plus, TreePine, UserCheck, ChevronDown, ChevronUp, History, CreditCard } from 'lucide-react'
+import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Star, TrendingUp, Settings, Plus, TreePine, UserCheck, ChevronDown, ChevronUp, History, CreditCard, Swords } from 'lucide-react'
 import { UserMenu } from '@/components/user-menu'
 import { formatDateUK } from '@/lib/utils'
 
@@ -323,32 +323,39 @@ export default async function AdminDashboard() {
               </div>
             </CardHeader>
             <CardContent className="p-4 sm:p-6">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-3">
                 {activeCompetitions.map((comp: any) => (
                   <Link key={comp.id} href={`/admin/competitions/${comp.id}`}>
-                    <div className="p-4 bg-purple-50 border border-purple-100 rounded-lg hover:shadow-md hover:border-purple-300 transition-all cursor-pointer">
-                      <div className="flex items-start justify-between mb-2">
-                        <h4 className="font-semibold text-gray-800">{comp.name}</h4>
-                        <span className={`text-xs px-2 py-1 rounded ${
+                    <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-lg hover:shadow-md hover:border-emerald-300 transition-all cursor-pointer">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-emerald-100 rounded-lg">
+                            <Trophy className="w-5 h-5 text-yellow-600" />
+                          </div>
+                          <div>
+                            <h4 className="font-semibold text-gray-800">{comp.name}</h4>
+                            <div className="flex items-center gap-4 text-sm text-gray-600 mt-1">
+                              <div className="flex items-center">
+                                <Users className="w-3 h-3 mr-1" />
+                                {comp._count.entries} entries
+                              </div>
+                              {comp._count.matches > 0 && (
+                                <div className="flex items-center">
+                                  <Swords className="w-3 h-3 mr-1" />
+                                  {comp._count.matches} matches
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <span className={`text-xs px-2 py-1 rounded whitespace-nowrap ${
                           comp.status === 'open' ? 'bg-green-100 text-green-700' :
                           comp.status === 'draw_made' ? 'bg-blue-100 text-blue-700' :
-                          'bg-purple-100 text-purple-700'
+                          'bg-amber-100 text-amber-700'
                         }`}>
                           {comp.status === 'open' ? 'Open' :
                            comp.status === 'draw_made' ? 'Draw Made' : 'In Progress'}
                         </span>
-                      </div>
-                      <div className="flex items-center space-x-4 text-sm text-gray-600">
-                        <div className="flex items-center">
-                          <Users className="w-3 h-3 mr-1" />
-                          {comp._count.entries} entries
-                        </div>
-                        {comp._count.matches > 0 && (
-                          <div className="flex items-center">
-                            <Trophy className="w-3 h-3 mr-1" />
-                            {comp._count.matches} matches
-                          </div>
-                        )}
                       </div>
                     </div>
                   </Link>
