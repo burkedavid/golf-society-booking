@@ -393,35 +393,37 @@ export function CompetitionBracket({
     }
 
     return (
-      <div className={`flex items-center justify-between p-2 rounded text-sm ${
+      <div className={`flex items-center p-2 rounded text-sm ${
         isWinner
           ? 'bg-green-100 border-2 border-green-500'
           : 'bg-white border border-gray-200'
       }`}>
-        <div className="flex items-center space-x-2">
-          {isWinner && <Crown className="w-3 h-3 text-green-600" />}
-          <span className={isWinner ? 'font-semibold text-green-800' : ''}>
-            {player.name}
-          </span>
-          {player.handicap !== null && (
-            <span className="text-xs text-gray-500">({player.handicap})</span>
-          )}
-        </div>
+        {/* Avatar */}
         {player.profileImageUrl ? (
           <Image
             src={player.profileImageUrl}
             alt={player.name}
-            width={24}
-            height={24}
-            className="w-6 h-6 rounded-full object-cover"
+            width={32}
+            height={32}
+            className="w-8 h-8 rounded-full object-cover flex-shrink-0"
           />
         ) : (
-          <div className="w-6 h-6 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center">
-            <span className="text-[10px] font-bold text-white">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center flex-shrink-0">
+            <span className="text-xs font-bold text-white">
               {player.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
             </span>
           </div>
         )}
+        {/* Name and handicap */}
+        <div className="flex items-center ml-2 min-w-0 flex-1">
+          {isWinner && <Crown className="w-3 h-3 text-green-600 mr-1 flex-shrink-0" />}
+          <span className={`truncate ${isWinner ? 'font-semibold text-green-800' : ''}`}>
+            {player.name}
+          </span>
+          {player.handicap !== null && (
+            <span className="text-xs text-gray-500 ml-1 flex-shrink-0">({player.handicap})</span>
+          )}
+        </div>
       </div>
     )
   }
@@ -450,7 +452,7 @@ export function CompetitionBracket({
 
       return (
         <div
-          className={`flex items-center justify-between p-2 rounded text-sm transition-all ${
+          className={`flex items-center p-2 rounded text-sm transition-all ${
             isSelected
               ? 'bg-amber-100 border-2 border-amber-500 ring-2 ring-amber-300'
               : isWinner
@@ -466,31 +468,33 @@ export function CompetitionBracket({
             }
           }}
         >
-          <div className="flex items-center space-x-2">
-            {isWinner && <Crown className="w-3 h-3 text-green-600" />}
-            {isSelected && <ArrowLeftRight className="w-3 h-3 text-amber-600" />}
-            <span className={isWinner ? 'font-semibold text-green-800' : isSelected ? 'font-semibold text-amber-800' : ''}>
-              {player.name}
-            </span>
-            {player.handicap !== null && (
-              <span className="text-xs text-gray-500">({player.handicap})</span>
-            )}
-          </div>
+          {/* Avatar */}
           {player.profileImageUrl ? (
             <Image
               src={player.profileImageUrl}
               alt={player.name}
-              width={24}
-              height={24}
-              className="w-6 h-6 rounded-full object-cover"
+              width={32}
+              height={32}
+              className="w-8 h-8 rounded-full object-cover flex-shrink-0"
             />
           ) : (
-            <div className="w-6 h-6 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center">
-              <span className="text-[10px] font-bold text-white">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center flex-shrink-0">
+              <span className="text-xs font-bold text-white">
                 {player.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
               </span>
             </div>
           )}
+          {/* Name and handicap */}
+          <div className="flex items-center ml-2 min-w-0 flex-1">
+            {isWinner && <Crown className="w-3 h-3 text-green-600 mr-1 flex-shrink-0" />}
+            {isSelected && <ArrowLeftRight className="w-3 h-3 text-amber-600 mr-1 flex-shrink-0" />}
+            <span className={`truncate ${isWinner ? 'font-semibold text-green-800' : isSelected ? 'font-semibold text-amber-800' : ''}`}>
+              {player.name}
+            </span>
+            {player.handicap !== null && (
+              <span className="text-xs text-gray-500 ml-1 flex-shrink-0">({player.handicap})</span>
+            )}
+          </div>
         </div>
       )
     }
