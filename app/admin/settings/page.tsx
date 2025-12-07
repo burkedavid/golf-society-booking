@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/components/ui/use-toast'
 import { ClientUserMenu } from '@/components/client-user-menu'
-import { Settings, ArrowLeft, Star, UserCog, Plus, Eye, EyeOff, Mail } from 'lucide-react'
+import { Settings, Home, Star, UserCog, Plus, Eye, EyeOff, Mail } from 'lucide-react'
 
 export default function AdminSettingsPage() {
   const router = useRouter()
@@ -273,14 +273,15 @@ export default function AdminSettingsPage() {
 
       {/* Main Content */}
       <div className="container mx-auto p-6 max-w-4xl">
-        <Button
-          variant="outline"
-          onClick={() => router.push('/admin/dashboard')}
-          className="mb-6 transition-all duration-150 active:scale-[0.98]"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Dashboard
-        </Button>
+        <Link href="/admin/dashboard">
+          <Button
+            variant="outline"
+            size="icon"
+            className="mb-6 transition-all duration-150 active:scale-[0.98] w-9 h-9"
+          >
+            <Home className="w-5 h-5" />
+          </Button>
+        </Link>
 
         <div className="space-y-6">
         {/* Email Change Section */}

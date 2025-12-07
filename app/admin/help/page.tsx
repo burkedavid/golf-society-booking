@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
 import {
   HelpCircle,
-  ArrowLeft,
+  Home,
   Star,
   UserCog,
   Plus,
@@ -740,14 +740,15 @@ export default function AdminHelpPage() {
 
       {/* Main Content */}
       <div className="container mx-auto p-4 sm:p-6 max-w-4xl">
-        <Button
-          variant="outline"
-          onClick={() => router.push('/admin/dashboard')}
-          className="mb-6 transition-all duration-150 active:scale-[0.98]"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Dashboard
-        </Button>
+        <Link href="/admin/dashboard">
+          <Button
+            variant="outline"
+            size="icon"
+            className="mb-6 transition-all duration-150 active:scale-[0.98] w-9 h-9"
+          >
+            <Home className="w-5 h-5" />
+          </Button>
+        </Link>
 
         {/* Quick Tips Card */}
         <Card className="mb-6 border-emerald-200 bg-gradient-to-r from-emerald-50 to-green-50">

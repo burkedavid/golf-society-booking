@@ -5,7 +5,7 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
-import { ArrowLeft, Trophy, Plus } from 'lucide-react'
+import { Home, Trophy, Plus } from 'lucide-react'
 import { AdminCompetitionsClient } from '@/components/admin-competitions-client'
 
 export default async function AdminCompetitionsPage() {
@@ -45,12 +45,8 @@ export default async function AdminCompetitionsPage() {
           <div className="flex justify-between items-center py-4 sm:py-6">
             <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
               <Link href="/admin/dashboard" className="flex-shrink-0">
-                <Button variant="ghost" size="icon" className="sm:hidden w-8 h-8 rounded-full text-white hover:bg-green-700">
-                  <ArrowLeft className="w-4 h-4" />
-                </Button>
-                <Button variant="ghost" size="sm" className="hidden sm:flex text-white hover:bg-green-700">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Dashboard
+                <Button variant="ghost" size="icon" className="text-white hover:bg-green-700 w-9 h-9">
+                  <Home className="w-5 h-5" />
                 </Button>
               </Link>
               <div className="min-w-0">

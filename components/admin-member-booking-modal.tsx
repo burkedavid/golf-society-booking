@@ -219,9 +219,13 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="bg-blue-600 hover:bg-blue-700">
-          <UserPlus className="h-4 w-4 mr-2" />
-          Book for Member
+        <Button
+          variant="outline"
+          size="sm"
+          className="bg-white/10 border-white/20 text-white hover:bg-white/20 w-full sm:w-auto"
+        >
+          <UserPlus className="w-4 h-4 sm:mr-2" />
+          <span className="sm:inline ml-2">Book for Member</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">

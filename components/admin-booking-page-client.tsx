@@ -13,7 +13,7 @@ import { PDFGenerator } from '@/components/pdf-generator'
 import { ExcelGenerator } from '@/components/excel-generator'
 import { ProfileAvatar } from '@/components/profile-avatar'
 import { ScoresTab } from '@/components/scores-tab'
-import { ArrowLeft, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy } from 'lucide-react'
+import { Home, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
@@ -167,10 +167,8 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
           <div className="flex justify-between items-start sm:items-center py-4 sm:py-6 gap-3">
             <div className="flex items-center space-x-2 sm:space-x-4 flex-1 min-w-0">
               <Link href="/admin/dashboard">
-                <Button variant="ghost" size="sm" className="text-white hover:bg-green-700 flex-shrink-0">
-                  <ArrowLeft className="w-4 h-4 mr-1 sm:mr-2" />
-                  <span className="hidden sm:inline">Back to Dashboard</span>
-                  <span className="sm:hidden">Back</span>
+                <Button variant="ghost" size="icon" className="text-white hover:bg-green-700 flex-shrink-0 w-9 h-9">
+                  <Home className="w-5 h-5" />
                 </Button>
               </Link>
               <div className="min-w-0">
@@ -289,7 +287,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
         {/* Meal Summary for Catering - Mobile Optimized */}
         {outing.bookings.length > 0 && (
           <Card className="mb-6 sm:mb-8 shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-orange-600 to-red-600 text-white rounded-t-lg p-4 sm:p-6">
+            <CardHeader className="bg-gradient-to-r from-amber-600 to-yellow-600 text-white rounded-t-lg p-4 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-3 sm:space-y-0">
                 <div>
                   <CardTitle className="flex items-center text-lg sm:text-xl">
@@ -297,7 +295,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                     <span className="hidden sm:inline">Meal Summary for Golf Club Catering</span>
                     <span className="sm:hidden">Meal Summary</span>
                   </CardTitle>
-                  <CardDescription className="text-orange-100 text-sm">
+                  <CardDescription className="text-amber-100 text-sm">
                     <span className="hidden sm:inline">Complete breakdown of all meal choices for kitchen preparation</span>
                     <span className="sm:hidden">Meal breakdown for kitchen</span>
                   </CardDescription>
