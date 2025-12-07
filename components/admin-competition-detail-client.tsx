@@ -301,17 +301,25 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
   const handleEditCompetition = async () => {
     setIsEditing(true)
     try {
+      // After draw is generated, only allow name and description updates
+      const updateData = competition.drawGeneratedAt
+        ? {
+            name: editForm.name,
+            description: editForm.description || undefined
+          }
+        : {
+            name: editForm.name,
+            description: editForm.description || undefined,
+            startDate: editForm.startDate,
+            endDate: editForm.endDate || undefined,
+            entryDeadline: editForm.entryDeadline,
+            maxEntries: editForm.maxEntries ? parseInt(editForm.maxEntries) : undefined
+          }
+
       const response = await fetch(`/api/admin/competitions/${competition.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: editForm.name,
-          description: editForm.description || undefined,
-          startDate: editForm.startDate,
-          endDate: editForm.endDate || undefined,
-          entryDeadline: editForm.entryDeadline,
-          maxEntries: editForm.maxEntries ? parseInt(editForm.maxEntries) : undefined
-        })
+        body: JSON.stringify(updateData)
       })
 
       if (!response.ok) {
@@ -385,17 +393,15 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
               </div>
             </div>
             <div className="flex items-center gap-2">
-              {!competition.drawGeneratedAt && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setEditOpen(true)}
-                  className="bg-white/10 border-white/30 text-white hover:bg-white/20"
-                >
-                  <Edit className="w-4 h-4 mr-1" />
-                  Edit
-                </Button>
-              )}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEditOpen(true)}
+                className="bg-white/10 border-white/30 text-white hover:bg-white/20"
+              >
+                <Edit className="w-4 h-4 mr-1" />
+                Edit
+              </Button>
               <ClientUserMenu variant="header" />
             </div>
           </div>
@@ -656,7 +662,9 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
           <DialogHeader>
             <DialogTitle>Edit Competition</DialogTitle>
             <DialogDescription>
-              Update the competition details. Changes will take effect immediately.
+              {competition.drawGeneratedAt
+                ? 'You can update the name and description. Dates and entry limits are locked after the draw.'
+                : 'Update the competition details. Changes will take effect immediately.'}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -682,56 +690,60 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="edit-startDate">Start Date *</Label>
-                <Input
-                  id="edit-startDate"
-                  type="date"
-                  value={editForm.startDate}
-                  onChange={(e) => setEditForm(prev => ({ ...prev, startDate: e.target.value }))}
-                  required
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="edit-endDate">End Date</Label>
-                <Input
-                  id="edit-endDate"
-                  type="date"
-                  value={editForm.endDate}
-                  onChange={(e) => setEditForm(prev => ({ ...prev, endDate: e.target.value }))}
-                  min={editForm.startDate}
-                />
-              </div>
-            </div>
+            {!competition.drawGeneratedAt && (
+              <>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-startDate">Start Date *</Label>
+                    <Input
+                      id="edit-startDate"
+                      type="date"
+                      value={editForm.startDate}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, startDate: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="edit-endDate">End Date</Label>
+                    <Input
+                      id="edit-endDate"
+                      type="date"
+                      value={editForm.endDate}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, endDate: e.target.value }))}
+                      min={editForm.startDate}
+                    />
+                  </div>
+                </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="edit-entryDeadline">Entry Deadline *</Label>
-              <Input
-                id="edit-entryDeadline"
-                type="date"
-                value={editForm.entryDeadline}
-                onChange={(e) => setEditForm(prev => ({ ...prev, entryDeadline: e.target.value }))}
-                max={editForm.startDate}
-                required
-              />
-              <p className="text-xs text-gray-500">
-                Members can enter until this date.
-              </p>
-            </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-entryDeadline">Entry Deadline *</Label>
+                  <Input
+                    id="edit-entryDeadline"
+                    type="date"
+                    value={editForm.entryDeadline}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, entryDeadline: e.target.value }))}
+                    max={editForm.startDate}
+                    required
+                  />
+                  <p className="text-xs text-gray-500">
+                    Members can enter until this date.
+                  </p>
+                </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="edit-maxEntries">Maximum Entries</Label>
-              <Input
-                id="edit-maxEntries"
-                type="number"
-                value={editForm.maxEntries}
-                onChange={(e) => setEditForm(prev => ({ ...prev, maxEntries: e.target.value }))}
-                placeholder="Leave blank for no limit"
-                min="2"
-                max="128"
-              />
-            </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit-maxEntries">Maximum Entries</Label>
+                  <Input
+                    id="edit-maxEntries"
+                    type="number"
+                    value={editForm.maxEntries}
+                    onChange={(e) => setEditForm(prev => ({ ...prev, maxEntries: e.target.value }))}
+                    placeholder="Leave blank for no limit"
+                    min="2"
+                    max="128"
+                  />
+                </div>
+              </>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setEditOpen(false)} disabled={isEditing}>
@@ -739,7 +751,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
             </Button>
             <Button
               onClick={handleEditCompetition}
-              disabled={!editForm.name || !editForm.startDate || !editForm.entryDeadline || isEditing}
+              disabled={!editForm.name || isEditing}
               className="bg-emerald-600 hover:bg-emerald-700"
             >
               {isEditing ? (

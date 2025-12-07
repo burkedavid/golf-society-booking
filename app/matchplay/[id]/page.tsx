@@ -71,31 +71,30 @@ export default async function MatchplayDetailPage({ params }: PageProps) {
       {/* Header */}
       <div className="bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Top row: Back button and User menu */}
-          <div className="flex justify-between items-center pt-4">
-            <Link href="/matchplay">
-              <Button variant="ghost" size="icon" className="sm:hidden w-8 h-8 rounded-full text-white hover:bg-green-700">
-                <ArrowLeft className="w-4 h-4" />
-              </Button>
-              <Button variant="ghost" size="sm" className="hidden sm:flex text-white hover:bg-green-700">
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Back to Competitions
-              </Button>
-            </Link>
-            <ClientUserMenu variant="header" />
-          </div>
-
-          {/* Title and description row */}
-          <div className="pb-4 sm:pb-6 pt-2">
-            <h1 className="text-xl sm:text-3xl font-bold text-white flex items-center">
-              <Trophy className="w-5 h-5 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-yellow-400 flex-shrink-0" />
-              {competition.name}
-            </h1>
-            {competition.description && (
-              <p className="text-green-100 text-sm sm:text-base mt-2 ml-7 sm:ml-11">
-                {competition.description}
-              </p>
-            )}
+          <div className="flex justify-between items-start py-3 sm:py-4">
+            {/* Left side: Back + Title */}
+            <div className="flex items-start space-x-2 sm:space-x-3 min-w-0 flex-1">
+              <Link href="/matchplay" className="flex-shrink-0 mt-0.5">
+                <Button variant="ghost" size="icon" className="w-8 h-8 rounded-full text-white hover:bg-green-700">
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+              </Link>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-lg sm:text-2xl font-bold text-white flex items-center">
+                  <Trophy className="w-5 h-5 sm:w-6 sm:h-6 mr-1.5 sm:mr-2 text-yellow-400 flex-shrink-0" />
+                  <span className="truncate">{competition.name}</span>
+                </h1>
+                {competition.description && (
+                  <p className="text-green-100 text-xs sm:text-sm mt-1 line-clamp-2">
+                    {competition.description}
+                  </p>
+                )}
+              </div>
+            </div>
+            {/* Right side: User menu */}
+            <div className="flex-shrink-0 ml-2">
+              <ClientUserMenu variant="header" />
+            </div>
           </div>
         </div>
       </div>
