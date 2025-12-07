@@ -185,7 +185,6 @@ export function ProfilePhotoUpload({ user, onPhotoChange }: ProfilePhotoUploadPr
         ref={fileInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        capture="user"
         onChange={handleFileChange}
         className="hidden"
       />
