@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -33,6 +33,15 @@ export default function MemberDirectoryPage() {
   const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [previewMember, setPreviewMember] = useState<Member | null>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+
+  // Handle Enter key to dismiss keyboard
+  const handleSearchKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      searchInputRef.current?.blur()
+    }
+  }
 
   useEffect(() => {
     async function fetchMembers() {
@@ -112,11 +121,13 @@ export default function MemberDirectoryPage() {
                   <Search className="h-4 w-4 text-gray-400" />
                 </div>
                 <Input
+                  ref={searchInputRef}
                   type="text"
                   placeholder="Search members..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-9 pr-9"
+                  onKeyDown={handleSearchKeyDown}
+                  className="pl-9 pr-9 text-base"
                 />
                 {searchTerm && (
                   <button
