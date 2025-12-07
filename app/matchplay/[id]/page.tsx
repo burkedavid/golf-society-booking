@@ -67,14 +67,14 @@ export default async function MatchplayDetailPage({ params }: PageProps) {
   const userEntry = competition.entries.find(e => e.user.id === session.user.id)
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-purple-800 via-purple-700 to-indigo-800 shadow-xl">
+      <div className="bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Top row: Back button and User menu */}
           <div className="flex justify-between items-center pt-4">
             <Link href="/matchplay">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-purple-700">
+              <Button variant="ghost" size="sm" className="text-white hover:bg-green-700">
                 <ArrowLeft className="w-4 h-4 mr-1 sm:mr-2" />
                 <span className="hidden sm:inline">Back to Competitions</span>
                 <span className="sm:hidden">Back</span>
@@ -86,11 +86,11 @@ export default async function MatchplayDetailPage({ params }: PageProps) {
           {/* Title and description row */}
           <div className="pb-4 sm:pb-6 pt-2">
             <h1 className="text-xl sm:text-3xl font-bold text-white flex items-center">
-              <Trophy className="w-5 h-5 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-purple-200 flex-shrink-0" />
+              <Trophy className="w-5 h-5 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-yellow-400 flex-shrink-0" />
               {competition.name}
             </h1>
             {competition.description && (
-              <p className="text-purple-100 text-sm sm:text-base mt-2 ml-7 sm:ml-11">
+              <p className="text-green-100 text-sm sm:text-base mt-2 ml-7 sm:ml-11">
                 {competition.description}
               </p>
             )}
