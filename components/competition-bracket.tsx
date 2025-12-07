@@ -34,7 +34,8 @@ import {
   ChevronRight,
   Loader2,
   RotateCcw,
-  Edit2
+  Edit2,
+  Swords
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 import { useToast } from '@/components/ui/use-toast'
@@ -376,9 +377,9 @@ export function CompetitionBracket({
           </div>
         )}
         {isClickable && (
-          <div className="flex items-center justify-end text-xs text-purple-600 mt-1">
-            <span>Report result</span>
-            <ChevronRight className="w-3 h-3" />
+          <div className="mt-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium py-2 px-3 rounded-md flex items-center justify-center transition-colors">
+            <Swords className="w-4 h-4 mr-2" />
+            <span>Report Result</span>
           </div>
         )}
         {/* Admin edit button for completed matches */}

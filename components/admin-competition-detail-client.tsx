@@ -169,8 +169,8 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
         )
       case 'in_progress':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-purple-100 text-purple-800 border border-purple-200 shadow-sm whitespace-nowrap">
-            <span className="w-2 h-2 bg-purple-500 rounded-full animate-pulse"></span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800 border border-amber-200 shadow-sm whitespace-nowrap">
+            <span className="w-2 h-2 bg-amber-500 rounded-full animate-pulse"></span>
             In Progress
           </span>
         )

@@ -356,9 +356,27 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                 {/* Action Buttons */}
                 <div className="flex flex-wrap gap-2">
                   <Link href={`/matchplay/${competition.id}`} className="flex-1 sm:flex-none">
-                    <Button variant="outline" size="sm" className="w-full sm:w-auto">
-                      View Details
-                      <ChevronRight className="w-4 h-4 ml-1" />
+                    <Button
+                      variant={hasMatch ? "default" : "outline"}
+                      size="sm"
+                      className={`w-full sm:w-auto ${hasMatch ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}
+                    >
+                      {hasMatch ? (
+                        <>
+                          <Swords className="w-4 h-4 mr-1" />
+                          Enter Result
+                        </>
+                      ) : competition.status === 'completed' ? (
+                        <>
+                          View Bracket
+                          <ChevronRight className="w-4 h-4 ml-1" />
+                        </>
+                      ) : (
+                        <>
+                          View Details
+                          <ChevronRight className="w-4 h-4 ml-1" />
+                        </>
+                      )}
                     </Button>
                   </Link>
 

@@ -25,7 +25,8 @@ import {
   XCircle,
   Loader2,
   User,
-  GitBranch
+  GitBranch,
+  Swords
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 import { useToast } from '@/components/ui/use-toast'
@@ -120,8 +121,8 @@ export function MatchplayDetailClient({
         )
       case 'in_progress':
         return (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-purple-100 text-purple-800 border border-purple-200 shadow-sm whitespace-nowrap">
-            <span className="w-2 h-2 bg-purple-500 rounded-full animate-pulse"></span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-amber-100 text-amber-800 border border-amber-200 shadow-sm whitespace-nowrap">
+            <span className="w-2 h-2 bg-amber-500 rounded-full animate-pulse"></span>
             In Progress
           </span>
         )
@@ -362,22 +363,22 @@ export function MatchplayDetailClient({
 
       {/* Your Match Alert */}
       {pendingUserMatch && (
-        <Card className="bg-purple-50 border-purple-200">
+        <Card className="bg-amber-50 border-amber-200">
           <CardContent className="py-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center">
-                <Trophy className="w-5 h-5 text-purple-600 mr-3" />
+                <Swords className="w-5 h-5 text-amber-600 mr-3" />
                 <div>
-                  <p className="font-medium text-purple-800">
+                  <p className="font-medium text-amber-800">
                     Your Next Match: Round {pendingUserMatch.roundNumber}
                   </p>
-                  <p className="text-sm text-purple-600">
+                  <p className="text-sm text-amber-600">
                     vs {pendingUserMatch.player1Id === userId
                       ? pendingUserMatch.player2?.name
                       : pendingUserMatch.player1?.name}
                     {pendingUserMatch.roundDeadline && (
                       <span className="ml-2">
-                        (Due: {formatDateUK(new Date(pendingUserMatch.roundDeadline))})
+                        (Play by: {formatDateUK(new Date(pendingUserMatch.roundDeadline))})
                       </span>
                     )}
                   </p>
