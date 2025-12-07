@@ -13,7 +13,6 @@ import {
   Users,
   Calendar,
   Clock,
-  ArrowLeft,
   UserPlus,
   Trash2,
   Zap,
@@ -365,43 +364,44 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       {/* Header */}
       <div className="bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4 sm:py-6">
-            <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
+          {/* Mobile: Two rows / Desktop: Single row */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            {/* Row 1: Back button + Title + Status */}
+            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
               <Link href="/admin/competitions" className="flex-shrink-0">
-                <Button variant="ghost" size="icon" className="sm:hidden w-8 h-8 rounded-full text-white hover:bg-green-700">
-                  <ArrowLeft className="w-4 h-4" />
-                </Button>
-                <Button variant="ghost" size="sm" className="hidden sm:flex text-white hover:bg-green-700">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back
+                <Button variant="ghost" size="icon" className="w-8 h-8 text-white hover:bg-green-700">
+                  <Home className="w-4 h-4" />
                 </Button>
               </Link>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 sm:gap-3">
-                  <h1 className="text-lg sm:text-2xl font-bold text-white flex items-center truncate">
-                    <Trophy className="w-5 h-5 sm:w-6 sm:h-6 mr-1 sm:mr-2 text-yellow-400 flex-shrink-0" />
-                    <span className="truncate">{competition.name}</span>
-                  </h1>
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                <Trophy className="w-5 h-5 text-yellow-400 flex-shrink-0" />
+                <h1 className="text-base sm:text-xl font-bold text-white truncate">
+                  {competition.name}
+                </h1>
+                <div className="flex-shrink-0">
                   {getStatusBadge(competition.status)}
                 </div>
-                <p className="text-green-100 text-xs sm:text-sm mt-1 truncate">
-                  {competition.entries.length} entries
-                  {competition.maxEntries && ` / ${competition.maxEntries} max`}
-                </p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setEditOpen(true)}
-                className="bg-white/10 border-white/30 text-white hover:bg-white/20"
-              >
-                <Edit className="w-4 h-4 mr-1" />
-                Edit
-              </Button>
-              <ClientUserMenu variant="header" />
+
+            {/* Row 2 Mobile / Right side Desktop: Entry count + Edit + Menu */}
+            <div className="flex items-center justify-between sm:justify-end gap-2 pl-10 sm:pl-0">
+              <p className="text-green-100 text-xs sm:text-sm">
+                {competition.entries.length} entries{competition.maxEntries && ` / ${competition.maxEntries}`}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEditOpen(true)}
+                  className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-8 px-2 sm:px-3"
+                >
+                  <Edit className="w-4 h-4 sm:mr-1" />
+                  <span className="hidden sm:inline">Edit</span>
+                </Button>
+                <ClientUserMenu variant="header" />
+              </div>
             </div>
           </div>
         </div>
@@ -456,49 +456,54 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
         {/* Entries Tab */}
         {activeTab === 'entries' && (
           <Card className="bg-white/90">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="flex items-center">
-                  <Users className="w-5 h-5 mr-2 text-emerald-600" />
-                  Entries
-                </CardTitle>
-                <CardDescription>
-                  {competition.entries.length} members entered
-                  {canModifyEntries && ' - Add or remove members before generating the draw'}
-                </CardDescription>
-              </div>
-              <div className="flex gap-2">
-                {canModifyEntries && (
-                  <Button
-                    onClick={() => setAddMemberOpen(true)}
-                    className="bg-emerald-600 hover:bg-emerald-700"
-                  >
-                    <UserPlus className="w-4 h-4 mr-2" />
-                    Add Member
-                  </Button>
-                )}
-                {canGenerateDraw && (
-                  <>
+            <CardHeader className="p-4 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <CardTitle className="flex items-center text-base sm:text-lg">
+                    <Users className="w-5 h-5 mr-2 text-emerald-600" />
+                    Entries
+                  </CardTitle>
+                  <CardDescription className="text-xs sm:text-sm">
+                    {competition.entries.length} members entered
+                    {canModifyEntries && ' - Add or remove members before generating the draw'}
+                  </CardDescription>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {canModifyEntries && (
                     <Button
-                      variant="outline"
-                      onClick={() => setManualDrawOpen(true)}
-                      className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                      size="sm"
+                      onClick={() => setAddMemberOpen(true)}
+                      className="bg-emerald-600 hover:bg-emerald-700"
                     >
-                      <Pencil className="w-4 h-4 mr-2" />
-                      Manual Draw
+                      <UserPlus className="w-4 h-4 sm:mr-2" />
+                      <span className="hidden sm:inline">Add Member</span>
                     </Button>
-                    <Button
-                      onClick={() => setGenerateDrawOpen(true)}
-                      className="bg-green-600 hover:bg-green-700"
-                    >
-                      <Zap className="w-4 h-4 mr-2" />
-                      Random Draw
-                    </Button>
-                  </>
-                )}
+                  )}
+                  {canGenerateDraw && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setManualDrawOpen(true)}
+                        className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                      >
+                        <Pencil className="w-4 h-4 sm:mr-2" />
+                        <span className="hidden sm:inline">Manual Draw</span>
+                      </Button>
+                      <Button
+                        size="sm"
+                        onClick={() => setGenerateDrawOpen(true)}
+                        className="bg-green-600 hover:bg-green-700"
+                      >
+                        <Zap className="w-4 h-4 sm:mr-2" />
+                        <span className="hidden sm:inline">Random Draw</span>
+                      </Button>
+                    </>
+                  )}
+                </div>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-4 sm:p-6 pt-0">
               {competition.entries.length === 0 ? (
                 <div className="text-center py-8 text-gray-500">
                   <Users className="w-12 h-12 mx-auto mb-4 text-gray-300" />
@@ -507,25 +512,19 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
               ) : (
                 <div className="divide-y">
                   {competition.entries.map((entry, index) => (
-                    <div key={entry.id} className="py-3 flex items-center justify-between">
-                      <div className="flex items-center space-x-4">
-                        <span className="text-gray-400 text-sm w-6">{index + 1}.</span>
-                        <div>
-                          <div className="font-medium text-gray-900 flex items-center gap-2">
-                            {entry.user.name}
+                    <div key={entry.id} className="py-2 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-gray-400 text-xs w-4 flex-shrink-0">{index + 1}.</span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 text-sm">
+                            <span className="font-medium text-gray-900 truncate">{entry.user.name}</span>
+                            <span className="text-gray-400">({entry.user.handicap})</span>
                             {entry.enteredByAdmin && (
-                              <Badge variant="secondary" className="text-xs">Added by admin</Badge>
+                              <Badge variant="secondary" className="text-[10px] px-1.5 py-0 flex-shrink-0 hidden sm:inline-flex">Admin</Badge>
                             )}
                           </div>
-                          <div className="text-sm text-gray-500 flex items-center gap-3">
-                            <span>{entry.user.memberNumber}</span>
-                            <span>H: {entry.user.handicap}</span>
-                            {entry.user.email && (
-                              <span className="flex items-center">
-                                <Mail className="w-3 h-3 mr-1" />
-                                {entry.user.email}
-                              </span>
-                            )}
+                          <div className="text-xs text-gray-500 hidden sm:block">
+                            {entry.user.memberNumber} · {entry.user.email}
                           </div>
                         </div>
                       </div>
@@ -533,7 +532,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
                         <Button
                           variant="ghost"
                           size="sm"
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50 flex-shrink-0 h-7 w-7 p-0"
                           onClick={() => setEntryToRemove(entry)}
                         >
                           <Trash2 className="w-4 h-4" />
