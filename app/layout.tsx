@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { AuthProvider } from '@/components/auth-provider'
 import { Toaster } from '@/components/ui/toaster'
+import { BottomNav } from '@/components/bottom-nav'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -86,7 +87,10 @@ export default function RootLayout({
       </head>
       <body className={inter.className} suppressHydrationWarning>
         <AuthProvider>
-          {children}
+          <div className="pb-14 sm:pb-0">
+            {children}
+          </div>
+          <BottomNav />
           <Toaster />
         </AuthProvider>
         {/* Remove loading overlay once app is ready - use requestAnimationFrame to wait for hydration */}

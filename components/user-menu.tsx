@@ -17,8 +17,6 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
 
-  console.log('UserMenu status:', status, 'session:', session) // Debug log
-
   // Show loading state while session is being fetched
   if (status === 'loading') {
     return (
@@ -29,13 +27,10 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
   }
 
   if (!session) {
-    console.log('UserMenu: No session found') // Debug log
     return null
   }
 
   const handleLogout = async () => {
-    console.log('UserMenu: Logging out...') // Debug log
-
     // Clear browser storage
     if (typeof window !== 'undefined') {
       localStorage.clear()
@@ -78,6 +73,90 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
     router.push('/member/my-golf')
   }
 
+  const isAdmin = session.user.role === 'admin'
+
+  // Mobile member view: Just a logout button (nav items are in bottom nav)
+  if (!isAdmin) {
+    return (
+      <>
+        {/* Mobile: Simple logout button */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleLogout}
+          className={`sm:hidden ${variant === 'header' ? 'text-white hover:bg-white/10' : 'text-red-600 hover:bg-red-50'}`}
+        >
+          <LogOut className="w-4 h-4" />
+        </Button>
+
+        {/* Desktop: Full dropdown menu */}
+        <div className="relative hidden sm:block">
+          <Button
+            variant="ghost"
+            onClick={() => setIsOpen(!isOpen)}
+            className={variant === 'header'
+              ? "flex items-center space-x-2 text-white hover:text-green-100 hover:bg-white/10 h-10 px-4"
+              : "flex items-center space-x-2 text-gray-700 hover:text-gray-900 h-10 px-4"
+            }
+          >
+            <Menu className={`w-5 h-5 ${variant === 'header' ? 'text-white' : ''}`} />
+            <span>Menu</span>
+            <ChevronDown className={`w-4 h-4 ${variant === 'header' ? 'text-white' : ''}`} />
+          </Button>
+
+          {isOpen && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
+              <Card className="absolute right-0 mt-2 w-80 z-50 shadow-xl border-2">
+                <CardContent className="p-4">
+                  <div className="flex items-center space-x-3 mb-4">
+                    <ProfileAvatar
+                      user={{ name: session.user.name, profileImageUrl: session.user.profileImageUrl }}
+                      size="md"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium text-gray-900 truncate">{session.user.name}</p>
+                      <p className="text-sm text-gray-500 truncate">{session.user.email}</p>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-3 space-y-2">
+                    <div className="text-xs text-gray-500 space-y-1">
+                      <div>Member #{session.user.memberNumber}</div>
+                      <div>Handicap: {session.user.handicap}</div>
+                    </div>
+
+                    <Button onClick={handleDirectory} variant="outline" size="sm" className="w-full mt-3 text-blue-600 border-blue-200 hover:bg-blue-50">
+                      <Users className="w-4 h-4 mr-2" />
+                      Member Directory
+                    </Button>
+                    <Button onClick={handleCompetitions} variant="outline" size="sm" className="w-full mt-2 text-purple-600 border-purple-200 hover:bg-purple-50">
+                      <Trophy className="w-4 h-4 mr-2" />
+                      Competitions
+                    </Button>
+                    <Button onClick={handleMyGolf} variant="outline" size="sm" className="w-full mt-2 text-amber-600 border-amber-200 hover:bg-amber-50">
+                      <TrendingUp className="w-4 h-4 mr-2" />
+                      My Golf
+                    </Button>
+                    <Button onClick={handleProfile} variant="outline" size="sm" className="w-full mt-2 text-green-600 border-green-200 hover:bg-green-50">
+                      <User className="w-4 h-4 mr-2" />
+                      Profile
+                    </Button>
+                    <Button onClick={handleLogout} variant="outline" size="sm" className="w-full mt-3 text-red-600 border-red-200 hover:bg-red-50">
+                      <LogOut className="w-4 h-4 mr-2" />
+                      Sign Out
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </div>
+      </>
+    )
+  }
+
+  // Admin view: Full dropdown menu on all screen sizes
   const buttonClasses = variant === 'header'
     ? "flex items-center space-x-2 text-white hover:text-green-100 hover:bg-white/10 h-12 sm:h-10 px-3 sm:px-4"
     : "flex items-center space-x-2 text-gray-700 hover:text-gray-900 h-12 sm:h-10 px-3 sm:px-4"
@@ -98,13 +177,7 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
 
       {isOpen && (
         <>
-          {/* Backdrop */}
-          <div 
-            className="fixed inset-0 z-40" 
-            onClick={() => setIsOpen(false)}
-          />
-          
-          {/* Menu */}
+          <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
           <Card className="absolute right-0 mt-2 w-80 z-50 shadow-xl border-2">
             <CardContent className="p-4">
               <div className="flex items-center space-x-3 mb-4">
@@ -117,86 +190,22 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
                   <p className="text-sm text-gray-500 truncate">{session.user.email}</p>
                 </div>
               </div>
-              
+
               <div className="border-t pt-3 space-y-2">
                 <div className="text-xs text-gray-500 space-y-1">
                   <div>Member #{session.user.memberNumber}</div>
-                  {session.user.role !== 'admin' && (
-                    <div>Handicap: {session.user.handicap}</div>
-                  )}
                   <div className="capitalize">Role: {session.user.role}</div>
                 </div>
 
-                {session.user.role === 'admin' && (
-                  <>
-                    <Button
-                      onClick={handleHelp}
-                      variant="outline"
-                      size="sm"
-                      className="w-full mt-3 text-emerald-600 border-emerald-200 hover:bg-emerald-50"
-                    >
-                      <HelpCircle className="w-4 h-4 mr-2" />
-                      Help Guide
-                    </Button>
-                    <Button
-                      onClick={handleSettings}
-                      variant="outline"
-                      size="sm"
-                      className="w-full mt-2 text-blue-600 border-blue-200 hover:bg-blue-50"
-                    >
-                      <Settings className="w-4 h-4 mr-2" />
-                      Settings
-                    </Button>
-                  </>
-                )}
-
-                {session.user.role !== 'admin' && (
-                  <>
-                    <Button
-                      onClick={handleDirectory}
-                      variant="outline"
-                      size="sm"
-                      className="w-full mt-3 text-blue-600 border-blue-200 hover:bg-blue-50"
-                    >
-                      <Users className="w-4 h-4 mr-2" />
-                      Member Directory
-                    </Button>
-                    <Button
-                      onClick={handleCompetitions}
-                      variant="outline"
-                      size="sm"
-                      className="w-full mt-2 text-purple-600 border-purple-200 hover:bg-purple-50"
-                    >
-                      <Trophy className="w-4 h-4 mr-2" />
-                      Competitions
-                    </Button>
-                    <Button
-                      onClick={handleMyGolf}
-                      variant="outline"
-                      size="sm"
-                      className="w-full mt-2 text-amber-600 border-amber-200 hover:bg-amber-50"
-                    >
-                      <TrendingUp className="w-4 h-4 mr-2" />
-                      My Golf
-                    </Button>
-                    <Button
-                      onClick={handleProfile}
-                      variant="outline"
-                      size="sm"
-                      className="w-full mt-2 text-green-600 border-green-200 hover:bg-green-50"
-                    >
-                      <User className="w-4 h-4 mr-2" />
-                      Profile
-                    </Button>
-                  </>
-                )}
-
-                <Button
-                  onClick={handleLogout}
-                  variant="outline"
-                  size="sm"
-                  className="w-full mt-3 text-red-600 border-red-200 hover:bg-red-50"
-                >
+                <Button onClick={handleHelp} variant="outline" size="sm" className="w-full mt-3 text-emerald-600 border-emerald-200 hover:bg-emerald-50">
+                  <HelpCircle className="w-4 h-4 mr-2" />
+                  Help Guide
+                </Button>
+                <Button onClick={handleSettings} variant="outline" size="sm" className="w-full mt-2 text-blue-600 border-blue-200 hover:bg-blue-50">
+                  <Settings className="w-4 h-4 mr-2" />
+                  Settings
+                </Button>
+                <Button onClick={handleLogout} variant="outline" size="sm" className="w-full mt-3 text-red-600 border-red-200 hover:bg-red-50">
                   <LogOut className="w-4 h-4 mr-2" />
                   Sign Out
                 </Button>

@@ -1,0 +1,53 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
+import Link from 'next/link'
+import { useSession } from 'next-auth/react'
+import { Users, Trophy, TrendingUp, User, Home } from 'lucide-react'
+
+export function BottomNav() {
+  const { data: session } = useSession()
+  const pathname = usePathname()
+
+  // Only show for logged-in non-admin users
+  if (!session || session.user.role === 'admin') {
+    return null
+  }
+
+  const navItems = [
+    { href: '/dashboard', icon: Home, label: 'Home' },
+    { href: '/member/directory', icon: Users, label: 'Members' },
+    { href: '/matchplay', icon: Trophy, label: 'Compete' },
+    { href: '/member/my-golf', icon: TrendingUp, label: 'My Golf' },
+    { href: '/profile', icon: User, label: 'Profile' },
+  ]
+
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 sm:hidden safe-area-bottom">
+      <div className="flex justify-around items-center h-14">
+        {navItems.map((item) => {
+          const isActive = pathname === item.href ||
+            (item.href !== '/dashboard' && pathname.startsWith(item.href))
+          const Icon = item.icon
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`flex flex-col items-center justify-center flex-1 h-full transition-colors ${
+                isActive
+                  ? 'text-green-600'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <Icon className={`w-5 h-5 ${isActive ? 'stroke-[2.5]' : ''}`} />
+              <span className={`text-[10px] mt-0.5 ${isActive ? 'font-semibold' : ''}`}>
+                {item.label}
+              </span>
+            </Link>
+          )
+        })}
+      </div>
+    </nav>
+  )
+}
