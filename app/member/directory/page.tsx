@@ -68,7 +68,7 @@ export default function MemberDirectoryPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4 sm:py-6">
             <div className="flex items-center space-x-2 sm:space-x-4">
-              <Link href="/member/dashboard">
+              <Link href="/dashboard">
                 <Button variant="ghost" size="sm" className="text-white hover:bg-green-700">
                   <ArrowLeft className="w-4 h-4 mr-1 sm:mr-2" />
                   <span className="hidden sm:inline">Back to Dashboard</span>
