@@ -42,6 +42,7 @@ import {
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 import { useToast } from '@/components/ui/use-toast'
+import { ProfilePhotoDialog } from '@/components/profile-photo-dialog'
 
 interface Player {
   id: string
@@ -98,6 +99,9 @@ export function CompetitionBracket({
   const [swapMode, setSwapMode] = useState(false)
   const [swapSelection, setSwapSelection] = useState<{ matchId: string, slot: 'player1' | 'player2' } | null>(null)
   const [isSwapping, setIsSwapping] = useState(false)
+
+  // Photo preview state
+  const [previewPlayer, setPreviewPlayer] = useState<Player | null>(null)
 
   const { toast } = useToast()
 
@@ -398,14 +402,18 @@ export function CompetitionBracket({
           ? 'bg-green-100 border-2 border-green-500'
           : 'bg-white border border-gray-200'
       }`}>
-        {/* Avatar */}
+        {/* Avatar - clickable if has profile image */}
         {player.profileImageUrl ? (
           <Image
             src={player.profileImageUrl}
             alt={player.name}
             width={32}
             height={32}
-            className="w-8 h-8 rounded-full object-cover flex-shrink-0"
+            className="w-8 h-8 rounded-full object-cover flex-shrink-0 cursor-pointer hover:ring-2 hover:ring-emerald-400 transition-all"
+            onClick={(e) => {
+              e.stopPropagation()
+              setPreviewPlayer(player)
+            }}
           />
         ) : (
           <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center flex-shrink-0">
@@ -468,14 +476,20 @@ export function CompetitionBracket({
             }
           }}
         >
-          {/* Avatar */}
+          {/* Avatar - clickable if has profile image and not in swap mode */}
           {player.profileImageUrl ? (
             <Image
               src={player.profileImageUrl}
               alt={player.name}
               width={32}
               height={32}
-              className="w-8 h-8 rounded-full object-cover flex-shrink-0"
+              className={`w-8 h-8 rounded-full object-cover flex-shrink-0 ${!swapMode ? 'cursor-pointer hover:ring-2 hover:ring-emerald-400 transition-all' : ''}`}
+              onClick={(e) => {
+                if (!swapMode) {
+                  e.stopPropagation()
+                  setPreviewPlayer(player)
+                }
+              }}
             />
           ) : (
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center flex-shrink-0">
@@ -948,6 +962,15 @@ export function CompetitionBracket({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Photo Preview Dialog */}
+      <ProfilePhotoDialog
+        open={!!previewPlayer}
+        onOpenChange={(open) => !open && setPreviewPlayer(null)}
+        name={previewPlayer?.name || ''}
+        profileImageUrl={previewPlayer?.profileImageUrl || null}
+        handicap={previewPlayer?.handicap}
+      />
     </>
   )
 }

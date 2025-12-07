@@ -33,12 +33,13 @@ import { formatDateUK } from '@/lib/utils'
 import { useToast } from '@/components/ui/use-toast'
 import { useRouter } from 'next/navigation'
 import { ProfileAvatar } from '@/components/profile-avatar'
+import { ProfilePhotoDialog } from '@/components/profile-photo-dialog'
 
 interface PendingMatch {
   id: string
   roundNumber: number
-  player1: { id: string; name: string; email: string; phone: string | null; profileImageUrl: string | null } | null
-  player2: { id: string; name: string; email: string; phone: string | null; profileImageUrl: string | null } | null
+  player1: { id: string; name: string; email: string; phone: string | null; profileImageUrl: string | null; handicap?: number | null } | null
+  player2: { id: string; name: string; email: string; phone: string | null; profileImageUrl: string | null; handicap?: number | null } | null
   roundDeadline: string | null
 }
 
@@ -70,6 +71,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
   const [loadingId, setLoadingId] = useState<string | null>(null)
   const [withdrawDialogOpen, setWithdrawDialogOpen] = useState(false)
   const [competitionToWithdraw, setCompetitionToWithdraw] = useState<Competition | null>(null)
+  const [previewPlayer, setPreviewPlayer] = useState<{ name: string; profileImageUrl: string | null; handicap?: number | null } | null>(null)
   const { toast } = useToast()
   const router = useRouter()
 
@@ -334,6 +336,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                           <ProfileAvatar
                             user={{ name: opponent.name, profileImageUrl: opponent.profileImageUrl }}
                             size="md"
+                            onClick={opponent.profileImageUrl ? () => setPreviewPlayer(opponent) : undefined}
                           />
                         )}
                         <div className="flex-1 min-w-0">
@@ -479,6 +482,15 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Profile Photo Preview Dialog */}
+      <ProfilePhotoDialog
+        open={!!previewPlayer}
+        onOpenChange={(open) => !open && setPreviewPlayer(null)}
+        name={previewPlayer?.name || ''}
+        profileImageUrl={previewPlayer?.profileImageUrl || null}
+        handicap={previewPlayer?.handicap}
+      />
     </>
   )
 }

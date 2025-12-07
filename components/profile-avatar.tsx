@@ -10,6 +10,7 @@ interface ProfileAvatarProps {
   }
   size?: 'sm' | 'md' | 'lg' | 'xl'
   className?: string
+  onClick?: () => void
 }
 
 const sizeClasses = {
@@ -56,18 +57,26 @@ function getGradientFromName(name: string): string {
   return gradients[Math.abs(hash) % gradients.length]
 }
 
-export function ProfileAvatar({ user, size = 'md', className }: ProfileAvatarProps) {
+export function ProfileAvatar({ user, size = 'md', className, onClick }: ProfileAvatarProps) {
   const initials = getInitials(user.name)
   const gradient = getGradientFromName(user.name)
   const imageSize = imageSizes[size]
 
+  const clickableClasses = onClick && user.profileImageUrl
+    ? 'cursor-pointer hover:ring-2 hover:ring-emerald-400 transition-all'
+    : ''
+
   if (user.profileImageUrl) {
     return (
-      <div className={cn(
-        'relative rounded-full overflow-hidden flex-shrink-0',
-        sizeClasses[size],
-        className
-      )}>
+      <div
+        className={cn(
+          'relative rounded-full overflow-hidden flex-shrink-0',
+          sizeClasses[size],
+          clickableClasses,
+          className
+        )}
+        onClick={onClick}
+      >
         <Image
           src={user.profileImageUrl}
           alt={`${user.name}'s profile photo`}
