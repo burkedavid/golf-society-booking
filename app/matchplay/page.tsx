@@ -35,8 +35,8 @@ export default async function MatchplayPage() {
       },
       matches: {
         include: {
-          player1: { select: { id: true, name: true } },
-          player2: { select: { id: true, name: true } },
+          player1: { select: { id: true, name: true, email: true, phone: true, profileImageUrl: true } },
+          player2: { select: { id: true, name: true, email: true, phone: true, profileImageUrl: true } },
           winner: { select: { id: true, name: true } }
         },
         orderBy: [

@@ -25,17 +25,20 @@ import {
   XCircle,
   AlertCircle,
   Loader2,
-  Swords
+  Swords,
+  Mail,
+  Phone
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 import { useToast } from '@/components/ui/use-toast'
 import { useRouter } from 'next/navigation'
+import { ProfileAvatar } from '@/components/profile-avatar'
 
 interface PendingMatch {
   id: string
   roundNumber: number
-  player1: { id: string; name: string } | null
-  player2: { id: string; name: string } | null
+  player1: { id: string; name: string; email: string; phone: string | null; profileImageUrl: string | null } | null
+  player2: { id: string; name: string; email: string; phone: string | null; profileImageUrl: string | null } | null
   roundDeadline: string | null
 }
 
@@ -294,24 +297,63 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                 )}
 
                 {/* Pending Match Alert */}
-                {hasMatch && pendingMatch && (
-                  <div className="mb-4 p-3 bg-purple-50 border border-purple-200 rounded-lg">
-                    <div className="flex items-center text-sm text-purple-800">
-                      <Swords className="w-4 h-4 mr-2" />
-                      <span className="font-medium">
-                        You have a pending match vs{' '}
-                        {pendingMatch.player1?.id === userId
-                          ? pendingMatch.player2?.name
-                          : pendingMatch.player1?.name}
-                      </span>
+                {hasMatch && pendingMatch && (() => {
+                  const opponent = pendingMatch.player1?.id === userId
+                    ? pendingMatch.player2
+                    : pendingMatch.player1
+                  return (
+                    <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+                      <div className="flex items-start gap-3">
+                        {/* Opponent Profile Photo */}
+                        {opponent && (
+                          <ProfileAvatar
+                            user={{ name: opponent.name, profileImageUrl: opponent.profileImageUrl }}
+                            size="md"
+                          />
+                        )}
+                        <div className="flex-1">
+                          <div className="flex items-center text-sm text-green-800">
+                            <Swords className="w-4 h-4 mr-2" />
+                            <span className="font-medium">
+                              You have a pending match vs {opponent?.name}
+                            </span>
+                          </div>
+                          {pendingMatch.roundDeadline && (
+                            <p className="text-xs text-green-600 mt-1 ml-6">
+                              Due by {formatDateUK(new Date(pendingMatch.roundDeadline))}
+                            </p>
+                          )}
+                          {/* Opponent Contact Details */}
+                          {opponent && (opponent.email || opponent.phone) && (
+                            <div className="mt-2 ml-6 space-y-1">
+                              <p className="text-xs text-gray-500 font-medium">Contact {opponent.name.split(' ')[0]}:</p>
+                              <div className="flex flex-wrap gap-3">
+                                {opponent.email && (
+                                  <a
+                                    href={`mailto:${opponent.email}`}
+                                    className="inline-flex items-center text-xs text-green-700 hover:text-green-900 hover:underline"
+                                  >
+                                    <Mail className="w-3 h-3 mr-1" />
+                                    {opponent.email}
+                                  </a>
+                                )}
+                                {opponent.phone && (
+                                  <a
+                                    href={`tel:${opponent.phone}`}
+                                    className="inline-flex items-center text-xs text-green-700 hover:text-green-900 hover:underline"
+                                  >
+                                    <Phone className="w-3 h-3 mr-1" />
+                                    {opponent.phone}
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                    {pendingMatch.roundDeadline && (
-                      <p className="text-xs text-purple-600 mt-1 ml-6">
-                        Due by {formatDateUK(new Date(pendingMatch.roundDeadline))}
-                      </p>
-                    )}
-                  </div>
-                )}
+                  )
+                })()}
 
                 {/* Action Buttons */}
                 <div className="flex flex-wrap gap-2">
