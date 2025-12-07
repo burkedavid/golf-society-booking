@@ -85,7 +85,18 @@ export default async function AdminDashboard() {
     }
   })
 
-  const totalBookings = await prisma.booking.count()
+  // Count pending matchplay matches (matches without a winner in active competitions)
+  const pendingMatches = await prisma.match.count({
+    where: {
+      winnerId: null,
+      competition: {
+        status: { in: ['draw_made', 'in_progress'] }
+      },
+      // Only count matches where both players are assigned (not byes or waiting for opponent)
+      player1Id: { not: null },
+      player2Id: { not: null }
+    }
+  })
 
   const totalRevenue = await prisma.booking.aggregate({
     _sum: {
@@ -159,19 +170,19 @@ export default async function AdminDashboard() {
                 </div>
               </div>
               <Link href="/admin/members" className="hidden sm:block">
-                <Button variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20">
+                <Button variant="outline" className="bg-white/10 border-white/30 text-white hover:bg-white/20">
                   <UserCog className="w-4 h-4 mr-2" />
                   Members
                 </Button>
               </Link>
               <Link href="/admin/competitions" className="hidden sm:block">
-                <Button variant="outline" className="bg-purple-600/80 border-purple-400/50 text-white hover:bg-purple-500">
+                <Button variant="outline" className="bg-white/10 border-white/30 text-white hover:bg-white/20">
                   <Trophy className="w-4 h-4 mr-2" />
                   Competitions
                 </Button>
               </Link>
               <Link href="/admin/outings/create" className="hidden sm:block">
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg">
+                <Button className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg border border-emerald-500">
                   <Plus className="w-4 h-4 mr-2" />
                   Create Outing
                 </Button>
@@ -193,13 +204,13 @@ export default async function AdminDashboard() {
               </Button>
             </Link>
             <Link href="/admin/competitions">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-purple-600 bg-purple-500/50">
+              <Button variant="ghost" size="sm" className="text-white hover:bg-green-600">
                 <Trophy className="w-4 h-4 mr-1" />
                 Comps
               </Button>
             </Link>
             <Link href="/admin/outings/create">
-              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white">
+              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white">
                 <Plus className="w-4 h-4 mr-1" />
                 Create
               </Button>
@@ -262,15 +273,15 @@ export default async function AdminDashboard() {
           </Card>
 
           <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
+            <CardHeader className="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
               <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
-                <Trophy className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                Bookings
+                <Swords className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                Matches
               </CardTitle>
             </CardHeader>
             <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{totalBookings}</div>
-              <p className="text-xs sm:text-sm text-gray-600">All time</p>
+              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{pendingMatches}</div>
+              <p className="text-xs sm:text-sm text-gray-600">Pending</p>
             </CardContent>
           </Card>
 

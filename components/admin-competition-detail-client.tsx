@@ -103,19 +103,9 @@ interface AdminCompetitionDetailClientProps {
 export function AdminCompetitionDetailClient({ competition: initialCompetition }: AdminCompetitionDetailClientProps) {
   const [competition, setCompetition] = useState(initialCompetition)
 
-  // Get initial tab from URL hash or default based on competition state
-  const getInitialTab = (): 'entries' | 'bracket' | 'matches' => {
-    if (typeof window !== 'undefined') {
-      const hash = window.location.hash.replace('#', '')
-      if (hash === 'bracket' || hash === 'entries' || hash === 'matches') {
-        return hash
-      }
-    }
-    // Default to bracket if draw has been made
-    return initialCompetition.matches.length > 0 ? 'bracket' : 'entries'
-  }
-
-  const [activeTab, setActiveTab] = useState<'entries' | 'bracket' | 'matches'>(getInitialTab)
+  // Default to bracket if draw has been made, otherwise entries
+  const defaultTab = initialCompetition.matches.length > 0 ? 'bracket' : 'entries'
+  const [activeTab, setActiveTab] = useState<'entries' | 'bracket' | 'matches'>(defaultTab)
   const [addMemberOpen, setAddMemberOpen] = useState(false)
   const [selectedMember, setSelectedMember] = useState<any>(null)
   const [isAddingMember, setIsAddingMember] = useState(false)
@@ -137,11 +127,17 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
   const router = useRouter()
   const { toast } = useToast()
 
+  // Read URL hash on mount and sync tab state (client-side only)
+  useEffect(() => {
+    const hash = window.location.hash.replace('#', '')
+    if (hash === 'bracket' || hash === 'entries' || hash === 'matches') {
+      setActiveTab(hash)
+    }
+  }, [])
+
   // Update URL hash when tab changes
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      window.history.replaceState(null, '', `#${activeTab}`)
-    }
+    window.history.replaceState(null, '', `#${activeTab}`)
   }, [activeTab])
 
   const isDeadlinePassed = new Date() > new Date(competition.entryDeadline)
@@ -617,20 +613,22 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Generate Tournament Draw</AlertDialogTitle>
-            <AlertDialogDescription className="space-y-2">
-              <p>You are about to generate the bracket for this competition.</p>
-              <div className="mt-4 p-4 bg-emerald-50 rounded-lg">
-                <p className="font-medium text-emerald-800">Draw Summary:</p>
-                <ul className="mt-2 text-sm text-emerald-700 space-y-1">
-                  <li>Entries: {entryCount} members</li>
-                  <li>Bracket size: {bracketSize} slots</li>
-                  <li>Byes needed: {byesNeeded}</li>
-                  <li>Total rounds: {Math.log2(bracketSize)}</li>
-                </ul>
+            <AlertDialogDescription asChild>
+              <div className="space-y-2 text-sm text-muted-foreground">
+                <p>You are about to generate the bracket for this competition.</p>
+                <div className="mt-4 p-4 bg-emerald-50 rounded-lg">
+                  <p className="font-medium text-emerald-800">Draw Summary:</p>
+                  <ul className="mt-2 text-sm text-emerald-700 space-y-1">
+                    <li>Entries: {entryCount} members</li>
+                    <li>Bracket size: {bracketSize} slots</li>
+                    <li>Byes needed: {byesNeeded}</li>
+                    <li>Total rounds: {Math.log2(bracketSize)}</li>
+                  </ul>
+                </div>
+                <p className="text-orange-600 font-medium mt-4">
+                  This action cannot be undone. Entries will be locked.
+                </p>
               </div>
-              <p className="text-orange-600 font-medium mt-4">
-                This action cannot be undone. Entries will be locked.
-              </p>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
