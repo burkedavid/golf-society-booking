@@ -53,11 +53,12 @@ export default async function MatchplayPage() {
 
   // Transform competitions to include winner info
   const competitionsWithWinner = competitions.map(comp => {
-    // Find final match (highest round number)
+    // Find final match (highest round number) to determine total rounds
     const finalMatch = comp.matches.length > 0
       ? comp.matches.reduce((max, m) => m.roundNumber > max.roundNumber ? m : max, comp.matches[0])
       : null
     const winner = finalMatch?.winner || null
+    const totalRounds = finalMatch?.roundNumber || 0
 
     // Filter to user's pending matches for the list display
     // Use player1?.id and player2?.id since we're using include (not raw fields)
@@ -68,7 +69,8 @@ export default async function MatchplayPage() {
     return {
       ...comp,
       matches: userPendingMatches,
-      winner
+      winner,
+      totalRounds
     }
   })
 

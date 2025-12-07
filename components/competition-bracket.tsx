@@ -104,15 +104,16 @@ export function CompetitionBracket({
   const totalRounds = Object.keys(rounds).length
 
   const getRoundName = (roundNumber: number) => {
-    const roundsFromEnd = totalRounds - roundNumber + 1
-    switch (roundsFromEnd) {
-      case 1: return 'Final'
-      case 2: return 'Semi-Finals'
-      case 3: return 'Quarter-Finals'
-      case 4: return 'Round of 16'
-      case 5: return 'Round of 32'
-      default: return `Round ${roundNumber}`
-    }
+    const roundsFromEnd = totalRounds - roundNumber
+
+    if (roundsFromEnd === 0) return 'Final'
+    if (roundsFromEnd === 1) return 'Semi-Finals'
+    if (roundsFromEnd === 2) return 'Quarter-Finals'
+
+    // For earlier rounds, calculate the "Round of X" based on how many players remain
+    // Round of 16, 32, 64, 128, etc.
+    const playersRemaining = Math.pow(2, roundsFromEnd + 1)
+    return `Round of ${playersRemaining}`
   }
 
   const getMatchStatusBadge = (match: Match) => {

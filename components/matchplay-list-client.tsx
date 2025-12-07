@@ -51,6 +51,7 @@ interface Competition {
   endDate: string | null
   entryDeadline: string
   maxEntries: number | null
+  totalRounds: number
   _count: {
     entries: number
   }
@@ -98,6 +99,20 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
       default:
         return <Badge>{status}</Badge>
     }
+  }
+
+  // Get round name based on round number and total rounds
+  const getRoundName = (roundNumber: number, totalRounds: number) => {
+    const roundsFromEnd = totalRounds - roundNumber
+
+    if (roundsFromEnd === 0) return 'Final'
+    if (roundsFromEnd === 1) return 'Semi Final'
+    if (roundsFromEnd === 2) return 'Quarter Final'
+
+    // For earlier rounds, calculate the "Round of X" based on how many players remain
+    // Round of 16, 32, 64, 128, etc.
+    const playersRemaining = Math.pow(2, roundsFromEnd + 1)
+    return `Round of ${playersRemaining}`
   }
 
   const getDeadlineStatus = (deadline: string) => {
@@ -296,11 +311,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                   const opponent = pendingMatch.player1?.id === userId
                     ? pendingMatch.player2
                     : pendingMatch.player1
-                  const roundName = pendingMatch.roundNumber === 1 ? 'Round 1' :
-                                    pendingMatch.roundNumber === 2 ? 'Round 2' :
-                                    pendingMatch.roundNumber === 3 ? 'Quarter Final' :
-                                    pendingMatch.roundNumber === 4 ? 'Semi Final' :
-                                    pendingMatch.roundNumber === 5 ? 'Final' : `Round ${pendingMatch.roundNumber}`
+                  const roundName = getRoundName(pendingMatch.roundNumber, competition.totalRounds)
 
                   // Check if opponent is known yet
                   const isWaitingForOpponent = !opponent

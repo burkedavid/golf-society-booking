@@ -138,6 +138,23 @@ export function MatchplayDetailClient({
     }
   }
 
+  // Get round name based on round number and total rounds
+  const getRoundName = (roundNumber: number) => {
+    const totalRounds = competition.matches.length > 0
+      ? Math.max(...competition.matches.map(m => m.roundNumber))
+      : 0
+    const roundsFromEnd = totalRounds - roundNumber
+
+    if (roundsFromEnd === 0) return 'Final'
+    if (roundsFromEnd === 1) return 'Semi Final'
+    if (roundsFromEnd === 2) return 'Quarter Final'
+
+    // For earlier rounds, calculate the "Round of X" based on how many players remain
+    // Round of 16, 32, 64, 128, etc.
+    const playersRemaining = Math.pow(2, roundsFromEnd + 1)
+    return `Round of ${playersRemaining}`
+  }
+
   const getDeadlineStatus = () => {
     const now = new Date()
     const deadlineDate = new Date(competition.entryDeadline)
@@ -370,7 +387,7 @@ export function MatchplayDetailClient({
                 <Swords className="w-5 h-5 text-amber-600 mr-3" />
                 <div>
                   <p className="font-medium text-amber-800">
-                    Your Next Match: Round {pendingUserMatch.roundNumber}
+                    Your Next Match: {getRoundName(pendingUserMatch.roundNumber)}
                   </p>
                   <p className="text-sm text-amber-600">
                     vs {pendingUserMatch.player1Id === userId
