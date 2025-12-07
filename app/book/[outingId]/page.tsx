@@ -64,7 +64,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
   // Form state
   const [guestCount, setGuestCount] = useState(0)
   const [guestNames, setGuestNames] = useState<string[]>([])
-  const [guestHandicaps, setGuestHandicaps] = useState<number[]>([])
+  const [guestHandicaps, setGuestHandicaps] = useState<string[]>([])
   const [guestStarters, setGuestStarters] = useState<string[]>([])
   const [guestMainCourses, setGuestMainCourses] = useState<string[]>([])
   const [guestDesserts, setGuestDesserts] = useState<string[]>([])
@@ -112,8 +112,8 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
     setGuestCount(count)
     // Initialize arrays for new guest count
     setGuestNames(Array(count).fill(''))
-    // For Christmas dinners, handicap is not relevant, so set to 0
-    const defaultHandicap = outing?.eventType === 'christmas_dinner' ? 0 : 28
+    // For Christmas dinners, handicap is not relevant, so set to '0'
+    const defaultHandicap = outing?.eventType === 'christmas_dinner' ? '0' : '28'
     setGuestHandicaps(Array(count).fill(defaultHandicap))
     setGuestStarters(Array(count).fill(''))
     setGuestMainCourses(Array(count).fill(''))
@@ -127,7 +127,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
     setGuestNames(newNames)
   }
 
-  const handleGuestHandicapChange = (index: number, handicap: number) => {
+  const handleGuestHandicapChange = (index: number, handicap: string) => {
     const newHandicaps = [...guestHandicaps]
     newHandicaps[index] = handicap
     setGuestHandicaps(newHandicaps)
@@ -229,7 +229,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
           outingId: outing.id,
           guestCount,
           guestNames: guestNames.filter(name => name.trim() !== ''),
-          guestHandicaps,
+          guestHandicaps: guestHandicaps.map(h => parseFloat(h) || 28),
           memberMeals: outing.mealOrderingEnabled ? {
             starter: memberStarter,
             mainCourse: memberMainCourse,
@@ -665,13 +665,18 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                                     <Label htmlFor={`guestHandicap${i}`} className="font-medium text-sm sm:text-base">Handicap</Label>
                                     <Input
                                       id={`guestHandicap${i}`}
-                                      type="number"
+                                      type="text"
                                       inputMode="decimal"
-                                      min="0"
-                                      max="54"
-                                      step="0.1"
-                                      value={guestHandicaps[i] || 28}
-                                      onChange={(e) => handleGuestHandicapChange(i, parseFloat(e.target.value) || 28)}
+                                      pattern="[0-9]*\.?[0-9]*"
+                                      value={guestHandicaps[i] ?? '28'}
+                                      onChange={(e) => handleGuestHandicapChange(i, e.target.value)}
+                                      onBlur={(e) => {
+                                        // Clean up on blur - ensure valid number or default
+                                        const val = parseFloat(e.target.value)
+                                        if (isNaN(val) || val < 0 || val > 54) {
+                                          handleGuestHandicapChange(i, '28')
+                                        }
+                                      }}
                                       enterKeyHint="next"
                                       placeholder="e.g., 17.2"
                                       className="mt-1 h-12 text-base"

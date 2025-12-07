@@ -445,9 +445,19 @@ This testing and database management system ensures your golf society applicatio
    DATABASE_URL=postgresql://your-neon-connection-string
    NEXTAUTH_URL=https://your-app.vercel.app
    NEXTAUTH_SECRET=your-secure-secret-key
+   BLOB_READ_WRITE_TOKEN=your-vercel-blob-token
    ```
 
-3. **Deploy:**
+3. **Create Vercel Blob Store (for profile images):**
+   - Go to your Vercel project dashboard
+   - Navigate to **Storage** tab
+   - Click **Create Database** → **Blob**
+   - Name it: `golf-society-images`
+   - Set **Custom Prefix** to: `profile`
+   - Copy the `BLOB_READ_WRITE_TOKEN` to your environment variables
+   - Profile images are stored as: `profile/{userId}-{timestamp}.jpg`
+
+4. **Deploy:**
    - Vercel will automatically build and deploy
    - Database tables will be created and seeded automatically
 
