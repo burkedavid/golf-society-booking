@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { Users, Trophy, TrendingUp, User, Home } from 'lucide-react'
+import { BookUser, Trophy, TrendingUp, User, Home } from 'lucide-react'
 
 export function BottomNav() {
   const { data: session } = useSession()
@@ -18,7 +18,7 @@ export function BottomNav() {
     { href: '/dashboard', icon: Home, label: 'Home' },
     { href: '/matchplay', icon: Trophy, label: 'Compete' },
     { href: '/member/my-golf', icon: TrendingUp, label: 'My Golf' },
-    { href: '/member/directory', icon: Users, label: 'Members' },
+    { href: '/member/directory', icon: BookUser, label: 'Members' },
     { href: '/profile', icon: User, label: 'Profile' },
   ]
 
