@@ -80,10 +80,12 @@ export default async function MatchplayPage() {
           <div className="flex justify-between items-center py-4 sm:py-6">
             <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
               <Link href="/dashboard" className="flex-shrink-0">
-                <Button variant="ghost" size="sm" className="text-white hover:bg-green-700">
-                  <ArrowLeft className="w-4 h-4 mr-1 sm:mr-2" />
-                  <span className="hidden sm:inline">Back to Dashboard</span>
-                  <span className="sm:hidden">Back</span>
+                <Button variant="ghost" size="icon" className="sm:hidden w-8 h-8 rounded-full text-white hover:bg-green-700">
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+                <Button variant="ghost" size="sm" className="hidden sm:flex text-white hover:bg-green-700">
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Back to Dashboard
                 </Button>
               </Link>
               <div className="min-w-0">

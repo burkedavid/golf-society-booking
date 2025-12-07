@@ -355,27 +355,30 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
   const byesNeeded = bracketSize - entryCount
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-purple-800 via-purple-700 to-indigo-800 shadow-xl">
+      <div className="bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center py-4 sm:py-6 space-y-3 sm:space-y-0">
-            <div className="flex items-center space-x-2 sm:space-x-4">
-              <Link href="/admin/competitions">
-                <Button variant="ghost" size="sm" className="text-white hover:bg-purple-700">
-                  <ArrowLeft className="w-4 h-4 mr-1 sm:mr-2" />
-                  <span className="hidden sm:inline">Back</span>
+          <div className="flex justify-between items-center py-4 sm:py-6">
+            <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
+              <Link href="/admin/competitions" className="flex-shrink-0">
+                <Button variant="ghost" size="icon" className="sm:hidden w-8 h-8 rounded-full text-white hover:bg-green-700">
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+                <Button variant="ghost" size="sm" className="hidden sm:flex text-white hover:bg-green-700">
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Back
                 </Button>
               </Link>
-              <div>
-                <div className="flex items-center gap-3">
-                  <h1 className="text-xl sm:text-2xl font-bold text-white flex items-center">
-                    <Trophy className="w-5 h-5 sm:w-6 sm:h-6 mr-2 text-purple-200" />
-                    {competition.name}
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 sm:gap-3">
+                  <h1 className="text-lg sm:text-2xl font-bold text-white flex items-center truncate">
+                    <Trophy className="w-5 h-5 sm:w-6 sm:h-6 mr-1 sm:mr-2 text-yellow-400 flex-shrink-0" />
+                    <span className="truncate">{competition.name}</span>
                   </h1>
                   {getStatusBadge(competition.status)}
                 </div>
-                <p className="text-purple-100 text-sm mt-1">
+                <p className="text-green-100 text-xs sm:text-sm mt-1 truncate">
                   {competition.entries.length} entries
                   {competition.maxEntries && ` / ${competition.maxEntries} max`}
                 </p>
@@ -429,7 +432,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
           <Button
             variant={activeTab === 'entries' ? 'default' : 'outline'}
             onClick={() => setActiveTab('entries')}
-            className={activeTab === 'entries' ? 'bg-purple-600 hover:bg-purple-700' : ''}
+            className={activeTab === 'entries' ? 'bg-emerald-600 hover:bg-emerald-700' : ''}
           >
             <Users className="w-4 h-4 mr-2" />
             Entries ({competition.entries.length})
@@ -437,7 +440,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
           <Button
             variant={activeTab === 'bracket' ? 'default' : 'outline'}
             onClick={() => setActiveTab('bracket')}
-            className={activeTab === 'bracket' ? 'bg-purple-600 hover:bg-purple-700' : ''}
+            className={activeTab === 'bracket' ? 'bg-emerald-600 hover:bg-emerald-700' : ''}
             disabled={!competition.drawGeneratedAt}
           >
             <GitBranch className="w-4 h-4 mr-2" />
@@ -451,7 +454,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="flex items-center">
-                  <Users className="w-5 h-5 mr-2 text-purple-600" />
+                  <Users className="w-5 h-5 mr-2 text-emerald-600" />
                   Entries
                 </CardTitle>
                 <CardDescription>
@@ -463,7 +466,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
                 {canModifyEntries && (
                   <Button
                     onClick={() => setAddMemberOpen(true)}
-                    className="bg-purple-600 hover:bg-purple-700"
+                    className="bg-emerald-600 hover:bg-emerald-700"
                   >
                     <UserPlus className="w-4 h-4 mr-2" />
                     Add Member
@@ -563,7 +566,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
             <Button
               onClick={handleAddMember}
               disabled={!selectedMember || isAddingMember}
-              className="bg-purple-600 hover:bg-purple-700"
+              className="bg-emerald-600 hover:bg-emerald-700"
             >
               {isAddingMember ? (
                 <>
@@ -610,9 +613,9 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
             <AlertDialogTitle>Generate Tournament Draw</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
               <p>You are about to generate the bracket for this competition.</p>
-              <div className="mt-4 p-4 bg-purple-50 rounded-lg">
-                <p className="font-medium text-purple-800">Draw Summary:</p>
-                <ul className="mt-2 text-sm text-purple-700 space-y-1">
+              <div className="mt-4 p-4 bg-emerald-50 rounded-lg">
+                <p className="font-medium text-emerald-800">Draw Summary:</p>
+                <ul className="mt-2 text-sm text-emerald-700 space-y-1">
                   <li>Entries: {entryCount} members</li>
                   <li>Bracket size: {bracketSize} slots</li>
                   <li>Byes needed: {byesNeeded}</li>
@@ -737,7 +740,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
             <Button
               onClick={handleEditCompetition}
               disabled={!editForm.name || !editForm.startDate || !editForm.entryDeadline || isEditing}
-              className="bg-purple-600 hover:bg-purple-700"
+              className="bg-emerald-600 hover:bg-emerald-700"
             >
               {isEditing ? (
                 <>

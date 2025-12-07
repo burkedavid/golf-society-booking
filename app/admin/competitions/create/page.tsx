@@ -82,25 +82,27 @@ export default function CreateCompetitionPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-purple-800 via-purple-700 to-indigo-800 shadow-xl">
+      <div className="bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center py-4 sm:py-6 space-y-3 sm:space-y-0">
-            <div className="flex items-center space-x-2 sm:space-x-4">
-              <Link href="/admin/competitions">
-                <Button variant="ghost" size="sm" className="text-white hover:bg-purple-700">
-                  <ArrowLeft className="w-4 h-4 mr-1 sm:mr-2" />
-                  <span className="hidden sm:inline">Back to Competitions</span>
-                  <span className="sm:hidden">Back</span>
+          <div className="flex justify-between items-center py-4 sm:py-6">
+            <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
+              <Link href="/admin/competitions" className="flex-shrink-0">
+                <Button variant="ghost" size="icon" className="sm:hidden w-8 h-8 rounded-full text-white hover:bg-green-700">
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+                <Button variant="ghost" size="sm" className="hidden sm:flex text-white hover:bg-green-700">
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Back to Competitions
                 </Button>
               </Link>
-              <div>
-                <h1 className="text-xl sm:text-3xl font-bold text-white flex items-center">
-                  <Trophy className="w-5 h-5 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-purple-200" />
-                  Create Competition
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-3xl font-bold text-white flex items-center">
+                  <Trophy className="w-5 h-5 sm:w-8 sm:h-8 mr-1 sm:mr-3 text-yellow-400 flex-shrink-0" />
+                  <span className="truncate">Create Competition</span>
                 </h1>
-                <p className="text-purple-100 text-sm sm:text-base">
+                <p className="text-green-100 text-xs sm:text-base truncate">
                   Set up a new matchplay tournament
                 </p>
               </div>
@@ -113,12 +115,12 @@ export default function CreateCompetitionPage() {
       {/* Form */}
       <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-          <CardHeader className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-t-lg p-4 sm:p-6">
+          <CardHeader className="bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-t-lg p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-2xl flex items-center">
-              <Trophy className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
+              <Trophy className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3 text-yellow-400" />
               Competition Details
             </CardTitle>
-            <CardDescription className="text-purple-100 text-sm sm:text-base">
+            <CardDescription className="text-green-100 text-sm sm:text-base">
               Fill in the details for your new matchplay competition
             </CardDescription>
           </CardHeader>
@@ -227,7 +229,7 @@ export default function CreateCompetitionPage() {
                 <Button
                   type="submit"
                   disabled={isSubmitting}
-                  className="bg-purple-600 hover:bg-purple-700"
+                  className="bg-emerald-600 hover:bg-emerald-700"
                 >
                   {isSubmitting ? (
                     <>

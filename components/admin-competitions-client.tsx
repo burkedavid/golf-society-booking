@@ -175,7 +175,7 @@ export function AdminCompetitionsClient({ competitions: initialCompetitions }: A
             variant={filter === status ? 'default' : 'outline'}
             size="sm"
             onClick={() => setFilter(status)}
-            className={filter === status ? 'bg-purple-600 hover:bg-purple-700' : ''}
+            className={filter === status ? 'bg-emerald-600 hover:bg-emerald-700' : ''}
           >
             {status === 'all' ? 'All' :
              status === 'draw_made' ? 'Draw Made' :
@@ -197,7 +197,7 @@ export function AdminCompetitionsClient({ competitions: initialCompetitions }: A
                 : `No competitions with status "${filter}".`}
             </p>
             <Link href="/admin/competitions/create">
-              <Button className="bg-purple-600 hover:bg-purple-700">
+              <Button className="bg-emerald-600 hover:bg-emerald-700">
                 Create Competition
               </Button>
             </Link>
@@ -218,8 +218,8 @@ export function AdminCompetitionsClient({ competitions: initialCompetitions }: A
                 <CardHeader className="pb-2">
                   <div className="flex items-start justify-between">
                     <div className="flex items-center space-x-3">
-                      <div className="p-2 bg-purple-100 rounded-lg">
-                        <Trophy className="w-5 h-5 text-purple-600" />
+                      <div className="p-2 bg-emerald-100 rounded-lg">
+                        <Trophy className="w-5 h-5 text-yellow-600" />
                       </div>
                       <div>
                         <CardTitle className="text-lg">{competition.name}</CardTitle>
@@ -276,7 +276,7 @@ export function AdminCompetitionsClient({ competitions: initialCompetitions }: A
 
                     {canGenerateDraw && (
                       <Link href={`/admin/competitions/${competition.id}?tab=draw`}>
-                        <Button size="sm" className="bg-purple-600 hover:bg-purple-700">
+                        <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
                           <Zap className="w-4 h-4 mr-1" />
                           Generate Draw
                         </Button>

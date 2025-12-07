@@ -345,22 +345,23 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
       {/* Header */}
       <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center py-4 sm:py-6 space-y-3 sm:space-y-0">
-            <div className="flex items-center space-x-3 sm:space-x-4">
-              <Link href="/dashboard">
-                <Button variant="ghost" size="sm" className="text-white hover:bg-green-700 px-3 py-2">
-                  <ArrowLeft className="w-4 h-4 mr-1 sm:mr-2" />
-                  <span className="text-sm sm:text-base">Back</span>
+          <div className="flex justify-between items-center py-4 sm:py-6">
+            <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
+              <Link href="/dashboard" className="flex-shrink-0">
+                <Button variant="ghost" size="icon" className="sm:hidden w-8 h-8 rounded-full text-white hover:bg-green-700">
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+                <Button variant="ghost" size="sm" className="hidden sm:flex text-white hover:bg-green-700">
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Back to Dashboard
                 </Button>
               </Link>
-              <div>
-                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white">Manage Booking</h1>
-                <p className="text-green-100 text-sm sm:text-base">Update or cancel your booking</p>
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-white truncate">Manage Booking</h1>
+                <p className="text-green-100 text-xs sm:text-base truncate">Update or cancel your booking</p>
               </div>
             </div>
-            <div className="self-end sm:self-auto">
-              <UserMenu />
-            </div>
+            <UserMenu />
           </div>
         </div>
       </div>

@@ -74,10 +74,12 @@ export default async function MatchplayDetailPage({ params }: PageProps) {
           {/* Top row: Back button and User menu */}
           <div className="flex justify-between items-center pt-4">
             <Link href="/matchplay">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-green-700">
-                <ArrowLeft className="w-4 h-4 mr-1 sm:mr-2" />
-                <span className="hidden sm:inline">Back to Competitions</span>
-                <span className="sm:hidden">Back</span>
+              <Button variant="ghost" size="icon" className="sm:hidden w-8 h-8 rounded-full text-white hover:bg-green-700">
+                <ArrowLeft className="w-4 h-4" />
+              </Button>
+              <Button variant="ghost" size="sm" className="hidden sm:flex text-white hover:bg-green-700">
+                <ArrowLeft className="w-4 h-4 mr-2" />
+                Back to Competitions
               </Button>
             </Link>
             <ClientUserMenu variant="header" />

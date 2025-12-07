@@ -38,35 +38,37 @@ export default async function AdminCompetitionsPage() {
   })
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-indigo-50">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-purple-800 via-purple-700 to-indigo-800 shadow-xl">
+      <div className="bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center py-4 sm:py-6 space-y-3 sm:space-y-0">
-            <div className="flex items-center space-x-2 sm:space-x-4">
-              <Link href="/admin/dashboard">
-                <Button variant="ghost" size="sm" className="text-white hover:bg-purple-700">
-                  <ArrowLeft className="w-4 h-4 mr-1 sm:mr-2" />
-                  <span className="hidden sm:inline">Back to Dashboard</span>
-                  <span className="sm:hidden">Back</span>
+          <div className="flex justify-between items-center py-4 sm:py-6">
+            <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
+              <Link href="/admin/dashboard" className="flex-shrink-0">
+                <Button variant="ghost" size="icon" className="sm:hidden w-8 h-8 rounded-full text-white hover:bg-green-700">
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+                <Button variant="ghost" size="sm" className="hidden sm:flex text-white hover:bg-green-700">
+                  <ArrowLeft className="w-4 h-4 mr-2" />
+                  Back to Dashboard
                 </Button>
               </Link>
-              <div>
-                <h1 className="text-xl sm:text-3xl font-bold text-white flex items-center">
-                  <Trophy className="w-5 h-5 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-purple-200" />
-                  <span className="hidden sm:inline">Manage Competitions</span>
-                  <span className="sm:hidden">Competitions</span>
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-3xl font-bold text-white flex items-center">
+                  <Trophy className="w-5 h-5 sm:w-8 sm:h-8 mr-1 sm:mr-3 text-yellow-400 flex-shrink-0" />
+                  <span className="hidden sm:inline truncate">Manage Competitions</span>
+                  <span className="sm:hidden truncate">Competitions</span>
                 </h1>
-                <p className="text-purple-100 text-sm sm:text-base">
+                <p className="text-green-100 text-xs sm:text-base truncate">
                   Create and manage matchplay tournaments
                 </p>
               </div>
             </div>
-            <div className="flex items-center space-x-3">
+            <div className="flex items-center gap-2">
               <Link href="/admin/competitions/create">
-                <Button className="bg-white text-purple-800 hover:bg-purple-100">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Competition
+                <Button className="bg-white text-emerald-800 hover:bg-green-100 text-sm">
+                  <Plus className="w-4 h-4 sm:mr-2" />
+                  <span className="hidden sm:inline">Create Competition</span>
                 </Button>
               </Link>
               <ClientUserMenu variant="header" />
