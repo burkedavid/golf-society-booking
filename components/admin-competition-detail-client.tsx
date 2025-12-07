@@ -22,7 +22,8 @@ import {
   Home,
   Phone,
   Mail,
-  Edit
+  Edit,
+  Pencil
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -48,6 +49,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { CompetitionBracket } from '@/components/competition-bracket'
+import { ManualDrawBuilder } from '@/components/manual-draw-builder'
 
 interface Entry {
   id: string
@@ -113,6 +115,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
   const [isRemovingEntry, setIsRemovingEntry] = useState(false)
   const [isGeneratingDraw, setIsGeneratingDraw] = useState(false)
   const [generateDrawOpen, setGenerateDrawOpen] = useState(false)
+  const [manualDrawOpen, setManualDrawOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [editForm, setEditForm] = useState({
@@ -475,13 +478,23 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
                   </Button>
                 )}
                 {canGenerateDraw && (
-                  <Button
-                    onClick={() => setGenerateDrawOpen(true)}
-                    className="bg-green-600 hover:bg-green-700"
-                  >
-                    <Zap className="w-4 h-4 mr-2" />
-                    Generate Draw
-                  </Button>
+                  <>
+                    <Button
+                      variant="outline"
+                      onClick={() => setManualDrawOpen(true)}
+                      className="border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                    >
+                      <Pencil className="w-4 h-4 mr-2" />
+                      Manual Draw
+                    </Button>
+                    <Button
+                      onClick={() => setGenerateDrawOpen(true)}
+                      className="bg-green-600 hover:bg-green-700"
+                    >
+                      <Zap className="w-4 h-4 mr-2" />
+                      Random Draw
+                    </Button>
+                  </>
                 )}
               </div>
             </CardHeader>
@@ -653,6 +666,36 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Manual Draw Dialog */}
+      <Dialog open={manualDrawOpen} onOpenChange={setManualDrawOpen}>
+        <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Create Manual Draw</DialogTitle>
+            <DialogDescription>
+              Manually assign players to bracket positions. You can also use the Randomize button for a quick start.
+            </DialogDescription>
+          </DialogHeader>
+          <ManualDrawBuilder
+            competitionId={competition.id}
+            entries={competition.entries.map(e => ({
+              id: e.id,
+              userId: e.user.id,
+              user: {
+                id: e.user.id,
+                name: e.user.name,
+                memberNumber: e.user.memberNumber,
+                handicap: e.user.handicap
+              }
+            }))}
+            onDrawCreated={() => {
+              setManualDrawOpen(false)
+              window.location.reload()
+            }}
+            onCancel={() => setManualDrawOpen(false)}
+          />
+        </DialogContent>
+      </Dialog>
 
       {/* Edit Competition Dialog */}
       <Dialog open={editOpen} onOpenChange={setEditOpen}>

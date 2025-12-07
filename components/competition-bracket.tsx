@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Image from 'next/image'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -35,7 +36,9 @@ import {
   Loader2,
   RotateCcw,
   Edit2,
-  Swords
+  Swords,
+  ArrowLeftRight,
+  X
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 import { useToast } from '@/components/ui/use-toast'
@@ -90,6 +93,12 @@ export function CompetitionBracket({
   const [isResetting, setIsResetting] = useState(false)
   const [selectedWinner, setSelectedWinner] = useState<string | null>(null)
   const [resultNotes, setResultNotes] = useState('')
+
+  // Swap mode state
+  const [swapMode, setSwapMode] = useState(false)
+  const [swapSelection, setSwapSelection] = useState<{ matchId: string, slot: 'player1' | 'player2' } | null>(null)
+  const [isSwapping, setIsSwapping] = useState(false)
+
   const { toast } = useToast()
 
   // Group matches by round
@@ -102,6 +111,12 @@ export function CompetitionBracket({
   }, {} as Record<number, Match[]>)
 
   const totalRounds = Object.keys(rounds).length
+
+  // Check if any real matches have been played (not byes)
+  const hasPlayedMatches = matches.some(m => m.winnerId && m.resultNotes !== 'Bye')
+
+  // Can swap if admin, draw is made, and no real matches played yet
+  const canSwap = isAdmin && (status === 'draw_made' || status === 'in_progress') && !hasPlayedMatches
 
   const getRoundName = (roundNumber: number) => {
     const roundsFromEnd = totalRounds - roundNumber
@@ -296,6 +311,70 @@ export function CompetitionBracket({
     }
   }
 
+  // Handle swap selection
+  const handleSwapSelect = (matchId: string, slot: 'player1' | 'player2') => {
+    if (!swapMode) return
+
+    if (!swapSelection) {
+      // First selection
+      setSwapSelection({ matchId, slot })
+    } else if (swapSelection.matchId === matchId && swapSelection.slot === slot) {
+      // Clicked same slot - deselect
+      setSwapSelection(null)
+    } else {
+      // Second selection - perform swap
+      performSwap(swapSelection.matchId, swapSelection.slot, matchId, slot)
+    }
+  }
+
+  const performSwap = async (
+    match1Id: string,
+    match1Slot: 'player1' | 'player2',
+    match2Id: string,
+    match2Slot: 'player1' | 'player2'
+  ) => {
+    setIsSwapping(true)
+    try {
+      const response = await fetch(`/api/admin/competitions/${competitionId}/swap-players`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          match1Id,
+          match1Slot,
+          match2Id,
+          match2Slot
+        })
+      })
+
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || 'Failed to swap players')
+      }
+
+      toast({
+        title: 'Players swapped',
+        description: 'The bracket has been updated. Refreshing...'
+      })
+
+      setSwapMode(false)
+      setSwapSelection(null)
+
+      setTimeout(() => {
+        window.location.hash = 'bracket'
+        window.location.reload()
+      }, 500)
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive'
+      })
+      setSwapSelection(null)
+    } finally {
+      setIsSwapping(false)
+    }
+  }
+
   const PlayerSlot = ({ player, isWinner, isBye }: { player: Player | null, isWinner: boolean, isBye: boolean }) => {
     if (isBye) {
       return (
@@ -328,16 +407,93 @@ export function CompetitionBracket({
             <span className="text-xs text-gray-500">({player.handicap})</span>
           )}
         </div>
-        {player.memberNumber && (
-          <span className="text-xs text-gray-400">{player.memberNumber}</span>
+        {player.profileImageUrl ? (
+          <Image
+            src={player.profileImageUrl}
+            alt={player.name}
+            width={24}
+            height={24}
+            className="w-6 h-6 rounded-full object-cover"
+          />
+        ) : (
+          <div className="w-6 h-6 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center">
+            <span className="text-[10px] font-bold text-white">
+              {player.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+            </span>
+          </div>
         )}
       </div>
     )
   }
 
   const MatchCard = ({ match }: { match: Match }) => {
-    const isClickable = canReportResult(match)
+    const isClickable = canReportResult(match) && !swapMode
     const isBye = match.status === 'bye' || (!match.player2Id && match.player1Id && match.winnerId === match.player1Id)
+    const isRound1 = match.roundNumber === 1
+
+    // Check if a slot is selected for swap
+    const isPlayer1Selected = swapSelection?.matchId === match.id && swapSelection?.slot === 'player1'
+    const isPlayer2Selected = swapSelection?.matchId === match.id && swapSelection?.slot === 'player2'
+
+    // Render a swappable player slot
+    const SwappablePlayerSlot = ({ player, slot, isWinner }: { player: Player | null, slot: 'player1' | 'player2', isWinner: boolean }) => {
+      const isSelected = slot === 'player1' ? isPlayer1Selected : isPlayer2Selected
+      const canSwapThis = swapMode && isRound1 && player
+
+      if (!player) {
+        return (
+          <div className="flex items-center justify-between p-2 bg-gray-50 rounded border border-dashed border-gray-300 text-gray-400 text-sm">
+            <span>BYE</span>
+          </div>
+        )
+      }
+
+      return (
+        <div
+          className={`flex items-center justify-between p-2 rounded text-sm transition-all ${
+            isSelected
+              ? 'bg-amber-100 border-2 border-amber-500 ring-2 ring-amber-300'
+              : isWinner
+                ? 'bg-green-100 border-2 border-green-500'
+                : canSwapThis
+                  ? 'bg-white border border-gray-200 hover:border-amber-400 hover:bg-amber-50 cursor-pointer'
+                  : 'bg-white border border-gray-200'
+          }`}
+          onClick={(e) => {
+            if (canSwapThis) {
+              e.stopPropagation()
+              handleSwapSelect(match.id, slot)
+            }
+          }}
+        >
+          <div className="flex items-center space-x-2">
+            {isWinner && <Crown className="w-3 h-3 text-green-600" />}
+            {isSelected && <ArrowLeftRight className="w-3 h-3 text-amber-600" />}
+            <span className={isWinner ? 'font-semibold text-green-800' : isSelected ? 'font-semibold text-amber-800' : ''}>
+              {player.name}
+            </span>
+            {player.handicap !== null && (
+              <span className="text-xs text-gray-500">({player.handicap})</span>
+            )}
+          </div>
+          {player.profileImageUrl ? (
+            <Image
+              src={player.profileImageUrl}
+              alt={player.name}
+              width={24}
+              height={24}
+              className="w-6 h-6 rounded-full object-cover"
+            />
+          ) : (
+            <div className="w-6 h-6 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center">
+              <span className="text-[10px] font-bold text-white">
+                {player.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
+              </span>
+            </div>
+          )}
+        </div>
+      )
+    }
 
     return (
       <div
@@ -345,7 +501,7 @@ export function CompetitionBracket({
           isClickable
             ? 'cursor-pointer hover:shadow-md hover:border-purple-300 transition-all'
             : ''
-        }`}
+        } ${swapMode && isRound1 ? 'border-amber-200' : ''}`}
         onClick={() => isClickable && handleMatchClick(match)}
       >
         <div className="flex items-center justify-between mb-1">
@@ -353,38 +509,47 @@ export function CompetitionBracket({
           {getMatchStatusBadge(match)}
         </div>
         <div className="space-y-1">
-          <PlayerSlot
-            player={match.player1}
-            isWinner={match.winnerId === match.player1?.id}
-            isBye={false}
-          />
-          {isBye ? (
-            <PlayerSlot player={null} isWinner={false} isBye={true} />
+          {swapMode && isRound1 ? (
+            <>
+              <SwappablePlayerSlot player={match.player1} slot="player1" isWinner={match.winnerId === match.player1?.id} />
+              <SwappablePlayerSlot player={match.player2} slot="player2" isWinner={match.winnerId === match.player2?.id} />
+            </>
           ) : (
-            <PlayerSlot
-              player={match.player2}
-              isWinner={match.winnerId === match.player2?.id}
-              isBye={false}
-            />
+            <>
+              <PlayerSlot
+                player={match.player1}
+                isWinner={match.winnerId === match.player1?.id}
+                isBye={false}
+              />
+              {isBye ? (
+                <PlayerSlot player={null} isWinner={false} isBye={true} />
+              ) : (
+                <PlayerSlot
+                  player={match.player2}
+                  isWinner={match.winnerId === match.player2?.id}
+                  isBye={false}
+                />
+              )}
+            </>
           )}
         </div>
-        {match.resultNotes && (
+        {match.resultNotes && !swapMode && (
           <p className="text-xs text-gray-500 mt-1 italic">{match.resultNotes}</p>
         )}
-        {match.roundDeadline && !match.winnerId && (
+        {match.roundDeadline && !match.winnerId && !swapMode && (
           <div className="flex items-center text-xs text-gray-400 mt-1">
             <Clock className="w-3 h-3 mr-1" />
             <span>Due: {formatDateUK(new Date(match.roundDeadline))}</span>
           </div>
         )}
-        {isClickable && (
+        {isClickable && !swapMode && (
           <div className="mt-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium py-2 px-3 rounded-md flex items-center justify-center transition-colors">
             <Swords className="w-4 h-4 mr-2" />
             <span>Report Result</span>
           </div>
         )}
         {/* Admin edit button for completed matches */}
-        {isAdmin && match.winnerId && (
+        {isAdmin && match.winnerId && !swapMode && (
           <div className="flex items-center justify-end mt-1">
             <Button
               variant="ghost"
@@ -420,6 +585,68 @@ export function CompetitionBracket({
 
   return (
     <>
+      {/* Swap Mode Controls */}
+      {canSwap && (
+        <div className="mb-4 flex items-center justify-between bg-amber-50 border border-amber-200 rounded-lg p-3">
+          <div className="flex items-center">
+            <ArrowLeftRight className="w-5 h-5 text-amber-600 mr-2" />
+            <div>
+              <p className="font-medium text-amber-800">
+                {swapMode
+                  ? swapSelection
+                    ? 'Now click another player to swap with'
+                    : 'Click a player in Round 1 to select them'
+                  : 'Swap Players Mode'}
+              </p>
+              <p className="text-xs text-amber-600">
+                {swapMode
+                  ? 'Click players to swap their positions in the bracket'
+                  : 'Rearrange the bracket before matches are played'}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {swapMode && swapSelection && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setSwapSelection(null)}
+                className="border-amber-300 text-amber-700"
+              >
+                Clear Selection
+              </Button>
+            )}
+            <Button
+              variant={swapMode ? "default" : "outline"}
+              size="sm"
+              onClick={() => {
+                setSwapMode(!swapMode)
+                setSwapSelection(null)
+              }}
+              disabled={isSwapping}
+              className={swapMode ? "bg-amber-600 hover:bg-amber-700" : "border-amber-300 text-amber-700 hover:bg-amber-100"}
+            >
+              {isSwapping ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Swapping...
+                </>
+              ) : swapMode ? (
+                <>
+                  <X className="w-4 h-4 mr-2" />
+                  Exit Swap Mode
+                </>
+              ) : (
+                <>
+                  <ArrowLeftRight className="w-4 h-4 mr-2" />
+                  Edit Draw
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      )}
+
       <div className="overflow-x-auto">
         <div className="flex space-x-4 min-w-max p-4">
           {Object.entries(rounds)
@@ -448,7 +675,7 @@ export function CompetitionBracket({
 
       {/* Result Dialog */}
       <Dialog open={resultDialogOpen} onOpenChange={setResultDialogOpen}>
-        <DialogContent>
+        <DialogContent onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Report Match Result</DialogTitle>
             <DialogDescription>
@@ -561,7 +788,7 @@ export function CompetitionBracket({
 
       {/* Admin Edit Result Dialog */}
       <Dialog open={editResultDialogOpen} onOpenChange={setEditResultDialogOpen}>
-        <DialogContent>
+        <DialogContent onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Edit Match Result</DialogTitle>
             <DialogDescription>
