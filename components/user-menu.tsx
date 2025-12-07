@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { User, LogOut, ChevronDown, Settings, Trophy, HelpCircle, Users } from 'lucide-react'
+import { User, LogOut, ChevronDown, Settings, Trophy, HelpCircle, Users, Menu } from 'lucide-react'
 import { ProfileAvatar } from '@/components/profile-avatar'
 
 interface UserMenuProps {
@@ -86,12 +86,9 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
         onClick={() => setIsOpen(!isOpen)}
         className={buttonClasses}
       >
-        <ProfileAvatar
-          user={{ name: session.user.name, profileImageUrl: session.user.profileImageUrl }}
-          size="sm"
-        />
-        <span className="hidden md:block">{session.user.name}</span>
-        <ChevronDown className={`w-5 h-5 sm:w-4 sm:h-4 ${iconClasses}`} />
+        <Menu className={`w-5 h-5 ${iconClasses}`} />
+        <span className="hidden sm:block">Menu</span>
+        <ChevronDown className={`w-4 h-4 ${iconClasses}`} />
       </Button>
 
       {isOpen && (
