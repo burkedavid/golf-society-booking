@@ -182,48 +182,28 @@ export function ProfileClient({ user }: ProfileClientProps) {
   }
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      {/* Member Information Display - Mobile Optimized */}
-      <Card className="bg-gradient-to-r from-green-50 to-emerald-50 border-green-200">
-        <CardHeader className="pb-3 p-4 sm:p-6">
-          <CardTitle className="text-base sm:text-lg flex items-center text-green-800">
-            <User className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-            Member Profile
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-4 sm:p-6 pt-0">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <Label className="text-xs sm:text-sm font-medium text-green-700">Full Name</Label>
-              <p className="text-gray-900 font-semibold text-sm sm:text-base">{currentUser.name}</p>
-            </div>
-            <div>
-              <Label className="text-xs sm:text-sm font-medium text-green-700">Member Number</Label>
-              <p className="text-gray-900 font-semibold text-sm sm:text-base">#{currentUser.memberNumber}</p>
-            </div>
-            <div>
-              <Label className="text-xs sm:text-sm font-medium text-emerald-700 flex items-center">
-                <Trophy className="w-3 h-3 mr-1" />
-                Current Handicap
-              </Label>
-              <p className="text-xl sm:text-2xl font-bold text-emerald-800">{currentUser.handicap}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+    <div className="space-y-4 sm:space-y-6">
+      {/* Member Info - Compact inline display */}
+      <div className="flex items-center justify-between flex-wrap gap-2 text-sm bg-green-50 rounded-lg p-3 border border-green-200">
+        <div className="flex items-center gap-4">
+          <span className="text-green-700">{currentUser.name}</span>
+          <span className="text-green-600">#{currentUser.memberNumber}</span>
+        </div>
+        <div className="flex items-center gap-1 text-emerald-700 font-semibold">
+          <Trophy className="w-4 h-4" />
+          Handicap: {currentUser.handicap}
+        </div>
+      </div>
 
-      {/* Profile Photo - Mobile Optimized */}
+      {/* Profile Photo - Compact */}
       <Card className="bg-white border-gray-200">
-        <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="text-lg sm:text-xl flex items-center text-gray-800">
-            <Camera className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+        <CardHeader className="p-3 sm:p-4 pb-2">
+          <CardTitle className="text-base flex items-center text-gray-800">
+            <Camera className="w-4 h-4 mr-2" />
             Profile Photo
           </CardTitle>
-          <CardDescription className="text-sm sm:text-base">
-            Add a photo so other members can recognize you
-          </CardDescription>
         </CardHeader>
-        <CardContent className="p-4 sm:p-6 pt-0">
+        <CardContent className="p-3 sm:p-4 pt-0">
           <ProfilePhotoUpload
             user={{ name: currentUser.name, profileImageUrl }}
             onPhotoChange={(url) => {
@@ -234,19 +214,16 @@ export function ProfileClient({ user }: ProfileClientProps) {
         </CardContent>
       </Card>
 
-      {/* Update Form - Mobile Optimized */}
+      {/* Update Form - Compact */}
       <Card className="bg-white border-gray-200">
-        <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="text-lg sm:text-xl flex items-center text-gray-800">
-            <Save className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+        <CardHeader className="p-3 sm:p-4 pb-2">
+          <CardTitle className="text-base flex items-center text-gray-800">
+            <Save className="w-4 h-4 mr-2" />
             Update Your Information
           </CardTitle>
-          <CardDescription className="text-sm sm:text-base">
-            Keep your contact details and handicap current for the best experience
-          </CardDescription>
         </CardHeader>
-        <CardContent className="p-4 sm:p-6 pt-0">
-          <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
+        <CardContent className="p-3 sm:p-4 pt-0">
+          <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
             {/* Email */}
             <div className="space-y-2">
               <Label htmlFor="email" className="flex items-center text-sm font-medium">
@@ -343,19 +320,16 @@ export function ProfileClient({ user }: ProfileClientProps) {
         </CardContent>
       </Card>
 
-      {/* Change Password - Mobile Optimized */}
+      {/* Change Password - Compact */}
       <Card className="bg-white border-gray-200">
-        <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="text-lg sm:text-xl flex items-center text-gray-800">
-            <Lock className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+        <CardHeader className="p-3 sm:p-4 pb-2">
+          <CardTitle className="text-base flex items-center text-gray-800">
+            <Lock className="w-4 h-4 mr-2" />
             Change Password
           </CardTitle>
-          <CardDescription className="text-sm sm:text-base">
-            Update your password to keep your account secure
-          </CardDescription>
         </CardHeader>
-        <CardContent className="p-4 sm:p-6 pt-0">
-          <form onSubmit={handlePasswordChange} className="space-y-4 sm:space-y-6">
+        <CardContent className="p-3 sm:p-4 pt-0">
+          <form onSubmit={handlePasswordChange} className="space-y-3 sm:space-y-4">
             {/* Current Password */}
             <div className="space-y-2">
               <Label htmlFor="currentPassword" className="flex items-center text-sm font-medium">

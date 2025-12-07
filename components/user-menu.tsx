@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { User, LogOut, ChevronDown, Settings, Trophy, HelpCircle, Users, Menu } from 'lucide-react'
+import { User, LogOut, ChevronDown, Settings, Trophy, HelpCircle, Users, Menu, TrendingUp } from 'lucide-react'
 import { ProfileAvatar } from '@/components/profile-avatar'
 
 interface UserMenuProps {
@@ -71,6 +71,11 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
   const handleDirectory = () => {
     setIsOpen(false)
     router.push('/member/directory')
+  }
+
+  const handleMyGolf = () => {
+    setIsOpen(false)
+    router.push('/member/my-golf')
   }
 
   const buttonClasses = variant === 'header'
@@ -164,6 +169,15 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
                     >
                       <Trophy className="w-4 h-4 mr-2" />
                       Competitions
+                    </Button>
+                    <Button
+                      onClick={handleMyGolf}
+                      variant="outline"
+                      size="sm"
+                      className="w-full mt-2 text-amber-600 border-amber-200 hover:bg-amber-50"
+                    >
+                      <TrendingUp className="w-4 h-4 mr-2" />
+                      My Golf
                     </Button>
                     <Button
                       onClick={handleProfile}

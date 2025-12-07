@@ -1,13 +1,11 @@
 'use client'
 
-import { useState } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft, User, Settings, Trophy } from 'lucide-react'
+import { Home, User, Settings } from 'lucide-react'
 import Link from 'next/link'
 import { ClientUserMenu } from '@/components/client-user-menu'
 import { ProfileClient } from '@/components/profile-client'
-import { MyScores } from '@/components/my-scores'
 
 interface User {
   id: string
@@ -25,8 +23,6 @@ interface ProfilePageClientProps {
 }
 
 export function ProfilePageClient({ user }: ProfilePageClientProps) {
-  const [activeTab, setActiveTab] = useState<'profile' | 'scores'>('profile')
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
 
@@ -36,12 +32,8 @@ export function ProfilePageClient({ user }: ProfilePageClientProps) {
           <div className="flex justify-between items-center py-4 sm:py-6">
             <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
               <Link href="/dashboard" className="flex-shrink-0">
-                <Button variant="ghost" size="icon" className="sm:hidden w-8 h-8 rounded-full text-white hover:bg-green-700">
-                  <ArrowLeft className="w-4 h-4" />
-                </Button>
-                <Button variant="ghost" size="sm" className="hidden sm:flex text-white hover:bg-green-700">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Dashboard
+                <Button variant="ghost" size="icon" className="text-white hover:bg-green-700 w-9 h-9">
+                  <Home className="w-5 h-5" />
                 </Button>
               </Link>
               <div className="min-w-0">
@@ -51,7 +43,7 @@ export function ProfilePageClient({ user }: ProfilePageClientProps) {
                   <span className="sm:hidden">Profile</span>
                 </h1>
                 <p className="text-green-100 text-xs sm:text-base truncate">
-                  {activeTab === 'profile' ? 'Update your personal information' : 'View your score history'}
+                  Update your personal information
                 </p>
               </div>
             </div>
@@ -62,61 +54,20 @@ export function ProfilePageClient({ user }: ProfilePageClientProps) {
 
       {/* Main Content - Mobile Optimized */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
-        {/* Tab Navigation */}
-        <div className="flex gap-2 mb-6">
-          <Button
-            variant={activeTab === 'profile' ? 'default' : 'outline'}
-            onClick={() => setActiveTab('profile')}
-            className={activeTab === 'profile' ? 'bg-green-600 hover:bg-green-700' : ''}
-          >
-            <Settings className="w-4 h-4 mr-2" />
-            Profile Settings
-          </Button>
-          <Button
-            variant={activeTab === 'scores' ? 'default' : 'outline'}
-            onClick={() => setActiveTab('scores')}
-            className={activeTab === 'scores' ? 'bg-green-600 hover:bg-green-700' : ''}
-          >
-            <Trophy className="w-4 h-4 mr-2" />
-            My Scores
-          </Button>
-        </div>
-
-        {/* Profile Tab */}
-        {activeTab === 'profile' && (
-          <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-4 sm:p-6">
-              <CardTitle className="text-lg sm:text-2xl flex items-center">
-                <Settings className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
-                Profile Settings
-              </CardTitle>
-              <CardDescription className="text-green-100 text-sm sm:text-base">
-                Keep your information up to date for the best experience
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-4 sm:p-8">
-              <ProfileClient user={user} />
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Scores Tab */}
-        {activeTab === 'scores' && (
-          <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-yellow-500 to-amber-500 text-white rounded-t-lg p-4 sm:p-6">
-              <CardTitle className="text-lg sm:text-2xl flex items-center">
-                <Trophy className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
-                My Scores
-              </CardTitle>
-              <CardDescription className="text-yellow-100 text-sm sm:text-base">
-                Your performance history from society outings
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-4 sm:p-8">
-              <MyScores />
-            </CardContent>
-          </Card>
-        )}
+        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
+          <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-4 sm:p-6">
+            <CardTitle className="text-lg sm:text-2xl flex items-center">
+              <Settings className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
+              Profile Settings
+            </CardTitle>
+            <CardDescription className="text-green-100 text-sm sm:text-base">
+              Keep your information up to date for the best experience
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="p-4 sm:p-8">
+            <ProfileClient user={user} />
+          </CardContent>
+        </Card>
       </div>
     </div>
   )
