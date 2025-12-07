@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { MemberEditModal } from '@/components/member-edit-modal'
 import { PasswordResetButton } from '@/components/password-reset-button'
 import { ProfileAvatar } from '@/components/profile-avatar'
+import { ProfilePhotoDialog } from '@/components/profile-photo-dialog'
 import { Users, Mail, Phone, Trophy, Search, X, CreditCard, CheckCircle, XCircle, ChevronLeft, ChevronRight, List, Filter, RotateCcw } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 
@@ -49,6 +50,7 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm)
   const [updatingSubscription, setUpdatingSubscription] = useState<string | null>(null)
   const [showFilters, setShowFilters] = useState(false)
+  const [previewMember, setPreviewMember] = useState<Member | null>(null)
   const router = useRouter()
 
   // Build URL params with all current filters
@@ -318,6 +320,7 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                           <ProfileAvatar
                             user={{ name: member.name, profileImageUrl: member.profileImageUrl }}
                             size="sm"
+                            onClick={member.profileImageUrl ? () => setPreviewMember(member) : undefined}
                           />
                           <div className="ml-2 min-w-0 flex-1">
                             <div className="text-sm font-medium text-gray-900 truncate">{member.name}</div>
@@ -386,7 +389,7 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
               <span className="font-medium">{Math.min(currentPage * pageSize, totalMembers)}</span> of{' '}
               <span className="font-medium">{totalMembers}</span> members
             </div>
-            
+
             <div className="flex items-center space-x-2">
               <Button
                 variant="outline"
@@ -398,7 +401,7 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                 <ChevronLeft className="w-4 h-4 mr-1" />
                 Previous
               </Button>
-              
+
               <div className="flex items-center space-x-1">
                 {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                   let pageNumber
@@ -411,7 +414,7 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                   } else {
                     pageNumber = currentPage - 2 + i
                   }
-                  
+
                   return (
                     <Button
                       key={pageNumber}
@@ -425,7 +428,7 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                   )
                 })}
               </div>
-              
+
               <Button
                 variant="outline"
                 size="sm"
@@ -440,6 +443,15 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
           </div>
         )}
       </CardContent>
+
+      {/* Profile Photo Preview Dialog */}
+      <ProfilePhotoDialog
+        open={!!previewMember}
+        onOpenChange={(open) => !open && setPreviewMember(null)}
+        name={previewMember?.name || ''}
+        profileImageUrl={previewMember?.profileImageUrl || null}
+        handicap={previewMember?.handicap}
+      />
     </Card>
   )
 } 
