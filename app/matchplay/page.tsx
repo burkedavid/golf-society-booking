@@ -77,22 +77,22 @@ export default async function MatchplayPage() {
       {/* Header */}
       <div className="bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center py-4 sm:py-6 space-y-3 sm:space-y-0">
-            <div className="flex items-center space-x-2 sm:space-x-4">
-              <Link href="/dashboard">
+          <div className="flex justify-between items-center py-4 sm:py-6">
+            <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
+              <Link href="/dashboard" className="flex-shrink-0">
                 <Button variant="ghost" size="sm" className="text-white hover:bg-green-700">
                   <ArrowLeft className="w-4 h-4 mr-1 sm:mr-2" />
                   <span className="hidden sm:inline">Back to Dashboard</span>
                   <span className="sm:hidden">Back</span>
                 </Button>
               </Link>
-              <div>
-                <h1 className="text-xl sm:text-3xl font-bold text-white flex items-center">
-                  <Trophy className="w-5 h-5 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-yellow-400" />
-                  Competitions
+              <div className="min-w-0">
+                <h1 className="text-lg sm:text-3xl font-bold text-white flex items-center">
+                  <Trophy className="w-5 h-5 sm:w-8 sm:h-8 mr-1 sm:mr-3 text-yellow-400 flex-shrink-0" />
+                  <span className="truncate">Competitions</span>
                 </h1>
-                <p className="text-green-100 text-sm sm:text-base">
-                  Enter matchplay tournaments and view your matches
+                <p className="text-green-100 text-xs sm:text-base truncate">
+                  Enter matchplay tournaments
                 </p>
               </div>
             </div>
