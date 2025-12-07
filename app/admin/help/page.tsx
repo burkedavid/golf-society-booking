@@ -1,0 +1,821 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import Image from 'next/image'
+import Link from 'next/link'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { ClientUserMenu } from '@/components/client-user-menu'
+import {
+  HelpCircle,
+  ArrowLeft,
+  Star,
+  UserCog,
+  Plus,
+  Users,
+  Calendar,
+  Trophy,
+  Utensils,
+  CreditCard,
+  Settings,
+  BookOpen,
+  ChevronDown,
+  ChevronRight,
+  CheckCircle,
+  Clock,
+  MapPin,
+  Mail,
+  Phone,
+  Camera,
+  Lock,
+  BarChart3,
+  GitBranch,
+  Award,
+  FileText,
+  Download
+} from 'lucide-react'
+
+interface HelpSection {
+  id: string
+  title: string
+  icon: React.ReactNode
+  description: string
+  content: React.ReactNode
+}
+
+export default function AdminHelpPage() {
+  const router = useRouter()
+  const [expandedSection, setExpandedSection] = useState<string | null>('getting-started')
+
+  const toggleSection = (sectionId: string) => {
+    setExpandedSection(expandedSection === sectionId ? null : sectionId)
+  }
+
+  const helpSections: HelpSection[] = [
+    {
+      id: 'getting-started',
+      title: 'Getting Started',
+      icon: <BookOpen className="w-5 h-5" />,
+      description: 'Overview of the system and quick start guide',
+      content: (
+        <div className="space-y-4">
+          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
+            <h4 className="font-semibold text-emerald-800 mb-2">Welcome to the Golf Society Booking System</h4>
+            <p className="text-sm text-emerald-700">
+              This system manages your golf society's events, bookings, matchplay competitions, and member subscriptions.
+              As an admin, you have full control over all aspects of the system.
+            </p>
+          </div>
+
+          <h4 className="font-semibold">Quick Navigation</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Dashboard</strong> - View upcoming events, statistics, and quick actions</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Members</strong> - Manage member profiles, subscriptions, and passwords</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Competitions</strong> - Set up and manage matchplay tournaments</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Create Outing</strong> - Add new golf outings, AGMs, or Christmas dinners</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Menu Options</strong> - Manage reusable menu items for events</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Settings</strong> - System configuration and admin account settings</span>
+            </li>
+          </ul>
+        </div>
+      )
+    },
+    {
+      id: 'outings',
+      title: 'Managing Outings & Events',
+      icon: <Calendar className="w-5 h-5" />,
+      description: 'Create and manage golf outings, AGMs, and Christmas dinners',
+      content: (
+        <div className="space-y-4">
+          <h4 className="font-semibold">Event Types</h4>
+          <div className="grid gap-3">
+            <div className="flex items-start gap-3 p-3 bg-green-50 rounded-lg border border-green-200">
+              <div className="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center flex-shrink-0">
+                <Trophy className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <strong className="text-green-800">Golf Outing</strong>
+                <p className="text-sm text-green-700">Standard golf events with scoring, prizes, and optional meal ordering. Up to 5 guests per member.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3 bg-red-50 rounded-lg border border-red-200">
+              <div className="w-8 h-8 bg-red-600 rounded-full flex items-center justify-center flex-shrink-0">
+                <Utensils className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <strong className="text-red-800">Christmas Dinner</strong>
+                <p className="text-sm text-red-700">Festive events with full meal ordering (starters, mains, desserts). Limited to 1 guest per member.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
+              <div className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
+                <Users className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <strong className="text-blue-800">AGM</strong>
+                <p className="text-sm text-blue-700">Members-only meetings. No guests allowed. Simple meal selection if enabled.</p>
+              </div>
+            </div>
+          </div>
+
+          <h4 className="font-semibold mt-6">Creating an Outing</h4>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Click <strong>Create Outing</strong> from the dashboard or header</li>
+            <li>Select the event type (Golf Outing, Christmas Dinner, or AGM)</li>
+            <li>Fill in event details: name, date, time, venue, description</li>
+            <li>Set pricing for members and guests (if applicable)</li>
+            <li>Configure capacity and registration deadline</li>
+            <li>Enable meal ordering if required and set meal deadline</li>
+            <li>Save as <strong>Draft</strong> to edit later, or set to <strong>Open</strong> for immediate bookings</li>
+          </ol>
+
+          <h4 className="font-semibold mt-6">Event Status Workflow</h4>
+          <div className="flex flex-wrap gap-2 items-center text-sm">
+            <span className="px-2 py-1 bg-gray-200 rounded">Draft</span>
+            <ChevronRight className="w-4 h-4" />
+            <span className="px-2 py-1 bg-green-200 text-green-800 rounded">Open</span>
+            <ChevronRight className="w-4 h-4" />
+            <span className="px-2 py-1 bg-amber-200 text-amber-800 rounded">Closed</span>
+            <span className="text-gray-500 mx-2">or</span>
+            <span className="px-2 py-1 bg-red-200 text-red-800 rounded">Cancelled</span>
+          </div>
+          <p className="text-sm text-gray-600">
+            <strong>Draft</strong>: Not visible to members. <strong>Open</strong>: Members can book. <strong>Closed</strong>: No new bookings.
+          </p>
+
+          <h4 className="font-semibold mt-6">Managing Bookings</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Click on an event from the dashboard to view all bookings</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Use <strong>Create Booking</strong> to book on behalf of a member</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Edit bookings to change guest details or meal selections</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Use <strong>Edit Meals</strong> to quickly update meal choices without editing the full booking</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Export booking lists to PDF or Excel for catering and administration</span>
+            </li>
+          </ul>
+        </div>
+      )
+    },
+    {
+      id: 'meals',
+      title: 'Menu & Meal Management',
+      icon: <Utensils className="w-5 h-5" />,
+      description: 'Configure menus and manage meal selections',
+      content: (
+        <div className="space-y-4">
+          <h4 className="font-semibold">Menu Options (Reusable Items)</h4>
+          <p className="text-sm text-gray-600">
+            Access <strong>Menu Options</strong> from the user menu to manage your library of meal items.
+            These can be reused across multiple events.
+          </p>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Starters</strong> - Soups, salads, and appetizers (optional for events)</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Main Courses</strong> - Primary meal options</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Desserts</strong> - Sweet course options</span>
+            </li>
+          </ul>
+
+          <h4 className="font-semibold mt-6">Setting Up Event Menus</h4>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>When creating or editing an event, enable <strong>Meal Ordering</strong></li>
+            <li>Click <strong>Manage Menu</strong> on the booking management page</li>
+            <li>Select items from your menu options library or create custom items</li>
+            <li>Add descriptions and allergen information for each item</li>
+            <li>Set a meal ordering deadline (optional)</li>
+          </ol>
+
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-amber-800 mb-2">Allergen Information</h4>
+            <p className="text-sm text-amber-700">
+              Always include allergen information for menu items. Members will see warnings displayed
+              next to items containing allergens (e.g., nuts, gluten, dairy).
+            </p>
+          </div>
+
+          <h4 className="font-semibold mt-6">Editing Meal Selections</h4>
+          <p className="text-sm text-gray-600">
+            On the booking management page, each booking card has an <strong>Edit Meals</strong> button.
+            This allows quick updates to meal choices without opening the full booking editor.
+          </p>
+        </div>
+      )
+    },
+    {
+      id: 'scores',
+      title: 'Scores & Leaderboards',
+      icon: <BarChart3 className="w-5 h-5" />,
+      description: 'Record scores and manage prizes for golf outings',
+      content: (
+        <div className="space-y-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <p className="text-sm text-blue-700">
+              The <strong>Scores</strong> tab appears on golf outing booking pages on or after the event date.
+            </p>
+          </div>
+
+          <h4 className="font-semibold">Recording Scores</h4>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Go to the outing's booking management page</li>
+            <li>Click the <strong>Scores</strong> tab (visible on/after event date)</li>
+            <li>For each player, enter their total Stableford points (0-50)</li>
+            <li>Enter countback data for tiebreakers:
+              <ul className="ml-6 mt-1 space-y-1 list-disc">
+                <li><strong>Back 9</strong> - Points on holes 10-18</li>
+                <li><strong>Back 6</strong> - Points on holes 13-18</li>
+                <li><strong>Back 3</strong> - Points on holes 16-18</li>
+                <li><strong>Last Hole</strong> - Points on hole 18</li>
+              </ul>
+            </li>
+            <li>Mark players who didn't play as <strong>DNS</strong></li>
+            <li>Save scores as you go - they auto-save on change</li>
+          </ol>
+
+          <h4 className="font-semibold mt-6">Leaderboard</h4>
+          <p className="text-sm text-gray-600">
+            The leaderboard automatically calculates positions based on total points.
+            Ties are resolved using countback comparison (Back 9 → Back 6 → Back 3 → Last Hole).
+          </p>
+
+          <h4 className="font-semibold mt-6">Prize Assignment</h4>
+          <div className="grid gap-2 text-sm">
+            <div className="flex items-center gap-2">
+              <Award className="w-4 h-4 text-yellow-500" />
+              <span><strong>1st, 2nd, 3rd</strong> - Auto-suggested from leaderboard, can override</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Award className="w-4 h-4 text-emerald-500" />
+              <span><strong>Best Guest</strong> - Auto-selects highest scoring guest</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Award className="w-4 h-4 text-blue-500" />
+              <span><strong>Longest Drive</strong> - Manual selection from dropdown</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Award className="w-4 h-4 text-purple-500" />
+              <span><strong>Nearest Pin</strong> - Manual selection from dropdown</span>
+            </div>
+          </div>
+          <p className="text-sm text-gray-600 mt-2">
+            Toggle <strong>Guests Eligible for Podium</strong> to allow guests to win 1st/2nd/3rd places.
+          </p>
+        </div>
+      )
+    },
+    {
+      id: 'matchplay',
+      title: 'Matchplay Competitions',
+      icon: <GitBranch className="w-5 h-5" />,
+      description: 'Create and manage knockout tournaments',
+      content: (
+        <div className="space-y-4">
+          <h4 className="font-semibold">Creating a Competition</h4>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Go to <strong>Competitions</strong> from the dashboard</li>
+            <li>Click <strong>Create Competition</strong></li>
+            <li>Enter competition name and description</li>
+            <li>Set start date, end date (optional), and entry deadline</li>
+            <li>Optionally set a maximum number of entries</li>
+            <li>Save - competition opens for member entries</li>
+          </ol>
+
+          <h4 className="font-semibold mt-6">Competition Workflow</h4>
+          <div className="flex flex-wrap gap-2 items-center text-sm">
+            <span className="px-2 py-1 bg-green-200 text-green-800 rounded">Open</span>
+            <ChevronRight className="w-4 h-4" />
+            <span className="px-2 py-1 bg-blue-200 text-blue-800 rounded">Draw Made</span>
+            <ChevronRight className="w-4 h-4" />
+            <span className="px-2 py-1 bg-amber-200 text-amber-800 rounded">In Progress</span>
+            <ChevronRight className="w-4 h-4" />
+            <span className="px-2 py-1 bg-purple-200 text-purple-800 rounded">Completed</span>
+          </div>
+
+          <h4 className="font-semibold mt-6">Generating the Draw</h4>
+          <p className="text-sm text-gray-600 mb-2">Once entries close, you can generate the bracket:</p>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Random Draw</strong> - Automatically assigns players to bracket positions</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Manual Draw</strong> - Manually assign each player to their bracket position</span>
+            </li>
+          </ul>
+          <p className="text-sm text-gray-600 mt-2">
+            Byes are automatically calculated for non-power-of-2 entry counts.
+          </p>
+
+          <h4 className="font-semibold mt-6">Managing the Bracket</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Edit Draw</strong> - Swap players before matches are played</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Report Results</strong> - Click on a match to record the winner</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Result Notes</strong> - Add match details (e.g., "3&2", "Won on 18th")</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Walkover</strong> - Mark when a player concedes or doesn't show</span>
+            </li>
+          </ul>
+
+          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-emerald-800 mb-2">Member Experience</h4>
+            <p className="text-sm text-emerald-700">
+              Members can enter competitions, view their pending matches with opponent contact details,
+              and report results from their dashboard. They can also view the full bracket at any time.
+            </p>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'members',
+      title: 'Member Management',
+      icon: <Users className="w-5 h-5" />,
+      description: 'Manage member profiles, subscriptions, and access',
+      content: (
+        <div className="space-y-4">
+          <h4 className="font-semibold">Member List</h4>
+          <p className="text-sm text-gray-600">
+            Access the member list from <strong>Members</strong> in the dashboard header or user menu.
+          </p>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Search</strong> - Find members by name, email, member number, or phone</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Filters</strong> - Filter by subscription status (paid/unpaid) or handicap range</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Pagination</strong> - Browse through large member lists (20 per page)</span>
+            </li>
+          </ul>
+
+          <h4 className="font-semibold mt-6">Member Actions</h4>
+          <div className="grid gap-2 text-sm">
+            <div className="flex items-center gap-2">
+              <UserCog className="w-4 h-4 text-blue-500" />
+              <span><strong>Edit</strong> - Update name, email, phone, handicap, and other details</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Lock className="w-4 h-4 text-amber-500" />
+              <span><strong>Reset Password</strong> - Send a new password to the member</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-green-500" />
+              <span><strong>Mark Paid/Unpaid</strong> - Toggle subscription status for current year</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Camera className="w-4 h-4 text-purple-500" />
+              <span><strong>View Photo</strong> - Click profile photo to see larger preview</span>
+            </div>
+          </div>
+
+          <h4 className="font-semibold mt-6">Adding Members</h4>
+          <p className="text-sm text-gray-600">
+            Click <strong>Add Member</strong> to manually create a new member account.
+            Member numbers (e.g., IGS001) are automatically generated.
+          </p>
+
+          <h4 className="font-semibold mt-6">Subscription Management</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Toggle individual subscriptions using the <strong>Mark Paid</strong> button</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Use <strong>Reset All Subscriptions</strong> at year start to mark all as unpaid</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Payment dates are tracked automatically when marked as paid</span>
+            </li>
+          </ul>
+
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-blue-800 mb-2">Member Self-Service</h4>
+            <p className="text-sm text-blue-700">
+              Members can update their own profile, upload photos, change passwords, and view their
+              booking history and scores from their profile page.
+            </p>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'payments',
+      title: 'Payments & References',
+      icon: <CreditCard className="w-5 h-5" />,
+      description: 'Track payments via bank transfer references',
+      content: (
+        <div className="space-y-4">
+          <h4 className="font-semibold">Payment Reference System</h4>
+          <p className="text-sm text-gray-600">
+            When members book an event, they receive a unique payment reference to use for bank transfers.
+          </p>
+
+          <div className="bg-gray-100 border rounded-lg p-4 mt-2">
+            <p className="text-sm font-mono text-center text-lg">OSULLIVAN-GOLF-MAR15-A7B2</p>
+          </div>
+
+          <h4 className="font-semibold mt-4">Reference Format</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>LASTNAME</strong> - Member's surname in uppercase</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>EVENT TYPE</strong> - GOLF, XMAS, or AGM</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>DATE</strong> - Event date (e.g., MAR15)</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>CODE</strong> - Unique 4-character identifier</span>
+            </li>
+          </ul>
+
+          <h4 className="font-semibold mt-6">Viewing Payment References</h4>
+          <p className="text-sm text-gray-600">
+            Payment references are displayed on each booking card in the admin booking management view.
+            Use these to match incoming bank transfers to specific bookings.
+          </p>
+
+          <h4 className="font-semibold mt-6">Member View</h4>
+          <p className="text-sm text-gray-600">
+            Members see their payment reference after booking, along with bank account details.
+            They can copy the reference to their clipboard for easy pasting into their banking app.
+          </p>
+        </div>
+      )
+    },
+    {
+      id: 'exports',
+      title: 'Reports & Exports',
+      icon: <Download className="w-5 h-5" />,
+      description: 'Export booking lists and reports',
+      content: (
+        <div className="space-y-4">
+          <h4 className="font-semibold">Available Exports</h4>
+          <p className="text-sm text-gray-600">
+            Export options are available on the outing booking management pages.
+          </p>
+
+          <div className="grid gap-3 mt-4">
+            <div className="flex items-start gap-3 p-3 bg-red-50 rounded-lg border border-red-200">
+              <FileText className="w-5 h-5 text-red-600 flex-shrink-0" />
+              <div>
+                <strong className="text-red-800">PDF Export</strong>
+                <p className="text-sm text-red-700">Printable booking list with member names, guests, and meal selections.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3 bg-green-50 rounded-lg border border-green-200">
+              <FileText className="w-5 h-5 text-green-600 flex-shrink-0" />
+              <div>
+                <strong className="text-green-800">Excel Export</strong>
+                <p className="text-sm text-green-700">Spreadsheet with full booking data for catering, finance, or further analysis.</p>
+              </div>
+            </div>
+          </div>
+
+          <h4 className="font-semibold mt-6">Dashboard Statistics</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <BarChart3 className="w-4 h-4 mt-0.5 text-blue-600" />
+              <span><strong>Total Revenue</strong> - All-time booking revenue</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <Users className="w-4 h-4 mt-0.5 text-purple-600" />
+              <span><strong>Member Count</strong> - Total registered members</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CreditCard className="w-4 h-4 mt-0.5 text-green-600" />
+              <span><strong>Subscription Rate</strong> - Percentage of paid subscriptions</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <Trophy className="w-4 h-4 mt-0.5 text-amber-600" />
+              <span><strong>Pending Matches</strong> - Matchplay matches awaiting results</span>
+            </li>
+          </ul>
+        </div>
+      )
+    },
+    {
+      id: 'settings',
+      title: 'System Settings',
+      icon: <Settings className="w-5 h-5" />,
+      description: 'Configure system settings and admin account',
+      content: (
+        <div className="space-y-4">
+          <h4 className="font-semibold">Admin Settings Page</h4>
+          <p className="text-sm text-gray-600">
+            Access settings from the user menu or <strong>Settings</strong> link.
+          </p>
+
+          <h4 className="font-semibold mt-4">Available Settings</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <Mail className="w-4 h-4 mt-0.5 text-blue-600" />
+              <span><strong>Change Email</strong> - Update admin email address (requires current password)</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <Lock className="w-4 h-4 mt-0.5 text-amber-600" />
+              <span><strong>Change Password</strong> - Update admin password</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <Users className="w-4 h-4 mt-0.5 text-green-600" />
+              <span><strong>Member Registration</strong> - Enable/disable new member self-registration</span>
+            </li>
+          </ul>
+
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-amber-800 mb-2">Registration Control</h4>
+            <p className="text-sm text-amber-700">
+              When registration is <strong>disabled</strong>, new members cannot create accounts themselves.
+              You can still add members manually from the Members page. This is useful for controlling
+              membership during specific periods.
+            </p>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'member-guide',
+      title: 'Member Quick Guide',
+      icon: <BookOpen className="w-5 h-5" />,
+      description: 'Overview of member features to help support members',
+      content: (
+        <div className="space-y-4">
+          <p className="text-sm text-gray-600">
+            This section summarizes what members can do, helpful when supporting them.
+          </p>
+
+          <h4 className="font-semibold">Member Dashboard</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>View upcoming events and book places</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Manage their current bookings and guests</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Select meals for themselves and guests</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>View booking history and payment references</span>
+            </li>
+          </ul>
+
+          <h4 className="font-semibold mt-4">Profile Management</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Update personal details (name, phone, handicap)</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Upload profile photo</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Change password</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>View subscription status</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>View personal scores and prize history</span>
+            </li>
+          </ul>
+
+          <h4 className="font-semibold mt-4">Matchplay Competitions</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Enter open competitions before deadline</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>View pending matches and opponent contact details</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Report match results</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>View full tournament bracket</span>
+            </li>
+          </ul>
+
+          <h4 className="font-semibold mt-4">Booking Process</h4>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Click <strong>Book Now</strong> on an available event</li>
+            <li>Select number of guests (if allowed)</li>
+            <li>Enter guest names and handicaps (for golf)</li>
+            <li>Select meals for member and each guest (if required)</li>
+            <li>Add any special dietary requirements</li>
+            <li>Submit booking and note payment reference</li>
+            <li>Make bank transfer using the provided reference</li>
+          </ol>
+        </div>
+      )
+    }
+  ]
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Green Gradient Header */}
+      <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center py-4 sm:py-6">
+            {/* Logo and Title */}
+            <div className="flex items-center space-x-3 sm:space-x-6">
+              <div className="flex-shrink-0">
+                <Image
+                  src="/image-640x886.png"
+                  alt="Irish Golf Society Scotland Logo"
+                  width={50}
+                  height={69}
+                  className="sm:w-[60px] sm:h-[83px] rounded-lg shadow-md bg-white p-1"
+                />
+              </div>
+              <div>
+                <h1 className="text-xl sm:text-3xl font-bold text-white flex items-center">
+                  <HelpCircle className="w-5 h-5 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-yellow-400" />
+                  <span className="hidden sm:inline">Admin Help Guide</span>
+                  <span className="sm:hidden">Help</span>
+                </h1>
+                <p className="text-green-100 text-sm sm:text-lg hidden sm:block">
+                  Complete guide to managing your golf society
+                </p>
+              </div>
+            </div>
+
+            {/* Right side - User Menu */}
+            <div className="flex items-center space-x-2 sm:space-x-6">
+              <div className="text-right text-xs text-green-100 bg-green-900/30 rounded-lg p-1 sm:p-2 backdrop-blur-sm">
+                <div className="flex items-center">
+                  <Star className="w-3 h-3 mr-1 text-yellow-400" />
+                  <span className="hidden sm:inline">Admin #ADM001</span>
+                  <span className="sm:hidden">#ADM001</span>
+                </div>
+              </div>
+              <Link href="/admin/members" className="hidden sm:block">
+                <Button className="bg-white/10 border-white/20 text-white hover:bg-white/20 border">
+                  <UserCog className="w-4 h-4 mr-2" />
+                  Members
+                </Button>
+              </Link>
+              <Link href="/admin/outings/create" className="hidden sm:block">
+                <Button className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Create Outing
+                </Button>
+              </Link>
+              <ClientUserMenu variant="header" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content */}
+      <div className="container mx-auto p-4 sm:p-6 max-w-4xl">
+        <Button
+          variant="outline"
+          onClick={() => router.push('/admin/dashboard')}
+          className="mb-6 transition-all duration-150 active:scale-[0.98]"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to Dashboard
+        </Button>
+
+        {/* Quick Tips Card */}
+        <Card className="mb-6 border-emerald-200 bg-gradient-to-r from-emerald-50 to-green-50">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-emerald-800 flex items-center text-lg">
+              <Star className="w-5 h-5 mr-2 text-yellow-500" />
+              Quick Tips
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid sm:grid-cols-2 gap-3 text-sm">
+              <div className="flex items-start gap-2">
+                <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600 flex-shrink-0" />
+                <span>Click on any event card to manage bookings and scores</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600 flex-shrink-0" />
+                <span>Use filters on the Members page to find specific members quickly</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600 flex-shrink-0" />
+                <span>Profile photos are clickable to see a larger preview</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600 flex-shrink-0" />
+                <span>Payment references help match bank transfers to bookings</span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Help Sections */}
+        <div className="space-y-3">
+          {helpSections.map((section) => (
+            <Card key={section.id} className="overflow-hidden">
+              <button
+                onClick={() => toggleSection(section.id)}
+                className="w-full text-left"
+              >
+                <CardHeader className={`cursor-pointer transition-colors hover:bg-gray-50 ${expandedSection === section.id ? 'bg-gray-50' : ''}`}>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className={`p-2 rounded-lg ${expandedSection === section.id ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>
+                        {section.icon}
+                      </div>
+                      <div>
+                        <CardTitle className="text-base sm:text-lg">{section.title}</CardTitle>
+                        <CardDescription className="text-sm hidden sm:block">{section.description}</CardDescription>
+                      </div>
+                    </div>
+                    <ChevronDown className={`w-5 h-5 text-gray-400 transition-transform ${expandedSection === section.id ? 'rotate-180' : ''}`} />
+                  </div>
+                </CardHeader>
+              </button>
+              {expandedSection === section.id && (
+                <CardContent className="border-t bg-white pt-4">
+                  {section.content}
+                </CardContent>
+              )}
+            </Card>
+          ))}
+        </div>
+
+        {/* Footer */}
+        <div className="mt-8 text-center text-sm text-gray-500">
+          <p>Need more help? Contact the system administrator.</p>
+        </div>
+      </div>
+    </div>
+  )
+}

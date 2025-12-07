@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { User, LogOut, ChevronDown, Settings, Trophy } from 'lucide-react'
+import { User, LogOut, ChevronDown, Settings, Trophy, HelpCircle, Users } from 'lucide-react'
 import { ProfileAvatar } from '@/components/profile-avatar'
 
 interface UserMenuProps {
@@ -63,6 +63,16 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
     router.push('/matchplay')
   }
 
+  const handleHelp = () => {
+    setIsOpen(false)
+    router.push('/admin/help')
+  }
+
+  const handleDirectory = () => {
+    setIsOpen(false)
+    router.push('/member/directory')
+  }
+
   const buttonClasses = variant === 'header'
     ? "flex items-center space-x-2 text-white hover:text-green-100 hover:bg-white/10 h-12 sm:h-10 px-3 sm:px-4"
     : "flex items-center space-x-2 text-gray-700 hover:text-gray-900 h-12 sm:h-10 px-3 sm:px-4"
@@ -116,24 +126,44 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
                 </div>
 
                 {session.user.role === 'admin' && (
-                  <Button
-                    onClick={handleSettings}
-                    variant="outline"
-                    size="sm"
-                    className="w-full mt-3 text-blue-600 border-blue-200 hover:bg-blue-50"
-                  >
-                    <Settings className="w-4 h-4 mr-2" />
-                    Settings
-                  </Button>
+                  <>
+                    <Button
+                      onClick={handleHelp}
+                      variant="outline"
+                      size="sm"
+                      className="w-full mt-3 text-emerald-600 border-emerald-200 hover:bg-emerald-50"
+                    >
+                      <HelpCircle className="w-4 h-4 mr-2" />
+                      Help Guide
+                    </Button>
+                    <Button
+                      onClick={handleSettings}
+                      variant="outline"
+                      size="sm"
+                      className="w-full mt-2 text-blue-600 border-blue-200 hover:bg-blue-50"
+                    >
+                      <Settings className="w-4 h-4 mr-2" />
+                      Settings
+                    </Button>
+                  </>
                 )}
 
                 {session.user.role !== 'admin' && (
                   <>
                     <Button
+                      onClick={handleDirectory}
+                      variant="outline"
+                      size="sm"
+                      className="w-full mt-3 text-blue-600 border-blue-200 hover:bg-blue-50"
+                    >
+                      <Users className="w-4 h-4 mr-2" />
+                      Member Directory
+                    </Button>
+                    <Button
                       onClick={handleCompetitions}
                       variant="outline"
                       size="sm"
-                      className="w-full mt-3 text-purple-600 border-purple-200 hover:bg-purple-50"
+                      className="w-full mt-2 text-purple-600 border-purple-200 hover:bg-purple-50"
                     >
                       <Trophy className="w-4 h-4 mr-2" />
                       Competitions

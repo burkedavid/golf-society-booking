@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { put, del } from '@vercel/blob'
+import { revalidatePath } from 'next/cache'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import {
@@ -148,6 +149,9 @@ export async function POST(request: NextRequest) {
       }
     })
 
+    // 13. Revalidate member directory cache
+    revalidatePath('/api/members/directory')
+
     return NextResponse.json({
       success: true,
       url: blob.url
@@ -212,6 +216,9 @@ export async function DELETE() {
         profileImageKey: null
       }
     })
+
+    // 5. Revalidate member directory cache
+    revalidatePath('/api/members/directory')
 
     return NextResponse.json({
       success: true
