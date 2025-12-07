@@ -16,9 +16,9 @@ export function BottomNav() {
 
   const navItems = [
     { href: '/dashboard', icon: Home, label: 'Home' },
-    { href: '/member/directory', icon: Users, label: 'Members' },
     { href: '/matchplay', icon: Trophy, label: 'Compete' },
     { href: '/member/my-golf', icon: TrendingUp, label: 'My Golf' },
+    { href: '/member/directory', icon: Users, label: 'Members' },
     { href: '/profile', icon: User, label: 'Profile' },
   ]
 
