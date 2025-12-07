@@ -90,8 +90,8 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
         )
       case 'in_progress':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-purple-100 text-purple-800 border border-purple-200 whitespace-nowrap">
-            <span className="w-1.5 h-1.5 bg-purple-500 rounded-full animate-pulse"></span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap">
+            <span className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse"></span>
             In Progress
           </span>
         )
@@ -233,49 +233,44 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
           const pendingMatch = competition.matches[0]
 
           return (
-            <Card key={competition.id} className="bg-white/90 hover:shadow-lg transition-shadow">
-              <CardHeader className="pb-2">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center space-x-3">
-                    <div className="p-2 bg-purple-100 rounded-lg">
-                      <Trophy className="w-5 h-5 text-purple-600" />
-                    </div>
-                    <div>
-                      <CardTitle className="text-lg">{competition.name}</CardTitle>
-                      {competition.description && (
-                        <CardDescription className="mt-1">
-                          {competition.description}
-                        </CardDescription>
-                      )}
-                    </div>
+            <Card key={competition.id} className="bg-white/90 hover:shadow-lg transition-shadow overflow-hidden">
+              {/* Compact Header with Trophy accent */}
+              <div className="bg-gradient-to-r from-emerald-600 to-green-600 px-4 py-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Trophy className="w-5 h-5 text-yellow-400 flex-shrink-0" />
+                    <h3 className="font-semibold text-white truncate">{competition.name}</h3>
                   </div>
-                  <div className="flex flex-col items-end gap-1">
+                  <div className="flex items-center gap-2 flex-shrink-0">
                     {getStatusBadge(competition.status)}
-                    {isEntered && (
-                      <Badge className="bg-green-100 text-green-800 border-green-300">
-                        <CheckCircle2 className="w-3 h-3 mr-1" />
-                        Entered
-                      </Badge>
-                    )}
                   </div>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-4 mb-4">
-                  <div className="flex items-center text-sm text-gray-600">
-                    <Calendar className="w-4 h-4 mr-2 text-gray-400" />
-                    <span>Starts {formatDateUK(new Date(competition.startDate))}</span>
+              </div>
+
+              <CardContent className="p-4">
+                {/* Status badges row */}
+                {isEntered && (
+                  <div className="flex items-center gap-2 mb-3">
+                    <Badge className="bg-green-100 text-green-800 border-green-300">
+                      <CheckCircle2 className="w-3 h-3 mr-1" />
+                      Entered
+                    </Badge>
                   </div>
-                  <div className="flex items-center text-sm text-gray-600">
-                    <Users className="w-4 h-4 mr-2 text-gray-400" />
-                    <span>
-                      {competition._count.entries} entries
-                      {competition.maxEntries && ` / ${competition.maxEntries}`}
-                    </span>
+                )}
+
+                {/* Compact info row */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 mb-3">
+                  <div className="flex items-center">
+                    <Calendar className="w-4 h-4 mr-1.5 text-gray-400" />
+                    <span>{formatDateUK(new Date(competition.startDate))}</span>
+                  </div>
+                  <div className="flex items-center">
+                    <Users className="w-4 h-4 mr-1.5 text-gray-400" />
+                    <span>{competition._count.entries}{competition.maxEntries && `/${competition.maxEntries}`}</span>
                   </div>
                   {competition.status === 'open' && (
-                    <div className={`flex items-center text-sm ${deadlineStatus.color} col-span-2`}>
-                      <Clock className="w-4 h-4 mr-2" />
+                    <div className={`flex items-center ${deadlineStatus.color}`}>
+                      <Clock className="w-4 h-4 mr-1.5" />
                       <span>{deadlineStatus.text}</span>
                     </div>
                   )}
@@ -283,13 +278,13 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
 
                 {/* Winner Display for Completed Competitions */}
                 {competition.status === 'completed' && competition.winner && (
-                  <div className="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-                    <div className="flex items-center text-sm text-yellow-800">
+                  <div className="mb-3 p-2.5 bg-gradient-to-r from-yellow-50 to-amber-50 border border-yellow-200 rounded-lg">
+                    <div className="flex items-center text-sm">
                       <Trophy className="w-4 h-4 mr-2 text-yellow-600" />
-                      <span className="font-medium">
+                      <span className="font-medium text-yellow-800">
                         Winner: {competition.winner.name}
                         {competition.winner.id === userId && (
-                          <span className="ml-2 text-yellow-600">(You!)</span>
+                          <span className="ml-1 text-yellow-600">(You!)</span>
                         )}
                       </span>
                     </div>
@@ -301,9 +296,17 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                   const opponent = pendingMatch.player1?.id === userId
                     ? pendingMatch.player2
                     : pendingMatch.player1
+                  const roundName = pendingMatch.roundNumber === 1 ? 'Round 1' :
+                                    pendingMatch.roundNumber === 2 ? 'Round 2' :
+                                    pendingMatch.roundNumber === 3 ? 'Quarter Final' :
+                                    pendingMatch.roundNumber === 4 ? 'Semi Final' :
+                                    pendingMatch.roundNumber === 5 ? 'Final' : `Round ${pendingMatch.roundNumber}`
                   return (
-                    <div className="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg">
-                      <div className="flex items-start gap-3">
+                    <div className="mb-3 p-3 bg-gradient-to-r from-orange-50 to-amber-50 border-l-4 border-orange-400 rounded-r-lg">
+                      <p className="text-xs font-medium text-orange-600 mb-2">
+                        🏌️ Your next match is ready - good luck!
+                      </p>
+                      <div className="flex items-center gap-3">
                         {/* Opponent Profile Photo */}
                         {opponent && (
                           <ProfileAvatar
@@ -311,42 +314,37 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                             size="md"
                           />
                         )}
-                        <div className="flex-1">
-                          <div className="flex items-center text-sm text-green-800">
-                            <Swords className="w-4 h-4 mr-2" />
-                            <span className="font-medium">
-                              You have a pending match vs {opponent?.name}
-                            </span>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center text-sm font-medium text-orange-800">
+                            <Swords className="w-4 h-4 mr-1.5 flex-shrink-0" />
+                            <span className="truncate">{roundName} vs {opponent?.name}</span>
                           </div>
                           {pendingMatch.roundDeadline && (
-                            <p className="text-xs text-green-600 mt-1 ml-6">
-                              Due by {formatDateUK(new Date(pendingMatch.roundDeadline))}
+                            <p className="text-xs text-orange-600 mt-0.5">
+                              Play by {formatDateUK(new Date(pendingMatch.roundDeadline))}
                             </p>
                           )}
-                          {/* Opponent Contact Details */}
+                          {/* Opponent Contact - Compact */}
                           {opponent && (opponent.email || opponent.phone) && (
-                            <div className="mt-2 ml-6 space-y-1">
-                              <p className="text-xs text-gray-500 font-medium">Contact {opponent.name.split(' ')[0]}:</p>
-                              <div className="flex flex-wrap gap-3">
-                                {opponent.email && (
-                                  <a
-                                    href={`mailto:${opponent.email}`}
-                                    className="inline-flex items-center text-xs text-green-700 hover:text-green-900 hover:underline"
-                                  >
-                                    <Mail className="w-3 h-3 mr-1" />
-                                    {opponent.email}
-                                  </a>
-                                )}
-                                {opponent.phone && (
-                                  <a
-                                    href={`tel:${opponent.phone}`}
-                                    className="inline-flex items-center text-xs text-green-700 hover:text-green-900 hover:underline"
-                                  >
-                                    <Phone className="w-3 h-3 mr-1" />
-                                    {opponent.phone}
-                                  </a>
-                                )}
-                              </div>
+                            <div className="flex flex-wrap gap-2 mt-1.5">
+                              {opponent.email && (
+                                <a
+                                  href={`mailto:${opponent.email}`}
+                                  className="inline-flex items-center text-xs text-orange-700 hover:text-orange-900 bg-white/60 px-2 py-0.5 rounded"
+                                >
+                                  <Mail className="w-3 h-3 mr-1" />
+                                  Email
+                                </a>
+                              )}
+                              {opponent.phone && (
+                                <a
+                                  href={`tel:${opponent.phone}`}
+                                  className="inline-flex items-center text-xs text-orange-700 hover:text-orange-900 bg-white/60 px-2 py-0.5 rounded"
+                                >
+                                  <Phone className="w-3 h-3 mr-1" />
+                                  Call
+                                </a>
+                              )}
                             </div>
                           )}
                         </div>
@@ -357,8 +355,8 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
 
                 {/* Action Buttons */}
                 <div className="flex flex-wrap gap-2">
-                  <Link href={`/matchplay/${competition.id}`}>
-                    <Button variant="outline" size="sm">
+                  <Link href={`/matchplay/${competition.id}`} className="flex-1 sm:flex-none">
+                    <Button variant="outline" size="sm" className="w-full sm:w-auto">
                       View Details
                       <ChevronRight className="w-4 h-4 ml-1" />
                     </Button>
@@ -367,7 +365,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                   {canEnter && (
                     <Button
                       size="sm"
-                      className="bg-purple-600 hover:bg-purple-700"
+                      className="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700"
                       onClick={() => handleEnter(competition.id)}
                       disabled={loadingId === competition.id}
                     >
@@ -379,7 +377,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                       ) : (
                         <>
                           <CheckCircle2 className="w-4 h-4 mr-1" />
-                          Enter Competition
+                          Enter
                         </>
                       )}
                     </Button>
@@ -394,15 +392,9 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                       disabled={loadingId === competition.id}
                     >
                       {loadingId === competition.id ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-1 animate-spin" />
-                          Withdrawing...
-                        </>
+                        <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
-                        <>
-                          <XCircle className="w-4 h-4 mr-1" />
-                          Withdraw
-                        </>
+                        <XCircle className="w-4 h-4" />
                       )}
                     </Button>
                   )}
