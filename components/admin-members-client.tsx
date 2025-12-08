@@ -301,16 +301,16 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
           </div>
         ) : (
           <div className="overflow-x-auto -mx-4 sm:mx-0">
-            <table className="min-w-full border-collapse bg-white sm:rounded-lg overflow-hidden shadow-sm" style={{minWidth: '800px'}}>
+            <table className="w-full border-collapse bg-white sm:rounded-lg overflow-hidden shadow-sm">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '25%'}}>Member</th>
-                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '25%'}}>Contact</th>
-                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '15%'}}>Golf</th>
-                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '15%'}}>Subscription</th>
-                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '12%'}}>Club</th>
-                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '10%'}}>Origin</th>
-                  <th className="px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '80px'}}>Actions</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Member</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Contact</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Golf</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Club</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Origin</th>
+                  <th className="px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Actions</th>
+                  <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider border-b w-12">Paid</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -341,29 +341,6 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                           <div className="text-xs text-gray-500">{formatDateUK(member.createdAt)}</div>
                         </div>
                       </td>
-                      <td className="px-3 py-3">
-                        <div className="flex items-center mb-1">
-                          {member.subscriptionPaid ? (
-                            <CheckCircle className="w-3 h-3 text-green-500 mr-1 flex-shrink-0" />
-                          ) : (
-                            <XCircle className="w-3 h-3 text-red-500 mr-1 flex-shrink-0" />
-                          )}
-                          <span className={`text-xs font-medium ${
-                            member.subscriptionPaid ? 'text-green-700' : 'text-red-700'
-                          }`}>
-                            {member.subscriptionPaid ? 'Paid' : 'Unpaid'}
-                          </span>
-                        </div>
-                        <Button
-                          size="sm"
-                          variant={member.subscriptionPaid ? "destructive" : "default"}
-                          className="text-xs py-0.5 px-1.5 h-5 w-full"
-                          onClick={() => toggleSubscription(member.id, member.subscriptionPaid, member.subscriptionYear)}
-                          disabled={updatingSubscription === member.id}
-                        >
-                          {updatingSubscription === member.id ? '...' : (member.subscriptionPaid ? 'Mark Unpaid' : 'Mark as Paid')}
-                        </Button>
-                      </td>
                       <td className="px-3 py-3 text-xs text-gray-500">
                         <div className="truncate max-w-[100px]" title={member.homeGolfClub || ''}>
                           {member.homeGolfClub || <span className="text-gray-300">-</span>}
@@ -379,6 +356,26 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                           <MemberEditModal member={member} />
                           <PasswordResetButton memberId={member.id} memberName={member.name} />
                         </div>
+                      </td>
+                      <td className="px-3 py-3 text-center">
+                        <button
+                          onClick={() => toggleSubscription(member.id, member.subscriptionPaid, member.subscriptionYear)}
+                          disabled={updatingSubscription === member.id}
+                          className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
+                            updatingSubscription === member.id
+                              ? 'opacity-50 cursor-not-allowed'
+                              : 'hover:scale-110 cursor-pointer'
+                          }`}
+                          title={member.subscriptionPaid ? 'Click to mark as unpaid' : 'Click to mark as paid'}
+                        >
+                          {updatingSubscription === member.id ? (
+                            <div className="w-5 h-5 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin" />
+                          ) : member.subscriptionPaid ? (
+                            <CheckCircle className="w-6 h-6 text-green-500" />
+                          ) : (
+                            <XCircle className="w-6 h-6 text-red-400" />
+                          )}
+                        </button>
                       </td>
                     </tr>
                 ))}
