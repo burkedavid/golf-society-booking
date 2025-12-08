@@ -304,13 +304,13 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
             <table className="w-full border-collapse bg-white sm:rounded-lg overflow-hidden shadow-sm">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Member</th>
-                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Contact</th>
-                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Golf</th>
-                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Club</th>
-                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Origin</th>
-                  <th className="px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider border-b">Actions</th>
-                  <th className="px-3 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider border-b w-12">Paid</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b w-[18%]">Member</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b w-[22%]">Contact</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b w-[10%]">Golf</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b w-[18%]">Club</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b w-[18%]">Origin</th>
+                  <th className="px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider border-b w-20">Actions</th>
+                  <th className="px-2 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider border-b w-14">Paid</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -341,13 +341,13 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                           <div className="text-xs text-gray-500">{formatDateUK(member.createdAt)}</div>
                         </div>
                       </td>
-                      <td className="px-3 py-3 text-xs text-gray-500">
-                        <div className="truncate max-w-[100px]" title={member.homeGolfClub || ''}>
+                      <td className="px-3 py-3 text-sm text-gray-600">
+                        <div className="truncate" title={member.homeGolfClub || ''}>
                           {member.homeGolfClub || <span className="text-gray-300">-</span>}
                         </div>
                       </td>
-                      <td className="px-3 py-3 text-xs text-gray-500">
-                        <div className="truncate max-w-[80px]" title={member.placeOfBirth || ''}>
+                      <td className="px-3 py-3 text-sm text-gray-600">
+                        <div className="truncate" title={member.placeOfBirth || ''}>
                           {member.placeOfBirth || <span className="text-gray-300">-</span>}
                         </div>
                       </td>
