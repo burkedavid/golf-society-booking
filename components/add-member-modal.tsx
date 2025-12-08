@@ -14,7 +14,7 @@ import {
   DialogTitle, 
   DialogTrigger 
 } from '@/components/ui/dialog'
-import { UserPlus, Loader2, Mail, Phone, Trophy, Lock, User, Key, Copy, Check } from 'lucide-react'
+import { UserPlus, Loader2, Mail, Phone, Trophy, Lock, User, Key, Copy, Check, MapPin, Building, Users } from 'lucide-react'
 
 interface AddMemberModalProps {
   onMemberAdded?: () => void
@@ -32,7 +32,10 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
     email: '',
     phone: '',
     handicap: 28,
-    password: ''
+    password: '',
+    placeOfBirth: '',
+    homeGolfClub: '',
+    proposingMember: ''
   })
 
   const [formData, setFormData] = useState(getInitialFormData()) 
@@ -50,7 +53,10 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
         },
         body: JSON.stringify({
           ...formData,
-          phone: formData.phone || undefined
+          phone: formData.phone || undefined,
+          placeOfBirth: formData.placeOfBirth || undefined,
+          homeGolfClub: formData.homeGolfClub || undefined,
+          proposingMember: formData.proposingMember || undefined
         }),
       })
 
@@ -137,7 +143,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
           Add New Member
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center text-xl">
             <UserPlus className="w-5 h-5 mr-2 text-blue-600" />
@@ -212,21 +218,84 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
               <Trophy className="w-4 h-4 mr-2 text-green-600" />
               Golf Information
             </h3>
-            
-            <div>
-              <Label htmlFor="handicap" className="text-sm font-medium">Handicap *</Label>
-              <Input
-                id="handicap"
-                type="number"
-                min="0"
-                max="54"
-                step="0.1"
-                value={formData.handicap}
-                onChange={(e) => handleInputChange('handicap', parseFloat(e.target.value) || 0)}
-                placeholder="Enter handicap (e.g., 17.2)"
-                required
-                className="mt-1"
-              />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="handicap" className="text-sm font-medium">Handicap *</Label>
+                <Input
+                  id="handicap"
+                  type="number"
+                  min="0"
+                  max="54"
+                  step="0.1"
+                  value={formData.handicap}
+                  onChange={(e) => handleInputChange('handicap', parseFloat(e.target.value) || 0)}
+                  placeholder="e.g. 17.2"
+                  required
+                  className="mt-1"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="homeGolfClub" className="text-sm font-medium">Home Golf Club</Label>
+                <div className="relative mt-1">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <Building className="h-4 w-4 text-gray-400" />
+                  </div>
+                  <Input
+                    id="homeGolfClub"
+                    type="text"
+                    value={formData.homeGolfClub}
+                    onChange={(e) => handleInputChange('homeGolfClub', e.target.value)}
+                    placeholder="e.g. Royal Dublin"
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Additional Information */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold text-gray-900 flex items-center">
+              <MapPin className="w-4 h-4 mr-2 text-green-600" />
+              Additional Information
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="placeOfBirth" className="text-sm font-medium">Place of Birth</Label>
+                <div className="relative mt-1">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <MapPin className="h-4 w-4 text-gray-400" />
+                  </div>
+                  <Input
+                    id="placeOfBirth"
+                    type="text"
+                    value={formData.placeOfBirth}
+                    onChange={(e) => handleInputChange('placeOfBirth', e.target.value)}
+                    placeholder="e.g. Dublin, Ireland"
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="proposingMember" className="text-sm font-medium">Member Referral</Label>
+                <div className="relative mt-1">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <Users className="h-4 w-4 text-gray-400" />
+                  </div>
+                  <Input
+                    id="proposingMember"
+                    type="text"
+                    value={formData.proposingMember}
+                    onChange={(e) => handleInputChange('proposingMember', e.target.value)}
+                    placeholder="e.g. Seamus O'Connor"
+                    className="pl-10"
+                  />
+                </div>
+              </div>
             </div>
           </div>
 

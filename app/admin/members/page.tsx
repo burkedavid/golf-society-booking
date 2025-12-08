@@ -26,6 +26,8 @@ interface Member {
   subscriptionYear: number
   subscriptionPaidDate: Date | null
   profileImageUrl?: string | null
+  homeGolfClub?: string | null
+  placeOfBirth?: string | null
   _count: {
     bookings: number
   }

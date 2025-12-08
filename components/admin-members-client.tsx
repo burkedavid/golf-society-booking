@@ -25,6 +25,8 @@ interface Member {
   subscriptionYear: number
   subscriptionPaidDate: Date | null
   profileImageUrl?: string | null
+  homeGolfClub?: string | null
+  placeOfBirth?: string | null
   _count: {
     bookings: number
   }
@@ -305,15 +307,14 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                   <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '25%'}}>Member</th>
                   <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '25%'}}>Contact</th>
                   <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '15%'}}>Golf</th>
-                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '20%'}}>Subscription</th>
-                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '10%'}}>Stats</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '15%'}}>Subscription</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '12%'}}>Club</th>
+                  <th className="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '10%'}}>Origin</th>
                   <th className="px-3 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider border-b" style={{width: '80px'}}>Actions</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {filteredMembers.map((member: Member) => {
-                  const memberRevenue = member.bookings.reduce((sum: number, booking) => sum + booking.totalCost, 0)
-                  return (
+                {filteredMembers.map((member: Member) => (
                     <tr key={member.id} className="hover:bg-gray-50">
                       <td className="px-3 py-3">
                         <div className="flex items-center min-w-0">
@@ -363,9 +364,15 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                           {updatingSubscription === member.id ? '...' : (member.subscriptionPaid ? 'Mark Unpaid' : 'Mark as Paid')}
                         </Button>
                       </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-xs text-gray-500">
-                        <div className="font-medium">{member._count.bookings}</div>
-                        <div>£{memberRevenue.toFixed(0)}</div>
+                      <td className="px-3 py-3 text-xs text-gray-500">
+                        <div className="truncate max-w-[100px]" title={member.homeGolfClub || ''}>
+                          {member.homeGolfClub || <span className="text-gray-300">-</span>}
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-xs text-gray-500">
+                        <div className="truncate max-w-[80px]" title={member.placeOfBirth || ''}>
+                          {member.placeOfBirth || <span className="text-gray-300">-</span>}
+                        </div>
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap text-right">
                         <div className="flex items-center justify-end space-x-1">
@@ -374,8 +381,7 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                         </div>
                       </td>
                     </tr>
-                  )
-                })}
+                ))}
               </tbody>
             </table>
           </div>

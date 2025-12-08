@@ -10,7 +10,10 @@ const createMemberSchema = z.object({
   email: z.string().email('Invalid email address'),
   phone: z.string().optional(),
   handicap: z.number().min(0).max(54, 'Handicap must be between 0 and 54'),
-  password: z.string().min(8, 'Password must be at least 8 characters')
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+  placeOfBirth: z.string().optional(),
+  homeGolfClub: z.string().optional(),
+  proposingMember: z.string().optional()
 })
 
 export async function GET(request: NextRequest) {
@@ -125,6 +128,9 @@ export async function POST(request: NextRequest) {
           email: validatedData.email,
           phone: validatedData.phone || null,
           handicap: validatedData.handicap,
+          placeOfBirth: validatedData.placeOfBirth || null,
+          homeGolfClub: validatedData.homeGolfClub || null,
+          proposingMember: validatedData.proposingMember || null,
           memberNumber,
           passwordHash,
           role: 'member'
