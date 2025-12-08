@@ -15,7 +15,8 @@ import {
   Search,
   X,
   Loader2,
-  Trophy
+  Trophy,
+  MapPin
 } from 'lucide-react'
 
 interface Member {
@@ -24,6 +25,7 @@ interface Member {
   profileImageUrl: string | null
   handicap: number | null
   memberNumber: string
+  homeGolfClub: string | null
 }
 
 export default function MemberDirectoryPage() {
@@ -63,9 +65,10 @@ export default function MemberDirectoryPage() {
     fetchMembers()
   }, [])
 
-  // Filter members by search term
+  // Filter members by search term (name or golf club)
   const filteredMembers = members.filter(member =>
-    member.name.toLowerCase().includes(searchTerm.toLowerCase())
+    member.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (member.homeGolfClub && member.homeGolfClub.toLowerCase().includes(searchTerm.toLowerCase()))
   )
 
   const clearSearch = () => setSearchTerm('')
@@ -196,6 +199,14 @@ export default function MemberDirectoryPage() {
                       <p className="text-xs text-gray-500 flex items-center mt-1">
                         <Trophy className="w-3 h-3 mr-1 text-emerald-500" />
                         HC: {member.handicap}
+                      </p>
+                    )}
+
+                    {/* Home Golf Club */}
+                    {member.homeGolfClub && (
+                      <p className="text-[10px] text-gray-400 flex items-center mt-1 text-center">
+                        <MapPin className="w-2.5 h-2.5 mr-0.5 flex-shrink-0" />
+                        <span className="truncate">{member.homeGolfClub}</span>
                       </p>
                     )}
                   </div>

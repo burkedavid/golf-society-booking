@@ -7,7 +7,8 @@ import { z } from 'zod'
 const updateProfileSchema = z.object({
   email: z.string().email('Invalid email address'),
   phone: z.string().optional(),
-  handicap: z.number().min(0).max(54, 'Handicap must be between 0 and 54')
+  handicap: z.number().min(0).max(54, 'Handicap must be between 0 and 54'),
+  homeGolfClub: z.string().optional()
 })
 
 export async function PUT(request: NextRequest) {
@@ -43,17 +44,19 @@ export async function PUT(request: NextRequest) {
       data: {
         email: validatedData.email.trim(),
         phone: validatedData.phone ? validatedData.phone.trim() : null,
-        handicap: validatedData.handicap
+        handicap: validatedData.handicap,
+        homeGolfClub: validatedData.homeGolfClub ? validatedData.homeGolfClub.trim() : null
       }
     })
 
-    return NextResponse.json({ 
+    return NextResponse.json({
       message: 'Profile updated successfully',
       user: {
         id: updatedUser.id,
         email: updatedUser.email,
         phone: updatedUser.phone,
-        handicap: updatedUser.handicap
+        handicap: updatedUser.handicap,
+        homeGolfClub: updatedUser.homeGolfClub
       }
     })
 

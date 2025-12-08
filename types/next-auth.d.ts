@@ -11,6 +11,7 @@ declare module 'next-auth' {
       handicap: number
       phone: string | null
       profileImageUrl: string | null
+      homeGolfClub: string | null
     }
   }
 
@@ -23,6 +24,7 @@ declare module 'next-auth' {
     handicap: number
     phone: string | null
     profileImageUrl: string | null
+    homeGolfClub: string | null
   }
 }
 
@@ -33,5 +35,6 @@ declare module 'next-auth/jwt' {
     handicap: number
     phone: string | null
     profileImageUrl: string | null
+    homeGolfClub: string | null
   }
 } 

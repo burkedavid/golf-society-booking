@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { User, Mail, Phone, Trophy, Save, Loader2, Lock, Key, Copy, Check, Camera } from 'lucide-react'
+import { User, Mail, Phone, Trophy, Save, Loader2, Lock, Key, Copy, Check, Camera, MapPin } from 'lucide-react'
 import { ProfilePhotoUpload } from '@/components/profile-photo-upload'
 
 interface User {
@@ -18,6 +18,7 @@ interface User {
   handicap: number
   role: string
   profileImageUrl?: string | null
+  homeGolfClub?: string | null
 }
 
 interface ProfileClientProps {
@@ -31,7 +32,8 @@ export function ProfileClient({ user }: ProfileClientProps) {
   const [formData, setFormData] = useState({
     email: user.email,
     phone: user.phone || '',
-    handicap: user.handicap
+    handicap: user.handicap,
+    homeGolfClub: user.homeGolfClub || ''
   })
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
@@ -68,7 +70,8 @@ export function ProfileClient({ user }: ProfileClientProps) {
           ...prev,
           email: formData.email,
           phone: formData.phone || null,
-          handicap: formData.handicap
+          handicap: formData.handicap,
+          homeGolfClub: formData.homeGolfClub || null
         }))
         
         // Refresh the page to update session data
@@ -282,6 +285,25 @@ export function ProfileClient({ user }: ProfileClientProps) {
               />
               <p className="text-xs text-gray-500">
                 Keep this updated for accurate pairing and competition purposes
+              </p>
+            </div>
+
+            {/* Home Golf Club */}
+            <div className="space-y-2">
+              <Label htmlFor="homeGolfClub" className="flex items-center text-sm font-medium">
+                <MapPin className="w-3 h-3 sm:w-4 sm:h-4 mr-2 text-blue-600" />
+                Home Golf Club
+              </Label>
+              <Input
+                id="homeGolfClub"
+                type="text"
+                value={formData.homeGolfClub}
+                onChange={(e) => handleInputChange('homeGolfClub', e.target.value)}
+                className="w-full text-sm sm:text-base"
+                placeholder="e.g., Royal Dublin Golf Club"
+              />
+              <p className="text-xs text-gray-500">
+                Displayed in the member directory so others can find members at their club
               </p>
             </div>
 

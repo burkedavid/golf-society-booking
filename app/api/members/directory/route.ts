@@ -24,7 +24,8 @@ export async function GET() {
         name: true,
         profileImageUrl: true,
         handicap: true,
-        memberNumber: true
+        memberNumber: true,
+        homeGolfClub: true
       }
     })
 
