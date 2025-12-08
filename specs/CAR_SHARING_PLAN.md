@@ -216,10 +216,141 @@ async function geocodePostcode(postcode: string): Promise<{lat: number, lng: num
 
 ---
 
+## Edge Cases & Validation Rules
+
+### High Priority
+
+**Race condition on seats**
+- Use Prisma transaction when accepting lift requests
+- Check `availableSeats > 0` within transaction before accepting
+- Decrement seat count atomically
+```typescript
+await prisma.$transaction(async (tx) => {
+  const booking = await tx.booking.findUnique({ where: { id: bookingId } })
+  if (!booking || booking.availableSeats < 1) {
+    throw new Error('No seats available')
+  }
+  await tx.booking.update({
+    where: { id: bookingId },
+    data: { availableSeats: { decrement: 1 } }
+  })
+  await tx.liftRequest.update({
+    where: { id: requestId },
+    data: { status: 'accepted', respondedAt: new Date() }
+  })
+})
+```
+
+**Unique constraint on request**
+- Prevent duplicate requests from same passenger to same booking
+- Add to LiftRequest model:
+```prisma
+@@unique([bookingId, passengerId])
+```
+
+**Driver can't request own lift**
+- Validate in API: `passengerId !== booking.userId`
+- Return 400 error: "You cannot request a lift from yourself"
+
+### Medium Priority
+
+**Passenger must be booked for the outing**
+- Decision: Should passengers need their own booking first?
+- Option A: Yes - they must book, then find a lift (simpler, ensures commitment)
+- Option B: No - they can request lift first, then book (more flexible)
+- **Recommendation**: Option A - validate `passenger has booking for same outing`
+
+**Passenger already has accepted lift**
+- Check if passenger already has `status: 'accepted'` LiftRequest for this outing
+- Prevent requesting multiple lifts for same event
+- Allow cancelling existing to request different one
+
+**Booking cancellation cascade**
+- When driver cancels booking:
+  1. All related LiftRequests set to `status: 'cancelled'`
+  2. Send notification emails to affected passengers
+  3. Return seats don't matter (booking gone)
+- Implement in booking cancellation API, not just DB cascade
+
+**Passenger cancellation**
+- When passenger cancels their lift request:
+  1. If `status: 'accepted'`, increment `availableSeats` on booking
+  2. If `status: 'pending'`, just delete/cancel
+  3. Notify driver of cancellation
+
+**Request deadline**
+- Add `liftRequestDeadline` field to Outing? Or use global 48-hour rule?
+- Validate: `outing.date - 48 hours > now()`
+- Show countdown on UI: "Lift requests close in X hours"
+- After deadline: hide "Request Seat" button, show "Requests closed"
+
+**Notification emails**
+- Essential for feature to work - users won't check app constantly
+- Email triggers:
+  - New lift request received (to driver)
+  - Request accepted (to passenger) - include driver contact details
+  - Request declined (to passenger)
+  - Request cancelled by passenger (to driver)
+  - Booking cancelled by driver (to all accepted passengers)
+- Use existing email infrastructure or add SendGrid/Resend
+
+### Low Priority
+
+**Privacy: contact details timing**
+- Before acceptance: Show only first half of postcode (EH12), no phone/email
+- After acceptance: Full contact details visible to both parties
+- Document this clearly in UI
+
+**Geocoding error handling**
+- If postcodes.io fails:
+  - Show error message: "Could not find postcode, please check and try again"
+  - Allow manual lat/lng entry? (probably overkill)
+  - Fallback to Nominatim?
+- If postcode not found:
+  - Clear error state, don't save invalid coords
+  - Prevent booking with lift offer if geocoding fails
+
+**Mobile map considerations**
+- List view as default on mobile (< 640px)
+- Map available via toggle button
+- Touch-friendly markers (min 44px tap target)
+- Pinch-to-zoom enabled
+
+---
+
+## Updated LiftRequest Model
+
+```prisma
+model LiftRequest {
+  id           String    @id @default(cuid())
+  bookingId    String    // The booking offering the lift
+  passengerId  String    // The member requesting the seat
+  status       String    // 'pending' | 'accepted' | 'declined' | 'cancelled'
+  message      String?   // Optional message from passenger
+  createdAt    DateTime  @default(now())
+  respondedAt  DateTime?
+
+  booking      Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  passenger    User      @relation(fields: [passengerId], references: [id], onDelete: Cascade)
+
+  @@unique([bookingId, passengerId])  // Prevent duplicate requests
+  @@index([passengerId])              // Query passenger's requests
+  @@index([bookingId])                // Query booking's requests
+  @@map("lift_requests")
+}
+```
+
+---
+
 ## Questions to Consider
 
 1. **Should drivers see passenger contact details before accepting?** (phone/email)
+   - Recommendation: No, only after accepting (privacy)
 2. **Should there be a deadline for lift requests?** (e.g., 48 hours before event)
+   - Recommendation: Yes, 48 hours before outing date
 3. **What happens if driver's booking is cancelled?** (auto-notify passengers)
+   - Handled above: cascade cancel + email notifications
 4. **Should we show driving route/estimated pickup time?** (adds complexity)
+   - Recommendation: No, keep it simple - just distance
 5. **Multiple pickup points per driver?** (e.g., "I can pick up in Leith or city centre")
+   - Recommendation: No, single pickup point per booking (can mention alternatives in notes)
