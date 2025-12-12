@@ -7,7 +7,7 @@ import { prisma } from '@/lib/db'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
-import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Star, TrendingUp, Settings, Plus, TreePine, UserCheck, ChevronDown, ChevronUp, History, CreditCard, Swords } from 'lucide-react'
+import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Star, TrendingUp, Settings, Plus, TreePine, UserCheck, ChevronDown, ChevronUp, History, CreditCard, Swords, MapPin } from 'lucide-react'
 import { UserMenu } from '@/components/user-menu'
 import { formatDateUK } from '@/lib/utils'
 
@@ -71,9 +71,11 @@ export default async function AdminDashboard() {
   })
 
   // Separate upcoming and past outings
-  const now = new Date()
-  const upcomingOutings = allOutings.filter(outing => new Date(outing.date) >= now).reverse() // Reverse to show earliest upcoming first
-  const pastOutings = allOutings.filter(outing => new Date(outing.date) < now).slice(0, 5) // Limit to last 5 past events
+  // Use start of today (midnight) so today's outings stay in "upcoming" until tomorrow
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const upcomingOutings = allOutings.filter(outing => new Date(outing.date) >= today).reverse() // Reverse to show earliest upcoming first
+  const pastOutings = allOutings.filter(outing => new Date(outing.date) < today).slice(0, 5) // Limit to last 5 past events
 
   // Separate open vs draft outings
   const openOutings = upcomingOutings.filter(outing => outing.status === 'open')
@@ -181,6 +183,12 @@ export default async function AdminDashboard() {
                   Competitions
                 </Button>
               </Link>
+              <Link href="/admin/courses" className="hidden lg:block">
+                <Button variant="outline" className="bg-white/10 border-white/30 text-white hover:bg-white/20">
+                  <MapPin className="w-4 h-4 mr-2" />
+                  Courses
+                </Button>
+              </Link>
               <Link href="/admin/outings/create" className="hidden sm:block">
                 <Button className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg border border-emerald-500">
                   <Plus className="w-4 h-4 mr-2" />
@@ -207,6 +215,12 @@ export default async function AdminDashboard() {
               <Button variant="ghost" size="sm" className="text-white hover:bg-green-600">
                 <Trophy className="w-4 h-4 mr-1" />
                 Comps
+              </Button>
+            </Link>
+            <Link href="/admin/courses">
+              <Button variant="ghost" size="sm" className="text-white hover:bg-green-600">
+                <MapPin className="w-4 h-4 mr-1" />
+                Courses
               </Button>
             </Link>
             <Link href="/admin/outings/create">

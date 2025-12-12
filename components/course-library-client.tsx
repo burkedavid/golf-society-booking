@@ -1,0 +1,776 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion'
+import { Plus, Edit, Trash2, MapPin, Flag, Loader2, AlertCircle } from 'lucide-react'
+
+// Empty template for new tees - user must fill in actual course data
+const EMPTY_HOLE_TEMPLATE: HoleSetup[] = Array.from({ length: 18 }, (_, i) => ({
+  hole: i + 1,
+  par: 4,  // Default to par 4, user will change
+  strokeIndex: 0,  // Must be filled in
+}))
+
+interface HoleSetup {
+  hole: number
+  par: number
+  strokeIndex: number
+  yards?: number
+  name?: string
+}
+
+interface Tee {
+  id: string
+  name: string
+  colour: string | null
+  gender: string
+  courseRating: number | null
+  slopeRating: number | null
+  par: number
+  holes: HoleSetup[]
+}
+
+interface Course {
+  id: string
+  name: string
+  location: string | null
+  tees: Tee[]
+  usageCount: number
+}
+
+const TEE_COLOURS = [
+  { value: 'white', label: 'White', color: 'bg-white border-gray-300' },
+  { value: 'yellow', label: 'Yellow', color: 'bg-yellow-400' },
+  { value: 'blue', label: 'Blue', color: 'bg-blue-500' },
+  { value: 'red', label: 'Red', color: 'bg-red-500' },
+  { value: 'green', label: 'Green', color: 'bg-green-500' },
+  { value: 'black', label: 'Black', color: 'bg-black' },
+  { value: 'gold', label: 'Gold', color: 'bg-yellow-600' },
+]
+
+export function CourseLibraryClient() {
+  const [courses, setCourses] = useState<Course[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  // Course modal state
+  const [courseModalOpen, setCourseModalOpen] = useState(false)
+  const [editingCourse, setEditingCourse] = useState<Course | null>(null)
+  const [courseName, setCourseName] = useState('')
+  const [courseLocation, setCourseLocation] = useState('')
+  const [savingCourse, setSavingCourse] = useState(false)
+
+  // Tee modal state
+  const [teeModalOpen, setTeeModalOpen] = useState(false)
+  const [editingTee, setEditingTee] = useState<Tee | null>(null)
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null)
+  const [teeName, setTeeName] = useState('')
+  const [teeColour, setTeeColour] = useState('')
+  const [teeGender, setTeeGender] = useState('mens')
+  const [teeCourseRating, setTeeCourseRating] = useState('')
+  const [teeSlopeRating, setTeeSlopeRating] = useState('')
+  const [teePar, setTeePar] = useState('72')
+  const [teeHoles, setTeeHoles] = useState<HoleSetup[]>(EMPTY_HOLE_TEMPLATE)
+  const [savingTee, setSavingTee] = useState(false)
+
+  // Delete confirmation state
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false)
+  const [deletingItem, setDeletingItem] = useState<{ type: 'course' | 'tee'; id: string; name: string; courseId?: string } | null>(null)
+  const [deleting, setDeleting] = useState(false)
+
+  useEffect(() => {
+    fetchCourses()
+  }, [])
+
+  const fetchCourses = async () => {
+    try {
+      const response = await fetch('/api/admin/courses')
+      if (!response.ok) throw new Error('Failed to fetch courses')
+      const data = await response.json()
+      setCourses(data.courses)
+    } catch (err) {
+      setError('Failed to load courses')
+      console.error(err)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const openAddCourse = () => {
+    setEditingCourse(null)
+    setCourseName('')
+    setCourseLocation('')
+    setCourseModalOpen(true)
+  }
+
+  const openEditCourse = (course: Course) => {
+    setEditingCourse(course)
+    setCourseName(course.name)
+    setCourseLocation(course.location || '')
+    setCourseModalOpen(true)
+  }
+
+  const saveCourse = async () => {
+    if (!courseName.trim()) return
+    setSavingCourse(true)
+
+    try {
+      const url = editingCourse
+        ? `/api/admin/courses/${editingCourse.id}`
+        : '/api/admin/courses'
+
+      const response = await fetch(url, {
+        method: editingCourse ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: courseName.trim(),
+          location: courseLocation.trim() || null,
+        }),
+      })
+
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || 'Failed to save course')
+      }
+
+      setCourseModalOpen(false)
+      fetchCourses()
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setSavingCourse(false)
+    }
+  }
+
+  const openAddTee = (courseId: string) => {
+    setEditingTee(null)
+    setSelectedCourseId(courseId)
+    setTeeName('')
+    setTeeColour('')
+    setTeeGender('mens')
+    setTeeCourseRating('')
+    setTeeSlopeRating('')
+    setTeePar('72')
+    setTeeHoles(EMPTY_HOLE_TEMPLATE)
+    setError(null)
+    setTeeModalOpen(true)
+  }
+
+  const openEditTee = (courseId: string, tee: Tee) => {
+    setEditingTee(tee)
+    setSelectedCourseId(courseId)
+    setTeeName(tee.name)
+    setTeeColour(tee.colour || '')
+    setTeeGender(tee.gender)
+    setTeeCourseRating(tee.courseRating?.toString() || '')
+    setTeeSlopeRating(tee.slopeRating?.toString() || '')
+    setTeePar(tee.par.toString())
+    setTeeHoles(tee.holes || EMPTY_HOLE_TEMPLATE)
+    setError(null)
+    setTeeModalOpen(true)
+  }
+
+  // Validate stroke indexes are complete and unique
+  const validateHoles = (): string | null => {
+    const strokeIndexes = teeHoles.map(h => h.strokeIndex)
+    const hasEmpty = strokeIndexes.some(si => si === 0)
+    if (hasEmpty) {
+      return 'Please fill in all Stroke Index (SI) values'
+    }
+
+    const uniqueSI = new Set(strokeIndexes)
+    if (uniqueSI.size !== 18) {
+      return 'Each Stroke Index must be unique (1-18)'
+    }
+
+    const missing: number[] = []
+    for (let i = 1; i <= 18; i++) {
+      if (!strokeIndexes.includes(i)) missing.push(i)
+    }
+    if (missing.length > 0) {
+      return `Missing Stroke Indexes: ${missing.join(', ')}`
+    }
+
+    return null
+  }
+
+  const saveTee = async () => {
+    if (!teeName.trim() || !selectedCourseId) return
+
+    const validationError = validateHoles()
+    if (validationError) {
+      setError(validationError)
+      return
+    }
+
+    setSavingTee(true)
+
+    try {
+      const url = editingTee
+        ? `/api/admin/courses/${selectedCourseId}/tees/${editingTee.id}`
+        : `/api/admin/courses/${selectedCourseId}/tees`
+
+      const response = await fetch(url, {
+        method: editingTee ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: teeName.trim(),
+          colour: teeColour || null,
+          gender: teeGender,
+          courseRating: teeCourseRating ? parseFloat(teeCourseRating) : null,
+          slopeRating: teeSlopeRating ? parseInt(teeSlopeRating) : null,
+          par: parseInt(teePar),
+          holes: teeHoles,
+        }),
+      })
+
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || 'Failed to save tee')
+      }
+
+      setTeeModalOpen(false)
+      fetchCourses()
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setSavingTee(false)
+    }
+  }
+
+  const confirmDelete = (type: 'course' | 'tee', id: string, name: string, courseId?: string) => {
+    setDeletingItem({ type, id, name, courseId })
+    setDeleteModalOpen(true)
+  }
+
+  const executeDelete = async () => {
+    if (!deletingItem) return
+    setDeleting(true)
+
+    try {
+      const url = deletingItem.type === 'course'
+        ? `/api/admin/courses/${deletingItem.id}`
+        : `/api/admin/courses/${deletingItem.courseId}/tees/${deletingItem.id}`
+
+      const response = await fetch(url, { method: 'DELETE' })
+
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || 'Failed to delete')
+      }
+
+      setDeleteModalOpen(false)
+      setDeletingItem(null)
+      fetchCourses()
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  const updateHole = (index: number, field: keyof HoleSetup, value: number | string) => {
+    setTeeHoles(prev => prev.map((hole, i) =>
+      i === index ? { ...hole, [field]: value } : hole
+    ))
+  }
+
+  const calculateParFromHoles = () => {
+    return teeHoles.reduce((sum, hole) => sum + hole.par, 0)
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-green-600" />
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-2">
+          <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
+          <p className="text-red-700">{error}</p>
+          <button onClick={() => setError(null)} className="ml-auto text-red-500 hover:text-red-700">
+            &times;
+          </button>
+        </div>
+      )}
+
+      {/* Add Course Button */}
+      <div className="flex justify-between items-center">
+        <div>
+          <p className="text-gray-600">
+            {courses.length} course{courses.length !== 1 ? 's' : ''} in library
+          </p>
+        </div>
+        <Button onClick={openAddCourse} className="bg-green-600 hover:bg-green-700">
+          <Plus className="w-4 h-4 mr-2" />
+          Add Course
+        </Button>
+      </div>
+
+      {/* Courses List */}
+      {courses.length === 0 ? (
+        <Card>
+          <CardContent className="py-12 text-center">
+            <MapPin className="w-12 h-12 mx-auto text-gray-300 mb-4" />
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No courses yet</h3>
+            <p className="text-gray-500 mb-4">Add your first golf course to get started</p>
+            <Button onClick={openAddCourse} className="bg-green-600 hover:bg-green-700">
+              <Plus className="w-4 h-4 mr-2" />
+              Add Course
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <Accordion type="single" collapsible className="space-y-4">
+          {courses.map(course => (
+            <AccordionItem key={course.id} value={course.id} className="bg-white border rounded-lg shadow-sm">
+              <AccordionTrigger className="px-6 py-4 hover:no-underline">
+                <div className="flex items-center justify-between w-full pr-4">
+                  <div className="flex items-center gap-3">
+                    <MapPin className="w-5 h-5 text-green-600" />
+                    <div className="text-left">
+                      <h3 className="font-semibold text-gray-900">{course.name}</h3>
+                      {course.location && (
+                        <p className="text-sm text-gray-500">{course.location}</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Badge variant="outline" className="mr-2">
+                      {course.tees.length} tee{course.tees.length !== 1 ? 's' : ''}
+                    </Badge>
+                    {course.usageCount > 0 && (
+                      <Badge variant="secondary" className="mr-2">
+                        Used in {course.usageCount} outing{course.usageCount !== 1 ? 's' : ''}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              </AccordionTrigger>
+              <AccordionContent className="px-6 pb-4">
+                <div className="border-t pt-4 space-y-4">
+                  {/* Course Actions */}
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => openEditCourse(course)}>
+                      <Edit className="w-4 h-4 mr-1" />
+                      Edit Course
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      onClick={() => confirmDelete('course', course.id, course.name)}
+                      disabled={course.usageCount > 0}
+                    >
+                      <Trash2 className="w-4 h-4 mr-1" />
+                      Delete
+                    </Button>
+                  </div>
+
+                  {/* Tees Section */}
+                  <div>
+                    <div className="flex justify-between items-center mb-3">
+                      <h4 className="font-medium text-gray-900">Tees</h4>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => openAddTee(course.id)}
+                      >
+                        <Plus className="w-4 h-4 mr-1" />
+                        Add Tee
+                      </Button>
+                    </div>
+
+                    {course.tees.length === 0 ? (
+                      <p className="text-gray-500 text-sm">No tees configured yet</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {course.tees.map(tee => (
+                          <div
+                            key={tee.id}
+                            className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                          >
+                            <div className="flex items-center gap-3">
+                              <div
+                                className={`w-4 h-4 rounded-full border ${
+                                  TEE_COLOURS.find(c => c.value === tee.colour)?.color || 'bg-gray-200'
+                                }`}
+                              />
+                              <div>
+                                <span className="font-medium">{tee.name}</span>
+                                <span className="text-gray-500 text-sm ml-2">
+                                  ({tee.gender === 'mens' ? 'Mens' : 'Ladies'})
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                              <div className="text-sm text-gray-600">
+                                <span>Par {tee.par}</span>
+                                {tee.courseRating && (
+                                  <span className="ml-2">CR {tee.courseRating}</span>
+                                )}
+                                {tee.slopeRating && (
+                                  <span className="ml-2">Slope {tee.slopeRating}</span>
+                                )}
+                              </div>
+                              <div className="flex gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => openEditTee(course.id, tee)}
+                                >
+                                  <Edit className="w-4 h-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="text-red-600 hover:text-red-700"
+                                  onClick={() => confirmDelete('tee', tee.id, tee.name, course.id)}
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      )}
+
+      {/* Course Modal */}
+      <Dialog open={courseModalOpen} onOpenChange={setCourseModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingCourse ? 'Edit Course' : 'Add Course'}</DialogTitle>
+            <DialogDescription>
+              {editingCourse ? 'Update the course details' : 'Add a new golf course to your library'}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="courseName">Course Name *</Label>
+              <Input
+                id="courseName"
+                value={courseName}
+                onChange={(e) => setCourseName(e.target.value)}
+                placeholder="e.g. St Andrews Old Course"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="courseLocation">Location</Label>
+              <Input
+                id="courseLocation"
+                value={courseLocation}
+                onChange={(e) => setCourseLocation(e.target.value)}
+                placeholder="e.g. St Andrews, Scotland"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCourseModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={saveCourse}
+              disabled={!courseName.trim() || savingCourse}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              {savingCourse && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              {editingCourse ? 'Save Changes' : 'Add Course'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Tee Modal */}
+      <Dialog open={teeModalOpen} onOpenChange={setTeeModalOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingTee ? 'Edit Tee' : 'Add Tee'}</DialogTitle>
+            <DialogDescription>
+              Configure tee details and hole-by-hole setup
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-6 py-4">
+            {/* Basic Tee Info */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="teeName">Tee Name *</Label>
+                <Input
+                  id="teeName"
+                  value={teeName}
+                  onChange={(e) => setTeeName(e.target.value)}
+                  placeholder="e.g. White"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="teeColour">Colour</Label>
+                <Select value={teeColour} onValueChange={setTeeColour}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select colour" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TEE_COLOURS.map(colour => (
+                      <SelectItem key={colour.value} value={colour.value}>
+                        <div className="flex items-center gap-2">
+                          <div className={`w-3 h-3 rounded-full border ${colour.color}`} />
+                          {colour.label}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="teeGender">Gender</Label>
+                <Select value={teeGender} onValueChange={setTeeGender}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="mens">Mens</SelectItem>
+                    <SelectItem value="ladies">Ladies</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="teeCourseRating">Course Rating</Label>
+                <Input
+                  id="teeCourseRating"
+                  type="number"
+                  step="0.1"
+                  value={teeCourseRating}
+                  onChange={(e) => setTeeCourseRating(e.target.value)}
+                  placeholder="e.g. 72.5"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="teeSlopeRating">Slope Rating</Label>
+                <Input
+                  id="teeSlopeRating"
+                  type="number"
+                  value={teeSlopeRating}
+                  onChange={(e) => setTeeSlopeRating(e.target.value)}
+                  placeholder="e.g. 130"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="teePar">Total Par</Label>
+                <Input
+                  id="teePar"
+                  type="number"
+                  value={calculateParFromHoles()}
+                  disabled
+                  className="bg-gray-100"
+                />
+                <p className="text-xs text-gray-500">Auto-calculated from holes</p>
+              </div>
+            </div>
+
+            {/* Hole Setup */}
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <Label>Hole Setup</Label>
+                <div className="text-sm space-x-3">
+                  <span className="text-gray-500">Par: {calculateParFromHoles()}</span>
+                  {(() => {
+                    const filledSI = teeHoles.filter(h => h.strokeIndex > 0).length
+                    if (filledSI === 18) {
+                      return <span className="text-green-600">SI: ✓ Complete</span>
+                    }
+                    return <span className="text-amber-600">SI: {filledSI}/18 filled</span>
+                  })()}
+                </div>
+              </div>
+
+              {/* Front 9 */}
+              <div className="space-y-2">
+                <h5 className="text-sm font-medium text-gray-700">Front 9</h5>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="bg-gray-50">
+                        <th className="px-2 py-1 text-left">Hole</th>
+                        {[1,2,3,4,5,6,7,8,9].map(n => (
+                          <th key={n} className="px-2 py-1 text-center w-16">{n}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td className="px-2 py-1 font-medium">Par</td>
+                        {teeHoles.slice(0, 9).map((hole, i) => (
+                          <td key={i} className="px-1 py-1">
+                            <Select
+                              value={hole.par.toString()}
+                              onValueChange={(v) => updateHole(i, 'par', parseInt(v))}
+                            >
+                              <SelectTrigger className="h-8 w-14">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="3">3</SelectItem>
+                                <SelectItem value="4">4</SelectItem>
+                                <SelectItem value="5">5</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </td>
+                        ))}
+                      </tr>
+                      <tr>
+                        <td className="px-2 py-1 font-medium">SI</td>
+                        {teeHoles.slice(0, 9).map((hole, i) => (
+                          <td key={i} className="px-1 py-1">
+                            <Input
+                              type="number"
+                              min={1}
+                              max={18}
+                              value={hole.strokeIndex || ''}
+                              placeholder="-"
+                              onChange={(e) => updateHole(i, 'strokeIndex', parseInt(e.target.value) || 0)}
+                              className="h-8 w-14 text-center px-1"
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Back 9 */}
+              <div className="space-y-2">
+                <h5 className="text-sm font-medium text-gray-700">Back 9</h5>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="bg-gray-50">
+                        <th className="px-2 py-1 text-left">Hole</th>
+                        {[10,11,12,13,14,15,16,17,18].map(n => (
+                          <th key={n} className="px-2 py-1 text-center w-16">{n}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td className="px-2 py-1 font-medium">Par</td>
+                        {teeHoles.slice(9, 18).map((hole, i) => (
+                          <td key={i} className="px-1 py-1">
+                            <Select
+                              value={hole.par.toString()}
+                              onValueChange={(v) => updateHole(i + 9, 'par', parseInt(v))}
+                            >
+                              <SelectTrigger className="h-8 w-14">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="3">3</SelectItem>
+                                <SelectItem value="4">4</SelectItem>
+                                <SelectItem value="5">5</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </td>
+                        ))}
+                      </tr>
+                      <tr>
+                        <td className="px-2 py-1 font-medium">SI</td>
+                        {teeHoles.slice(9, 18).map((hole, i) => (
+                          <td key={i} className="px-1 py-1">
+                            <Input
+                              type="number"
+                              min={1}
+                              max={18}
+                              value={hole.strokeIndex || ''}
+                              placeholder="-"
+                              onChange={(e) => updateHole(i + 9, 'strokeIndex', parseInt(e.target.value) || 0)}
+                              className="h-8 w-14 text-center px-1"
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTeeModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={saveTee}
+              disabled={!teeName.trim() || savingTee}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              {savingTee && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              {editingTee ? 'Save Changes' : 'Add Tee'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation Modal */}
+      <Dialog open={deleteModalOpen} onOpenChange={setDeleteModalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Delete</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete {deletingItem?.type === 'course' ? 'the course' : 'the tee'} "{deletingItem?.name}"?
+              {deletingItem?.type === 'course' && ' This will also delete all tees associated with this course.'}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={executeDelete}
+              disabled={deleting}
+            >
+              {deleting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

@@ -3,16 +3,26 @@
 import { useState, useEffect } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import {
   Trophy,
   Medal,
   Target,
   TrendingUp,
   Calendar,
-  MapPin,
   Award,
   RefreshCw,
-  BarChart3
+  BarChart3,
+  Eye,
+  ClipboardList,
+  Loader2
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 
@@ -47,11 +57,28 @@ interface Stats {
   nearestPinWins: number
 }
 
+interface HoleScore {
+  holeNumber: number
+  par: number
+  strokeIndex: number
+  grossScore: number | null
+  netScore: number | null
+  points: number | null
+  strokesReceived: number
+}
+
+interface ViewingScorecard {
+  score: ScoreEntry
+  holeScores: HoleScore[]
+}
+
 export function MyScores() {
   const [scores, setScores] = useState<ScoreEntry[]>([])
   const [stats, setStats] = useState<Stats | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [viewingScorecard, setViewingScorecard] = useState<ViewingScorecard | null>(null)
+  const [loadingScorecard, setLoadingScorecard] = useState(false)
 
   useEffect(() => {
     fetchScores()
@@ -70,6 +97,23 @@ export function MyScores() {
       console.error(err)
     } finally {
       setLoading(false)
+    }
+  }
+
+  const viewScorecard = async (score: ScoreEntry) => {
+    try {
+      setLoadingScorecard(true)
+      const response = await fetch(`/api/profile/scores/${score.id}`)
+      if (!response.ok) throw new Error('Failed to fetch scorecard')
+      const data = await response.json()
+      setViewingScorecard({
+        score,
+        holeScores: data.holeScores || []
+      })
+    } catch (err) {
+      console.error('Failed to load scorecard:', err)
+    } finally {
+      setLoadingScorecard(false)
     }
   }
 
@@ -228,12 +272,6 @@ export function MyScores() {
                           <Calendar className="w-3.5 h-3.5 mr-1" />
                           {formatDateUK(new Date(score.outingDate))}
                         </span>
-                        {score.venue && (
-                          <span className="flex items-center">
-                            <MapPin className="w-3.5 h-3.5 mr-1" />
-                            {score.venue}
-                          </span>
-                        )}
                       </div>
                       {score.countback && (
                         <div className="text-xs text-gray-400 mt-1">
@@ -242,26 +280,41 @@ export function MyScores() {
                       )}
                     </div>
 
-                    <div className="text-right flex-shrink-0">
-                      <div className="text-2xl font-bold text-green-700">
-                        {score.totalPoints}
-                      </div>
-                      <div className="text-xs text-gray-500">points</div>
-                      {score.position && (
-                        <div className="mt-1">
-                          <Badge
-                            variant="secondary"
-                            className={`text-xs ${
-                              score.position === 1 ? 'bg-yellow-100 text-yellow-800' :
-                              score.position === 2 ? 'bg-gray-100 text-gray-800' :
-                              score.position === 3 ? 'bg-orange-100 text-orange-800' :
-                              'bg-gray-50 text-gray-600'
-                            }`}
-                          >
-                            {score.isTied ? 'T' : ''}{getPositionSuffix(score.position)}
-                          </Badge>
+                    <div className="text-right flex-shrink-0 flex items-start gap-3">
+                      <div>
+                        <div className="text-2xl font-bold text-green-700">
+                          {score.totalPoints}
                         </div>
-                      )}
+                        <div className="text-xs text-gray-500">points</div>
+                        {score.position && (
+                          <div className="mt-1">
+                            <Badge
+                              variant="secondary"
+                              className={`text-xs ${
+                                score.position === 1 ? 'bg-yellow-100 text-yellow-800' :
+                                score.position === 2 ? 'bg-gray-100 text-gray-800' :
+                                score.position === 3 ? 'bg-orange-100 text-orange-800' :
+                                'bg-gray-50 text-gray-600'
+                              }`}
+                            >
+                              {score.isTied ? 'T' : ''}{getPositionSuffix(score.position)}
+                            </Badge>
+                          </div>
+                        )}
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => viewScorecard(score)}
+                        disabled={loadingScorecard}
+                        className="mt-1"
+                      >
+                        {loadingScorecard ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Eye className="w-3.5 h-3.5" />
+                        )}
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -270,6 +323,155 @@ export function MyScores() {
           )}
         </CardContent>
       </Card>
+
+      {/* View Scorecard Dialog */}
+      <Dialog open={!!viewingScorecard} onOpenChange={(open) => !open && setViewingScorecard(null)}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ClipboardList className="w-5 h-5" />
+              {viewingScorecard?.score.outingName}
+            </DialogTitle>
+            <DialogDescription asChild>
+              <div className="text-sm text-muted-foreground">
+                {viewingScorecard?.score.outingDate && formatDateUK(new Date(viewingScorecard.score.outingDate))}
+                {' • '}
+                Playing H/cap: {viewingScorecard?.score.playingHandicap ?? '-'}
+                {' • '}
+                Total: {viewingScorecard?.score.totalPoints ?? '-'} pts
+              </div>
+            </DialogDescription>
+          </DialogHeader>
+
+          {viewingScorecard?.holeScores && viewingScorecard.holeScores.length > 0 ? (
+            <div className="space-y-4">
+              {/* Front 9 */}
+              <div>
+                <h4 className="text-sm font-medium text-gray-700 mb-2">Front 9</h4>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm border-collapse">
+                    <thead>
+                      <tr className="bg-gray-50">
+                        <th className="border px-2 py-1 text-left">Hole</th>
+                        {viewingScorecard.holeScores.slice(0, 9).map(h => (
+                          <th key={h.holeNumber} className="border px-2 py-1 text-center w-8">{h.holeNumber}</th>
+                        ))}
+                        <th className="border px-2 py-1 text-center bg-gray-100">Out</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td className="border px-2 py-1 font-medium">Par</td>
+                        {viewingScorecard.holeScores.slice(0, 9).map(h => (
+                          <td key={h.holeNumber} className="border px-2 py-1 text-center text-gray-500">{h.par}</td>
+                        ))}
+                        <td className="border px-2 py-1 text-center bg-gray-100 font-medium">
+                          {viewingScorecard.holeScores.slice(0, 9).reduce((sum, h) => sum + h.par, 0)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border px-2 py-1 font-medium">SI</td>
+                        {viewingScorecard.holeScores.slice(0, 9).map(h => (
+                          <td key={h.holeNumber} className="border px-2 py-1 text-center text-gray-400 text-xs">{h.strokeIndex}</td>
+                        ))}
+                        <td className="border px-2 py-1 text-center bg-gray-100"></td>
+                      </tr>
+                      <tr className="bg-green-50">
+                        <td className="border px-2 py-1 font-medium">Gross</td>
+                        {viewingScorecard.holeScores.slice(0, 9).map(h => (
+                          <td key={h.holeNumber} className="border px-2 py-1 text-center font-medium">{h.grossScore ?? '-'}</td>
+                        ))}
+                        <td className="border px-2 py-1 text-center bg-green-100 font-bold">
+                          {viewingScorecard.holeScores.slice(0, 9).reduce((sum, h) => sum + (h.grossScore || 0), 0)}
+                        </td>
+                      </tr>
+                      <tr className="bg-blue-50">
+                        <td className="border px-2 py-1 font-medium">Pts</td>
+                        {viewingScorecard.holeScores.slice(0, 9).map(h => (
+                          <td key={h.holeNumber} className="border px-2 py-1 text-center font-medium">{h.points ?? '-'}</td>
+                        ))}
+                        <td className="border px-2 py-1 text-center bg-blue-100 font-bold">
+                          {viewingScorecard.holeScores.slice(0, 9).reduce((sum, h) => sum + (h.points || 0), 0)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Back 9 */}
+              <div>
+                <h4 className="text-sm font-medium text-gray-700 mb-2">Back 9</h4>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm border-collapse">
+                    <thead>
+                      <tr className="bg-gray-50">
+                        <th className="border px-2 py-1 text-left">Hole</th>
+                        {viewingScorecard.holeScores.slice(9, 18).map(h => (
+                          <th key={h.holeNumber} className="border px-2 py-1 text-center w-8">{h.holeNumber}</th>
+                        ))}
+                        <th className="border px-2 py-1 text-center bg-gray-100">In</th>
+                        <th className="border px-2 py-1 text-center bg-gray-200">Tot</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td className="border px-2 py-1 font-medium">Par</td>
+                        {viewingScorecard.holeScores.slice(9, 18).map(h => (
+                          <td key={h.holeNumber} className="border px-2 py-1 text-center text-gray-500">{h.par}</td>
+                        ))}
+                        <td className="border px-2 py-1 text-center bg-gray-100 font-medium">
+                          {viewingScorecard.holeScores.slice(9, 18).reduce((sum, h) => sum + h.par, 0)}
+                        </td>
+                        <td className="border px-2 py-1 text-center bg-gray-200 font-bold">
+                          {viewingScorecard.holeScores.reduce((sum, h) => sum + h.par, 0)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="border px-2 py-1 font-medium">SI</td>
+                        {viewingScorecard.holeScores.slice(9, 18).map(h => (
+                          <td key={h.holeNumber} className="border px-2 py-1 text-center text-gray-400 text-xs">{h.strokeIndex}</td>
+                        ))}
+                        <td className="border px-2 py-1 text-center bg-gray-100"></td>
+                        <td className="border px-2 py-1 text-center bg-gray-200"></td>
+                      </tr>
+                      <tr className="bg-green-50">
+                        <td className="border px-2 py-1 font-medium">Gross</td>
+                        {viewingScorecard.holeScores.slice(9, 18).map(h => (
+                          <td key={h.holeNumber} className="border px-2 py-1 text-center font-medium">{h.grossScore ?? '-'}</td>
+                        ))}
+                        <td className="border px-2 py-1 text-center bg-green-100 font-bold">
+                          {viewingScorecard.holeScores.slice(9, 18).reduce((sum, h) => sum + (h.grossScore || 0), 0)}
+                        </td>
+                        <td className="border px-2 py-1 text-center bg-green-200 font-bold">
+                          {viewingScorecard.holeScores.reduce((sum, h) => sum + (h.grossScore || 0), 0)}
+                        </td>
+                      </tr>
+                      <tr className="bg-blue-50">
+                        <td className="border px-2 py-1 font-medium">Pts</td>
+                        {viewingScorecard.holeScores.slice(9, 18).map(h => (
+                          <td key={h.holeNumber} className="border px-2 py-1 text-center font-medium">{h.points ?? '-'}</td>
+                        ))}
+                        <td className="border px-2 py-1 text-center bg-blue-100 font-bold">
+                          {viewingScorecard.holeScores.slice(9, 18).reduce((sum, h) => sum + (h.points || 0), 0)}
+                        </td>
+                        <td className="border px-2 py-1 text-center bg-blue-200 font-bold">
+                          {viewingScorecard.holeScores.reduce((sum, h) => sum + (h.points || 0), 0)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="text-center py-8 text-gray-500">
+              <ClipboardList className="w-12 h-12 mx-auto mb-2 text-gray-300" />
+              <p>No hole-by-hole data available</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

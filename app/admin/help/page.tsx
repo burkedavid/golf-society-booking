@@ -33,7 +33,9 @@ import {
   GitBranch,
   Award,
   FileText,
-  Download
+  Download,
+  Smartphone,
+  ClipboardCheck
 } from 'lucide-react'
 
 interface HelpSection {
@@ -297,6 +299,111 @@ export default function AdminHelpPage() {
           <p className="text-sm text-gray-600 mt-2">
             Toggle <strong>Guests Eligible for Podium</strong> to allow guests to win 1st/2nd/3rd places.
           </p>
+        </div>
+      )
+    },
+    {
+      id: 'member-scorecard',
+      title: 'Member Scorecard Entry',
+      icon: <Smartphone className="w-5 h-5" />,
+      description: 'Allow members to enter their own scores via mobile',
+      content: (
+        <div className="space-y-4">
+          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
+            <h4 className="font-semibold text-emerald-800 mb-2">Mobile-First Score Entry</h4>
+            <p className="text-sm text-emerald-700">
+              Members can enter their own Stableford scores hole-by-hole on their phone during or after the round.
+              Scores are calculated automatically and submitted for admin verification.
+            </p>
+          </div>
+
+          <h4 className="font-semibold">Enabling Member Score Entry</h4>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Go to the outing's booking management page</li>
+            <li>Click the <strong>Scores</strong> tab</li>
+            <li>Toggle <strong>Allow Member Score Entry</strong> to On</li>
+            <li>Optionally set a deadline for score submissions</li>
+            <li>Ensure a <strong>Course Setup</strong> is configured with tee information and stroke indexes</li>
+          </ol>
+
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-amber-800 mb-2">Course Setup Required</h4>
+            <p className="text-sm text-amber-700">
+              Member scorecard entry requires a course setup with tee details (par, slope rating) and stroke indexes
+              for all 18 holes. This is used to calculate Stableford points automatically.
+            </p>
+          </div>
+
+          <h4 className="font-semibold mt-6">Mobile Entry Features</h4>
+          <p className="text-sm text-gray-600 mb-2">The scorecard entry screen is optimised for mobile use:</p>
+          <div className="grid gap-2 text-sm">
+            <div className="flex items-center gap-2">
+              <ChevronRight className="w-4 h-4 text-emerald-600" />
+              <span><strong>Front 9 / Back 9 Tabs</strong> - Switch between nines to reduce scrolling</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <ChevronRight className="w-4 h-4 text-emerald-600" />
+              <span><strong>Quick Score Buttons</strong> - Tap common scores (par-1 to par+4) for fast entry</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <ChevronRight className="w-4 h-4 text-emerald-600" />
+              <span><strong>Auto-advance</strong> - Automatically moves to next hole after entry</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <ChevronRight className="w-4 h-4 text-emerald-600" />
+              <span><strong>Auto-save</strong> - Saves automatically after completing each nine</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <ChevronRight className="w-4 h-4 text-emerald-600" />
+              <span><strong>Sticky Total</strong> - Running points total always visible at top</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <ChevronRight className="w-4 h-4 text-emerald-600" />
+              <span><strong>Numeric Keyboard</strong> - Shows number pad on mobile devices</span>
+            </div>
+          </div>
+
+          <h4 className="font-semibold mt-6">Guest Score Entry</h4>
+          <p className="text-sm text-gray-600">
+            Members can also enter scores for their guests. Each guest appears as a separate scorecard
+            with a blue header to distinguish from the member's own card.
+          </p>
+
+          <h4 className="font-semibold mt-6">Admin Verification</h4>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Member-entered scores appear in the <strong>Scores</strong> tab with a "Member Entered" badge</li>
+            <li>Click <strong>View</strong> to see the hole-by-hole scorecard breakdown</li>
+            <li>Verify the scores are correct (you can edit if needed)</li>
+            <li>Click <strong>Approve</strong> to verify the scorecard</li>
+            <li>Once approved, scores contribute to the leaderboard and countback calculations</li>
+          </ol>
+
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-blue-800 mb-2">Automatic Calculations</h4>
+            <p className="text-sm text-blue-700">
+              The system automatically calculates playing handicap (using WHS formula), strokes received per hole,
+              Stableford points, and all countback values (Back 9, Back 6, Back 3, Last Hole) from the hole-by-hole scores.
+            </p>
+          </div>
+
+          <h4 className="font-semibold mt-6">Member View</h4>
+          <p className="text-sm text-gray-600">
+            Members access their scorecards from <strong>My Golf</strong> in their profile. They see:
+          </p>
+          <ul className="space-y-2 text-sm mt-2">
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Pending Scorecards</strong> - Outings where scores need to be entered</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>My Scores</strong> - Historical scores with points and prizes won</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Draft Recovery</strong> - Unsaved scores are preserved if the app closes</span>
+            </li>
+          </ul>
         </div>
       )
     },

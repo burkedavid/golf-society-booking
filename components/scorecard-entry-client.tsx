@@ -1,0 +1,858 @@
+'use client'
+
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  ArrowLeft,
+  Save,
+  Loader2,
+  Flag,
+  AlertCircle,
+  CheckCircle,
+  Clock,
+  Trash2,
+} from 'lucide-react'
+import { formatDateUK } from '@/lib/utils'
+import {
+  calculateStrokesReceived,
+  calculateStablefordPoints,
+  getPointsDisplay
+} from '@/lib/stableford'
+
+interface HoleSetup {
+  hole: number
+  par: number
+  strokeIndex: number
+  yards?: number
+}
+
+interface HoleScore {
+  holeNumber: number
+  par: number
+  strokeIndex: number
+  grossScore: number | null
+  strokesReceived: number
+  netScore: number | null
+  points: number | null
+}
+
+interface ScorecardData {
+  outing: {
+    id: string
+    title: string
+    date: string
+    memberEntryDeadline: string | null
+  }
+  course: {
+    name: string
+    location: string | null
+  }
+  tee: {
+    id: string
+    name: string
+    colour: string | null
+    gender: string
+    courseRating: number | null
+    slopeRating: number | null
+    par: number
+  }
+  holes: HoleSetup[]
+  member: {
+    id: string
+    name: string
+    handicapIndex: number
+    playingHandicap: number
+  }
+  score: {
+    id: string
+    playerName: string
+    playingHandicap: number
+    totalPoints: number | null
+    isVerified: boolean
+    entryMethod: string
+    version: number
+    holeScores: HoleScore[]
+  } | null
+}
+
+interface ScorecardEntryClientProps {
+  outingId: string
+  scoreId?: string
+  guestIndex?: number
+  guestName?: string
+}
+
+const DRAFT_KEY_PREFIX = 'scorecard-draft-'
+
+export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName }: ScorecardEntryClientProps) {
+  const isGuestEntry = guestIndex !== undefined && guestName !== undefined
+  const router = useRouter()
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState(false)
+  const [data, setData] = useState<ScorecardData | null>(null)
+
+  // Local score state
+  const [scores, setScores] = useState<(number | null)[]>(Array(18).fill(null))
+  const [version, setVersion] = useState(0)
+  const [hasDraft, setHasDraft] = useState(false)
+  const [confirmClearDraft, setConfirmClearDraft] = useState(false)
+  const [activeNine, setActiveNine] = useState<'front' | 'back'>('front')
+  const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+
+  // Track which nines have been auto-saved to avoid repeated saves
+  const frontNineAutoSaved = useRef(false)
+  const backNineAutoSaved = useRef(false)
+
+  // Refs for auto-advance functionality
+  const inputRefs = useRef<(HTMLInputElement | null)[]>(Array(18).fill(null))
+
+  const draftKey = `${DRAFT_KEY_PREFIX}${outingId}${isGuestEntry ? `-guest-${guestIndex}` : ''}${scoreId ? `-${scoreId}` : ''}`
+
+  // Load scorecard data
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const url = scoreId
+          ? `/api/outings/${outingId}/scorecard?scoreId=${scoreId}`
+          : `/api/outings/${outingId}/scorecard`
+
+        const response = await fetch(url)
+        const json = await response.json()
+
+        if (!response.ok) {
+          throw new Error(json.error || 'Failed to load scorecard')
+        }
+
+        setData(json)
+
+        // Load existing scores or draft
+        if (json.score?.holeScores?.length) {
+          const loadedScores = json.score.holeScores.map((h: HoleScore) => h.grossScore)
+          setScores(loadedScores)
+          setVersion(json.score.version)
+
+          // Mark nines as already saved if they have scores
+          const frontComplete = loadedScores.slice(0, 9).filter((s: number | null) => s !== null).length === 9
+          const backComplete = loadedScores.slice(9, 18).filter((s: number | null) => s !== null).length === 9
+          if (frontComplete) frontNineAutoSaved.current = true
+          if (backComplete) backNineAutoSaved.current = true
+        } else {
+          // Check for draft in localStorage
+          const draft = localStorage.getItem(draftKey)
+          if (draft) {
+            try {
+              const parsed = JSON.parse(draft)
+              setScores(parsed.scores)
+              setHasDraft(true)
+            } catch {
+              localStorage.removeItem(draftKey)
+            }
+          }
+        }
+      } catch (err: any) {
+        setError(err.message)
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [outingId, scoreId, draftKey])
+
+  // Auto-save draft to localStorage
+  useEffect(() => {
+    if (!data || data.score?.isVerified) return
+
+    const hasAnyScore = scores.some(s => s !== null)
+    if (hasAnyScore) {
+      localStorage.setItem(draftKey, JSON.stringify({
+        scores,
+        savedAt: new Date().toISOString()
+      }))
+    }
+  }, [scores, data, draftKey])
+
+  const updateScore = useCallback((holeIndex: number, value: string, autoAdvance: boolean = false) => {
+    const numValue = value === '' ? null : parseInt(value)
+    if (numValue !== null && (numValue < 1 || numValue > 20)) return
+
+    setScores(prev => {
+      const next = [...prev]
+      next[holeIndex] = numValue
+      return next
+    })
+
+    // Auto-advance to next hole if a valid score was entered
+    if (autoAdvance && numValue !== null && holeIndex < 17) {
+      // If completing hole 9 (index 8), switch to back 9 tab
+      if (holeIndex === 8) {
+        setActiveNine('back')
+        setTimeout(() => {
+          inputRefs.current[9]?.focus()
+        }, 100)
+      } else {
+        setTimeout(() => {
+          inputRefs.current[holeIndex + 1]?.focus()
+        }, 50)
+      }
+    }
+  }, [])
+
+  const calculateHoleData = useCallback((holeIndex: number) => {
+    if (!data) return null
+
+    const setup = data.holes[holeIndex]
+    // Use score's playing handicap if exists, otherwise use calculated from member's handicap index
+    const playingHandicap = data.score?.playingHandicap ?? data.member.playingHandicap
+    const grossScore = scores[holeIndex]
+    const strokesReceived = calculateStrokesReceived(playingHandicap, setup.strokeIndex)
+    const points = grossScore !== null
+      ? calculateStablefordPoints(grossScore, setup.par, strokesReceived)
+      : null
+
+    return {
+      ...setup,
+      grossScore,
+      strokesReceived,
+      points,
+      netScore: grossScore !== null ? grossScore - strokesReceived : null
+    }
+  }, [data, scores])
+
+  const getTotalPoints = useCallback(() => {
+    return scores.reduce((sum: number, score, index) => {
+      const holeData = calculateHoleData(index)
+      return sum + (holeData?.points || 0)
+    }, 0)
+  }, [scores, calculateHoleData])
+
+  const getCompletedHoles = useCallback(() => {
+    return scores.filter(s => s !== null).length
+  }, [scores])
+
+  const getFrontNinePoints = useCallback(() => {
+    return scores.slice(0, 9).reduce((sum: number, s, i) => sum + (calculateHoleData(i)?.points || 0), 0)
+  }, [scores, calculateHoleData])
+
+  const getBackNinePoints = useCallback(() => {
+    return scores.slice(9, 18).reduce((sum: number, s, i) => sum + (calculateHoleData(i + 9)?.points || 0), 0)
+  }, [scores, calculateHoleData])
+
+  const getFrontNineCompleted = useCallback(() => {
+    return scores.slice(0, 9).filter(s => s !== null).length
+  }, [scores])
+
+  const getBackNineCompleted = useCallback(() => {
+    return scores.slice(9, 18).filter(s => s !== null).length
+  }, [scores])
+
+  // Auto-save function (doesn't redirect)
+  const autoSave = useCallback(async () => {
+    if (!data || data.score?.isVerified) return
+
+    setAutoSaveStatus('saving')
+
+    try {
+      let url = `/api/outings/${outingId}/scorecard`
+      if (scoreId) {
+        url += `?scoreId=${scoreId}`
+      }
+
+      const holes = scores.map((grossScore, index) => ({
+        holeNumber: index + 1,
+        grossScore
+      }))
+
+      const requestBody: any = {
+        holes,
+        version,
+        isComplete: getCompletedHoles() === 18
+      }
+
+      if (isGuestEntry) {
+        requestBody.isGuest = true
+        requestBody.guestName = guestName
+        requestBody.guestIndex = guestIndex
+      }
+
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody)
+      })
+
+      const json = await response.json()
+
+      if (!response.ok) {
+        throw new Error(json.error || 'Failed to auto-save')
+      }
+
+      // Clear draft on successful save
+      localStorage.removeItem(draftKey)
+      setHasDraft(false)
+
+      // Update version for optimistic locking
+      if (json.score?.version) {
+        setVersion(json.score.version)
+      }
+
+      setAutoSaveStatus('saved')
+
+      // Clear saved status after 2 seconds
+      setTimeout(() => {
+        setAutoSaveStatus('idle')
+      }, 2000)
+
+    } catch (err: any) {
+      console.error('Auto-save failed:', err)
+      setAutoSaveStatus('error')
+      setTimeout(() => {
+        setAutoSaveStatus('idle')
+      }, 3000)
+    }
+  }, [data, outingId, scoreId, scores, version, getCompletedHoles, isGuestEntry, guestName, guestIndex, draftKey])
+
+  // Watch for completion of each nine and auto-save
+  useEffect(() => {
+    if (!data || data.score?.isVerified) return
+
+    const frontNineComplete = getFrontNineCompleted() === 9
+    const backNineComplete = getBackNineCompleted() === 9
+
+    // Auto-save when front 9 is completed (and hasn't been auto-saved yet)
+    if (frontNineComplete && !frontNineAutoSaved.current) {
+      frontNineAutoSaved.current = true
+      autoSave()
+    }
+
+    // Auto-save when back 9 is completed (and hasn't been auto-saved yet)
+    if (backNineComplete && !backNineAutoSaved.current) {
+      backNineAutoSaved.current = true
+      autoSave()
+    }
+  }, [getFrontNineCompleted, getBackNineCompleted, autoSave, data])
+
+  const saveScorecard = async () => {
+    if (!data) return
+    setSaving(true)
+    setError(null)
+
+    try {
+      // Build URL with scoreId if editing existing
+      let url = `/api/outings/${outingId}/scorecard`
+      if (scoreId) {
+        url += `?scoreId=${scoreId}`
+      }
+
+      const holes = scores.map((grossScore, index) => ({
+        holeNumber: index + 1,
+        grossScore
+      }))
+
+      // Include guest info if entering a guest score
+      const requestBody: any = {
+        holes,
+        version,
+        isComplete: getCompletedHoles() === 18
+      }
+
+      if (isGuestEntry) {
+        requestBody.isGuest = true
+        requestBody.guestName = guestName
+        requestBody.guestIndex = guestIndex
+      }
+
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody)
+      })
+
+      const json = await response.json()
+
+      if (!response.ok) {
+        throw new Error(json.error || 'Failed to save scorecard')
+      }
+
+      // Clear draft on successful save
+      localStorage.removeItem(draftKey)
+      setHasDraft(false)
+      setSuccess(true)
+
+      // Update version for optimistic locking
+      if (json.score?.version) {
+        setVersion(json.score.version)
+      }
+
+      // Redirect after short delay
+      setTimeout(() => {
+        router.push('/member/my-golf')
+      }, 1500)
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const clearDraft = () => {
+    localStorage.removeItem(draftKey)
+    setScores(Array(18).fill(null))
+    setHasDraft(false)
+    setConfirmClearDraft(false)
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="w-8 h-8 animate-spin text-green-600" />
+      </div>
+    )
+  }
+
+  if (error && !data) {
+    return (
+      <div className="max-w-lg mx-auto p-4 pt-8">
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="py-8 text-center">
+            <AlertCircle className="w-12 h-12 mx-auto text-red-500 mb-4" />
+            <h3 className="text-lg font-medium text-red-800 mb-2">Unable to Load Scorecard</h3>
+            <p className="text-red-600 mb-4">{error}</p>
+            <Link href="/member/my-golf">
+              <Button variant="outline">Back to My Golf</Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  if (!data) return null
+
+  const isVerified = data.score?.isVerified
+  const isEditable = !isVerified
+
+  return (
+    <div className="pb-24">
+      {/* Header */}
+      <div className={`shadow-xl ${isGuestEntry ? 'bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-800' : 'bg-gradient-to-r from-green-800 via-green-700 to-emerald-800'}`}>
+        <div className="max-w-lg mx-auto px-4 py-4">
+          <div className="flex items-center gap-3">
+            <Link href="/member/my-golf">
+              <Button variant="ghost" size="icon" className={`text-white ${isGuestEntry ? 'hover:bg-blue-700' : 'hover:bg-green-700'}`}>
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+            </Link>
+            <div className="flex-1">
+              <h1 className="text-lg font-bold text-white truncate">{data.outing.title}</h1>
+              <div className="flex items-center gap-2">
+                <p className={`text-sm ${isGuestEntry ? 'text-blue-100' : 'text-green-100'}`}>
+                  {formatDateUK(new Date(data.outing.date))}
+                </p>
+                {isGuestEntry ? (
+                  <Badge className="bg-blue-600 text-white text-xs">Guest: {guestName}</Badge>
+                ) : (
+                  <Badge className="bg-green-600 text-white text-xs">Your Score</Badge>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Course Info */}
+      <div className="max-w-lg mx-auto px-4 py-4">
+        <Card className="mb-4">
+          <CardContent className="py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-semibold text-gray-900">{data.course.name}</h2>
+                <p className="text-sm text-gray-500">
+                  {data.tee.name} Tees • Par {data.tee.par}
+                  {data.tee.slopeRating && ` • Slope ${data.tee.slopeRating}`}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-sm text-gray-500">Playing H/cap</p>
+                <p className="font-semibold text-lg">
+                  {data.score?.playingHandicap ?? data.member.playingHandicap}
+                </p>
+                {!data.score && (
+                  <p className="text-xs text-gray-400">
+                    (H/I: {data.member.handicapIndex})
+                  </p>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Status Messages */}
+        {isVerified && (
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 flex items-center gap-2">
+            <CheckCircle className="w-5 h-5 text-blue-500 flex-shrink-0" />
+            <p className="text-blue-700 text-sm">This scorecard has been verified and cannot be modified</p>
+          </div>
+        )}
+
+        {hasDraft && isEditable && (
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Clock className="w-5 h-5 text-yellow-600 flex-shrink-0" />
+              <p className="text-yellow-700 text-sm">Unsaved draft restored</p>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setConfirmClearDraft(true)}
+              className="text-yellow-700 hover:text-yellow-800"
+            >
+              <Trash2 className="w-4 h-4 mr-1" />
+              Clear
+            </Button>
+          </div>
+        )}
+
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-3 mb-4 flex items-center gap-2">
+            <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
+            <p className="text-red-700 text-sm">{error}</p>
+          </div>
+        )}
+
+        {success && (
+          <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-4 flex items-center gap-2">
+            <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
+            <p className="text-green-700 text-sm">Scorecard saved successfully!</p>
+          </div>
+        )}
+
+        {/* Score Summary - Sticky Header */}
+        <div className="sticky top-0 z-10 bg-white -mx-4 px-4 py-2 border-b border-gray-100 shadow-sm">
+          <Card className="bg-green-50 border-green-200">
+            <CardContent className="py-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-xs text-green-700">Total Points</p>
+                  <p className="text-2xl font-bold text-green-800">{getTotalPoints()}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-green-700">Completed</p>
+                  <p className="text-lg font-semibold text-green-800">{getCompletedHoles()} / 18</p>
+                </div>
+              </div>
+              {/* Auto-save status indicator */}
+              {autoSaveStatus !== 'idle' && (
+                <div className={`mt-2 flex items-center justify-center gap-2 py-1.5 rounded-md text-xs font-medium ${
+                  autoSaveStatus === 'saving' ? 'bg-blue-100 text-blue-700' :
+                  autoSaveStatus === 'saved' ? 'bg-green-200 text-green-800' :
+                  'bg-red-100 text-red-700'
+                }`}>
+                  {autoSaveStatus === 'saving' && (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      Auto-saving...
+                    </>
+                  )}
+                  {autoSaveStatus === 'saved' && (
+                    <>
+                      <CheckCircle className="w-3 h-3" />
+                      Saved automatically
+                    </>
+                  )}
+                  {autoSaveStatus === 'error' && (
+                    <>
+                      <AlertCircle className="w-3 h-3" />
+                      Auto-save failed
+                    </>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Front 9 / Back 9 Tabs */}
+        <div className="mt-4">
+          {/* Tab Buttons */}
+          <div className="flex gap-2 mb-3">
+            <button
+              type="button"
+              onClick={() => setActiveNine('front')}
+              className={`flex-1 py-2.5 px-4 rounded-lg font-medium text-sm transition-colors ${
+                activeNine === 'front'
+                  ? 'bg-green-600 text-white shadow-md'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span>Front 9</span>
+                <span className="text-xs opacity-80">
+                  {getFrontNineCompleted()}/9 • {getFrontNinePoints()} pts
+                </span>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveNine('back')}
+              className={`flex-1 py-2.5 px-4 rounded-lg font-medium text-sm transition-colors ${
+                activeNine === 'back'
+                  ? 'bg-green-600 text-white shadow-md'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <span>Back 9</span>
+                <span className="text-xs opacity-80">
+                  {getBackNineCompleted()}/9 • {getBackNinePoints()} pts
+                </span>
+              </div>
+            </button>
+          </div>
+
+          {/* Front 9 Holes */}
+          {activeNine === 'front' && (
+            <div className="space-y-2 mb-6">
+              {[0,1,2,3,4,5,6,7,8].map(index => {
+                const holeData = calculateHoleData(index)
+                if (!holeData) return null
+
+                return (
+                  <HoleRow
+                    key={index}
+                    holeIndex={index}
+                    holeNumber={index + 1}
+                    par={holeData.par}
+                    strokeIndex={holeData.strokeIndex}
+                    strokesReceived={holeData.strokesReceived}
+                    grossScore={scores[index]}
+                    points={holeData.points}
+                    onChange={(value, autoAdvance) => updateScore(index, value, autoAdvance)}
+                    disabled={!isEditable}
+                    inputRef={(el) => { inputRefs.current[index] = el }}
+                  />
+                )
+              })}
+              <div className="flex justify-between items-center py-3 px-4 bg-green-100 rounded-lg font-semibold text-green-800">
+                <span>Front 9 Total</span>
+                <span>{getFrontNinePoints()} pts</span>
+              </div>
+            </div>
+          )}
+
+          {/* Back 9 Holes */}
+          {activeNine === 'back' && (
+            <div className="space-y-2 mb-6">
+              {[9,10,11,12,13,14,15,16,17].map(index => {
+                const holeData = calculateHoleData(index)
+                if (!holeData) return null
+
+                return (
+                  <HoleRow
+                    key={index}
+                    holeIndex={index}
+                    holeNumber={index + 1}
+                    par={holeData.par}
+                    strokeIndex={holeData.strokeIndex}
+                    strokesReceived={holeData.strokesReceived}
+                    grossScore={scores[index]}
+                    points={holeData.points}
+                    onChange={(value, autoAdvance) => updateScore(index, value, autoAdvance)}
+                    disabled={!isEditable}
+                    inputRef={(el) => { inputRefs.current[index] = el }}
+                  />
+                )
+              })}
+              <div className="flex justify-between items-center py-3 px-4 bg-green-100 rounded-lg font-semibold text-green-800">
+                <span>Back 9 Total</span>
+                <span>{getBackNinePoints()} pts</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Fixed Save Button */}
+      {isEditable && (
+        <div className="fixed bottom-0 left-0 right-0 bg-white border-t p-4 shadow-lg">
+          <div className="max-w-lg mx-auto">
+            <Button
+              className={`w-full h-12 text-lg ${isGuestEntry ? 'bg-blue-600 hover:bg-blue-700' : 'bg-green-600 hover:bg-green-700'}`}
+              onClick={saveScorecard}
+              disabled={saving || getCompletedHoles() === 0}
+            >
+              {saving ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  <Save className="w-5 h-5 mr-2" />
+                  Save {isGuestEntry ? `${guestName}'s` : ''} Scorecard ({getTotalPoints()} pts)
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* Clear Draft Confirmation */}
+      <Dialog open={confirmClearDraft} onOpenChange={setConfirmClearDraft}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Clear Draft?</DialogTitle>
+            <DialogDescription>
+              This will remove all unsaved scores. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmClearDraft(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={clearDraft}>
+              Clear Draft
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+// Hole Row Component
+interface HoleRowProps {
+  holeIndex: number
+  holeNumber: number
+  par: number
+  strokeIndex: number
+  strokesReceived: number
+  grossScore: number | null
+  points: number | null
+  onChange: (value: string, autoAdvance?: boolean) => void
+  disabled?: boolean
+  inputRef: (el: HTMLInputElement | null) => void
+}
+
+function HoleRow({
+  holeIndex,
+  holeNumber,
+  par,
+  strokeIndex,
+  strokesReceived,
+  grossScore,
+  points,
+  onChange,
+  disabled,
+  inputRef
+}: HoleRowProps) {
+  const pointsDisplay = getPointsDisplay(points)
+
+  // Quick score buttons - centered around par (par-1 to par+4)
+  const quickScores = [par - 1, par, par + 1, par + 2, par + 3, par + 4].filter(s => s >= 1)
+
+  // Handle quick score button tap - auto-advances
+  const handleQuickScore = (score: number) => {
+    if (disabled) return
+    onChange(score.toString(), true)
+  }
+
+  // Select all on focus
+  const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
+    e.target.select()
+  }
+
+  return (
+    <div className={`p-3 rounded-lg border ${
+      grossScore !== null
+        ? points !== null && points >= 2 ? 'bg-green-50 border-green-200' : 'bg-white border-gray-200'
+        : 'bg-gray-50 border-gray-200'
+    }`}>
+      {/* Main row */}
+      <div className="flex items-center gap-2">
+        {/* Hole Number */}
+        <div className="w-8 h-8 rounded-full bg-gray-800 text-white flex items-center justify-center text-sm font-bold flex-shrink-0">
+          {holeNumber}
+        </div>
+
+        {/* Hole Info */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium">Par {par}</span>
+            <span className="text-xs text-gray-500">SI {strokeIndex}</span>
+            {strokesReceived > 0 && (
+              <Badge variant="outline" className="text-xs">
+                +{strokesReceived}
+              </Badge>
+            )}
+          </div>
+        </div>
+
+        {/* Score Input - Numeric keyboard */}
+        <div className="w-16 flex-shrink-0">
+          <input
+            ref={inputRef}
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            min={1}
+            max={20}
+            value={grossScore ?? ''}
+            onChange={(e) => onChange(e.target.value)}
+            onFocus={handleFocus}
+            disabled={disabled}
+            placeholder="-"
+            className={`w-full h-10 text-center text-lg font-semibold rounded-lg border ${
+              disabled
+                ? 'bg-gray-100 border-gray-200 text-gray-500'
+                : 'bg-white border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-500'
+            }`}
+          />
+        </div>
+
+        {/* Points */}
+        <div className={`w-12 h-10 rounded-lg flex items-center justify-center font-bold text-lg flex-shrink-0 ${
+          pointsDisplay.colorClass
+        }`}>
+          {points !== null ? points : '-'}
+        </div>
+      </div>
+
+      {/* Quick Score Buttons - only show when editable and no score entered */}
+      {!disabled && grossScore === null && (
+        <div className="flex gap-1.5 mt-2 justify-center">
+          {quickScores.map(score => (
+            <button
+              key={score}
+              type="button"
+              onClick={() => handleQuickScore(score)}
+              className={`w-10 h-9 rounded-md text-sm font-medium border transition-colors ${
+                score === par
+                  ? 'bg-green-100 border-green-300 text-green-800 hover:bg-green-200'
+                  : score < par
+                  ? 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100'
+                  : 'bg-gray-100 border-gray-300 text-gray-700 hover:bg-gray-200'
+              }`}
+            >
+              {score}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}

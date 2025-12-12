@@ -29,30 +29,37 @@ export async function PUT(
       registrationDeadline,
       mealOrderingEnabled,
       mealOrderingDeadline,
-      guestsEnabled
+      guestsEnabled,
+      allowMemberScoreEntry,
+      memberEntryDeadline
     } = body
 
-    // Validate required fields
-    const isDraft = status === 'draft'
+    // Check if this is a partial update (only specific fields)
+    const isPartialUpdate = allowMemberScoreEntry !== undefined && name === undefined
 
-    // Always required: name, date, capacity
-    if (!name || !date || capacity === undefined) {
-      return NextResponse.json({ error: 'Missing required fields: name, date, and capacity are required' }, { status: 400 })
-    }
+    // Validate required fields for full updates
+    if (!isPartialUpdate) {
+      const isDraft = status === 'draft'
 
-    // For non-draft events, require venue, time, prices, and registration deadline
-    if (!isDraft) {
-      if (!venue) {
-        return NextResponse.json({ error: 'Venue is required for non-draft events' }, { status: 400 })
+      // Always required: name, date, capacity
+      if (!name || !date || capacity === undefined) {
+        return NextResponse.json({ error: 'Missing required fields: name, date, and capacity are required' }, { status: 400 })
       }
-      if (!time) {
-        return NextResponse.json({ error: 'Time is required for non-draft events' }, { status: 400 })
-      }
-      if (memberPrice === undefined || memberPrice === null) {
-        return NextResponse.json({ error: 'Member price is required for non-draft events' }, { status: 400 })
-      }
-      if (!registrationDeadline) {
-        return NextResponse.json({ error: 'Registration deadline is required for non-draft events' }, { status: 400 })
+
+      // For non-draft events, require venue, time, prices, and registration deadline
+      if (!isDraft) {
+        if (!venue) {
+          return NextResponse.json({ error: 'Venue is required for non-draft events' }, { status: 400 })
+        }
+        if (!time) {
+          return NextResponse.json({ error: 'Time is required for non-draft events' }, { status: 400 })
+        }
+        if (memberPrice === undefined || memberPrice === null) {
+          return NextResponse.json({ error: 'Member price is required for non-draft events' }, { status: 400 })
+        }
+        if (!registrationDeadline) {
+          return NextResponse.json({ error: 'Registration deadline is required for non-draft events' }, { status: 400 })
+        }
       }
     }
 
@@ -65,7 +72,22 @@ export async function PUT(
       return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
     }
 
-    // Update the outing
+    // Handle partial update (just allowMemberScoreEntry toggle)
+    if (isPartialUpdate) {
+      const updatedOuting = await prisma.outing.update({
+        where: { id: id },
+        data: {
+          allowMemberScoreEntry: allowMemberScoreEntry,
+          memberEntryDeadline: memberEntryDeadline ? new Date(memberEntryDeadline) : existingOuting.memberEntryDeadline
+        }
+      })
+      return NextResponse.json({
+        message: 'Outing updated successfully',
+        outing: updatedOuting
+      })
+    }
+
+    // Full update
     const updatedOuting = await prisma.outing.update({
       where: { id: id },
       data: {
@@ -81,7 +103,9 @@ export async function PUT(
         registrationDeadline: registrationDeadline ? new Date(registrationDeadline) : null,
         mealOrderingEnabled: mealOrderingEnabled !== undefined ? mealOrderingEnabled : existingOuting.mealOrderingEnabled,
         mealOrderingDeadline: mealOrderingDeadline ? new Date(mealOrderingDeadline) : null,
-        guestsEnabled: guestsEnabled !== undefined ? guestsEnabled : existingOuting.guestsEnabled
+        guestsEnabled: guestsEnabled !== undefined ? guestsEnabled : existingOuting.guestsEnabled,
+        allowMemberScoreEntry: allowMemberScoreEntry !== undefined ? allowMemberScoreEntry : existingOuting.allowMemberScoreEntry,
+        memberEntryDeadline: memberEntryDeadline ? new Date(memberEntryDeadline) : existingOuting.memberEntryDeadline
       }
     })
 

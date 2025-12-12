@@ -7,6 +7,13 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { useToast } from '@/components/ui/use-toast'
 import { ProfileAvatar } from '@/components/profile-avatar'
 import {
@@ -23,7 +30,15 @@ import {
   ChevronDown,
   ChevronUp,
   Lock,
-  Unlock
+  Unlock,
+  MapPin,
+  Flag,
+  ClipboardList,
+  CheckCircle,
+  Clock,
+  Settings2,
+  Eye,
+  Loader2
 } from 'lucide-react'
 
 interface Player {
@@ -55,6 +70,43 @@ interface Score {
   isBestGuest: boolean
   isLongestDrive: boolean
   isNearestPin: boolean
+  entryMethod?: string
+  enteredByMember?: boolean
+  isVerified?: boolean
+  verifiedBy?: { name: string } | null
+}
+
+interface CourseSetup {
+  id: string
+  tee: {
+    id: string
+    name: string
+    colour: string | null
+    gender: string
+    courseRating: number | null
+    slopeRating: number | null
+    par: number
+    course: {
+      id: string
+      name: string
+      location: string | null
+    }
+  }
+}
+
+interface Course {
+  id: string
+  name: string
+  location: string | null
+  tees: {
+    id: string
+    name: string
+    colour: string | null
+    gender: string
+    courseRating: number | null
+    slopeRating: number | null
+    par: number
+  }[]
 }
 
 interface LeaderboardEntry {
@@ -80,6 +132,8 @@ interface OutingInfo {
   guestsEligibleForPodium: boolean
   scoresStatus: string
   scoresFinalized: string | null
+  allowMemberScoreEntry: boolean
+  memberEntryDeadline: string | null
 }
 
 interface ScoresTabProps {
@@ -100,6 +154,15 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
   const [stats, setStats] = useState({ totalPlayers: 0, scoresEntered: 0, didNotPlay: 0 })
   const [countbackWarnings, setCountbackWarnings] = useState<Array<{ position: number; players: string[]; message: string }>>([])
 
+  // Course setup state
+  const [courseSetup, setCourseSetup] = useState<CourseSetup | null>(null)
+  const [courses, setCourses] = useState<Course[]>([])
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null)
+  const [selectedTeeId, setSelectedTeeId] = useState<string | null>(null)
+  const [savingCourseSetup, setSavingCourseSetup] = useState(false)
+  const [showCourseSetup, setShowCourseSetup] = useState(false)
+  const [togglingMemberEntry, setTogglingMemberEntry] = useState(false)
+
   // Score entry state
   const [scoreEdits, setScoreEdits] = useState<Record<string, Partial<Score>>>({})
   const [expandedPlayers, setExpandedPlayers] = useState<Set<string>>(new Set())
@@ -115,9 +178,293 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
   })
   const [eligiblePlayers, setEligiblePlayers] = useState<{ all: any[]; guests: any[] }>({ all: [], guests: [] })
 
+  // View scorecard state
+  const [viewingScorecard, setViewingScorecard] = useState<{
+    player: Player
+    holeScores: Array<{
+      holeNumber: number
+      par: number
+      strokeIndex: number
+      grossScore: number | null
+      strokesReceived: number
+      netScore: number | null
+      points: number | null
+    }>
+  } | null>(null)
+  const [loadingScorecard, setLoadingScorecard] = useState(false)
+  const [editingScorecard, setEditingScorecard] = useState(false)
+  const [editedHoleScores, setEditedHoleScores] = useState<Array<{ holeNumber: number; grossScore: number | null }>>([])
+  const [savingScorecard, setSavingScorecard] = useState(false)
+
   // Only show scores tab for golf outings
   if (eventType !== 'golf_outing') {
     return null
+  }
+
+  // Fetch course setup
+  const fetchCourseSetup = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/admin/outings/${outingId}/course-setup`)
+      if (response.ok) {
+        const data = await response.json()
+        setCourseSetup(data.courseSetup)
+        if (data.courseSetup) {
+          setSelectedTeeId(data.courseSetup.tee.id)
+          setSelectedCourseId(data.courseSetup.tee.course.id)
+        }
+      }
+    } catch (error) {
+      console.error('Failed to fetch course setup:', error)
+    }
+  }, [outingId])
+
+  // Fetch courses list
+  const fetchCourses = useCallback(async () => {
+    try {
+      const response = await fetch('/api/admin/courses')
+      if (response.ok) {
+        const data = await response.json()
+        setCourses(data.courses)
+      }
+    } catch (error) {
+      console.error('Failed to fetch courses:', error)
+    }
+  }, [])
+
+  // Save course setup
+  const saveCourseSetup = async () => {
+    if (!selectedTeeId) return
+    setSavingCourseSetup(true)
+
+    try {
+      const response = await fetch(`/api/admin/outings/${outingId}/course-setup`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ teeId: selectedTeeId })
+      })
+
+      if (!response.ok) throw new Error('Failed to save course setup')
+
+      const data = await response.json()
+      setCourseSetup(data.courseSetup)
+      setShowCourseSetup(false)
+
+      toast({
+        title: 'Course setup saved',
+        description: `Using ${data.courseSetup.tee.name} tees at ${data.courseSetup.tee.course.name}`
+      })
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to save course setup'
+      })
+    } finally {
+      setSavingCourseSetup(false)
+    }
+  }
+
+  // Toggle member score entry
+  const toggleMemberScoreEntry = async () => {
+    if (!outingInfo) return
+    setTogglingMemberEntry(true)
+
+    try {
+      const newValue = !outingInfo.allowMemberScoreEntry
+      const response = await fetch(`/api/admin/outings/${outingId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ allowMemberScoreEntry: newValue })
+      })
+
+      if (!response.ok) throw new Error('Failed to update setting')
+
+      setOutingInfo(prev => prev ? { ...prev, allowMemberScoreEntry: newValue } : null)
+      toast({
+        title: newValue ? 'Member entry enabled' : 'Member entry disabled',
+        description: newValue
+          ? 'Members can now enter their own scores'
+          : 'Only admins can enter scores'
+      })
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to update member entry setting'
+      })
+    } finally {
+      setTogglingMemberEntry(false)
+    }
+  }
+
+  // Verify a member-entered score
+  const verifyScore = async (scoreId: string, verify: boolean) => {
+    try {
+      const response = await fetch(`/api/admin/outings/${outingId}/scorecard`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scoreId, isVerified: verify })
+      })
+
+      if (!response.ok) throw new Error('Failed to update verification')
+
+      // Update local state
+      setPlayers(prev => prev.map(p => {
+        if (p.score?.id === scoreId) {
+          return {
+            ...p,
+            score: { ...p.score, isVerified: verify }
+          }
+        }
+        return p
+      }))
+
+      toast({
+        title: verify ? 'Score verified' : 'Verification removed',
+        description: verify
+          ? 'The member-entered score has been verified'
+          : 'Verification has been removed from this score'
+      })
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to update verification status'
+      })
+    }
+  }
+
+  // View member's hole-by-hole scorecard
+  const viewScorecard = async (player: Player) => {
+    if (!player.score?.id) return
+    setLoadingScorecard(true)
+    setEditingScorecard(false)
+
+    try {
+      const response = await fetch(`/api/admin/outings/${outingId}/scorecard`)
+      if (!response.ok) throw new Error('Failed to fetch scorecard')
+
+      const data = await response.json()
+      const scoreWithHoles = data.scores.find((s: any) => s.id === player.score?.id)
+
+      if (scoreWithHoles?.holeScores?.length > 0) {
+        setViewingScorecard({
+          player,
+          holeScores: scoreWithHoles.holeScores
+        })
+        // Initialize edited scores with current values
+        setEditedHoleScores(scoreWithHoles.holeScores.map((h: any) => ({
+          holeNumber: h.holeNumber,
+          grossScore: h.grossScore
+        })))
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'No hole scores',
+          description: 'This score was entered as a total only, no hole-by-hole data available'
+        })
+      }
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to load scorecard details'
+      })
+    } finally {
+      setLoadingScorecard(false)
+    }
+  }
+
+  // Start editing the scorecard
+  const startEditingScorecard = () => {
+    if (viewingScorecard) {
+      setEditedHoleScores(viewingScorecard.holeScores.map(h => ({
+        holeNumber: h.holeNumber,
+        grossScore: h.grossScore
+      })))
+      setEditingScorecard(true)
+    }
+  }
+
+  // Cancel editing
+  const cancelEditingScorecard = () => {
+    setEditingScorecard(false)
+    if (viewingScorecard) {
+      setEditedHoleScores(viewingScorecard.holeScores.map(h => ({
+        holeNumber: h.holeNumber,
+        grossScore: h.grossScore
+      })))
+    }
+  }
+
+  // Update a hole score while editing
+  const updateEditedHoleScore = (holeNumber: number, grossScore: number | null) => {
+    setEditedHoleScores(prev => prev.map(h =>
+      h.holeNumber === holeNumber ? { ...h, grossScore } : h
+    ))
+  }
+
+  // Save edited scorecard - sends to API which recalculates everything
+  const saveEditedScorecard = async () => {
+    if (!viewingScorecard?.player.score?.id) return
+
+    setSavingScorecard(true)
+    try {
+      const response = await fetch(`/api/admin/outings/${outingId}/scorecard/${viewingScorecard.player.score.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          holes: editedHoleScores.map(h => ({
+            holeNumber: h.holeNumber,
+            grossScore: h.grossScore
+          }))
+        })
+      })
+
+      if (!response.ok) throw new Error('Failed to save scorecard')
+
+      const data = await response.json()
+
+      toast({
+        title: 'Scorecard Updated',
+        description: 'The scorecard has been saved and all points recalculated'
+      })
+
+      // Refresh the scorecard view with new data
+      if (data.score?.holeScores) {
+        setViewingScorecard({
+          player: {
+            ...viewingScorecard.player,
+            score: {
+              ...viewingScorecard.player.score,
+              totalPoints: data.score.totalPoints,
+              back9Points: data.score.back9Points,
+              back6Points: data.score.back6Points,
+              back3Points: data.score.back3Points,
+              lastHolePoints: data.score.lastHolePoints,
+            }
+          },
+          holeScores: data.score.holeScores
+        })
+        setEditedHoleScores(data.score.holeScores.map((h: any) => ({
+          holeNumber: h.holeNumber,
+          grossScore: h.grossScore
+        })))
+      }
+
+      setEditingScorecard(false)
+
+      // Refresh the main scores list
+      fetchScores()
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to save scorecard changes'
+      })
+    } finally {
+      setSavingScorecard(false)
+    }
   }
 
   // Fetch scores data
@@ -189,7 +536,9 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
   // Load data on mount
   useEffect(() => {
     fetchScores()
-  }, [fetchScores])
+    fetchCourseSetup()
+    fetchCourses()
+  }, [fetchScores, fetchCourseSetup, fetchCourses])
 
   // Load view-specific data when switching tabs
   useEffect(() => {
@@ -364,8 +713,149 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
     )
   }
 
+  // Get selected course tees
+  const selectedCourse = courses.find(c => c.id === selectedCourseId)
+
   return (
     <div className="space-y-4">
+      {/* Course Setup Section */}
+      <Card className="border-green-200 bg-green-50">
+        <CardContent className="py-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center">
+                <MapPin className="w-5 h-5 text-green-600" />
+              </div>
+              {courseSetup ? (
+                <div>
+                  <p className="font-medium text-gray-900">{courseSetup.tee.course.name}</p>
+                  <p className="text-sm text-gray-600">
+                    {courseSetup.tee.name} Tees • Par {courseSetup.tee.par}
+                    {courseSetup.tee.slopeRating && ` • Slope ${courseSetup.tee.slopeRating}`}
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <p className="font-medium text-gray-900">No course configured</p>
+                  <p className="text-sm text-gray-600">Set up course to enable hole-by-hole scoring</p>
+                </div>
+              )}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowCourseSetup(!showCourseSetup)}
+            >
+              <Settings2 className="w-4 h-4 mr-1" />
+              {courseSetup ? 'Change' : 'Setup'}
+            </Button>
+          </div>
+
+          {/* Course Setup Form */}
+          {showCourseSetup && (
+            <div className="mt-4 pt-4 border-t border-green-200 space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-sm text-gray-600">Course</Label>
+                  <Select
+                    value={selectedCourseId || ''}
+                    onValueChange={(v) => {
+                      setSelectedCourseId(v)
+                      setSelectedTeeId(null)
+                    }}
+                  >
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="Select course..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {courses.map(course => (
+                        <SelectItem key={course.id} value={course.id}>
+                          {course.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-sm text-gray-600">Tee</Label>
+                  <Select
+                    value={selectedTeeId || ''}
+                    onValueChange={setSelectedTeeId}
+                    disabled={!selectedCourseId}
+                  >
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="Select tee..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {selectedCourse?.tees.map(tee => (
+                        <SelectItem key={tee.id} value={tee.id}>
+                          {tee.name} ({tee.gender === 'mens' ? 'M' : 'L'}) - Par {tee.par}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  onClick={saveCourseSetup}
+                  disabled={!selectedTeeId || savingCourseSetup}
+                  size="sm"
+                  className="bg-green-600 hover:bg-green-700"
+                >
+                  {savingCourseSetup ? (
+                    <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
+                  ) : (
+                    <Check className="w-4 h-4 mr-1" />
+                  )}
+                  Save
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowCourseSetup(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Member Entry Toggle */}
+          {courseSetup && (
+            <div className="mt-4 pt-4 border-t border-green-200">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <ClipboardList className="w-4 h-4 text-gray-600" />
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">Allow Member Score Entry</p>
+                    <p className="text-xs text-gray-500">Members can enter their own hole-by-hole scores</p>
+                  </div>
+                </div>
+                <button
+                  onClick={toggleMemberScoreEntry}
+                  disabled={togglingMemberEntry}
+                  className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
+                    outingInfo?.allowMemberScoreEntry ? 'bg-green-600' : 'bg-gray-200'
+                  } ${togglingMemberEntry ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                      outingInfo?.allowMemberScoreEntry ? 'translate-x-5' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+              {outingInfo?.allowMemberScoreEntry && outingInfo.memberEntryDeadline && (
+                <p className="text-xs text-gray-500 mt-2 ml-6">
+                  Deadline: {new Date(outingInfo.memberEntryDeadline).toLocaleDateString()}
+                </p>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
       {/* View Tabs */}
       <div className="flex gap-2 border-b pb-2">
         <Button
@@ -459,6 +949,24 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                         {player.isGuest && (
                           <Badge variant="secondary" className="text-xs">Guest</Badge>
                         )}
+                        {player.score?.enteredByMember && (
+                          player.score?.isVerified ? (
+                            <Badge
+                              variant="default"
+                              className="text-xs bg-green-600 cursor-pointer hover:bg-green-700"
+                              onClick={() => player.score?.id && verifyScore(player.score.id, false)}
+                              title="Click to remove verification"
+                            >
+                              <CheckCircle className="w-3 h-3 mr-1" />
+                              Verified
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-xs border-yellow-500 text-yellow-700 bg-yellow-50">
+                              <Clock className="w-3 h-3 mr-1" />
+                              Member Entry
+                            </Badge>
+                          )
+                        )}
                       </div>
                       {player.handicap != null && (
                         <span className="text-xs text-gray-500">H: {player.handicap}</span>
@@ -467,6 +975,36 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
 
                     {/* Quick Score Entry */}
                     <div className="flex items-center gap-2">
+                      {/* View/Approve for member-entered unverified scores */}
+                      {player.score?.enteredByMember && !player.score?.isVerified && (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 px-2 text-xs"
+                            onClick={() => viewScorecard(player)}
+                            disabled={loadingScorecard}
+                          >
+                            {loadingScorecard ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <>
+                                <Eye className="w-3.5 h-3.5 mr-1" />
+                                View
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            size="sm"
+                            className="h-7 px-2 text-xs bg-green-600 hover:bg-green-700 text-white"
+                            onClick={() => player.score?.id && verifyScore(player.score.id, true)}
+                          >
+                            <Check className="w-3.5 h-3.5 mr-1" />
+                            Approve
+                          </Button>
+                        </>
+                      )}
+
                       {/* DNS Checkbox */}
                       <label className="flex items-center gap-1 text-xs text-gray-600 cursor-pointer">
                         <input
@@ -903,6 +1441,223 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
           </div>
         </div>
       )}
+
+      {/* View Scorecard Dialog */}
+      <Dialog open={!!viewingScorecard} onOpenChange={(open) => {
+        if (!open) {
+          setViewingScorecard(null)
+          setEditingScorecard(false)
+        }
+      }}>
+        <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ClipboardList className="w-5 h-5" />
+              {viewingScorecard?.player.name}'s Scorecard
+              {viewingScorecard?.player.isGuest && (
+                <Badge variant="secondary" className="text-xs">Guest</Badge>
+              )}
+              {editingScorecard && (
+                <Badge className="bg-blue-600 text-xs">Editing</Badge>
+              )}
+            </DialogTitle>
+            <DialogDescription asChild>
+              <div className="text-sm text-muted-foreground">
+                Playing H/cap: {viewingScorecard?.player.score?.playingHandicap ?? '-'}
+                {' • '}
+                Total: {viewingScorecard?.player.score?.totalPoints ?? '-'} pts
+              </div>
+            </DialogDescription>
+          </DialogHeader>
+
+          {viewingScorecard && (
+            <div className="space-y-4">
+              {/* Front 9 */}
+              <div>
+                <h4 className="font-medium text-sm text-gray-700 mb-2">Front 9</h4>
+                <div className="border rounded-lg overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-2 py-1 text-left text-xs text-gray-500">Hole</th>
+                        <th className="px-2 py-1 text-center text-xs text-gray-500">Par</th>
+                        <th className="px-2 py-1 text-center text-xs text-gray-500">SI</th>
+                        <th className="px-2 py-1 text-center text-xs text-gray-500">Gross</th>
+                        <th className="px-2 py-1 text-center text-xs text-gray-500">Pts</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {viewingScorecard.holeScores.slice(0, 9).map(hole => {
+                        const editedHole = editedHoleScores.find(h => h.holeNumber === hole.holeNumber)
+                        return (
+                          <tr key={hole.holeNumber} className={!editingScorecard && hole.points !== null && hole.points >= 2 ? 'bg-green-50' : ''}>
+                            <td className="px-2 py-1 font-medium">{hole.holeNumber}</td>
+                            <td className="px-2 py-1 text-center text-gray-600">{hole.par}</td>
+                            <td className="px-2 py-1 text-center text-gray-500 text-xs">{hole.strokeIndex}</td>
+                            <td className="px-2 py-1 text-center">
+                              {editingScorecard ? (
+                                <Input
+                                  type="number"
+                                  min="1"
+                                  max="15"
+                                  className="w-12 h-7 text-center p-1 text-sm"
+                                  value={editedHole?.grossScore ?? ''}
+                                  onChange={(e) => {
+                                    const val = e.target.value === '' ? null : parseInt(e.target.value)
+                                    updateEditedHoleScore(hole.holeNumber, val)
+                                  }}
+                                />
+                              ) : (
+                                <span className="font-medium">{hole.grossScore ?? '-'}</span>
+                              )}
+                            </td>
+                            <td className={`px-2 py-1 text-center font-bold ${
+                              editingScorecard ? 'text-gray-400' :
+                              hole.points === null ? 'text-gray-400' :
+                              hole.points >= 3 ? 'text-green-600' :
+                              hole.points === 2 ? 'text-blue-600' :
+                              hole.points === 1 ? 'text-yellow-600' : 'text-red-600'
+                            }`}>
+                              {editingScorecard ? '-' : (hole.points ?? '-')}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                      <tr className="bg-gray-100 font-medium">
+                        <td colSpan={4} className="px-2 py-1">Front 9</td>
+                        <td className="px-2 py-1 text-center">
+                          {editingScorecard ? '-' : viewingScorecard.holeScores.slice(0, 9).reduce((sum, h) => sum + (h.points ?? 0), 0)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Back 9 */}
+              <div>
+                <h4 className="font-medium text-sm text-gray-700 mb-2">Back 9</h4>
+                <div className="border rounded-lg overflow-hidden">
+                  <table className="w-full text-sm">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-2 py-1 text-left text-xs text-gray-500">Hole</th>
+                        <th className="px-2 py-1 text-center text-xs text-gray-500">Par</th>
+                        <th className="px-2 py-1 text-center text-xs text-gray-500">SI</th>
+                        <th className="px-2 py-1 text-center text-xs text-gray-500">Gross</th>
+                        <th className="px-2 py-1 text-center text-xs text-gray-500">Pts</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y">
+                      {viewingScorecard.holeScores.slice(9, 18).map(hole => {
+                        const editedHole = editedHoleScores.find(h => h.holeNumber === hole.holeNumber)
+                        return (
+                          <tr key={hole.holeNumber} className={!editingScorecard && hole.points !== null && hole.points >= 2 ? 'bg-green-50' : ''}>
+                            <td className="px-2 py-1 font-medium">{hole.holeNumber}</td>
+                            <td className="px-2 py-1 text-center text-gray-600">{hole.par}</td>
+                            <td className="px-2 py-1 text-center text-gray-500 text-xs">{hole.strokeIndex}</td>
+                            <td className="px-2 py-1 text-center">
+                              {editingScorecard ? (
+                                <Input
+                                  type="number"
+                                  min="1"
+                                  max="15"
+                                  className="w-12 h-7 text-center p-1 text-sm"
+                                  value={editedHole?.grossScore ?? ''}
+                                  onChange={(e) => {
+                                    const val = e.target.value === '' ? null : parseInt(e.target.value)
+                                    updateEditedHoleScore(hole.holeNumber, val)
+                                  }}
+                                />
+                              ) : (
+                                <span className="font-medium">{hole.grossScore ?? '-'}</span>
+                              )}
+                            </td>
+                            <td className={`px-2 py-1 text-center font-bold ${
+                              editingScorecard ? 'text-gray-400' :
+                              hole.points === null ? 'text-gray-400' :
+                              hole.points >= 3 ? 'text-green-600' :
+                              hole.points === 2 ? 'text-blue-600' :
+                              hole.points === 1 ? 'text-yellow-600' : 'text-red-600'
+                            }`}>
+                              {editingScorecard ? '-' : (hole.points ?? '-')}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                      <tr className="bg-gray-100 font-medium">
+                        <td colSpan={4} className="px-2 py-1">Back 9</td>
+                        <td className="px-2 py-1 text-center">
+                          {editingScorecard ? '-' : viewingScorecard.holeScores.slice(9, 18).reduce((sum, h) => sum + (h.points ?? 0), 0)}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Info message when editing */}
+              {editingScorecard && (
+                <p className="text-xs text-gray-500 text-center">
+                  Points will be recalculated when you save
+                </p>
+              )}
+
+              {/* Actions */}
+              <div className="flex justify-end gap-2 pt-2 border-t">
+                {editingScorecard ? (
+                  <>
+                    <Button variant="outline" onClick={cancelEditingScorecard} disabled={savingScorecard}>
+                      Cancel
+                    </Button>
+                    <Button
+                      className="bg-blue-600 hover:bg-blue-700"
+                      onClick={saveEditedScorecard}
+                      disabled={savingScorecard}
+                    >
+                      {savingScorecard ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                          Saving...
+                        </>
+                      ) : (
+                        <>
+                          <Save className="w-4 h-4 mr-1" />
+                          Save Changes
+                        </>
+                      )}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="outline" onClick={() => setViewingScorecard(null)}>
+                      Close
+                    </Button>
+                    <Button variant="outline" onClick={startEditingScorecard}>
+                      <Settings2 className="w-4 h-4 mr-1" />
+                      Edit
+                    </Button>
+                    {viewingScorecard.player.score?.enteredByMember && !viewingScorecard.player.score?.isVerified && (
+                      <Button
+                        className="bg-green-600 hover:bg-green-700"
+                        onClick={() => {
+                          if (viewingScorecard.player.score?.id) {
+                            verifyScore(viewingScorecard.player.score.id, true)
+                            setViewingScorecard(null)
+                          }
+                        }}
+                      >
+                        <Check className="w-4 h-4 mr-1" />
+                        Approve
+                      </Button>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

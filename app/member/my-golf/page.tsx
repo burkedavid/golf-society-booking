@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ClientUserMenu } from '@/components/client-user-menu'
 import { MyScores } from '@/components/my-scores'
+import { PendingScorecards } from '@/components/pending-scorecards'
 import { Home, TrendingUp } from 'lucide-react'
 
 export default function MyGolfPage() {
@@ -37,7 +38,12 @@ export default function MyGolfPage() {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+        {/* Pending Scorecards Section */}
+        <div id="scorecards">
+          <PendingScorecards />
+        </div>
+
         <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
           <CardHeader className="bg-gradient-to-r from-amber-500 to-yellow-500 text-white rounded-t-lg p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-2xl flex items-center">

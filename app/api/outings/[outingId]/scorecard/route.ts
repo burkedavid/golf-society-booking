@@ -1,0 +1,519 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { prisma } from '@/lib/db'
+import { z } from 'zod'
+import {
+  calculateStrokesReceived,
+  calculateStablefordPoints,
+  calculatePlayingHandicap,
+  calculateTotalPoints,
+  calculateCountback,
+  HoleSetup
+} from '@/lib/stableford'
+
+// Schema for hole score entry
+const holeScoreSchema = z.object({
+  holeNumber: z.number().min(1).max(18),
+  grossScore: z.number().min(1).max(20).nullable(),
+})
+
+// Schema for scorecard submission
+const scorecardSchema = z.object({
+  holes: z.array(holeScoreSchema).length(18),
+  isComplete: z.boolean().default(false),
+  // Guest entry fields
+  isGuest: z.boolean().optional(),
+  guestName: z.string().optional(),
+  guestIndex: z.number().optional(),
+})
+
+// GET - Get scorecard data for member's own score or guest's score
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ outingId: string }> }
+) {
+  try {
+    const { outingId } = await params
+    const session = await getServerSession(authOptions)
+
+    if (!session?.user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { searchParams } = new URL(request.url)
+    const scoreId = searchParams.get('scoreId')
+
+    // Get outing with course setup
+    const outing = await prisma.outing.findUnique({
+      where: { id: outingId },
+      include: {
+        courseSetup: {
+          include: {
+            tee: {
+              include: {
+                course: true
+              }
+            }
+          }
+        }
+      }
+    })
+
+    if (!outing) {
+      return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
+    }
+
+    if (!outing.allowMemberScoreEntry) {
+      return NextResponse.json({ error: 'Member score entry is not enabled for this outing' }, { status: 400 })
+    }
+
+    if (!outing.courseSetup) {
+      return NextResponse.json({ error: 'Course setup not configured for this outing' }, { status: 400 })
+    }
+
+    // Check deadline
+    if (outing.memberEntryDeadline && new Date() > new Date(outing.memberEntryDeadline)) {
+      return NextResponse.json({ error: 'Score entry deadline has passed' }, { status: 400 })
+    }
+
+    // Get member's booking to verify access
+    const booking = await prisma.booking.findFirst({
+      where: {
+        outingId,
+        userId: session.user.id
+      }
+    })
+
+    if (!booking) {
+      return NextResponse.json({ error: 'You do not have a booking for this outing' }, { status: 403 })
+    }
+
+    // Get score record
+    let score
+    if (scoreId) {
+      // Specific score requested - verify it belongs to member or their guest
+      score = await prisma.score.findUnique({
+        where: { id: scoreId },
+        include: {
+          holeScores: {
+            orderBy: { holeNumber: 'asc' }
+          },
+          player: {
+            select: { id: true, name: true }
+          }
+        }
+      })
+
+      if (!score) {
+        return NextResponse.json({ error: 'Score not found' }, { status: 404 })
+      }
+
+      // Verify access: must be member's own score or guest score from their booking
+      const isMemberScore = score.playerId === session.user.id
+      const isGuestScore = !score.playerId && score.bookingId === booking.id
+
+      if (!isMemberScore && !isGuestScore) {
+        return NextResponse.json({ error: 'You do not have access to this scorecard' }, { status: 403 })
+      }
+    } else {
+      // Get member's own score
+      score = await prisma.score.findFirst({
+        where: {
+          outingId,
+          playerId: session.user.id
+        },
+        include: {
+          holeScores: {
+            orderBy: { holeNumber: 'asc' }
+          },
+          player: {
+            select: { id: true, name: true }
+          }
+        }
+      })
+    }
+
+    // If no score exists yet, return empty scorecard with course info
+    const tee = outing.courseSetup.tee
+    const holes = tee.holes as unknown as HoleSetup[]
+
+    // Get member's handicap to calculate playing handicap
+    const member = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { id: true, name: true, handicap: true }
+    })
+
+    // Calculate playing handicap from member's handicap index
+    const memberHandicapIndex = member?.handicap || 0
+    const calculatedPlayingHandicap = calculatePlayingHandicap(
+      memberHandicapIndex,
+      tee.courseRating,
+      tee.slopeRating,
+      tee.par
+    )
+
+    return NextResponse.json({
+      outing: {
+        id: outing.id,
+        title: outing.name,
+        date: outing.date,
+        memberEntryDeadline: outing.memberEntryDeadline,
+      },
+      course: {
+        name: tee.course.name,
+        location: tee.course.location,
+      },
+      tee: {
+        id: tee.id,
+        name: tee.name,
+        colour: tee.colour,
+        gender: tee.gender,
+        courseRating: tee.courseRating,
+        slopeRating: tee.slopeRating,
+        par: tee.par,
+      },
+      holes,
+      // Member info for displaying playing handicap before score entry
+      member: {
+        id: member?.id,
+        name: member?.name || 'Unknown',
+        handicapIndex: memberHandicapIndex,
+        playingHandicap: calculatedPlayingHandicap,
+      },
+      score: score ? {
+        id: score.id,
+        playerName: score.guestName || score.player?.name || 'Unknown',
+        playingHandicap: score.playingHandicap,
+        totalPoints: score.totalPoints,
+        isVerified: score.isVerified,
+        entryMethod: score.entryMethod,
+        version: score.version,
+        holeScores: score.holeScores,
+      } : null,
+    })
+  } catch (error) {
+    console.error('Error fetching scorecard:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+// PUT - Submit or update scorecard
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ outingId: string }> }
+) {
+  try {
+    const { outingId } = await params
+    const session = await getServerSession(authOptions)
+
+    if (!session?.user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { searchParams } = new URL(request.url)
+    const scoreId = searchParams.get('scoreId')
+
+    // Get outing with course setup
+    const outing = await prisma.outing.findUnique({
+      where: { id: outingId },
+      include: {
+        courseSetup: {
+          include: {
+            tee: true
+          }
+        }
+      }
+    })
+
+    if (!outing) {
+      return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
+    }
+
+    if (!outing.allowMemberScoreEntry) {
+      return NextResponse.json({ error: 'Member score entry is not enabled for this outing' }, { status: 400 })
+    }
+
+    if (!outing.courseSetup) {
+      return NextResponse.json({ error: 'Course setup not configured for this outing' }, { status: 400 })
+    }
+
+    // Check deadline
+    if (outing.memberEntryDeadline && new Date() > new Date(outing.memberEntryDeadline)) {
+      return NextResponse.json({ error: 'Score entry deadline has passed' }, { status: 400 })
+    }
+
+    // Get member's booking
+    const booking = await prisma.booking.findFirst({
+      where: {
+        outingId,
+        userId: session.user.id
+      }
+    })
+
+    if (!booking) {
+      return NextResponse.json({ error: 'You do not have a booking for this outing' }, { status: 403 })
+    }
+
+    const body = await request.json()
+    const validation = scorecardSchema.safeParse(body)
+
+    if (!validation.success) {
+      return NextResponse.json({
+        error: 'Invalid scorecard data',
+        details: validation.error.errors
+      }, { status: 400 })
+    }
+
+    const { holes: submittedHoles, isComplete, isGuest: isGuestEntry, guestName: targetGuestName } = validation.data
+
+    // Validate guest entry - guest must be in the member's booking
+    if (isGuestEntry) {
+      if (!targetGuestName) {
+        return NextResponse.json({ error: 'Guest name is required for guest score entry' }, { status: 400 })
+      }
+      const guests = JSON.parse(booking.guests as string || '[]') as Array<{ name: string }>
+      if (!guests.some(g => g.name === targetGuestName)) {
+        return NextResponse.json({ error: 'This guest is not in your booking' }, { status: 403 })
+      }
+    }
+
+    // Get or create score
+    let score
+    if (scoreId) {
+      score = await prisma.score.findUnique({
+        where: { id: scoreId }
+      })
+
+      if (!score) {
+        return NextResponse.json({ error: 'Score not found' }, { status: 404 })
+      }
+
+      // Verify access
+      const isMemberScore = score.playerId === session.user.id
+      const isGuestScore = !score.playerId && score.bookingId === booking.id
+
+      if (!isMemberScore && !isGuestScore) {
+        return NextResponse.json({ error: 'You do not have access to this scorecard' }, { status: 403 })
+      }
+
+      // Check if already verified by admin
+      if (score.isVerified) {
+        return NextResponse.json({ error: 'This scorecard has already been verified and cannot be modified' }, { status: 400 })
+      }
+    } else if (isGuestEntry && targetGuestName) {
+      // Find existing guest score
+      score = await prisma.score.findFirst({
+        where: {
+          outingId,
+          bookingId: booking.id,
+          guestName: targetGuestName,
+          isGuest: true
+        }
+      })
+    } else {
+      // Find member's existing score - by playerId OR by bookingId (for admin-created scores)
+      // IMPORTANT: Explicitly exclude guest scores to prevent accidental overwrites
+      score = await prisma.score.findFirst({
+        where: {
+          outingId,
+          isGuest: false,  // Explicitly exclude guest scores
+          OR: [
+            { playerId: session.user.id },
+            {
+              bookingId: booking.id,
+              guestName: null
+            }
+          ]
+        }
+      })
+    }
+
+    const tee = outing.courseSetup.tee
+    const holeSetup = tee.holes as unknown as HoleSetup[]
+    const playingHandicap = score?.playingHandicap || 0
+
+    // Calculate hole scores
+    const calculatedHoles = submittedHoles.map((hole, index) => {
+      const setup = holeSetup[index]
+      const strokesReceived = calculateStrokesReceived(playingHandicap, setup.strokeIndex)
+      const points = hole.grossScore
+        ? calculateStablefordPoints(hole.grossScore, setup.par, strokesReceived)
+        : null
+      const netScore = hole.grossScore ? hole.grossScore - strokesReceived : null
+
+      return {
+        holeNumber: hole.holeNumber,
+        par: setup.par,
+        strokeIndex: setup.strokeIndex,
+        grossScore: hole.grossScore,
+        strokesReceived,
+        netScore,
+        points,
+      }
+    })
+
+    // Calculate totals
+    const totalPoints = calculateTotalPoints(calculatedHoles.map(h => h.points || 0))
+    const countback = calculateCountback(calculatedHoles.map(h => h.points || 0))
+
+    // Use transaction to update score and hole scores
+    const updatedScore = await prisma.$transaction(async (tx) => {
+      // Update or create score record
+      if (score) {
+        // Check optimistic lock version
+        const currentVersion = body.version
+        if (currentVersion !== undefined && currentVersion !== score.version) {
+          throw new Error('CONFLICT')
+        }
+
+        const updated = await tx.score.update({
+          where: { id: score.id },
+          data: {
+            // Only set playerId for member scores, not guest scores
+            ...(score.isGuest ? {} : { playerId: session.user.id }),
+            totalPoints,
+            back9Points: countback.back9Points,
+            back6Points: countback.back6Points,
+            back3Points: countback.back3Points,
+            lastHolePoints: countback.lastHolePoints,
+            entryMethod: 'member',
+            enteredByMember: true,
+            memberEntryAt: new Date(),
+            version: { increment: 1 },
+          }
+        })
+
+        // Delete existing hole scores and recreate
+        await tx.holeScore.deleteMany({
+          where: { scoreId: score.id }
+        })
+
+        await tx.holeScore.createMany({
+          data: calculatedHoles.map(hole => ({
+            scoreId: score.id,
+            ...hole,
+          }))
+        })
+
+        return updated
+      } else {
+        // Create new score record
+        if (isGuestEntry && targetGuestName) {
+          // Create guest score
+          // Get guest handicap from booking if available
+          const guests = JSON.parse(booking.guests as string || '[]') as Array<{ name: string; handicap?: number }>
+          const guestInfo = guests.find(g => g.name === targetGuestName)
+          const guestHandicap = guestInfo?.handicap || 0
+
+          // Calculate playing handicap for guest
+          const calculatedPlayingHandicap = calculatePlayingHandicap(
+            guestHandicap,
+            tee.courseRating || tee.par,
+            tee.slopeRating || 113,
+            tee.par
+          )
+
+          const newScore = await tx.score.create({
+            data: {
+              outingId,
+              playerId: null, // No playerId for guests
+              guestName: targetGuestName,
+              isGuest: true,
+              bookingId: booking.id,
+              playingHandicap: calculatedPlayingHandicap,
+              totalPoints,
+              back9Points: countback.back9Points,
+              back6Points: countback.back6Points,
+              back3Points: countback.back3Points,
+              lastHolePoints: countback.lastHolePoints,
+              recordedById: session.user.id,
+              entryMethod: 'member',
+              enteredByMember: true,
+              memberEntryAt: new Date(),
+            },
+            include: {
+              holeScores: true
+            }
+          })
+
+          await tx.holeScore.createMany({
+            data: calculatedHoles.map(hole => ({
+              scoreId: newScore.id,
+              ...hole,
+            }))
+          })
+
+          return newScore
+        } else {
+          // Create member score
+          const member = await tx.user.findUnique({
+            where: { id: session.user.id },
+            select: { name: true, handicap: true }
+          })
+
+          // Calculate playing handicap
+          const calculatedPlayingHandicap = calculatePlayingHandicap(
+            member?.handicap || 0,
+            tee.courseRating || tee.par,
+            tee.slopeRating || 113,
+            tee.par
+          )
+
+          const newScore = await tx.score.create({
+            data: {
+              outingId,
+              playerId: session.user.id,
+              bookingId: booking.id,
+              playingHandicap: calculatedPlayingHandicap,
+              totalPoints,
+              back9Points: countback.back9Points,
+              back6Points: countback.back6Points,
+              back3Points: countback.back3Points,
+              lastHolePoints: countback.lastHolePoints,
+              recordedById: session.user.id,
+              entryMethod: 'member',
+              enteredByMember: true,
+              memberEntryAt: new Date(),
+            },
+            include: {
+              holeScores: true
+            }
+          })
+
+          await tx.holeScore.createMany({
+            data: calculatedHoles.map(hole => ({
+              scoreId: newScore.id,
+              ...hole,
+            }))
+          })
+
+          return newScore
+        }
+      }
+    })
+
+    // Reload with hole scores
+    const finalScore = await prisma.score.findUnique({
+      where: { id: updatedScore.id },
+      include: {
+        holeScores: {
+          orderBy: { holeNumber: 'asc' }
+        }
+      }
+    })
+
+    return NextResponse.json({
+      score: finalScore,
+      message: 'Scorecard saved successfully'
+    })
+  } catch (error: any) {
+    if (error.message === 'CONFLICT') {
+      return NextResponse.json({
+        error: 'This scorecard has been modified by someone else. Please refresh and try again.'
+      }, { status: 409 })
+    }
+    console.error('Error saving scorecard:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}

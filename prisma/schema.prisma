@@ -37,6 +37,7 @@ model User {
   // Score relations
   playerScores    Score[]   @relation("PlayerScores")
   recordedScores  Score[]   @relation("RecordedScores")
+  verifiedScores  Score[]   @relation("VerifiedScores")
   // Matchplay competition relations
   competitionEntries    CompetitionEntry[]
   competitionsCreated   Competition[]      @relation("CompetitionCreator")
@@ -70,11 +71,15 @@ model Outing {
   scoresStatus         String    @default("no_scores") // 'no_scores' | 'partial' | 'complete' | 'finalized'
   scoresFinalized      DateTime? // When scores were finalized/locked
   guestsEligibleForPodium Boolean @default(false) // Can guests win 1st/2nd/3rd?
+  // Member scorecard entry fields
+  allowMemberScoreEntry  Boolean   @default(false) // Allow members to enter their own scores
+  memberEntryDeadline    DateTime? // Optional cutoff for member score entry
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
   bookings             Booking[]
   menu                 Menu?
   scores               Score[]
+  courseSetup          CourseSetup?
 
   @@map("outings")
 }
@@ -216,9 +221,27 @@ model Score {
   // Player info on the day
   playingHandicap Float?   // Handicap used for the round
 
+  // Entry tracking (member scorecard entry)
+  entryMethod     String   @default("admin") // 'admin' | 'member'
+  enteredByMember Boolean  @default(false)
+  memberEntryAt   DateTime?
+
+  // Verification (admin cross-check against physical card)
+  isVerified      Boolean  @default(false)
+  verifiedById    String?
+  verifiedAt      DateTime?
+  verificationNote String?
+
+  // Admin override tracking
+  adminOverride     Boolean @default(false)
+  adminOverrideNote String?
+
+  // Optimistic locking for concurrent edits
+  version         Int      @default(0)
+
   // Metadata
   didNotPlay      Boolean  @default(false) // Booked but didn't play (DNS)
-  recordedById    String   // Admin user ID who recorded
+  recordedById    String   // User ID who recorded (member or admin)
   notes           String?  // Any notes about the round
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
@@ -226,6 +249,8 @@ model Score {
   // Relations
   player          User?    @relation("PlayerScores", fields: [playerId], references: [id], onDelete: SetNull)
   recordedBy      User     @relation("RecordedScores", fields: [recordedById], references: [id])
+  verifiedBy      User?    @relation("VerifiedScores", fields: [verifiedById], references: [id])
+  holeScores      HoleScore[]
 
   @@index([outingId])
   @@index([outingId, playerId])
@@ -308,4 +333,69 @@ model Match {
   @@index([player1Id])
   @@index([player2Id])
   @@map("matches")
+}
+
+// ============================================
+// COURSE LIBRARY & SCORECARD ENTRY MODELS
+// ============================================
+
+model Course {
+  id          String   @id @default(cuid())
+  name        String   // e.g., "Royal Musselburgh Golf Club"
+  location    String?  // e.g., "Prestonpans, East Lothian"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  tees        Tee[]
+
+  @@map("courses")
+}
+
+model Tee {
+  id            String   @id @default(cuid())
+  courseId      String
+  name          String   // e.g., "Yellow", "White", "Red"
+  colour        String?  // For UI display (hex code or name)
+  gender        String   @default("mens") // 'mens' | 'ladies'
+  // Rating data - nullable for Quick Setup mode
+  courseRating  Float?   // e.g., 71.2 (null = use handicap index directly)
+  slopeRating   Int?     // e.g., 125 (null = use handicap index directly)
+  par           Int      // e.g., 72
+  // Hole data stored as JSON
+  holes         Json     // Array of 18 holes with par + stroke index
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  course        Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseSetups  CourseSetup[]
+
+  @@unique([courseId, name, gender])
+  @@map("tees")
+}
+
+model CourseSetup {
+  id          String   @id @default(cuid())
+  outingId    String   @unique
+  teeId       String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  outing      Outing   @relation(fields: [outingId], references: [id], onDelete: Cascade)
+  tee         Tee      @relation(fields: [teeId], references: [id])
+
+  @@map("course_setups")
+}
+
+model HoleScore {
+  id              String   @id @default(cuid())
+  scoreId         String
+  holeNumber      Int      // 1-18
+  par             Int      // 3, 4, or 5 (snapshot from course setup)
+  strokeIndex     Int      // 1-18 (snapshot from course setup)
+  grossScore      Int?     // Player's actual strokes (null = picked up)
+  strokesReceived Int      // Handicap strokes on this hole
+  netScore        Int?     // Calculated: gross - strokesReceived
+  points          Int?     // Stableford points (0-5)
+  score           Score    @relation(fields: [scoreId], references: [id], onDelete: Cascade)
+
+  @@unique([scoreId, holeNumber])
+  @@index([scoreId])
+  @@map("hole_scores")
 }

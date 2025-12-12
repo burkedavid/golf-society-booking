@@ -354,3 +354,128 @@ model LiftRequest {
    - Recommendation: No, keep it simple - just distance
 5. **Multiple pickup points per driver?** (e.g., "I can pick up in Leith or city centre")
    - Recommendation: No, single pickup point per booking (can mention alternatives in notes)
+
+---
+
+## Learnings from Prototype Build
+
+### Data Model Additions Needed
+
+**Add `totalSeats` to Booking model**
+- Need to track original seat count vs remaining seats
+- `availableSeats` decrements, but UI needs to show "2 of 3 remaining"
+```prisma
+totalSeats      Int?      // Original number of seats offered (1-4)
+availableSeats  Int?      // Remaining seats (decremented on accept)
+```
+
+**Add `areaName` to geocoding response**
+- postcodes.io returns `admin_district` or we can derive from outward code
+- More user-friendly than showing full postcode: "Leith" vs "EH6 4QS"
+- Store on User and Booking for display without re-geocoding
+
+**Consider adding passenger postcode to LiftRequest**
+- Currently only store `passengerId` - need to join to get their location
+- Denormalizing passenger postcode/coords speeds up driver's view
+```prisma
+passengerPostcode   String?
+passengerLatitude   Float?
+passengerLongitude  Float?
+passengerAreaName   String?
+```
+
+### UI/UX Learnings
+
+**Request sent feedback is critical**
+- Users need immediate visual confirmation their request was sent
+- Show inline on the card: "Request sent! Awaiting response."
+- Disable/hide the Request button after sending
+- Consider optimistic UI update
+
+**My Lifts needs two clear tabs**
+- "I'm Driving" vs "I'm a Passenger" - completely different views
+- Driver sees: their offer summary + incoming requests
+- Passenger sees: their accepted lift with driver contact details
+- Badge on tab showing pending request count
+
+**Booking flow placement matters**
+- Car sharing section should come AFTER guest/meal selection
+- Highlight it visually (ring/border) so users don't miss it
+- Show "Need a lift instead?" link for non-drivers
+
+**Postcode validation UX**
+- Real-time validation with checkmark when valid
+- Don't block typing - validate on blur or after 7 chars
+- Show area name after validation: "EH6 4QS (Leith)"
+- For prototype, used lookup table - production needs API call
+
+**Privacy messaging reduces friction**
+- Users hesitant to share location until they understand privacy
+- Add info box: "Contact details only shared after acceptance"
+- Show partial postcode (EH6) until accepted, then full details
+
+**List view is primary on mobile**
+- Map is nice-to-have but list is more usable
+- Toggle between list/map rather than side-by-side
+- Cards work better than table rows for lift offers
+
+### Technical Considerations
+
+**Haversine distance calculation**
+- Simple formula works well for UK distances
+- Calculate client-side to avoid API round-trips
+- Round to 1 decimal place (1.2 miles, not 1.237)
+```typescript
+function calculateDistance(lat1, lon1, lat2, lon2): number {
+  const R = 3959 // Earth's radius in miles
+  // ... haversine formula
+  return Math.round(R * c * 10) / 10
+}
+```
+
+**State management for request flow**
+- Track `requestSent` state per offer ID
+- Handle optimistic updates for accept/decline
+- Consider React Query for server state sync
+
+**Confirmation dialogs for destructive actions**
+- Accept/decline should have confirmation step
+- Show what happens: "They will be notified and receive your contact details"
+- Cancel actions need confirmation too
+
+### Navigation & Information Architecture
+
+**Entry points to car sharing**
+- From outing detail page: "Find a Lift" button
+- From booking flow: integrated section
+- From dashboard: "My Lifts" in navigation
+- From My Golf: could add lifts tab
+
+**Deep linking**
+- `/outing/[id]/lifts` - find lifts for specific outing
+- `/member/lifts` - my lifts dashboard
+- Consider `/member/lifts?tab=driving` for direct tab access
+
+### What the Prototype Doesn't Cover
+
+**Real geocoding API integration**
+- Prototype uses hardcoded lookup table
+- Production needs postcodes.io API calls
+- Need error handling for invalid/unknown postcodes
+- Consider caching geocoded results in DB
+
+**Real-time updates**
+- Prototype state is local only
+- Production needs refresh/polling or WebSocket for live seat counts
+- Driver should see new requests without page refresh
+
+**Email notifications**
+- Prototype has no email integration
+- Critical for production - users won't check app constantly
+- Need email templates for each notification type
+
+**Map implementation**
+- Prototype shows placeholder
+- Need OpenLayers or Leaflet integration
+- Custom markers with seat count
+- Click-to-select functionality

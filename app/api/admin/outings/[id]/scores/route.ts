@@ -182,6 +182,8 @@ export async function GET(
         scoresStatus: outing.scoresStatus,
         scoresFinalized: outing.scoresFinalized,
         guestsEligibleForPodium: outing.guestsEligibleForPodium,
+        allowMemberScoreEntry: outing.allowMemberScoreEntry,
+        memberEntryDeadline: outing.memberEntryDeadline,
       },
       players,
       scores: outing.scores,

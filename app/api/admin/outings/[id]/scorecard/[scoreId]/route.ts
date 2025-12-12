@@ -1,0 +1,165 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { prisma } from '@/lib/db'
+import { z } from 'zod'
+import {
+  calculateStrokesReceived,
+  calculateStablefordPoints,
+  calculateTotalPoints,
+  calculateCountback,
+  HoleSetup
+} from '@/lib/stableford'
+
+// Schema for hole score entry
+const holeScoreSchema = z.object({
+  holeNumber: z.number().min(1).max(18),
+  grossScore: z.number().min(1).max(20).nullable(),
+})
+
+// Schema for admin scorecard edit
+const editScorecardSchema = z.object({
+  holes: z.array(holeScoreSchema).length(18),
+})
+
+// PUT - Admin edit scorecard (recalculates all points)
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string; scoreId: string }> }
+) {
+  try {
+    const { id: outingId, scoreId } = await params
+    const session = await getServerSession(authOptions)
+
+    if (!session?.user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Check if user is admin
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { role: true }
+    })
+
+    if (user?.role !== 'admin') {
+      return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
+    }
+
+    // Get the score with outing and course setup
+    const score = await prisma.score.findUnique({
+      where: { id: scoreId },
+      include: {
+        outing: {
+          include: {
+            courseSetup: {
+              include: {
+                tee: true
+              }
+            }
+          }
+        }
+      }
+    })
+
+    if (!score) {
+      return NextResponse.json({ error: 'Score not found' }, { status: 404 })
+    }
+
+    if (score.outingId !== outingId) {
+      return NextResponse.json({ error: 'Score does not belong to this outing' }, { status: 400 })
+    }
+
+    if (!score.outing.courseSetup) {
+      return NextResponse.json({ error: 'Course setup not configured for this outing' }, { status: 400 })
+    }
+
+    const body = await request.json()
+    const validation = editScorecardSchema.safeParse(body)
+
+    if (!validation.success) {
+      return NextResponse.json({
+        error: 'Invalid scorecard data',
+        details: validation.error.errors
+      }, { status: 400 })
+    }
+
+    const { holes: submittedHoles } = validation.data
+
+    const tee = score.outing.courseSetup.tee
+    const holeSetup = tee.holes as unknown as HoleSetup[]
+    const playingHandicap = score.playingHandicap || 0
+
+    // Calculate hole scores with Stableford points
+    const calculatedHoles = submittedHoles.map((hole, index) => {
+      const setup = holeSetup[index]
+      const strokesReceived = calculateStrokesReceived(playingHandicap, setup.strokeIndex)
+      const points = hole.grossScore
+        ? calculateStablefordPoints(hole.grossScore, setup.par, strokesReceived)
+        : null
+      const netScore = hole.grossScore ? hole.grossScore - strokesReceived : null
+
+      return {
+        holeNumber: hole.holeNumber,
+        par: setup.par,
+        strokeIndex: setup.strokeIndex,
+        grossScore: hole.grossScore,
+        strokesReceived,
+        netScore,
+        points,
+      }
+    })
+
+    // Calculate totals
+    const totalPoints = calculateTotalPoints(calculatedHoles.map(h => h.points || 0))
+    const countback = calculateCountback(calculatedHoles.map(h => h.points || 0))
+
+    // Use transaction to update score and hole scores
+    const updatedScore = await prisma.$transaction(async (tx) => {
+      // Update score record
+      const updated = await tx.score.update({
+        where: { id: scoreId },
+        data: {
+          totalPoints,
+          back9Points: countback.back9Points,
+          back6Points: countback.back6Points,
+          back3Points: countback.back3Points,
+          lastHolePoints: countback.lastHolePoints,
+          entryMethod: 'admin',
+          version: { increment: 1 },
+        }
+      })
+
+      // Delete existing hole scores and recreate
+      await tx.holeScore.deleteMany({
+        where: { scoreId }
+      })
+
+      await tx.holeScore.createMany({
+        data: calculatedHoles.map(hole => ({
+          scoreId,
+          ...hole,
+        }))
+      })
+
+      return updated
+    })
+
+    // Reload with hole scores
+    const finalScore = await prisma.score.findUnique({
+      where: { id: updatedScore.id },
+      include: {
+        holeScores: {
+          orderBy: { holeNumber: 'asc' }
+        }
+      }
+    })
+
+    return NextResponse.json({
+      score: finalScore,
+      message: 'Scorecard updated successfully'
+    })
+  } catch (error) {
+    console.error('Error updating scorecard:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
