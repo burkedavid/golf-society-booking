@@ -34,14 +34,13 @@ export function AdminBottomNav() {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={true}
               className={`flex flex-col items-center justify-center flex-1 h-full
-                active:scale-95 active:bg-gray-100
-                touch-manipulation
-                transition-transform duration-75
+                touch-manipulation select-none cursor-pointer
                 [-webkit-tap-highlight-color:transparent]
                 ${isActive
                   ? 'text-green-600'
-                  : 'text-gray-500'
+                  : 'text-gray-500 active:text-gray-700'
                 }`}
             >
               <Icon className={`w-6 h-6 ${isActive ? 'stroke-[2.5]' : ''}`} />

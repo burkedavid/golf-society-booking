@@ -8,7 +8,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { ArrowLeft, Calendar, MapPin, Users, PoundSterling, Utensils, Plus, X, Settings } from 'lucide-react'
+import { Home, Calendar, MapPin, Users, PoundSterling, Utensils, Plus, X, Settings } from 'lucide-react'
+import Link from 'next/link'
+import { ClientUserMenu } from '@/components/client-user-menu'
 
 interface MenuItem {
   id: string
@@ -300,22 +302,22 @@ export default function CreateOutingPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
-      {/* Enhanced Header */}
+      {/* Header */}
       <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center py-6">
-            <Button 
-              variant="ghost" 
-              onClick={() => router.back()}
-              className="mr-4 text-white hover:bg-green-700"
-            >
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Back
-            </Button>
-            <div>
-              <h1 className="text-3xl font-bold text-white">Create New {getEventTypeConfig().title}</h1>
-              <p className="text-green-100">{getEventTypeConfig().description} for members to book</p>
+          <div className="flex justify-between items-center py-4">
+            <div className="flex items-center space-x-3">
+              <Link href="/admin/dashboard">
+                <Button variant="ghost" size="icon" className="text-white hover:bg-green-700 w-9 h-9">
+                  <Home className="w-5 h-5" />
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-lg sm:text-2xl font-bold text-white">Create {getEventTypeConfig().title}</h1>
+                <p className="text-green-100 text-xs sm:text-sm hidden sm:block">{getEventTypeConfig().description}</p>
+              </div>
             </div>
+            <ClientUserMenu variant="header" />
           </div>
         </div>
       </div>

@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/components/ui/use-toast'
 import { ClientUserMenu } from '@/components/client-user-menu'
-import { Settings, Home, Star, UserCog, Plus, Eye, EyeOff, Mail } from 'lucide-react'
+import { Home, Eye, EyeOff } from 'lucide-react'
 
 export default function AdminSettingsPage() {
   const router = useRouter()
@@ -217,56 +217,22 @@ export default function AdminSettingsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Green Gradient Header */}
+      {/* Header */}
       <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4 sm:py-6">
-            {/* Logo and Title */}
-            <div className="flex items-center space-x-3 sm:space-x-6">
-              <div className="flex-shrink-0">
-                <Image
-                  src="/image-640x886.png"
-                  alt="Irish Golf Society Scotland Logo"
-                  width={50}
-                  height={69}
-                  className="sm:w-[60px] sm:h-[83px] rounded-lg shadow-md bg-white p-1"
-                />
-              </div>
+          <div className="flex justify-between items-center py-4">
+            <div className="flex items-center space-x-3">
+              <Link href="/admin/dashboard">
+                <Button variant="ghost" size="icon" className="text-white hover:bg-green-700 w-9 h-9">
+                  <Home className="w-5 h-5" />
+                </Button>
+              </Link>
               <div>
-                <h1 className="text-xl sm:text-3xl font-bold text-white flex items-center">
-                  <Settings className="w-5 h-5 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-yellow-400" />
-                  <span className="hidden sm:inline">Admin Settings</span>
-                  <span className="sm:hidden">Settings</span>
-                </h1>
-                <p className="text-green-100 text-sm sm:text-lg hidden sm:block">
-                  Manage system configuration and security
-                </p>
+                <h1 className="text-lg sm:text-2xl font-bold text-white">Settings</h1>
+                <p className="text-green-100 text-xs sm:text-sm hidden sm:block">System configuration and security</p>
               </div>
             </div>
-
-            {/* Right side - User Menu */}
-            <div className="flex items-center space-x-2 sm:space-x-6">
-              <div className="text-right text-xs text-green-100 bg-green-900/30 rounded-lg p-1 sm:p-2 backdrop-blur-sm">
-                <div className="flex items-center">
-                  <Star className="w-3 h-3 mr-1 text-yellow-400" />
-                  <span className="hidden sm:inline">Admin #ADM001</span>
-                  <span className="sm:hidden">#ADM001</span>
-                </div>
-              </div>
-              <Link href="/admin/members" className="hidden sm:block">
-                <Button className="bg-white/10 border-white/20 text-white hover:bg-white/20 border">
-                  <UserCog className="w-4 h-4 mr-2" />
-                  Members
-                </Button>
-              </Link>
-              <Link href="/admin/outings/create" className="hidden sm:block">
-                <Button className="bg-blue-600 hover:bg-blue-700 text-white shadow-lg">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Outing
-                </Button>
-              </Link>
-              <ClientUserMenu variant="header" />
-            </div>
+            <ClientUserMenu variant="header" />
           </div>
         </div>
       </div>

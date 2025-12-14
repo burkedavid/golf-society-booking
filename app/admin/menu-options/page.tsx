@@ -8,7 +8,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
-import { ArrowLeft, Plus, Edit, Trash2, Utensils, ChefHat, Save, X } from 'lucide-react'
+import { Home, Plus, Edit, Trash2, Utensils, ChefHat, Save, X } from 'lucide-react'
+import Link from 'next/link'
+import { ClientUserMenu } from '@/components/client-user-menu'
 
 // Simple toast replacement
 const showToast = (message: string, type: 'success' | 'error' = 'success') => {
@@ -184,29 +186,28 @@ export default function MenuOptionsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 p-4 sm:p-6 lg:p-8">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="mb-6 sm:mb-8">
-          <Button
-            variant="ghost"
-            onClick={() => router.back()}
-            className="mb-4 text-gray-600 hover:text-gray-800"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
-          </Button>
-          
-          <div className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg p-4 sm:p-6">
-            <h1 className="text-2xl sm:text-3xl font-bold flex items-center">
-              <Utensils className="w-6 h-6 sm:w-8 sm:h-8 mr-3" />
-              Manage Menu Options
-            </h1>
-            <p className="text-blue-100 mt-2">
-              Manage common menu items that appear as quick-add options when creating outings
-            </p>
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center py-4">
+            <div className="flex items-center space-x-3">
+              <Link href="/admin/dashboard">
+                <Button variant="ghost" size="icon" className="text-white hover:bg-green-700 w-9 h-9">
+                  <Home className="w-5 h-5" />
+                </Button>
+              </Link>
+              <div>
+                <h1 className="text-lg sm:text-2xl font-bold text-white">Menu Options</h1>
+                <p className="text-green-100 text-xs sm:text-sm hidden sm:block">Common menu items for outings</p>
+              </div>
+            </div>
+            <ClientUserMenu variant="header" />
           </div>
         </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
         {/* Add/Edit Form */}
         {(showAddForm.type || editingItem.item) && (

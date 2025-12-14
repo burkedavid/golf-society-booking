@@ -131,23 +131,23 @@ export default async function MembersPage({ searchParams }: PageProps) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       
-      {/* Enhanced Header - Mobile Optimized */}
+      {/* Header */}
       <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center py-4 sm:py-6 space-y-3 sm:space-y-0">
-            <div className="flex items-center space-x-2 sm:space-x-4">
+          <div className="flex justify-between items-center py-4">
+            <div className="flex items-center space-x-3">
               <Link href="/admin/dashboard">
                 <Button variant="ghost" size="icon" className="text-white hover:bg-green-700 w-9 h-9">
                   <Home className="w-5 h-5" />
                 </Button>
               </Link>
               <div>
-                <h1 className="text-xl sm:text-3xl font-bold text-white">Member Management</h1>
-                <p className="text-green-100 text-sm sm:text-base">Manage member profiles and subscriptions</p>
+                <h1 className="text-lg sm:text-2xl font-bold text-white">Members</h1>
+                <p className="text-green-100 text-xs sm:text-sm hidden sm:block">Manage profiles and subscriptions</p>
               </div>
             </div>
-            <div className="flex items-center gap-2 sm:gap-3">
-              <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
+            <div className="flex items-center gap-2">
+              <div className="hidden sm:block"><SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} /></div>
               <AddMemberModal />
               <ClientUserMenu variant="header" />
             </div>
