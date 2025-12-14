@@ -143,6 +143,7 @@ function ResetPasswordContent() {
                     alt="Irish Golf Society Scotland Logo"
                     width={60}
                     height={83}
+                    priority
                     className="rounded-lg"
                   />
                 </div>
@@ -217,6 +218,7 @@ function ResetPasswordContent() {
                     alt="Irish Golf Society Scotland Logo"
                     width={60}
                     height={83}
+                    priority
                     className="rounded-lg"
                   />
                 </div>
@@ -277,6 +279,7 @@ function ResetPasswordContent() {
                   alt="Irish Golf Society Scotland Logo"
                   width={60}
                   height={83}
+                  priority
                   className="rounded-lg"
                 />
               </div>

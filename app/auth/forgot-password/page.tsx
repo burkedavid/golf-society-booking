@@ -75,6 +75,7 @@ export default function ForgotPasswordPage() {
                     alt="Irish Golf Society Scotland Logo"
                     width={60}
                     height={83}
+                    priority
                     className="rounded-lg"
                   />
                 </div>

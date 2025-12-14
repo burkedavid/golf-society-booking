@@ -164,6 +164,7 @@ export default async function Dashboard() {
                   alt="Irish Golf Society Scotland Logo"
                   width={50}
                   height={69}
+                  priority
                   className="sm:w-[60px] sm:h-[83px] rounded-lg shadow-md bg-white p-1"
                 />
               </div>

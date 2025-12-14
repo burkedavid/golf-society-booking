@@ -207,6 +207,7 @@ export default function SignInPage() {
                   alt="Irish Golf Society Scotland Logo"
                   width={60}
                   height={83}
+                  priority
                   className="sm:w-[80px] sm:h-[111px] rounded-lg"
                 />
               </div>
