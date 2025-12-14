@@ -223,7 +223,12 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
         }, 100)
       } else {
         setTimeout(() => {
-          inputRefs.current[holeIndex + 1]?.focus()
+          const nextInput = inputRefs.current[holeIndex + 1]
+          if (nextInput) {
+            // Scroll the next hole into view so quick score buttons are visible
+            nextInput.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            nextInput.focus()
+          }
         }, 50)
       }
     }
