@@ -7,7 +7,7 @@ import { prisma } from '@/lib/db'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
-import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Star, TrendingUp, Settings, Plus, TreePine, UserCheck, ChevronDown, ChevronUp, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck } from 'lucide-react'
+import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Star, TrendingUp, Settings, Plus, TreePine, UserCheck, ChevronDown, ChevronUp, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock } from 'lucide-react'
 import { UserMenu } from '@/components/user-menu'
 import { formatDateUK } from '@/lib/utils'
 
@@ -316,15 +316,15 @@ export default async function AdminDashboard() {
 
         {/* Competitions Quick Card */}
         {activeCompetitions.length > 0 && (
-          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm mb-8 border-2 border-purple-200">
-            <CardHeader className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-t-lg p-4 sm:p-6">
+          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm mb-8 border-2 border-amber-200">
+            <CardHeader className="bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-t-lg p-4 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-2 sm:space-y-0">
                 <div>
                   <CardTitle className="text-xl sm:text-2xl flex items-center">
                     <Trophy className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
                     Active Competitions
                   </CardTitle>
-                  <CardDescription className="text-purple-100 text-sm sm:text-base">
+                  <CardDescription className="text-amber-100 text-sm sm:text-base">
                     Matchplay tournaments in progress
                   </CardDescription>
                 </div>
@@ -337,42 +337,52 @@ export default async function AdminDashboard() {
             </CardHeader>
             <CardContent className="p-4 sm:p-6">
               <div className="space-y-3">
-                {activeCompetitions.map((comp: any) => (
-                  <Link key={comp.id} href={`/admin/competitions/${comp.id}`}>
-                    <div className="p-4 bg-emerald-50 border border-emerald-100 rounded-lg hover:shadow-md hover:border-emerald-300 transition-all cursor-pointer">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 bg-emerald-100 rounded-lg">
-                            <Trophy className="w-5 h-5 text-yellow-600" />
-                          </div>
-                          <div>
-                            <h4 className="font-semibold text-gray-800">{comp.name}</h4>
-                            <div className="flex items-center gap-4 text-sm text-gray-600 mt-1">
-                              <div className="flex items-center">
-                                <Users className="w-3 h-3 mr-1" />
-                                {comp._count.entries} entries
+                {activeCompetitions.map((comp: any, index: number) => {
+                  // Alternate colors for visual distinction
+                  const cardColors = [
+                    { bg: 'bg-emerald-50', border: 'border-emerald-200 hover:border-emerald-400', icon: 'bg-emerald-100', accent: 'text-emerald-700' },
+                    { bg: 'bg-blue-50', border: 'border-blue-200 hover:border-blue-400', icon: 'bg-blue-100', accent: 'text-blue-700' },
+                    { bg: 'bg-amber-50', border: 'border-amber-200 hover:border-amber-400', icon: 'bg-amber-100', accent: 'text-amber-700' },
+                  ]
+                  const colors = cardColors[index % cardColors.length]
+
+                  return (
+                    <Link key={comp.id} href={`/admin/competitions/${comp.id}`}>
+                      <div className={`p-3 sm:p-4 ${colors.bg} border-2 ${colors.border} rounded-lg hover:shadow-md transition-all cursor-pointer`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+                            <div className={`p-1.5 sm:p-2 ${colors.icon} rounded-lg flex-shrink-0`}>
+                              <Trophy className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-600" />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <h4 className="font-semibold text-gray-800 text-sm sm:text-base truncate">{comp.name}</h4>
+                              <div className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm text-gray-600 mt-0.5">
+                                <span className="flex items-center whitespace-nowrap">
+                                  <Users className="w-3 h-3 mr-0.5 sm:mr-1 flex-shrink-0" />
+                                  <span>{comp._count.entries}</span>
+                                </span>
+                                {comp._count.matches > 0 && (
+                                  <span className="flex items-center whitespace-nowrap">
+                                    <Swords className="w-3 h-3 mr-0.5 sm:mr-1 flex-shrink-0" />
+                                    <span>{comp._count.matches}</span>
+                                  </span>
+                                )}
                               </div>
-                              {comp._count.matches > 0 && (
-                                <div className="flex items-center">
-                                  <Swords className="w-3 h-3 mr-1" />
-                                  {comp._count.matches} matches
-                                </div>
-                              )}
                             </div>
                           </div>
+                          <span className={`text-xs px-2 py-1 rounded-full font-medium whitespace-nowrap flex-shrink-0 ${
+                            comp.status === 'open' ? 'bg-green-100 text-green-700 border border-green-200' :
+                            comp.status === 'draw_made' ? 'bg-blue-100 text-blue-700 border border-blue-200' :
+                            'bg-amber-100 text-amber-700 border border-amber-200'
+                          }`}>
+                            {comp.status === 'open' ? 'Open' :
+                             comp.status === 'draw_made' ? 'Draw' : 'Active'}
+                          </span>
                         </div>
-                        <span className={`text-xs px-2 py-1 rounded whitespace-nowrap ${
-                          comp.status === 'open' ? 'bg-green-100 text-green-700' :
-                          comp.status === 'draw_made' ? 'bg-blue-100 text-blue-700' :
-                          'bg-amber-100 text-amber-700'
-                        }`}>
-                          {comp.status === 'open' ? 'Open' :
-                           comp.status === 'draw_made' ? 'Draw Made' : 'In Progress'}
-                        </span>
                       </div>
-                    </div>
-                  </Link>
-                ))}
+                    </Link>
+                  )
+                })}
               </div>
             </CardContent>
           </Card>
@@ -416,7 +426,7 @@ export default async function AdminDashboard() {
                 </Link>
               </div>
             ) : (
-              <div className="space-y-6 sm:space-y-8">
+              <div className="space-y-4">
                 {upcomingOutings.map((outing: any) => {
                   // Calculate total people (members + guests) not just bookings
                   const totalPeople = outing.bookings.reduce((total: number, booking: any) => {
@@ -432,188 +442,115 @@ export default async function AdminDashboard() {
                   const EventIcon = eventConfig.icon
 
                   return (
-                    <div key={outing.id} className="bg-gradient-to-br from-white via-gray-50 to-green-50/30 border border-gray-200 rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 hover:border-green-300">
-                      {/* Header Section */}
-                      <div className={`bg-gradient-to-r ${eventConfig.colors.bg} p-4 sm:p-6`}>
-                        <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start space-y-3 lg:space-y-0">
-                          <div className="flex-1">
-                            <h3 className="text-xl sm:text-2xl font-bold text-white mb-2 flex items-center">
-                              <EventIcon className={`w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3 ${eventConfig.colors.iconColor}`} />
-                              {outing.name}
-                            </h3>
-                            <p className="text-green-100 text-sm sm:text-base leading-relaxed">{outing.description}</p>
+                    <div key={outing.id} className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
+                      {/* Compact Header */}
+                      <div className={`bg-gradient-to-r ${eventConfig.colors.bg} p-3 sm:p-4`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <EventIcon className={`w-5 h-5 flex-shrink-0 ${eventConfig.colors.iconColor}`} />
+                            <h3 className="font-bold text-white text-base sm:text-lg truncate">{outing.name}</h3>
                           </div>
-                          
-                          <div className="flex flex-col space-y-2 lg:ml-6 lg:flex-shrink-0">
-                            <div className="bg-white/20 backdrop-blur-sm rounded-lg p-3 text-center">
-                              {outing.memberPrice === 0 && (outing.guestPrice === 0 || outing.guestPrice === null) ? (
-                                <div className="text-lg font-bold text-white">
-                                  Pricing TBC
-                                </div>
-                              ) : (
-                                <div className="space-y-1">
-                                  <div className="text-sm font-bold text-white">
-                                    £{outing.memberPrice} <span className="text-xs font-normal text-green-200">member</span>
-                                  </div>
-                                  {outing.guestPrice !== null && outing.eventType !== 'agm' && (
-                                    <div className="text-sm font-bold text-white">
-                                      £{outing.guestPrice} <span className="text-xs font-normal text-green-200">guest</span>
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-                            </div>
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            {outing.memberPrice === 0 && (outing.guestPrice === 0 || outing.guestPrice === null) ? (
+                              <span className="text-xs bg-white/20 px-2 py-1 rounded text-white whitespace-nowrap">TBC</span>
+                            ) : (
+                              <span className="text-xs bg-white/20 px-2 py-1 rounded text-white whitespace-nowrap">
+                                £{outing.memberPrice}{outing.guestPrice !== null && outing.eventType !== 'agm' ? `/${outing.guestPrice}` : ''}
+                              </span>
+                            )}
                             <Link href={`/admin/bookings/${outing.id}`}>
-                              <Button size="sm" className="w-full bg-blue-600 hover:bg-blue-700 text-white shadow-lg">
-                                <Settings className="w-4 h-4 mr-2" />
-                                Manage
+                              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white h-8 px-3">
+                                <Settings className="w-3.5 h-3.5 sm:mr-1" />
+                                <span className="hidden sm:inline">Manage</span>
                               </Button>
                             </Link>
                           </div>
                         </div>
                       </div>
 
-                      {/* Content Section */}
-                      <div className="p-4 sm:p-6">
-                        {/* Event Details Grid */}
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-6">
-                          <div className="bg-blue-50 rounded-xl p-3 sm:p-4 border border-blue-100">
-                            <div className="flex items-center mb-2">
-                              <CalendarDays className="w-4 h-4 mr-2 text-blue-600" />
-                              <span className="text-xs font-semibold text-blue-800 uppercase tracking-wide">Date</span>
-                            </div>
-                            <p className="font-bold text-gray-900 text-sm sm:text-base">{formatDateUK(outing.date)}</p>
-                            <p className="text-xs text-gray-600">{outing.time}</p>
+                      {/* Content */}
+                      <div className="p-3 sm:p-4">
+                        {/* Stats Grid - 2x2 on mobile, 4 cols on desktop */}
+                        <div className="grid grid-cols-4 gap-2 sm:gap-3 mb-3">
+                          <div className="text-center p-2 bg-blue-50 rounded-lg">
+                            <CalendarDays className="w-4 h-4 mx-auto text-blue-600 mb-1" />
+                            <p className="text-xs font-semibold text-gray-900">{formatDateUK(outing.date)}</p>
+                            <p className="text-[10px] text-gray-500">{outing.time}</p>
                           </div>
-
-                          <div className="bg-red-50 rounded-xl p-3 sm:p-4 border border-red-100 col-span-2 sm:col-span-1">
-                            <div className="flex items-center mb-2">
-                              <div className="w-4 h-4 mr-2 text-red-600 flex-shrink-0">📍</div>
-                              <span className="text-xs font-semibold text-red-800 uppercase tracking-wide">Venue</span>
-                            </div>
-                            <p className="font-bold text-gray-900 text-sm leading-snug break-words">{outing.venue}</p>
+                          <div className="text-center p-2 bg-green-50 rounded-lg">
+                            <Users className="w-4 h-4 mx-auto text-green-600 mb-1" />
+                            <p className="text-xs font-semibold text-gray-900">{totalPeople}/{outing.capacity}</p>
+                            <p className="text-[10px] text-gray-500">{availableSpaces} left</p>
                           </div>
-
-                          <div className="bg-green-50 rounded-xl p-3 sm:p-4 border border-green-100">
-                            <div className="flex items-center mb-2">
-                              <Users className="w-4 h-4 mr-2 text-green-600" />
-                              <span className="text-xs font-semibold text-green-800 uppercase tracking-wide">Capacity</span>
-                            </div>
-                            <p className="font-bold text-gray-900 text-sm sm:text-base">{totalPeople}/{outing.capacity}</p>
-                            <p className="text-xs text-gray-600">{availableSpaces} available</p>
+                          <div className="text-center p-2 bg-amber-50 rounded-lg">
+                            <PoundSterling className="w-4 h-4 mx-auto text-amber-600 mb-1" />
+                            <p className="text-xs font-semibold text-gray-900">£{totalRevenue.toFixed(0)}</p>
+                            <p className="text-[10px] text-gray-500">{outing.bookings.length} bookings</p>
                           </div>
-
-                          <div className="bg-yellow-50 rounded-xl p-3 sm:p-4 border border-yellow-100">
-                            <div className="flex items-center mb-2">
-                              <PoundSterling className="w-4 h-4 mr-2 text-yellow-600" />
-                              <span className="text-xs font-semibold text-yellow-800 uppercase tracking-wide">Revenue</span>
-                            </div>
-                            <p className="font-bold text-gray-900 text-sm sm:text-base">£{totalRevenue.toFixed(2)}</p>
-                            <p className="text-xs text-gray-600">{outing.bookings.length} booking{outing.bookings.length !== 1 ? 's' : ''}</p>
+                          <div className="text-center p-2 bg-red-50 rounded-lg">
+                            <Clock className="w-4 h-4 mx-auto text-red-600 mb-1" />
+                            <p className="text-xs font-semibold text-gray-900">{formatDateUK(outing.registrationDeadline)}</p>
+                            <p className="text-[10px] text-gray-500">Deadline</p>
                           </div>
                         </div>
 
-                        {/* Progress Section */}
-                        <div className="bg-gray-50 rounded-xl p-4 sm:p-5 border border-gray-100">
-                          <div className="flex justify-between items-center mb-3">
-                            <h4 className="font-semibold text-gray-800 flex items-center">
-                              <TrendingUp className="w-4 h-4 mr-2 text-green-600" />
-                              Booking Progress
-                            </h4>
-                            <span className="text-sm font-medium text-green-600">
-                              {Math.round(progressPercentage)}% Full
-                            </span>
-                          </div>
-                          <div className="w-full bg-gray-200 rounded-full h-3 shadow-inner mb-3">
-                            <div 
-                              className="bg-gradient-to-r from-green-500 to-emerald-500 h-3 rounded-full transition-all duration-700 shadow-sm" 
-                              style={{ width: `${progressPercentage}%` }}
+                        {/* Progress Bar */}
+                        <div className="flex items-center gap-2 mb-2">
+                          <div className="flex-1 bg-gray-200 rounded-full h-2">
+                            <div
+                              className={`h-2 rounded-full transition-all ${
+                                progressPercentage >= 90 ? 'bg-red-500' :
+                                progressPercentage >= 70 ? 'bg-amber-500' : 'bg-green-500'
+                              }`}
+                              style={{ width: `${Math.min(progressPercentage, 100)}%` }}
                             ></div>
                           </div>
-                          <div className="grid grid-cols-3 gap-4 text-center">
-                            <div>
-                              <div className="text-lg font-bold text-gray-900">{totalPeople}</div>
-                              <div className="text-xs text-gray-600">Total Players</div>
-                            </div>
-                            <div>
-                              <div className="text-lg font-bold text-green-600">£{totalRevenue.toFixed(2)}</div>
-                              <div className="text-xs text-gray-600">Revenue</div>
-                            </div>
-                            <div>
-                              <div className="text-lg font-bold text-blue-600">{formatDateUK(outing.registrationDeadline)}</div>
-                              <div className="text-xs text-gray-600">Deadline</div>
-                            </div>
-                          </div>
+                          <span className="text-xs font-medium text-gray-500 w-10 text-right">{Math.round(progressPercentage)}%</span>
                         </div>
+
+                        {/* Venue */}
+                        <p className="text-xs text-gray-500 truncate mb-3">📍 {outing.venue}</p>
 
                         {/* Booking Details - Collapsible */}
                         {outing.bookings.length > 0 && (
-                          <div className="mt-6 border-t border-gray-200 pt-6">
-                            <details className="group">
-                              <summary className="cursor-pointer list-none">
-                                <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">
-                                  <h4 className="font-semibold text-blue-900 flex items-center">
-                                    <Users className="w-4 h-4 mr-2" />
-                                    View Booking Details ({outing.bookings.length}) - {totalPeople} {totalPeople === 1 ? 'Person' : 'People'}
-                                  </h4>
-                                  <div className="text-blue-600 group-open:rotate-180 transition-transform">
-                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                                    </svg>
-                                  </div>
-                                </div>
-                              </summary>
-                              <div className="mt-4 space-y-3 max-h-96 overflow-y-auto">
-                                {outing.bookings.map((booking: any) => {
-                                  const guests = JSON.parse(booking.guests || '[]')
-                                  return (
-                                    <div key={booking.id} className="bg-white border border-gray-200 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow">
-                                      <div className="flex justify-between items-start mb-3">
-                                        <div className="flex items-center space-x-3">
-                                          <div className="w-10 h-10 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center">
-                                            <span className="text-white font-bold text-sm">
-                                              {booking.user.name.split(' ').map((n: string) => n[0]).join('')}
-                                            </span>
-                                          </div>
-                                          <div>
-                                            <span className="font-semibold text-gray-900">{booking.user.name}</span>
-                                            <div className="flex items-center space-x-2 text-sm text-gray-500">
-                                              <span>#{booking.user.memberNumber}</span>
-                                              <span>•</span>
-                                              <span>HC: {booking.memberHandicap}</span>
-                                            </div>
-                                          </div>
-                                        </div>
-                                        <div className="text-right">
-                                          <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
-                                            £{booking.totalCost.toFixed(2)}
+                          <details className="group border-t border-gray-100 pt-3">
+                            <summary className="cursor-pointer list-none">
+                              <div className="flex items-center justify-between p-2 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors">
+                                <span className="text-xs font-medium text-blue-900 flex items-center">
+                                  <Users className="w-3.5 h-3.5 mr-1.5" />
+                                  {outing.bookings.length} bookings ({totalPeople} people)
+                                </span>
+                                <ChevronDown className="w-4 h-4 text-blue-600 group-open:rotate-180 transition-transform" />
+                              </div>
+                            </summary>
+                            <div className="mt-3 space-y-2 max-h-64 overflow-y-auto">
+                              {outing.bookings.map((booking: any) => {
+                                const guests = JSON.parse(booking.guests || '[]')
+                                return (
+                                  <div key={booking.id} className="bg-gray-50 rounded-lg p-2 sm:p-3">
+                                    <div className="flex items-center justify-between">
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        <div className="w-7 h-7 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
+                                          <span className="text-white font-bold text-[10px]">
+                                            {booking.user.name.split(' ').map((n: string) => n[0]).join('')}
                                           </span>
-                                          <div className="text-xs text-gray-500 mt-1">
-                                            {guests.length} guest{guests.length !== 1 ? 's' : ''}
-                                          </div>
+                                        </div>
+                                        <div className="min-w-0">
+                                          <p className="text-xs font-semibold text-gray-900 truncate">{booking.user.name}</p>
+                                          <p className="text-[10px] text-gray-500">
+                                            {guests.length > 0 ? `+${guests.length} guest${guests.length > 1 ? 's' : ''}` : 'No guests'}
+                                          </p>
                                         </div>
                                       </div>
-                                      {guests.length > 0 && (
-                                        <div className="mt-3 pt-3 border-t border-gray-100">
-                                          <div className="text-sm text-gray-700 mb-2 font-medium">Guests:</div>
-                                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                            {guests.map((guest: any, index: number) => (
-                                              <div key={index} className="text-sm bg-gray-50 rounded px-3 py-2 flex justify-between">
-                                                <span className="font-medium">{guest.name}</span>
-                                                {outing.eventType === 'golf_outing' && guest.handicap !== null && (
-                                                  <span className="text-gray-500">HC: {guest.handicap}</span>
-                                                )}
-                                              </div>
-                                            ))}
-                                          </div>
-                                        </div>
-                                      )}
+                                      <span className="text-xs font-semibold text-green-700 bg-green-100 px-2 py-0.5 rounded-full whitespace-nowrap">
+                                        £{booking.totalCost.toFixed(0)}
+                                      </span>
                                     </div>
-                                  )
-                                })}
-                              </div>
-                            </details>
-                          </div>
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          </details>
                         )}
                       </div>
                     </div>
