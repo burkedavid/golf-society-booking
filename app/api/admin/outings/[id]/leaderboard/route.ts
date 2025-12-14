@@ -166,6 +166,8 @@ export async function GET(
         guestsEligibleForPodium: outing.guestsEligibleForPodium,
         scoresStatus: outing.scoresStatus,
         scoresFinalized: outing.scoresFinalized,
+        allowMemberScoreEntry: outing.allowMemberScoreEntry,
+        memberEntryDeadline: outing.memberEntryDeadline,
       },
       leaderboard,
       countbackWarnings,
