@@ -168,18 +168,18 @@ export function AdminCompetitionsClient({ competitions: initialCompetitions }: A
   return (
     <div className="space-y-6">
       {/* Filter Tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex gap-1.5 sm:gap-2 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
         {['all', 'open', 'draw_made', 'in_progress', 'completed'].map(status => (
           <Button
             key={status}
             variant={filter === status ? 'default' : 'outline'}
             size="sm"
             onClick={() => setFilter(status)}
-            className={filter === status ? 'bg-emerald-600 hover:bg-emerald-700' : ''}
+            className={`text-xs sm:text-sm whitespace-nowrap flex-shrink-0 ${filter === status ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}
           >
             {status === 'all' ? 'All' :
-             status === 'draw_made' ? 'Draw Made' :
-             status === 'in_progress' ? 'In Progress' :
+             status === 'draw_made' ? 'Draw' :
+             status === 'in_progress' ? 'Active' :
              status.charAt(0).toUpperCase() + status.slice(1)}
           </Button>
         ))}
@@ -214,87 +214,68 @@ export function AdminCompetitionsClient({ competitions: initialCompetitions }: A
                                     competition._count.entries >= 2
 
             return (
-              <Card key={competition.id} className="bg-white/90 hover:shadow-lg transition-shadow">
-                <CardHeader className="pb-2">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-center space-x-3">
-                      <div className="p-2 bg-emerald-100 rounded-lg">
-                        <Trophy className="w-5 h-5 text-yellow-600" />
-                      </div>
-                      <div>
-                        <CardTitle className="text-lg">{competition.name}</CardTitle>
-                        {competition.description && (
-                          <CardDescription className="mt-1">
-                            {competition.description}
-                          </CardDescription>
-                        )}
+              <Card key={competition.id} className="bg-white/90 hover:shadow-lg transition-shadow overflow-hidden">
+                {/* Mobile-optimized header */}
+                <CardHeader className="p-4 sm:p-6 pb-3 sm:pb-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1 min-w-0">
+                      <CardTitle className="text-base sm:text-lg truncate">{competition.name}</CardTitle>
+                      <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                        {getStatusBadge(competition.status)}
+                        <span className="text-xs text-gray-500">{formatDateUK(new Date(competition.startDate))}</span>
                       </div>
                     </div>
-                    {getStatusBadge(competition.status)}
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-                    <div className="flex items-center text-sm text-gray-600">
-                      <Calendar className="w-4 h-4 mr-2 text-gray-400" />
-                      <span>{formatDateUK(new Date(competition.startDate))}</span>
-                    </div>
-                    <div className="flex items-center text-sm text-gray-600">
-                      <Users className="w-4 h-4 mr-2 text-gray-400" />
-                      <span>
-                        {competition._count.entries} entries
-                        {competition.maxEntries && ` / ${competition.maxEntries}`}
-                      </span>
-                    </div>
-                    <div className={`flex items-center text-sm ${deadlineStatus.color}`}>
-                      <Clock className="w-4 h-4 mr-2" />
-                      <span>{deadlineStatus.text}</span>
-                    </div>
-                    <div className="flex items-center text-sm text-gray-600">
-                      {competition._count.matches > 0 ? (
-                        <>
-                          <CheckCircle2 className="w-4 h-4 mr-2 text-green-500" />
-                          <span>{competition._count.matches} matches</span>
-                        </>
-                      ) : (
-                        <>
-                          <AlertCircle className="w-4 h-4 mr-2 text-gray-400" />
-                          <span>No draw yet</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="flex flex-wrap gap-2">
-                    <Link href={`/admin/competitions/${competition.id}`}>
-                      <Button variant="outline" size="sm">
-                        View Details
-                        <ChevronRight className="w-4 h-4 ml-1" />
+                    <Link href={`/admin/competitions/${competition.id}`} className="flex-shrink-0">
+                      <Button variant="outline" size="sm" className="h-9 px-3">
+                        <span className="hidden sm:inline mr-1">View</span>
+                        <ChevronRight className="w-4 h-4" />
                       </Button>
                     </Link>
-
-                    {canGenerateDraw && (
-                      <Link href={`/admin/competitions/${competition.id}?tab=draw`}>
-                        <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700">
-                          <Zap className="w-4 h-4 mr-1" />
-                          Generate Draw
-                        </Button>
-                      </Link>
-                    )}
-
-                    {competition.status === 'open' && !competition.drawGeneratedAt && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                        onClick={() => handleDeleteClick(competition)}
-                      >
-                        <Trash2 className="w-4 h-4 mr-1" />
-                        Delete
-                      </Button>
-                    )}
                   </div>
+                </CardHeader>
+                <CardContent className="p-4 sm:p-6 pt-0 sm:pt-0">
+                  {/* Stats row */}
+                  <div className="flex items-center gap-4 text-sm text-gray-600 mb-3">
+                    <div className="flex items-center">
+                      <Users className="w-4 h-4 mr-1.5 text-gray-400" />
+                      <span>{competition._count.entries}{competition.maxEntries ? `/${competition.maxEntries}` : ''}</span>
+                    </div>
+                    {competition._count.matches > 0 && (
+                      <div className="flex items-center">
+                        <CheckCircle2 className="w-4 h-4 mr-1.5 text-green-500" />
+                        <span>{competition._count.matches} matches</span>
+                      </div>
+                    )}
+                    <div className={`flex items-center ${deadlineStatus.color}`}>
+                      <Clock className="w-4 h-4 mr-1.5" />
+                      <span className="text-xs">{deadlineStatus.text}</span>
+                    </div>
+                  </div>
+
+                  {/* Action Buttons - only show when relevant */}
+                  {(canGenerateDraw || (competition.status === 'open' && !competition.drawGeneratedAt)) && (
+                    <div className="flex gap-2 pt-2 border-t border-gray-100">
+                      {canGenerateDraw && (
+                        <Link href={`/admin/competitions/${competition.id}?tab=draw`}>
+                          <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 h-8 text-xs">
+                            <Zap className="w-3.5 h-3.5 mr-1" />
+                            Generate Draw
+                          </Button>
+                        </Link>
+                      )}
+                      {competition.status === 'open' && !competition.drawGeneratedAt && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50 h-8 text-xs"
+                          onClick={() => handleDeleteClick(competition)}
+                        >
+                          <Trash2 className="w-3.5 h-3.5 mr-1" />
+                          Delete
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             )

@@ -138,9 +138,9 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button className="bg-blue-600 hover:bg-blue-700 text-white">
-          <UserPlus className="w-4 h-4 mr-2" />
-          Add New Member
+        <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white h-9">
+          <UserPlus className="w-4 h-4 sm:mr-1.5" />
+          <span className="hidden sm:inline">Add Member</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
