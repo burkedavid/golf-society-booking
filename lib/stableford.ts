@@ -385,11 +385,11 @@ export const DEFAULT_PAR_TEMPLATE: HoleSetup[] = [
   { hole: 11, par: 4, strokeIndex: 2 },
   { hole: 12, par: 3, strokeIndex: 16 },
   { hole: 13, par: 4, strokeIndex: 12 },
-  { hole: 14, par: 4, strokeIndex: 4 },
+  { hole: 14, par: 5, strokeIndex: 4 },
   { hole: 15, par: 3, strokeIndex: 18 },
   { hole: 16, par: 4, strokeIndex: 10 },
-  { hole: 17, par: 5, strokeIndex: 6 },
-  { hole: 18, par: 4, strokeIndex: 14 },
+  { hole: 17, par: 4, strokeIndex: 6 },
+  { hole: 18, par: 5, strokeIndex: 14 },
 ]
 
 /**
@@ -399,7 +399,7 @@ export const DEFAULT_PAR_TEMPLATE: HoleSetup[] = [
  */
 export function generatePar72Template(): HoleSetup[] {
   // Standard par distribution: 4 par 3s, 10 par 4s, 4 par 5s
-  const pars = [4, 4, 5, 3, 4, 4, 3, 4, 5, 4, 4, 3, 4, 4, 3, 4, 5, 4]
+  const pars = [4, 4, 5, 3, 4, 4, 3, 4, 5, 4, 4, 3, 4, 5, 3, 4, 4, 5]
   // Standard SI where hardest holes are spread across the round
   const strokeIndexes = [7, 3, 15, 11, 1, 9, 17, 5, 13, 8, 2, 16, 12, 4, 18, 10, 6, 14]
 
