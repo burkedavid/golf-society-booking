@@ -455,9 +455,9 @@ export default async function Dashboard() {
                 <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-full w-16 h-16 sm:w-24 sm:h-24 flex items-center justify-center mx-auto mb-3 sm:mb-6">
                   <Users className="h-8 w-8 sm:h-12 sm:w-12 text-gray-400" />
                 </div>
-                <h3 className="text-base sm:text-xl font-semibold text-gray-900 mb-2">No bookings yet</h3>
+                <h3 className="text-base sm:text-xl font-semibold text-gray-900 mb-2">No upcoming bookings</h3>
                 <p className="text-gray-600 max-w-md mx-auto text-xs sm:text-base">
-                  Start your journey with us! Book your first society event from the available events above.
+                  Browse the available events above to book your next society outing.
                 </p>
               </div>
             ) : (

@@ -492,7 +492,11 @@ export default async function AdminDashboard() {
                           </div>
                           <div className="text-center p-2 sm:p-4 bg-red-50 rounded-lg">
                             <Clock className="w-4 h-4 sm:w-6 sm:h-6 mx-auto text-red-600 mb-1" />
-                            <p className="text-xs sm:text-sm font-semibold text-gray-900">{new Date(outing.registrationDeadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</p>
+                            <p className="text-xs sm:text-sm font-semibold text-gray-900">
+                              {outing.status === 'draft' || !outing.registrationDeadline || new Date(outing.registrationDeadline).getFullYear() < 2020
+                                ? 'TBC'
+                                : new Date(outing.registrationDeadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                            </p>
                             <p className="text-[10px] sm:text-xs text-gray-500">Deadline</p>
                           </div>
                         </div>
