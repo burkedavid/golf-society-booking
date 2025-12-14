@@ -220,32 +220,10 @@ export default async function AdminDashboard() {
       </div>
 
       {/* Hero Section */}
-      <div className="bg-gradient-to-r from-green-600 via-emerald-600 to-teal-600 text-white py-6 sm:py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-bold">
-                Welcome back, {session.user.name?.split(' ')[0]}
-              </h2>
-              <p className="text-green-100 text-sm sm:text-base mt-1">
-                {new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-              </p>
-            </div>
-            <div className="flex items-center gap-3 text-sm">
-              {pendingApproval > 0 && (
-                <div className="bg-white/20 backdrop-blur-sm rounded-lg px-3 py-2 flex items-center gap-2">
-                  <span className="w-2 h-2 bg-yellow-400 rounded-full animate-pulse"></span>
-                  <span>{pendingApproval} score{pendingApproval !== 1 ? 's' : ''} to approve</span>
-                </div>
-              )}
-              {openOutings.length > 0 && (
-                <div className="hidden sm:flex bg-white/20 backdrop-blur-sm rounded-lg px-3 py-2 items-center gap-2">
-                  <span className="w-2 h-2 bg-green-300 rounded-full"></span>
-                  <span>{openOutings.length} open outing{openOutings.length !== 1 ? 's' : ''}</span>
-                </div>
-              )}
-            </div>
-          </div>
+      <div className="bg-gradient-to-r from-green-600 to-emerald-600 text-white py-5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Clubhouse</h2>
+          <p className="text-green-100 text-sm mt-1">Home of your golf society</p>
         </div>
       </div>
 
