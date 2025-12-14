@@ -198,7 +198,10 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
         return next
       })
     } else {
+      // Value is already validated by HoleRow (only digits, max 2 chars)
       const numValue = value === '' ? null : parseInt(value)
+
+      // Final validation
       if (numValue !== null && (numValue < 1 || numValue > 20)) return
 
       setScores(prev => {
@@ -839,6 +842,10 @@ function HoleRow({
   inputRef
 }: HoleRowProps) {
   const pointsDisplay = getPointsDisplay(points)
+  // Track editing state for mobile keyboard - clear field on focus, restore on blur if unchanged
+  const [isEditing, setIsEditing] = useState(false)
+  const [editValue, setEditValue] = useState('')
+  const previousValueRef = useRef<number | null>(null)
 
   // Quick score buttons - centered around par (par-1 to par+4)
   const quickScores = [par - 1, par, par + 1, par + 2, par + 3, par + 4].filter(s => s >= 1)
@@ -846,18 +853,43 @@ function HoleRow({
   // Handle quick score button tap - auto-advances
   const handleQuickScore = (score: number) => {
     if (disabled) return
+    setIsEditing(false)
     onChange(score.toString(), true)
   }
 
   // Handle blob button tap - auto-advances
   const handleBlob = () => {
     if (disabled) return
+    setIsEditing(false)
     onChange('blob', true)
   }
 
-  // Select all on focus
-  const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
-    e.target.select()
+  // On focus: clear field for fresh input (select() doesn't work reliably on mobile)
+  const handleFocus = () => {
+    previousValueRef.current = grossScore
+    setEditValue('')
+    setIsEditing(true)
+  }
+
+  // On blur: commit the value or restore previous if empty
+  const handleBlur = () => {
+    if (editValue === '' && previousValueRef.current !== null) {
+      // User didn't type anything, keep the old value
+      setIsEditing(false)
+      return
+    }
+    // Commit the edit value
+    if (editValue !== '') {
+      onChange(editValue, false)
+    }
+    setIsEditing(false)
+  }
+
+  // Handle typing in edit mode
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/[^0-9]/g, '') // Only digits
+    if (value.length > 2) return // Max 2 digits
+    setEditValue(value)
   }
 
   // Golf standard card background colors based on score
@@ -918,11 +950,11 @@ function HoleRow({
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
-              min={1}
-              max={20}
-              value={grossScore ?? ''}
-              onChange={(e) => onChange(e.target.value)}
+              maxLength={2}
+              value={isEditing ? editValue : (grossScore ?? '')}
+              onChange={handleInputChange}
               onFocus={handleFocus}
+              onBlur={handleBlur}
               disabled={disabled}
               placeholder="-"
               className={`w-full h-10 text-center text-lg font-semibold rounded-lg border ${
@@ -942,8 +974,7 @@ function HoleRow({
         </div>
       </div>
 
-      {/* Quick Score Buttons - only show when editable and no score entered */}
-      {/* Quick Score Buttons - golf standard colors: red=birdie, white=par, blue=bogey */}
+      {/* Quick Score Buttons - neutral colors, result card shows the Stableford color */}
       {!disabled && grossScore === null && (
         <div className="flex gap-1.5 mt-2 justify-center">
           {quickScores.map(score => (
@@ -951,13 +982,7 @@ function HoleRow({
               key={score}
               type="button"
               onClick={() => handleQuickScore(score)}
-              className={`w-10 h-9 rounded-md text-sm font-medium border transition-colors ${
-                score === par
-                  ? 'bg-white border-gray-300 text-gray-800 hover:bg-gray-50'
-                  : score < par
-                  ? 'bg-red-50 border-red-300 text-red-700 hover:bg-red-100'
-                  : 'bg-sky-50 border-sky-300 text-sky-700 hover:bg-sky-100'
-              }`}
+              className="w-10 h-9 rounded-md text-sm font-medium border transition-colors bg-white border-gray-300 text-gray-800 hover:bg-gray-100 active:bg-gray-200"
             >
               {score}
             </button>
@@ -966,7 +991,7 @@ function HoleRow({
           <button
             type="button"
             onClick={handleBlob}
-            className="w-10 h-9 rounded-md text-sm font-medium border transition-colors bg-slate-200 border-slate-400 text-slate-600 hover:bg-slate-300"
+            className="w-10 h-9 rounded-md text-sm font-medium border transition-colors bg-slate-100 border-slate-300 text-slate-500 hover:bg-slate-200 active:bg-slate-300"
             title="Blob - picked up"
           >
             ✕
