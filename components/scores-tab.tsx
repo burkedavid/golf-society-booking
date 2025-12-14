@@ -1467,10 +1467,10 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
               )}
             </DialogTitle>
             <DialogDescription asChild>
-              <div className="text-sm text-muted-foreground">
-                Playing H/cap: {viewingScorecard?.player.score?.playingHandicap ?? '-'}
-                {' • '}
-                Total: {viewingScorecard?.player.score?.totalPoints ?? '-'} pts
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
+                <span>H/cap: {viewingScorecard?.player.handicap ?? '-'}</span>
+                <span>Playing: {viewingScorecard?.player.score?.playingHandicap ?? '-'}</span>
+                <span className="font-medium">Total: {viewingScorecard?.player.score?.totalPoints ?? '-'} pts</span>
               </div>
             </DialogDescription>
           </DialogHeader>
@@ -1484,12 +1484,12 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                   <table className="w-full text-sm">
                     <thead className="bg-gray-50">
                       <tr>
-                        <th className="px-2 py-1 text-left text-xs text-gray-500">Hole</th>
-                        <th className="px-2 py-1 text-center text-xs text-gray-500">Par</th>
-                        <th className="px-2 py-1 text-center text-xs text-gray-500">SI</th>
-                        <th className="px-2 py-1 text-center text-xs text-gray-400" title="Shots received">+</th>
-                        <th className="px-2 py-1 text-center text-xs text-gray-500">Gross</th>
-                        <th className="px-2 py-1 text-center text-xs text-gray-500">Pts</th>
+                        <th className="px-1.5 py-1 text-left text-xs text-gray-500">Hole</th>
+                        <th className="px-1 py-1 text-center text-xs text-gray-500">Par</th>
+                        <th className="px-1 py-1 text-center text-xs text-gray-500">SI</th>
+                        <th className="px-1 py-1 text-center text-xs text-gray-400" title="Shots received">+</th>
+                        <th className="px-1.5 py-1 text-center text-xs text-gray-500">Gross</th>
+                        <th className="px-1.5 py-1 text-center text-xs text-gray-500">Pts</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">
@@ -1497,19 +1497,19 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                         const editedHole = editedHoleScores.find(h => h.holeNumber === hole.holeNumber)
                         return (
                           <tr key={hole.holeNumber} className={!editingScorecard && hole.points !== null && hole.points >= 2 ? 'bg-green-50' : ''}>
-                            <td className="px-2 py-1 font-medium">{hole.holeNumber}</td>
-                            <td className="px-2 py-1 text-center text-gray-600">{hole.par}</td>
-                            <td className="px-2 py-1 text-center text-gray-500 text-xs">{hole.strokeIndex}</td>
-                            <td className="px-2 py-1 text-center text-xs text-gray-400">
+                            <td className="px-1.5 py-1 font-medium text-sm">{hole.holeNumber}</td>
+                            <td className="px-1 py-1 text-center text-sm text-gray-600">{hole.par}</td>
+                            <td className="px-1 py-1 text-center text-gray-500 text-xs">{hole.strokeIndex}</td>
+                            <td className="px-1 py-1 text-center text-xs text-gray-400">
                               {hole.strokesReceived > 0 ? `+${hole.strokesReceived}` : '-'}
                             </td>
-                            <td className="px-2 py-1 text-center">
+                            <td className="px-1.5 py-1 text-center">
                               {editingScorecard ? (
                                 <Input
                                   type="number"
                                   min="0"
                                   max="15"
-                                  className="w-12 h-7 text-center p-1 text-sm"
+                                  className="w-11 h-7 text-center p-0.5 text-sm"
                                   value={editedHole?.grossScore ?? ''}
                                   onChange={(e) => {
                                     const val = e.target.value === '' ? null : parseInt(e.target.value)
@@ -1517,10 +1517,10 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                                   }}
                                 />
                               ) : (
-                                <span className="font-medium">{hole.grossScore === 0 ? '✕' : (hole.grossScore ?? '-')}</span>
+                                <span className="font-medium text-sm">{hole.grossScore === 0 ? '✕' : (hole.grossScore ?? '-')}</span>
                               )}
                             </td>
-                            <td className={`px-2 py-1 text-center font-bold ${
+                            <td className={`px-1.5 py-1 text-center text-sm font-bold ${
                               editingScorecard ? 'text-gray-400' :
                               hole.points === null ? 'text-gray-400' :
                               hole.points >= 3 ? 'text-green-600' :
@@ -1532,9 +1532,9 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                           </tr>
                         )
                       })}
-                      <tr className="bg-gray-100 font-medium">
-                        <td colSpan={5} className="px-2 py-1">Front 9</td>
-                        <td className="px-2 py-1 text-center">
+                      <tr className="bg-gray-100 font-medium text-sm">
+                        <td colSpan={5} className="px-1.5 py-1">Front 9</td>
+                        <td className="px-1.5 py-1 text-center">
                           {editingScorecard ? '-' : viewingScorecard.holeScores.slice(0, 9).reduce((sum, h) => sum + (h.points ?? 0), 0)}
                         </td>
                       </tr>
@@ -1550,12 +1550,12 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                   <table className="w-full text-sm">
                     <thead className="bg-gray-50">
                       <tr>
-                        <th className="px-2 py-1 text-left text-xs text-gray-500">Hole</th>
-                        <th className="px-2 py-1 text-center text-xs text-gray-500">Par</th>
-                        <th className="px-2 py-1 text-center text-xs text-gray-500">SI</th>
-                        <th className="px-2 py-1 text-center text-xs text-gray-400" title="Shots received">+</th>
-                        <th className="px-2 py-1 text-center text-xs text-gray-500">Gross</th>
-                        <th className="px-2 py-1 text-center text-xs text-gray-500">Pts</th>
+                        <th className="px-1.5 py-1 text-left text-xs text-gray-500">Hole</th>
+                        <th className="px-1 py-1 text-center text-xs text-gray-500">Par</th>
+                        <th className="px-1 py-1 text-center text-xs text-gray-500">SI</th>
+                        <th className="px-1 py-1 text-center text-xs text-gray-400" title="Shots received">+</th>
+                        <th className="px-1.5 py-1 text-center text-xs text-gray-500">Gross</th>
+                        <th className="px-1.5 py-1 text-center text-xs text-gray-500">Pts</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">
@@ -1563,19 +1563,19 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                         const editedHole = editedHoleScores.find(h => h.holeNumber === hole.holeNumber)
                         return (
                           <tr key={hole.holeNumber} className={!editingScorecard && hole.points !== null && hole.points >= 2 ? 'bg-green-50' : ''}>
-                            <td className="px-2 py-1 font-medium">{hole.holeNumber}</td>
-                            <td className="px-2 py-1 text-center text-gray-600">{hole.par}</td>
-                            <td className="px-2 py-1 text-center text-gray-500 text-xs">{hole.strokeIndex}</td>
-                            <td className="px-2 py-1 text-center text-xs text-gray-400">
+                            <td className="px-1.5 py-1 font-medium text-sm">{hole.holeNumber}</td>
+                            <td className="px-1 py-1 text-center text-sm text-gray-600">{hole.par}</td>
+                            <td className="px-1 py-1 text-center text-gray-500 text-xs">{hole.strokeIndex}</td>
+                            <td className="px-1 py-1 text-center text-xs text-gray-400">
                               {hole.strokesReceived > 0 ? `+${hole.strokesReceived}` : '-'}
                             </td>
-                            <td className="px-2 py-1 text-center">
+                            <td className="px-1.5 py-1 text-center">
                               {editingScorecard ? (
                                 <Input
                                   type="number"
                                   min="0"
                                   max="15"
-                                  className="w-12 h-7 text-center p-1 text-sm"
+                                  className="w-11 h-7 text-center p-0.5 text-sm"
                                   value={editedHole?.grossScore ?? ''}
                                   onChange={(e) => {
                                     const val = e.target.value === '' ? null : parseInt(e.target.value)
@@ -1583,10 +1583,10 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                                   }}
                                 />
                               ) : (
-                                <span className="font-medium">{hole.grossScore === 0 ? '✕' : (hole.grossScore ?? '-')}</span>
+                                <span className="font-medium text-sm">{hole.grossScore === 0 ? '✕' : (hole.grossScore ?? '-')}</span>
                               )}
                             </td>
-                            <td className={`px-2 py-1 text-center font-bold ${
+                            <td className={`px-1.5 py-1 text-center text-sm font-bold ${
                               editingScorecard ? 'text-gray-400' :
                               hole.points === null ? 'text-gray-400' :
                               hole.points >= 3 ? 'text-green-600' :
@@ -1598,9 +1598,9 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                           </tr>
                         )
                       })}
-                      <tr className="bg-gray-100 font-medium">
-                        <td colSpan={5} className="px-2 py-1">Back 9</td>
-                        <td className="px-2 py-1 text-center">
+                      <tr className="bg-gray-100 font-medium text-sm">
+                        <td colSpan={5} className="px-1.5 py-1">Back 9</td>
+                        <td className="px-1.5 py-1 text-center">
                           {editingScorecard ? '-' : viewingScorecard.holeScores.slice(9, 18).reduce((sum, h) => sum + (h.points ?? 0), 0)}
                         </td>
                       </tr>
