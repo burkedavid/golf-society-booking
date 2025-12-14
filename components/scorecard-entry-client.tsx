@@ -216,6 +216,8 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
       // If completing hole 9 (index 8), switch to back 9 tab
       if (holeIndex === 8) {
         setActiveNine('back')
+        // Scroll to top so hole 10 is visible
+        window.scrollTo({ top: 0, behavior: 'smooth' })
         setTimeout(() => {
           inputRefs.current[9]?.focus()
         }, 100)
