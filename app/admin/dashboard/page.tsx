@@ -157,73 +157,51 @@ export default async function AdminDashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       
-      {/* Header with Golf Theme */}
+      {/* Header */}
       <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4 sm:py-6">
-            <div className="flex items-center space-x-3 sm:space-x-6">
-              {/* Logo Section */}
-              <div className="flex-shrink-0">
-                <Image
-                  src="/image-640x886.png"
-                  alt="Irish Golf Society Scotland Logo"
-                  width={50}
-                  height={69}
-                  className="sm:w-[60px] sm:h-[83px] rounded-lg shadow-md bg-white p-1"
-                />
-              </div>
+          <div className="flex justify-between items-center py-4">
+            <div className="flex items-center space-x-3">
+              <Image
+                src="/image-640x886.png"
+                alt="Irish Golf Society Scotland Logo"
+                width={40}
+                height={55}
+                className="sm:w-[50px] sm:h-[69px] rounded-lg shadow-md bg-white p-1"
+              />
               <div>
-                <h1 className="text-xl sm:text-3xl font-bold text-white flex items-center">
-                  <Settings className="w-5 h-5 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-yellow-400" />
-                  <span className="hidden sm:inline">Admin Dashboard</span>
-                  <span className="sm:hidden">Admin</span>
-                </h1>
-                <p className="text-green-100 text-sm sm:text-lg hidden sm:block">Irish Golf Society Scotland - Management Portal</p>
+                <h1 className="text-lg sm:text-xl font-bold text-white">Irish Golf Society Scotland</h1>
+                <p className="text-green-200 text-xs sm:text-sm">Admin Dashboard</p>
               </div>
             </div>
-            <div className="flex items-center space-x-2 sm:space-x-6">
-              <div className="text-right text-xs text-green-100 bg-green-900/30 rounded-lg p-1 sm:p-2 backdrop-blur-sm">
-                <div className="flex items-center">
-                  <Star className="w-3 h-3 mr-1 text-yellow-400" />
-                  <span className="hidden sm:inline">Admin #{session.user.memberNumber}</span>
-                  <span className="sm:hidden">#{session.user.memberNumber}</span>
-                </div>
-              </div>
+            <div className="flex items-center gap-2">
               <Link href="/admin/members" className="hidden sm:block">
-                <Button variant="outline" className="bg-white/10 border-white/30 text-white hover:bg-white/20">
-                  <UserCog className="w-4 h-4 mr-2" />
+                <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
+                  <UserCog className="w-4 h-4 mr-1" />
                   Members
                 </Button>
               </Link>
               <Link href="/admin/competitions" className="hidden sm:block">
-                <Button variant="outline" className="bg-white/10 border-white/30 text-white hover:bg-white/20">
-                  <Trophy className="w-4 h-4 mr-2" />
+                <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
+                  <Trophy className="w-4 h-4 mr-1" />
                   Competitions
                 </Button>
               </Link>
               <Link href="/admin/courses" className="hidden lg:block">
-                <Button variant="outline" className="bg-white/10 border-white/30 text-white hover:bg-white/20">
-                  <MapPin className="w-4 h-4 mr-2" />
+                <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
+                  <MapPin className="w-4 h-4 mr-1" />
                   Courses
                 </Button>
               </Link>
               <Link href="/admin/outings/create" className="hidden sm:block">
-                <Button className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg border border-emerald-500">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create Outing
+                <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white h-9">
+                  <Plus className="w-4 h-4 mr-1" />
+                  New Outing
                 </Button>
               </Link>
               <ClientUserMenu variant="header" />
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Hero Section */}
-      <div className="bg-gradient-to-r from-green-600 to-emerald-600 text-white py-5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">Clubhouse</h2>
-          <p className="text-green-100 text-sm mt-1">Home of your golf society</p>
         </div>
       </div>
 
