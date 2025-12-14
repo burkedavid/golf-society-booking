@@ -529,7 +529,7 @@ export function CourseLibraryClient() {
           </DialogHeader>
           <div className="space-y-6 py-4">
             {/* Basic Tee Info */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="teeName">Tee Name *</Label>
                 <Input
@@ -537,12 +537,13 @@ export function CourseLibraryClient() {
                   value={teeName}
                   onChange={(e) => setTeeName(e.target.value)}
                   placeholder="e.g. White"
+                  className="h-11"
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="teeColour">Colour</Label>
                 <Select value={teeColour} onValueChange={setTeeColour}>
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11">
                     <SelectValue placeholder="Select colour" />
                   </SelectTrigger>
                   <SelectContent>
@@ -560,7 +561,7 @@ export function CourseLibraryClient() {
               <div className="space-y-2">
                 <Label htmlFor="teeGender">Gender</Label>
                 <Select value={teeGender} onValueChange={setTeeGender}>
-                  <SelectTrigger>
+                  <SelectTrigger className="h-11">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -578,6 +579,7 @@ export function CourseLibraryClient() {
                   value={teeCourseRating}
                   onChange={(e) => setTeeCourseRating(e.target.value)}
                   placeholder="e.g. 72.5"
+                  className="h-11"
                 />
               </div>
               <div className="space-y-2">
@@ -588,6 +590,7 @@ export function CourseLibraryClient() {
                   value={teeSlopeRating}
                   onChange={(e) => setTeeSlopeRating(e.target.value)}
                   placeholder="e.g. 130"
+                  className="h-11"
                 />
               </div>
               <div className="space-y-2">
@@ -597,7 +600,7 @@ export function CourseLibraryClient() {
                   type="number"
                   value={calculateParFromHoles()}
                   disabled
-                  className="bg-gray-100"
+                  className="bg-gray-100 h-11"
                 />
                 <p className="text-xs text-gray-500">Auto-calculated from holes</p>
               </div>
@@ -619,113 +622,199 @@ export function CourseLibraryClient() {
                 </div>
               </div>
 
-              {/* Front 9 */}
-              <div className="space-y-2">
-                <h5 className="text-sm font-medium text-gray-700">Front 9</h5>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="bg-gray-50">
-                        <th className="px-2 py-1 text-left">Hole</th>
-                        {[1,2,3,4,5,6,7,8,9].map(n => (
-                          <th key={n} className="px-2 py-1 text-center w-16">{n}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td className="px-2 py-1 font-medium">Par</td>
-                        {teeHoles.slice(0, 9).map((hole, i) => (
-                          <td key={i} className="px-1 py-1">
-                            <Select
-                              value={hole.par.toString()}
-                              onValueChange={(v) => updateHole(i, 'par', parseInt(v))}
-                            >
-                              <SelectTrigger className="h-8 w-14">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="3">3</SelectItem>
-                                <SelectItem value="4">4</SelectItem>
-                                <SelectItem value="5">5</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <td className="px-2 py-1 font-medium">SI</td>
-                        {teeHoles.slice(0, 9).map((hole, i) => (
-                          <td key={i} className="px-1 py-1">
-                            <Input
-                              type="number"
-                              min={1}
-                              max={18}
-                              value={hole.strokeIndex || ''}
-                              placeholder="-"
-                              onChange={(e) => updateHole(i, 'strokeIndex', parseInt(e.target.value) || 0)}
-                              className="h-8 w-14 text-center px-1"
-                            />
-                          </td>
-                        ))}
-                      </tr>
-                    </tbody>
-                  </table>
+              {/* Mobile: Vertical card layout */}
+              <div className="md:hidden space-y-4">
+                {/* Front 9 */}
+                <div className="space-y-2">
+                  <h5 className="text-sm font-medium text-gray-700 sticky top-0 bg-white py-1">Front 9</h5>
+                  <div className="grid grid-cols-3 gap-2">
+                    {teeHoles.slice(0, 9).map((hole, i) => (
+                      <div key={i} className="bg-gray-50 rounded-lg p-3 space-y-2">
+                        <div className="text-center font-semibold text-gray-700">Hole {i + 1}</div>
+                        <div className="space-y-1">
+                          <Label className="text-xs text-gray-500">Par</Label>
+                          <Select
+                            value={hole.par.toString()}
+                            onValueChange={(v) => updateHole(i, 'par', parseInt(v))}
+                          >
+                            <SelectTrigger className="h-10">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="3">3</SelectItem>
+                              <SelectItem value="4">4</SelectItem>
+                              <SelectItem value="5">5</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs text-gray-500">SI</Label>
+                          <Input
+                            type="number"
+                            min={1}
+                            max={18}
+                            value={hole.strokeIndex || ''}
+                            placeholder="-"
+                            onChange={(e) => updateHole(i, 'strokeIndex', parseInt(e.target.value) || 0)}
+                            className="h-10 text-center"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Back 9 */}
+                <div className="space-y-2">
+                  <h5 className="text-sm font-medium text-gray-700 sticky top-0 bg-white py-1">Back 9</h5>
+                  <div className="grid grid-cols-3 gap-2">
+                    {teeHoles.slice(9, 18).map((hole, i) => (
+                      <div key={i} className="bg-gray-50 rounded-lg p-3 space-y-2">
+                        <div className="text-center font-semibold text-gray-700">Hole {i + 10}</div>
+                        <div className="space-y-1">
+                          <Label className="text-xs text-gray-500">Par</Label>
+                          <Select
+                            value={hole.par.toString()}
+                            onValueChange={(v) => updateHole(i + 9, 'par', parseInt(v))}
+                          >
+                            <SelectTrigger className="h-10">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="3">3</SelectItem>
+                              <SelectItem value="4">4</SelectItem>
+                              <SelectItem value="5">5</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-1">
+                          <Label className="text-xs text-gray-500">SI</Label>
+                          <Input
+                            type="number"
+                            min={1}
+                            max={18}
+                            value={hole.strokeIndex || ''}
+                            placeholder="-"
+                            onChange={(e) => updateHole(i + 9, 'strokeIndex', parseInt(e.target.value) || 0)}
+                            className="h-10 text-center"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 
-              {/* Back 9 */}
-              <div className="space-y-2">
-                <h5 className="text-sm font-medium text-gray-700">Back 9</h5>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="bg-gray-50">
-                        <th className="px-2 py-1 text-left">Hole</th>
-                        {[10,11,12,13,14,15,16,17,18].map(n => (
-                          <th key={n} className="px-2 py-1 text-center w-16">{n}</th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td className="px-2 py-1 font-medium">Par</td>
-                        {teeHoles.slice(9, 18).map((hole, i) => (
-                          <td key={i} className="px-1 py-1">
-                            <Select
-                              value={hole.par.toString()}
-                              onValueChange={(v) => updateHole(i + 9, 'par', parseInt(v))}
-                            >
-                              <SelectTrigger className="h-8 w-14">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="3">3</SelectItem>
-                                <SelectItem value="4">4</SelectItem>
-                                <SelectItem value="5">5</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </td>
-                        ))}
-                      </tr>
-                      <tr>
-                        <td className="px-2 py-1 font-medium">SI</td>
-                        {teeHoles.slice(9, 18).map((hole, i) => (
-                          <td key={i} className="px-1 py-1">
-                            <Input
-                              type="number"
-                              min={1}
-                              max={18}
-                              value={hole.strokeIndex || ''}
-                              placeholder="-"
-                              onChange={(e) => updateHole(i + 9, 'strokeIndex', parseInt(e.target.value) || 0)}
-                              className="h-8 w-14 text-center px-1"
-                            />
-                          </td>
-                        ))}
-                      </tr>
-                    </tbody>
-                  </table>
+              {/* Desktop: Horizontal table layout */}
+              <div className="hidden md:block space-y-4">
+                {/* Front 9 */}
+                <div className="space-y-2">
+                  <h5 className="text-sm font-medium text-gray-700">Front 9</h5>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="bg-gray-50">
+                          <th className="px-2 py-1 text-left">Hole</th>
+                          {[1,2,3,4,5,6,7,8,9].map(n => (
+                            <th key={n} className="px-2 py-1 text-center w-16">{n}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td className="px-2 py-1 font-medium">Par</td>
+                          {teeHoles.slice(0, 9).map((hole, i) => (
+                            <td key={i} className="px-1 py-1">
+                              <Select
+                                value={hole.par.toString()}
+                                onValueChange={(v) => updateHole(i, 'par', parseInt(v))}
+                              >
+                                <SelectTrigger className="h-8 w-14">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="3">3</SelectItem>
+                                  <SelectItem value="4">4</SelectItem>
+                                  <SelectItem value="5">5</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </td>
+                          ))}
+                        </tr>
+                        <tr>
+                          <td className="px-2 py-1 font-medium">SI</td>
+                          {teeHoles.slice(0, 9).map((hole, i) => (
+                            <td key={i} className="px-1 py-1">
+                              <Input
+                                type="number"
+                                min={1}
+                                max={18}
+                                value={hole.strokeIndex || ''}
+                                placeholder="-"
+                                onChange={(e) => updateHole(i, 'strokeIndex', parseInt(e.target.value) || 0)}
+                                className="h-8 w-14 text-center px-1"
+                              />
+                            </td>
+                          ))}
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Back 9 */}
+                <div className="space-y-2">
+                  <h5 className="text-sm font-medium text-gray-700">Back 9</h5>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="bg-gray-50">
+                          <th className="px-2 py-1 text-left">Hole</th>
+                          {[10,11,12,13,14,15,16,17,18].map(n => (
+                            <th key={n} className="px-2 py-1 text-center w-16">{n}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td className="px-2 py-1 font-medium">Par</td>
+                          {teeHoles.slice(9, 18).map((hole, i) => (
+                            <td key={i} className="px-1 py-1">
+                              <Select
+                                value={hole.par.toString()}
+                                onValueChange={(v) => updateHole(i + 9, 'par', parseInt(v))}
+                              >
+                                <SelectTrigger className="h-8 w-14">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="3">3</SelectItem>
+                                  <SelectItem value="4">4</SelectItem>
+                                  <SelectItem value="5">5</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </td>
+                          ))}
+                        </tr>
+                        <tr>
+                          <td className="px-2 py-1 font-medium">SI</td>
+                          {teeHoles.slice(9, 18).map((hole, i) => (
+                            <td key={i} className="px-1 py-1">
+                              <Input
+                                type="number"
+                                min={1}
+                                max={18}
+                                value={hole.strokeIndex || ''}
+                                placeholder="-"
+                                onChange={(e) => updateHole(i + 9, 'strokeIndex', parseInt(e.target.value) || 0)}
+                                className="h-8 w-14 text-center px-1"
+                              />
+                            </td>
+                          ))}
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </div>
             </div>
