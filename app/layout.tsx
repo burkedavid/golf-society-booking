@@ -4,6 +4,7 @@ import './globals.css'
 import { AuthProvider } from '@/components/auth-provider'
 import { Toaster } from '@/components/ui/toaster'
 import { BottomNav } from '@/components/bottom-nav'
+import { AdminBottomNav } from '@/components/admin-bottom-nav'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -91,6 +92,7 @@ export default function RootLayout({
             {children}
           </div>
           <BottomNav />
+          <AdminBottomNav />
           <Toaster />
         </AuthProvider>
         {/* Remove loading overlay once app is ready - use requestAnimationFrame to wait for hydration */}
