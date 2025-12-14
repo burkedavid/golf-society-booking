@@ -140,6 +140,25 @@ describe('calculateStablefordPoints', () => {
       expect(calculateStablefordPoints(null, 4, 2)).toBe(0)
     })
   })
+
+  describe('blob scores (picked up - stored as 0)', () => {
+    it('returns 0 for blob (grossScore = 0)', () => {
+      expect(calculateStablefordPoints(0, 4, 0)).toBe(0)
+      expect(calculateStablefordPoints(0, 3, 0)).toBe(0)
+      expect(calculateStablefordPoints(0, 5, 0)).toBe(0)
+    })
+
+    it('returns 0 for blob even with strokes received', () => {
+      expect(calculateStablefordPoints(0, 4, 1)).toBe(0)
+      expect(calculateStablefordPoints(0, 4, 2)).toBe(0)
+      expect(calculateStablefordPoints(0, 5, 3)).toBe(0)
+    })
+
+    it('returns 0 for blob with plus handicap (negative strokes)', () => {
+      expect(calculateStablefordPoints(0, 4, -1)).toBe(0)
+      expect(calculateStablefordPoints(0, 4, -2)).toBe(0)
+    })
+  })
 })
 
 // ============================================
@@ -383,6 +402,40 @@ describe('calculateAllHoleScores', () => {
     expect(result[1].points).toBe(0)
   })
 
+  it('handles blob scores (grossScore = 0)', () => {
+    const holes = dundonaldLinks
+    const scores: (number | null)[] = [4, 0, 5, 5, 6, 5, 3, 5, 7, 5, 4, 6, 7, 6, 4, 5, 6, 7]
+    const playingHandicap = 18
+
+    const result = calculateAllHoleScores(holes, scores, playingHandicap)
+
+    // Blob should have grossScore = 0, netScore = null, points = 0
+    expect(result[1].grossScore).toBe(0)
+    expect(result[1].netScore).toBeNull()
+    expect(result[1].points).toBe(0)
+  })
+
+  it('handles multiple blobs in a round', () => {
+    const holes = dundonaldLinks
+    // Blobs on holes 2, 5, 9, 14, 18
+    const scores: (number | null)[] = [4, 0, 5, 5, 0, 5, 3, 5, 0, 5, 4, 6, 7, 0, 4, 5, 6, 0]
+    const playingHandicap = 24
+
+    const result = calculateAllHoleScores(holes, scores, playingHandicap)
+
+    // Check all blob holes
+    const blobIndices = [1, 4, 8, 13, 17]
+    blobIndices.forEach(idx => {
+      expect(result[idx].grossScore).toBe(0)
+      expect(result[idx].netScore).toBeNull()
+      expect(result[idx].points).toBe(0)
+    })
+
+    // Non-blob holes should have valid net scores
+    expect(result[0].netScore).not.toBeNull()
+    expect(result[2].netScore).not.toBeNull()
+  })
+
   it('calculates total points correctly', () => {
     const holes = dundonaldLinks
     const scores = [4, 3, 5, 5, 6, 5, 3, 5, 7, 5, 4, 6, 7, 6, 4, 5, 6, 7]
@@ -611,5 +664,141 @@ describe('Leaderboard Sorting (Countback)', () => {
     // Order maintained for complete ties
     expect(sorted.map(p => p.name)).toContain('A')
     expect(sorted.map(p => p.name)).toContain('B')
+  })
+})
+
+// ============================================
+// ROUND COMPLETION CHECK
+// ============================================
+
+describe('isRoundComplete', () => {
+  it('returns true for 18 valid scores', () => {
+    const scores = [4, 3, 5, 5, 6, 5, 3, 5, 7, 5, 4, 6, 7, 6, 4, 5, 6, 7]
+    expect(isRoundComplete(scores)).toBe(true)
+  })
+
+  it('returns false for incomplete round (has undefined)', () => {
+    const scores: (number | null | undefined)[] = [4, 3, 5, 5, 6, 5, 3, 5, 7, 5, 4, 6, 7, 6, 4, 5, undefined, 7]
+    expect(isRoundComplete(scores)).toBe(false)
+  })
+
+  it('returns false for less than 18 holes', () => {
+    const scores = [4, 3, 5, 5, 6, 5, 3, 5, 7]
+    expect(isRoundComplete(scores)).toBe(false)
+  })
+
+  it('returns true when round includes null (picked up)', () => {
+    const scores: (number | null)[] = [4, null, 5, 5, 6, 5, 3, 5, 7, 5, 4, 6, 7, 6, 4, 5, 6, 7]
+    expect(isRoundComplete(scores)).toBe(true)
+  })
+
+  describe('blob scores (stored as 0)', () => {
+    it('returns true for round with single blob', () => {
+      const scores = [4, 0, 5, 5, 6, 5, 3, 5, 7, 5, 4, 6, 7, 6, 4, 5, 6, 7]
+      expect(isRoundComplete(scores)).toBe(true)
+    })
+
+    it('returns true for round with multiple blobs', () => {
+      const scores = [0, 0, 5, 5, 0, 5, 3, 5, 7, 5, 4, 6, 0, 6, 4, 5, 6, 0]
+      expect(isRoundComplete(scores)).toBe(true)
+    })
+
+    it('returns true for round with mixed blobs and null', () => {
+      const scores: (number | null)[] = [4, 0, null, 5, 0, 5, 3, 5, 7, 5, 4, 6, 7, null, 4, 5, 0, 7]
+      expect(isRoundComplete(scores)).toBe(true)
+    })
+
+    it('returns false for incomplete round with blobs', () => {
+      const scores: (number | null | undefined)[] = [0, 0, 5, 5, undefined, 5, 3, 5, 7, 5, 4, 6, 0, 6, 4, 5, undefined, 0]
+      expect(isRoundComplete(scores)).toBe(false)
+    })
+  })
+})
+
+// ============================================
+// BLOB INTEGRATION TESTS
+// ============================================
+
+describe('Blob Scoring Integration', () => {
+  describe('Total points calculation with blobs', () => {
+    it('correctly sums points when round has blobs', () => {
+      const holes = dundonaldLinks
+      // Par scores with 2 blobs (holes 2 and 9)
+      const scores = holes.map((h, i) => i === 1 || i === 8 ? 0 : h.par)
+      const playingHandicap = 0
+
+      const holeScores = calculateAllHoleScores(holes, scores, playingHandicap)
+      const total = calculateTotalPoints(holeScores)
+
+      // 16 pars (2 pts each) + 2 blobs (0 pts) = 32
+      expect(total).toBe(32)
+    })
+
+    it('handles worst case - all blobs', () => {
+      const holes = dundonaldLinks
+      const scores = Array(18).fill(0) // All blobs
+      const playingHandicap = 18
+
+      const holeScores = calculateAllHoleScores(holes, scores, playingHandicap)
+      const total = calculateTotalPoints(holeScores)
+
+      expect(total).toBe(0)
+    })
+  })
+
+  describe('Countback calculation with blobs', () => {
+    it('calculates countback correctly with blobs on back 9', () => {
+      // Front 9: all pars (2 pts each = 18)
+      // Back 9: 6 pars + 3 blobs on last 3 holes = 12
+      const points = [
+        2, 2, 2, 2, 2, 2, 2, 2, 2,  // Front 9: 18 pts
+        2, 2, 2, 2, 2, 2, 0, 0, 0   // Back 9: 12 pts (3 blobs at end)
+      ]
+
+      const result = calculateCountback(points)
+
+      expect(result.totalPoints).toBe(30)
+      expect(result.back9Points).toBe(12)
+      expect(result.back6Points).toBe(6)  // holes 13-18: 2+2+2+0+0+0
+      expect(result.back3Points).toBe(0)   // holes 16-18: 0+0+0
+      expect(result.lastHolePoints).toBe(0) // hole 18: blob
+    })
+
+    it('blob on last hole affects countback', () => {
+      const points = Array(17).fill(2).concat([0]) // All pars except blob on 18
+
+      const result = calculateCountback(points)
+
+      expect(result.totalPoints).toBe(34)
+      expect(result.lastHolePoints).toBe(0)
+    })
+  })
+
+  describe('Real world blob scenario', () => {
+    it('simulates player who picked up on 3 holes', () => {
+      const holes = dundonaldLinks
+      const playingHandicap = 24 // High handicapper
+
+      // Good round with 3 disaster holes (blobs)
+      const scores = [5, 4, 6, 5, 0, 6, 4, 5, 6, 5, 4, 0, 6, 5, 4, 5, 0, 6]
+
+      const holeScores = calculateAllHoleScores(holes, scores, playingHandicap)
+
+      // Verify blob holes
+      expect(holeScores[4].grossScore).toBe(0)
+      expect(holeScores[4].points).toBe(0)
+      expect(holeScores[4].netScore).toBeNull()
+
+      expect(holeScores[11].grossScore).toBe(0)
+      expect(holeScores[11].points).toBe(0)
+
+      expect(holeScores[16].grossScore).toBe(0)
+      expect(holeScores[16].points).toBe(0)
+
+      // Total should reflect 15 holes scored + 3 blobs
+      const total = calculateTotalPoints(holeScores)
+      expect(total).toBeGreaterThan(0)
+      expect(total).toBeLessThan(45) // Can't score more than 15 holes × 3 avg
+    })
   })
 })

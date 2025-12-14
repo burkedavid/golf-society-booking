@@ -110,6 +110,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   const [version, setVersion] = useState(0)
   const [hasDraft, setHasDraft] = useState(false)
   const [confirmClearDraft, setConfirmClearDraft] = useState(false)
+  const [confirmResetCard, setConfirmResetCard] = useState(false)
   const [activeNine, setActiveNine] = useState<'front' | 'back'>('front')
   const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
 
@@ -187,17 +188,31 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   }, [scores, data, draftKey])
 
   const updateScore = useCallback((holeIndex: number, value: string, autoAdvance: boolean = false) => {
-    const numValue = value === '' ? null : parseInt(value)
-    if (numValue !== null && (numValue < 1 || numValue > 20)) return
+    // Handle blob/picked up - store as 0 (not a valid golf score, so unambiguous)
+    const isBlob = value === 'blob'
 
-    setScores(prev => {
-      const next = [...prev]
-      next[holeIndex] = numValue
-      return next
-    })
+    if (isBlob) {
+      setScores(prev => {
+        const next = [...prev]
+        next[holeIndex] = 0
+        return next
+      })
+    } else {
+      const numValue = value === '' ? null : parseInt(value)
+      if (numValue !== null && (numValue < 1 || numValue > 20)) return
 
-    // Auto-advance to next hole if a valid score was entered
-    if (autoAdvance && numValue !== null && holeIndex < 17) {
+      setScores(prev => {
+        const next = [...prev]
+        next[holeIndex] = numValue
+        return next
+      })
+
+      // Don't auto-advance if clearing the score
+      if (!autoAdvance || numValue === null) return
+    }
+
+    // Auto-advance to next hole if a valid score or blob was entered
+    if (autoAdvance && holeIndex < 17) {
       // If completing hole 9 (index 8), switch to back 9 tab
       if (holeIndex === 8) {
         setActiveNine('back')
@@ -220,16 +235,22 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
     const playingHandicap = data.score?.playingHandicap ?? data.member.playingHandicap
     const grossScore = scores[holeIndex]
     const strokesReceived = calculateStrokesReceived(playingHandicap, setup.strokeIndex)
-    const points = grossScore !== null
-      ? calculateStablefordPoints(grossScore, setup.par, strokesReceived)
-      : null
+
+    // Handle blob (grossScore === 0) - picked up, 0 points
+    const isBlob = grossScore === 0
+    const points = grossScore === null
+      ? null
+      : isBlob
+        ? 0
+        : calculateStablefordPoints(grossScore, setup.par, strokesReceived)
 
     return {
       ...setup,
       grossScore,
       strokesReceived,
       points,
-      netScore: grossScore !== null ? grossScore - strokesReceived : null
+      isBlob,
+      netScore: grossScore !== null && !isBlob ? grossScore - strokesReceived : null
     }
   }, [data, scores])
 
@@ -416,6 +437,19 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
     setConfirmClearDraft(false)
   }
 
+  const resetScorecard = () => {
+    // Clear all scores and local draft
+    localStorage.removeItem(draftKey)
+    setScores(Array(18).fill(null))
+    setHasDraft(false)
+    setConfirmResetCard(false)
+    setActiveNine('front')
+    // Reset auto-save tracking
+    frontNineAutoSaved.current = false
+    backNineAutoSaved.current = false
+    setAutoSaveStatus('idle')
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -584,6 +618,19 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
               )}
             </CardContent>
           </Card>
+          {/* Subtle reset option - only show when editable and has scores */}
+          {isEditable && getCompletedHoles() > 0 && (
+            <div className="flex justify-center mt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmResetCard(true)}
+                className="text-xs text-gray-400 hover:text-red-500 transition-colors flex items-center gap-1"
+              >
+                <Trash2 className="w-3 h-3" />
+                Start over
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Front 9 / Back 9 Tabs */}
@@ -641,6 +688,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                     strokesReceived={holeData.strokesReceived}
                     grossScore={scores[index]}
                     points={holeData.points}
+                    isBlob={holeData.isBlob}
                     onChange={(value, autoAdvance) => updateScore(index, value, autoAdvance)}
                     disabled={!isEditable}
                     inputRef={(el) => { inputRefs.current[index] = el }}
@@ -671,6 +719,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                     strokesReceived={holeData.strokesReceived}
                     grossScore={scores[index]}
                     points={holeData.points}
+                    isBlob={holeData.isBlob}
                     onChange={(value, autoAdvance) => updateScore(index, value, autoAdvance)}
                     disabled={!isEditable}
                     inputRef={(el) => { inputRefs.current[index] = el }}
@@ -730,6 +779,26 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Reset Scorecard Confirmation */}
+      <Dialog open={confirmResetCard} onOpenChange={setConfirmResetCard}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Start Over?</DialogTitle>
+            <DialogDescription>
+              This will clear all {getCompletedHoles()} scores you&apos;ve entered. You&apos;ll need to re-enter your round from scratch.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmResetCard(false)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={resetScorecard}>
+              Clear All Scores
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
@@ -743,6 +812,7 @@ interface HoleRowProps {
   strokesReceived: number
   grossScore: number | null
   points: number | null
+  isBlob?: boolean
   onChange: (value: string, autoAdvance?: boolean) => void
   disabled?: boolean
   inputRef: (el: HTMLInputElement | null) => void
@@ -756,6 +826,7 @@ function HoleRow({
   strokesReceived,
   grossScore,
   points,
+  isBlob,
   onChange,
   disabled,
   inputRef
@@ -771,6 +842,12 @@ function HoleRow({
     onChange(score.toString(), true)
   }
 
+  // Handle blob button tap - auto-advances
+  const handleBlob = () => {
+    if (disabled) return
+    onChange('blob', true)
+  }
+
   // Select all on focus
   const handleFocus = (e: React.FocusEvent<HTMLInputElement>) => {
     e.target.select()
@@ -778,14 +855,18 @@ function HoleRow({
 
   return (
     <div className={`p-3 rounded-lg border ${
-      grossScore !== null
-        ? points !== null && points >= 2 ? 'bg-green-50 border-green-200' : 'bg-white border-gray-200'
-        : 'bg-gray-50 border-gray-200'
+      isBlob
+        ? 'bg-red-50 border-red-200'
+        : grossScore !== null
+          ? points !== null && points >= 2 ? 'bg-green-50 border-green-200' : 'bg-white border-gray-200'
+          : 'bg-gray-50 border-gray-200'
     }`}>
       {/* Main row */}
       <div className="flex items-center gap-2">
         {/* Hole Number */}
-        <div className="w-8 h-8 rounded-full bg-gray-800 text-white flex items-center justify-center text-sm font-bold flex-shrink-0">
+        <div className={`w-8 h-8 rounded-full text-white flex items-center justify-center text-sm font-bold flex-shrink-0 ${
+          isBlob ? 'bg-red-500' : 'bg-gray-800'
+        }`}>
           {holeNumber}
         </div>
 
@@ -804,29 +885,45 @@ function HoleRow({
 
         {/* Score Input - Numeric keyboard */}
         <div className="w-16 flex-shrink-0">
-          <input
-            ref={inputRef}
-            type="text"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            min={1}
-            max={20}
-            value={grossScore ?? ''}
-            onChange={(e) => onChange(e.target.value)}
-            onFocus={handleFocus}
-            disabled={disabled}
-            placeholder="-"
-            className={`w-full h-10 text-center text-lg font-semibold rounded-lg border ${
-              disabled
-                ? 'bg-gray-100 border-gray-200 text-gray-500'
-                : 'bg-white border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-500'
-            }`}
-          />
+          {isBlob ? (
+            // Show X for blob - tappable to clear
+            <button
+              type="button"
+              onClick={() => !disabled && onChange('')}
+              disabled={disabled}
+              className={`w-full h-10 text-center text-lg font-bold rounded-lg border ${
+                disabled
+                  ? 'bg-red-100 border-red-200 text-red-400'
+                  : 'bg-red-100 border-red-300 text-red-600 hover:bg-red-200'
+              }`}
+            >
+              ✕
+            </button>
+          ) : (
+            <input
+              ref={inputRef}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              min={1}
+              max={20}
+              value={grossScore ?? ''}
+              onChange={(e) => onChange(e.target.value)}
+              onFocus={handleFocus}
+              disabled={disabled}
+              placeholder="-"
+              className={`w-full h-10 text-center text-lg font-semibold rounded-lg border ${
+                disabled
+                  ? 'bg-gray-100 border-gray-200 text-gray-500'
+                  : 'bg-white border-gray-300 focus:border-green-500 focus:ring-2 focus:ring-green-500'
+              }`}
+            />
+          )}
         </div>
 
         {/* Points */}
         <div className={`w-12 h-10 rounded-lg flex items-center justify-center font-bold text-lg flex-shrink-0 ${
-          pointsDisplay.colorClass
+          isBlob ? 'bg-red-100 text-red-600' : pointsDisplay.colorClass
         }`}>
           {points !== null ? points : '-'}
         </div>
@@ -851,6 +948,15 @@ function HoleRow({
               {score}
             </button>
           ))}
+          {/* Blob button - picked up / no score */}
+          <button
+            type="button"
+            onClick={handleBlob}
+            className="w-10 h-9 rounded-md text-sm font-medium border transition-colors bg-red-50 border-red-300 text-red-700 hover:bg-red-100"
+            title="Blob - picked up"
+          >
+            ✕
+          </button>
         </div>
       )}
     </div>

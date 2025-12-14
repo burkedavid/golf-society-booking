@@ -13,9 +13,10 @@ import {
 } from '@/lib/stableford'
 
 // Schema for hole score entry
+// grossScore: 0 = blob (picked up), 1-20 = actual score, null = not entered
 const holeScoreSchema = z.object({
   holeNumber: z.number().min(1).max(18),
-  grossScore: z.number().min(1).max(20).nullable(),
+  grossScore: z.number().min(0).max(20).nullable(),
 })
 
 // Schema for admin scorecard submission

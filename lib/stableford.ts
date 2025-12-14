@@ -86,7 +86,7 @@ export function calculateStrokesReceived(
  * - 2 under par (eagle): 4 points
  * - 3+ under par (albatross): 5 points
  *
- * @param grossScore - Player's actual strokes (null = picked up = 0 points)
+ * @param grossScore - Player's actual strokes (null or 0 = blob/picked up = 0 points)
  * @param par - Hole par (3, 4, or 5)
  * @param strokesReceived - Handicap strokes on this hole (can be negative)
  * @returns Stableford points (0-5)
@@ -96,8 +96,9 @@ export function calculateStablefordPoints(
   par: number,
   strokesReceived: number
 ): number {
-  // Picked up / no score = 0 points
-  if (grossScore === null) return 0
+  // Picked up / blob / no score = 0 points
+  // 0 is used as a sentinel value for "blob" (picked up ball)
+  if (grossScore === null || grossScore === 0) return 0
 
   const netScore = grossScore - strokesReceived
   const netVsPar = netScore - par
@@ -205,7 +206,7 @@ export function validateHoleSetup(holes: HoleSetup[]): { valid: boolean; errors:
  * Calculate all hole scores for a player.
  *
  * @param holes - Course hole setup
- * @param grossScores - Array of gross scores (index 0 = hole 1)
+ * @param grossScores - Array of gross scores (index 0 = hole 1), 0 = blob
  * @param playingHandicap - Player's playing handicap
  * @returns Array of hole score data
  */
@@ -216,8 +217,10 @@ export function calculateAllHoleScores(
 ): HoleScoreData[] {
   return holes.map((hole, index) => {
     const grossScore = grossScores[index] ?? null
+    const isBlob = grossScore === 0
     const strokesReceived = calculateStrokesReceived(playingHandicap, hole.strokeIndex)
-    const netScore = grossScore !== null ? grossScore - strokesReceived : null
+    // Net score is null for blob or not entered
+    const netScore = grossScore !== null && !isBlob ? grossScore - strokesReceived : null
     const points = calculateStablefordPoints(grossScore, hole.par, strokesReceived)
 
     return {
@@ -287,12 +290,12 @@ export function calculateCountback(holeScores: HoleScoreData[] | number[]): {
  * Check if all 18 holes have been entered.
  *
  * @param grossScores - Array of gross scores
- * @returns True if all holes are entered (including picked up as null)
+ * @returns True if all holes are entered (including blob as 0 or picked up as null)
  */
 export function isRoundComplete(grossScores: (number | null | undefined)[]): boolean {
   // Must have exactly 18 entries
   if (grossScores.length !== 18) return false
-  // Each entry must be a number or explicitly null (picked up)
+  // Each entry must be a number (including 0 for blob) or explicitly null (picked up)
   // undefined means not yet entered
   return grossScores.every(score => score !== undefined)
 }
