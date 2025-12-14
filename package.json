@@ -13,17 +13,17 @@
     "start": "next start",
     "lint": "next lint",
     "postinstall": "prisma generate",
-    "db:push": "node scripts/safe-db-push.js",
+    "db:push": "node scripts/safe-db-push.cjs",
     "db:push:unsafe": "prisma db push",
     "db:studio": "prisma studio",
-    "db:seed": "node prisma/seed.js",
-    "db:seed:production": "node prisma/seed-production.js",
-    "db:reset": "node scripts/reset-to-seed.js",
-    "db:migrate:reset": "node scripts/safe-migrate-reset.js",
+    "db:seed": "node prisma/seed.cjs",
+    "db:seed:production": "node prisma/seed-production.cjs",
+    "db:reset": "node scripts/reset-to-seed.cjs",
+    "db:migrate:reset": "node scripts/safe-migrate-reset.cjs",
     "db:migrate:reset:unsafe": "prisma migrate reset",
-    "db:backup": "node scripts/backup-database.js",
-    "db:backup:prod": "node scripts/backup-database.js production",
-    "db:backup:dev": "node scripts/backup-database.js development",
+    "db:backup": "node scripts/backup-database.cjs",
+    "db:backup:prod": "node scripts/backup-database.cjs production",
+    "db:backup:dev": "node scripts/backup-database.cjs development",
     "test:setup": "node tests/scripts/test-data-setup.js",
     "test:bookings": "node tests/scripts/test-bookings.js",
     "test:verify": "node tests/scripts/verify-system.js",
@@ -43,7 +43,7 @@
     "reset:clean": "npm run db:reset"
   },
   "prisma": {
-    "seed": "node prisma/seed.js"
+    "seed": "node prisma/seed.cjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.3.2",
