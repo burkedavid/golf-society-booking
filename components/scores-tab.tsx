@@ -1505,12 +1505,13 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                             </td>
                             <td className="px-1.5 py-1 text-center">
                               {editingScorecard ? (
-                                <Input
+                                <input
                                   type="text"
                                   inputMode="numeric"
                                   pattern="[0-9]*"
                                   maxLength={2}
-                                  className="w-11 h-7 text-center p-0.5 text-sm"
+                                  className="w-11 h-8 text-center rounded border border-gray-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                                  style={{ fontSize: '16px' }}
                                   value={editedHole?.grossScore ?? ''}
                                   onChange={(e) => {
                                     const val = e.target.value === '' ? null : parseInt(e.target.value)
@@ -1578,12 +1579,13 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                             </td>
                             <td className="px-1.5 py-1 text-center">
                               {editingScorecard ? (
-                                <Input
+                                <input
                                   type="text"
                                   inputMode="numeric"
                                   pattern="[0-9]*"
                                   maxLength={2}
-                                  className="w-11 h-7 text-center p-0.5 text-sm"
+                                  className="w-11 h-8 text-center rounded border border-gray-300 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                                  style={{ fontSize: '16px' }}
                                   value={editedHole?.grossScore ?? ''}
                                   onChange={(e) => {
                                     const val = e.target.value === '' ? null : parseInt(e.target.value)
