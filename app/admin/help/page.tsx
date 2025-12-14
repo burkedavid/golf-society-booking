@@ -86,6 +86,10 @@ export default function AdminHelpPage() {
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Courses</strong> - Manage courses, tees, and stroke indexes</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
               <span><strong>Create Outing</strong> - Add new golf outings, AGMs, or Christmas dinners</span>
             </li>
             <li className="flex items-start gap-2">
@@ -124,7 +128,7 @@ export default function AdminHelpPage() {
               </div>
               <div>
                 <strong className="text-red-800">Christmas Dinner</strong>
-                <p className="text-sm text-red-700">Festive events with full meal ordering (starters, mains, desserts). Limited to 1 guest per member.</p>
+                <p className="text-sm text-red-700">Festive events with full meal ordering (starters, mains, desserts). Up to 5 guests per member.</p>
               </div>
             </div>
             <div className="flex items-start gap-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
@@ -268,7 +272,7 @@ export default function AdminHelpPage() {
               </ul>
             </li>
             <li>Mark players who didn't play as <strong>DNS</strong></li>
-            <li>Save scores as you go - they auto-save on change</li>
+            <li>Click <strong>Save</strong> to save your changes</li>
           </ol>
 
           <h4 className="font-semibold mt-6">Leaderboard</h4>
@@ -408,6 +412,70 @@ export default function AdminHelpPage() {
       )
     },
     {
+      id: 'courses',
+      title: 'Course Management',
+      icon: <MapPin className="w-5 h-5" />,
+      description: 'Set up courses, tees, and stroke indexes for scoring',
+      content: (
+        <div className="space-y-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <p className="text-sm text-blue-700">
+              Course setup is required for member scorecard entry. Each course needs tees configured with
+              par, slope rating, course rating, and stroke indexes for all 18 holes.
+            </p>
+          </div>
+
+          <h4 className="font-semibold">Accessing Course Management</h4>
+          <p className="text-sm text-gray-600">
+            Go to <strong>Courses</strong> from the admin dashboard or user menu to manage your course library.
+          </p>
+
+          <h4 className="font-semibold mt-6">Adding a Course</h4>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Click <strong>Add Course</strong></li>
+            <li>Enter the course name and location</li>
+            <li>Save the course</li>
+            <li>Add tees to the course (see below)</li>
+          </ol>
+
+          <h4 className="font-semibold mt-6">Setting Up Tees</h4>
+          <p className="text-sm text-gray-600 mb-2">Each course can have multiple tees (e.g., White, Yellow, Red):</p>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Click <strong>Add Tee</strong> on a course</li>
+            <li>Enter tee details:
+              <ul className="ml-6 mt-1 space-y-1 list-disc">
+                <li><strong>Name</strong> - e.g., "White Tees", "Yellow Tees"</li>
+                <li><strong>Colour</strong> - Tee marker colour</li>
+                <li><strong>Gender</strong> - Men's or Ladies' tees</li>
+                <li><strong>Par</strong> - Total par for the course</li>
+                <li><strong>Course Rating</strong> - Official course rating</li>
+                <li><strong>Slope Rating</strong> - Official slope rating (used for handicap calculations)</li>
+              </ul>
+            </li>
+            <li>Enter <strong>Stroke Index</strong> for each hole (1-18)</li>
+            <li>Optionally enter par for each hole if it differs from standard</li>
+            <li>Save the tee</li>
+          </ol>
+
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-amber-800 mb-2">Stroke Index Importance</h4>
+            <p className="text-sm text-amber-700">
+              Stroke indexes determine which holes a player receives handicap strokes on.
+              SI 1 is the hardest hole, SI 18 is the easiest. This data is essential for
+              accurate Stableford point calculations.
+            </p>
+          </div>
+
+          <h4 className="font-semibold mt-6">Linking Course to Outing</h4>
+          <p className="text-sm text-gray-600">
+            On the outing's <strong>Scores</strong> tab, use the <strong>Course Setup</strong> section
+            to select a course and tee for the event. This enables member scorecard entry with
+            automatic point calculations.
+          </p>
+        </div>
+      )
+    },
+    {
       id: 'matchplay',
       title: 'Matchplay Competitions',
       icon: <GitBranch className="w-5 h-5" />,
@@ -515,7 +583,7 @@ export default function AdminHelpPage() {
             </div>
             <div className="flex items-center gap-2">
               <Lock className="w-4 h-4 text-amber-500" />
-              <span><strong>Reset Password</strong> - Send a new password to the member</span>
+              <span><strong>Reset Password</strong> - Set a new temporary password for the member</span>
             </div>
             <div className="flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-green-500" />

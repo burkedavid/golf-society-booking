@@ -938,87 +938,61 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                     hasEdits ? 'border-yellow-400 bg-yellow-50' : 'border-gray-200 bg-white'
                   }`}
                 >
-                  <div className="flex items-center gap-3">
+                  {/* Top row: Avatar, Name, Score input, Expand */}
+                  <div className="flex items-center gap-2">
                     <ProfileAvatar
                       user={{ name: player.name, profileImageUrl: player.profileImageUrl }}
                       size="sm"
                     />
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="font-medium text-gray-900 truncate">{player.name}</span>
                         {player.isGuest && (
-                          <Badge variant="secondary" className="text-xs">Guest</Badge>
+                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Guest</Badge>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        {player.handicap != null && (
+                          <span className="text-xs text-gray-500">H: {player.handicap}</span>
                         )}
                         {player.score?.enteredByMember && (
                           player.score?.isVerified ? (
                             <Badge
                               variant="default"
-                              className="text-xs bg-green-600 cursor-pointer hover:bg-green-700"
+                              className="text-[10px] px-1.5 py-0 bg-green-600 cursor-pointer hover:bg-green-700"
                               onClick={() => player.score?.id && verifyScore(player.score.id, false)}
                               title="Click to remove verification"
                             >
-                              <CheckCircle className="w-3 h-3 mr-1" />
+                              <CheckCircle className="w-2.5 h-2.5 mr-0.5" />
                               Verified
                             </Badge>
                           ) : (
-                            <Badge variant="outline" className="text-xs border-yellow-500 text-yellow-700 bg-yellow-50">
-                              <Clock className="w-3 h-3 mr-1" />
+                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-yellow-500 text-yellow-700 bg-yellow-50 whitespace-nowrap">
+                              <Clock className="w-2.5 h-2.5 mr-0.5" />
                               Member Entry
                             </Badge>
                           )
                         )}
                       </div>
-                      {player.handicap != null && (
-                        <span className="text-xs text-gray-500">H: {player.handicap}</span>
-                      )}
                     </div>
 
-                    {/* Quick Score Entry */}
-                    <div className="flex items-center gap-2">
-                      {/* View/Approve for member-entered unverified scores */}
-                      {player.score?.enteredByMember && !player.score?.isVerified && (
-                        <>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="h-7 px-2 text-xs"
-                            onClick={() => viewScorecard(player)}
-                            disabled={loadingScorecard}
-                          >
-                            {loadingScorecard ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <>
-                                <Eye className="w-3.5 h-3.5 mr-1" />
-                                View
-                              </>
-                            )}
-                          </Button>
-                          <Button
-                            size="sm"
-                            className="h-7 px-2 text-xs bg-green-600 hover:bg-green-700 text-white"
-                            onClick={() => player.score?.id && verifyScore(player.score.id, true)}
-                          >
-                            <Check className="w-3.5 h-3.5 mr-1" />
-                            Approve
-                          </Button>
-                        </>
-                      )}
-
+                    {/* Score Entry - always visible */}
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
                       {/* DNS Checkbox */}
                       <label className="flex items-center gap-1 text-xs text-gray-600 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={!!didNotPlay}
                           onChange={(e) => handleScoreChange(player.id, 'didNotPlay', e.target.checked)}
-                          className="rounded"
+                          className="rounded w-3.5 h-3.5"
                         />
-                        DNS
+                        <span className="hidden sm:inline">DNS</span>
                       </label>
 
                       {/* Total Points */}
                       <Input
                         type="number"
+                        inputMode="numeric"
                         min={0}
                         max={50}
                         value={totalPoints ?? ''}
@@ -1028,7 +1002,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                           e.target.value ? parseInt(e.target.value) : null
                         )}
                         disabled={!!didNotPlay}
-                        className="w-16 text-center"
+                        className="w-14 h-8 text-center text-sm"
                         placeholder="Pts"
                       />
 
@@ -1036,8 +1010,8 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                       <Button
                         variant="ghost"
                         size="sm"
+                        className="h-8 w-8 p-0"
                         onClick={() => togglePlayer(player.id)}
-                        className="p-1"
                       >
                         {isExpanded ? (
                           <ChevronUp className="w-4 h-4" />
@@ -1047,6 +1021,36 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                       </Button>
                     </div>
                   </div>
+
+                  {/* View/Approve buttons for member-entered unverified scores */}
+                  {player.score?.enteredByMember && !player.score?.isVerified && (
+                    <div className="flex items-center gap-2 mt-2 pt-2 border-t border-gray-100">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8 px-3 text-xs flex-1 sm:flex-none"
+                        onClick={() => viewScorecard(player)}
+                        disabled={loadingScorecard}
+                      >
+                        {loadingScorecard ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <>
+                            <Eye className="w-3.5 h-3.5 mr-1.5" />
+                            View Scorecard
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        size="sm"
+                        className="h-8 px-3 text-xs bg-green-600 hover:bg-green-700 text-white flex-1 sm:flex-none"
+                        onClick={() => player.score?.id && verifyScore(player.score.id, true)}
+                      >
+                        <Check className="w-3.5 h-3.5 mr-1.5" />
+                        Approve
+                      </Button>
+                    </div>
+                  )}
 
                   {/* Expanded Countback Entry */}
                   {isExpanded && (
@@ -1247,8 +1251,8 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
       {activeView === 'prizes' && (
         <div className="space-y-4">
           {/* Auto-assign button */}
-          <div className="flex justify-between items-center bg-gray-50 rounded-lg p-3">
-            <span className="text-sm text-gray-600">
+          <div className="bg-gray-50 rounded-lg p-3 space-y-3 sm:space-y-0 sm:flex sm:justify-between sm:items-center">
+            <span className="text-sm text-gray-600 block">
               Assign prizes based on scores
             </span>
             <div className="flex gap-2">
@@ -1256,21 +1260,22 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                 variant="outline"
                 size="sm"
                 onClick={autoAssignPodium}
+                className="flex-1 sm:flex-none text-xs sm:text-sm"
               >
-                Auto-Assign from Leaderboard
+                Auto-Assign
               </Button>
               <Button
                 onClick={savePrizes}
                 disabled={saving}
                 size="sm"
-                className="bg-yellow-600 hover:bg-yellow-700"
+                className="bg-yellow-600 hover:bg-yellow-700 flex-1 sm:flex-none text-xs sm:text-sm"
               >
                 {saving ? (
                   <RefreshCw className="w-4 h-4 mr-1 animate-spin" />
                 ) : (
                   <Save className="w-4 h-4 mr-1" />
                 )}
-                Save Prizes
+                Save
               </Button>
             </div>
           </div>
