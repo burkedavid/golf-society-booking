@@ -343,36 +343,31 @@ export function CourseLibraryClient() {
           <CardContent className="py-12 text-center">
             <MapPin className="w-12 h-12 mx-auto text-gray-300 mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">No courses yet</h3>
-            <p className="text-gray-500 mb-4">Add your first golf course to get started</p>
-            <Button onClick={openAddCourse} className="bg-green-600 hover:bg-green-700">
-              <Plus className="w-4 h-4 mr-2" />
-              Add Course
-            </Button>
+            <p className="text-gray-500">Add your first golf course using the button above</p>
           </CardContent>
         </Card>
       ) : (
         <Accordion type="single" collapsible className="space-y-4">
           {courses.map(course => (
             <AccordionItem key={course.id} value={course.id} className="bg-white border rounded-lg shadow-sm">
-              <AccordionTrigger className="px-6 py-4 hover:no-underline">
-                <div className="flex items-center justify-between w-full pr-4">
-                  <div className="flex items-center gap-3">
-                    <MapPin className="w-5 h-5 text-green-600" />
-                    <div className="text-left">
-                      <h3 className="font-semibold text-gray-900">{course.name}</h3>
+              <AccordionTrigger className="px-4 sm:px-6 py-3 sm:py-4 hover:no-underline">
+                <div className="flex items-center justify-between w-full pr-2 gap-2">
+                  <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                    <MapPin className="w-5 h-5 text-green-600 flex-shrink-0" />
+                    <div className="text-left min-w-0">
+                      <h3 className="font-semibold text-gray-900 text-sm sm:text-base">{course.name}</h3>
                       {course.location && (
-                        <p className="text-sm text-gray-500">{course.location}</p>
+                        <p className="text-xs sm:text-sm text-gray-500 truncate">{course.location}</p>
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="mr-2">
-                      {course.tees.length} tee{course.tees.length !== 1 ? 's' : ''}
-                    </Badge>
+                  <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0 text-xs text-gray-500">
+                    <span className="whitespace-nowrap">{course.tees.length} tee{course.tees.length !== 1 ? 's' : ''}</span>
                     {course.usageCount > 0 && (
-                      <Badge variant="secondary" className="mr-2">
-                        Used in {course.usageCount} outing{course.usageCount !== 1 ? 's' : ''}
-                      </Badge>
+                      <>
+                        <span className="hidden sm:inline">•</span>
+                        <span className="whitespace-nowrap hidden sm:inline">{course.usageCount} outing{course.usageCount !== 1 ? 's' : ''}</span>
+                      </>
                     )}
                   </div>
                 </div>
