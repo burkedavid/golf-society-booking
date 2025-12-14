@@ -447,7 +447,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   const isEditable = !isVerified
 
   return (
-    <div className="pb-48 sm:pb-24">
+    <div className="pb-40 sm:pb-24">
       {/* Header */}
       <div className={`shadow-xl ${isGuestEntry ? 'bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-800' : 'bg-gradient-to-r from-green-800 via-green-700 to-emerald-800'}`}>
         <div className="max-w-lg mx-auto px-4 py-4">
@@ -686,9 +686,9 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
         </div>
       </div>
 
-      {/* Fixed Save Button - positioned above bottom nav (h-16 + safe-area) */}
+      {/* Fixed Save Button - positioned above bottom nav (h-16) */}
       {isEditable && (
-        <div className="fixed bottom-24 left-0 right-0 bg-white border-t p-4 shadow-lg z-40 sm:bottom-0">
+        <div className="fixed bottom-16 left-0 right-0 bg-white border-t p-4 shadow-lg z-40 sm:bottom-0">
           <div className="max-w-lg mx-auto">
             <Button
               className={`w-full h-12 text-lg ${isGuestEntry ? 'bg-blue-600 hover:bg-blue-700' : 'bg-green-600 hover:bg-green-700'}`}
