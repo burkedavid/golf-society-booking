@@ -1506,14 +1506,21 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                             <td className="px-1.5 py-1 text-center">
                               {editingScorecard ? (
                                 <Input
-                                  type="number"
-                                  min="0"
-                                  max="15"
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  maxLength={2}
                                   className="w-11 h-7 text-center p-0.5 text-sm"
                                   value={editedHole?.grossScore ?? ''}
                                   onChange={(e) => {
                                     const val = e.target.value === '' ? null : parseInt(e.target.value)
+                                    if (val !== null && (val < 0 || val > 15)) return
                                     updateEditedHoleScore(hole.holeNumber, val)
+                                  }}
+                                  onFocus={(e) => {
+                                    setTimeout(() => {
+                                      e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                                    }, 300)
                                   }}
                                 />
                               ) : (
@@ -1572,14 +1579,21 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                             <td className="px-1.5 py-1 text-center">
                               {editingScorecard ? (
                                 <Input
-                                  type="number"
-                                  min="0"
-                                  max="15"
+                                  type="text"
+                                  inputMode="numeric"
+                                  pattern="[0-9]*"
+                                  maxLength={2}
                                   className="w-11 h-7 text-center p-0.5 text-sm"
                                   value={editedHole?.grossScore ?? ''}
                                   onChange={(e) => {
                                     const val = e.target.value === '' ? null : parseInt(e.target.value)
+                                    if (val !== null && (val < 0 || val > 15)) return
                                     updateEditedHoleScore(hole.holeNumber, val)
+                                  }}
+                                  onFocus={(e) => {
+                                    setTimeout(() => {
+                                      e.target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                                    }, 300)
                                   }}
                                 />
                               ) : (
