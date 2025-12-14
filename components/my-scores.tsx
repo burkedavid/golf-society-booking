@@ -349,48 +349,50 @@ export function MyScores() {
               <div>
                 <h4 className="text-sm font-medium text-gray-700 mb-2">Front 9</h4>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm border-collapse">
+                  <table className="w-full text-xs border-collapse">
                     <thead>
                       <tr className="bg-gray-50">
-                        <th className="border px-2 py-1 text-left">Hole</th>
+                        <th className="border px-1 py-1 text-left"></th>
                         {viewingScorecard.holeScores.slice(0, 9).map(h => (
-                          <th key={h.holeNumber} className="border px-2 py-1 text-center w-8">{h.holeNumber}</th>
+                          <th key={h.holeNumber} className="border px-0.5 py-1 text-center">{h.holeNumber}</th>
                         ))}
-                        <th className="border px-2 py-1 text-center bg-gray-100">Out</th>
+                        <th className="border px-1 py-1 text-center bg-gray-100">Out</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr>
-                        <td className="border px-2 py-1 font-medium">Par</td>
+                        <td className="border px-1 py-1 font-medium">Par</td>
                         {viewingScorecard.holeScores.slice(0, 9).map(h => (
-                          <td key={h.holeNumber} className="border px-2 py-1 text-center text-gray-500">{h.par}</td>
+                          <td key={h.holeNumber} className="border px-0.5 py-1 text-center text-gray-500">{h.par}</td>
                         ))}
-                        <td className="border px-2 py-1 text-center bg-gray-100 font-medium">
+                        <td className="border px-1 py-1 text-center bg-gray-100 font-medium">
                           {viewingScorecard.holeScores.slice(0, 9).reduce((sum, h) => sum + h.par, 0)}
                         </td>
                       </tr>
                       <tr>
-                        <td className="border px-2 py-1 font-medium">SI</td>
+                        <td className="border px-1 py-1 font-medium">SI</td>
                         {viewingScorecard.holeScores.slice(0, 9).map(h => (
-                          <td key={h.holeNumber} className="border px-2 py-1 text-center text-gray-400 text-xs">{h.strokeIndex}</td>
+                          <td key={h.holeNumber} className="border px-0.5 py-1 text-center text-gray-400">{h.strokeIndex}</td>
                         ))}
-                        <td className="border px-2 py-1 text-center bg-gray-100"></td>
+                        <td className="border px-1 py-1 text-center bg-gray-100"></td>
                       </tr>
                       <tr className="bg-green-50">
-                        <td className="border px-2 py-1 font-medium">Gross</td>
+                        <td className="border px-1 py-1 font-medium">Gross</td>
                         {viewingScorecard.holeScores.slice(0, 9).map(h => (
-                          <td key={h.holeNumber} className="border px-2 py-1 text-center font-medium">{h.grossScore ?? '-'}</td>
+                          <td key={h.holeNumber} className="border px-0.5 py-1 text-center font-medium">
+                            {h.grossScore === 0 ? '✕' : (h.grossScore ?? '-')}
+                          </td>
                         ))}
-                        <td className="border px-2 py-1 text-center bg-green-100 font-bold">
+                        <td className="border px-1 py-1 text-center bg-green-100 font-bold">
                           {viewingScorecard.holeScores.slice(0, 9).reduce((sum, h) => sum + (h.grossScore || 0), 0)}
                         </td>
                       </tr>
                       <tr className="bg-blue-50">
-                        <td className="border px-2 py-1 font-medium">Pts</td>
+                        <td className="border px-1 py-1 font-medium">Pts</td>
                         {viewingScorecard.holeScores.slice(0, 9).map(h => (
-                          <td key={h.holeNumber} className="border px-2 py-1 text-center font-medium">{h.points ?? '-'}</td>
+                          <td key={h.holeNumber} className="border px-0.5 py-1 text-center font-medium">{h.points ?? '-'}</td>
                         ))}
-                        <td className="border px-2 py-1 text-center bg-blue-100 font-bold">
+                        <td className="border px-1 py-1 text-center bg-blue-100 font-bold">
                           {viewingScorecard.holeScores.slice(0, 9).reduce((sum, h) => sum + (h.points || 0), 0)}
                         </td>
                       </tr>
@@ -403,59 +405,61 @@ export function MyScores() {
               <div>
                 <h4 className="text-sm font-medium text-gray-700 mb-2">Back 9</h4>
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm border-collapse">
+                  <table className="w-full text-xs border-collapse">
                     <thead>
                       <tr className="bg-gray-50">
-                        <th className="border px-2 py-1 text-left">Hole</th>
+                        <th className="border px-1 py-1 text-left"></th>
                         {viewingScorecard.holeScores.slice(9, 18).map(h => (
-                          <th key={h.holeNumber} className="border px-2 py-1 text-center w-8">{h.holeNumber}</th>
+                          <th key={h.holeNumber} className="border px-0.5 py-1 text-center">{h.holeNumber}</th>
                         ))}
-                        <th className="border px-2 py-1 text-center bg-gray-100">In</th>
-                        <th className="border px-2 py-1 text-center bg-gray-200">Tot</th>
+                        <th className="border px-1 py-1 text-center bg-gray-100">In</th>
+                        <th className="border px-1 py-1 text-center bg-gray-200">Tot</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr>
-                        <td className="border px-2 py-1 font-medium">Par</td>
+                        <td className="border px-1 py-1 font-medium">Par</td>
                         {viewingScorecard.holeScores.slice(9, 18).map(h => (
-                          <td key={h.holeNumber} className="border px-2 py-1 text-center text-gray-500">{h.par}</td>
+                          <td key={h.holeNumber} className="border px-0.5 py-1 text-center text-gray-500">{h.par}</td>
                         ))}
-                        <td className="border px-2 py-1 text-center bg-gray-100 font-medium">
+                        <td className="border px-1 py-1 text-center bg-gray-100 font-medium">
                           {viewingScorecard.holeScores.slice(9, 18).reduce((sum, h) => sum + h.par, 0)}
                         </td>
-                        <td className="border px-2 py-1 text-center bg-gray-200 font-bold">
+                        <td className="border px-1 py-1 text-center bg-gray-200 font-bold">
                           {viewingScorecard.holeScores.reduce((sum, h) => sum + h.par, 0)}
                         </td>
                       </tr>
                       <tr>
-                        <td className="border px-2 py-1 font-medium">SI</td>
+                        <td className="border px-1 py-1 font-medium">SI</td>
                         {viewingScorecard.holeScores.slice(9, 18).map(h => (
-                          <td key={h.holeNumber} className="border px-2 py-1 text-center text-gray-400 text-xs">{h.strokeIndex}</td>
+                          <td key={h.holeNumber} className="border px-0.5 py-1 text-center text-gray-400">{h.strokeIndex}</td>
                         ))}
-                        <td className="border px-2 py-1 text-center bg-gray-100"></td>
-                        <td className="border px-2 py-1 text-center bg-gray-200"></td>
+                        <td className="border px-1 py-1 text-center bg-gray-100"></td>
+                        <td className="border px-1 py-1 text-center bg-gray-200"></td>
                       </tr>
                       <tr className="bg-green-50">
-                        <td className="border px-2 py-1 font-medium">Gross</td>
+                        <td className="border px-1 py-1 font-medium">Gross</td>
                         {viewingScorecard.holeScores.slice(9, 18).map(h => (
-                          <td key={h.holeNumber} className="border px-2 py-1 text-center font-medium">{h.grossScore ?? '-'}</td>
+                          <td key={h.holeNumber} className="border px-0.5 py-1 text-center font-medium">
+                            {h.grossScore === 0 ? '✕' : (h.grossScore ?? '-')}
+                          </td>
                         ))}
-                        <td className="border px-2 py-1 text-center bg-green-100 font-bold">
+                        <td className="border px-1 py-1 text-center bg-green-100 font-bold">
                           {viewingScorecard.holeScores.slice(9, 18).reduce((sum, h) => sum + (h.grossScore || 0), 0)}
                         </td>
-                        <td className="border px-2 py-1 text-center bg-green-200 font-bold">
+                        <td className="border px-1 py-1 text-center bg-green-200 font-bold">
                           {viewingScorecard.holeScores.reduce((sum, h) => sum + (h.grossScore || 0), 0)}
                         </td>
                       </tr>
                       <tr className="bg-blue-50">
-                        <td className="border px-2 py-1 font-medium">Pts</td>
+                        <td className="border px-1 py-1 font-medium">Pts</td>
                         {viewingScorecard.holeScores.slice(9, 18).map(h => (
-                          <td key={h.holeNumber} className="border px-2 py-1 text-center font-medium">{h.points ?? '-'}</td>
+                          <td key={h.holeNumber} className="border px-0.5 py-1 text-center font-medium">{h.points ?? '-'}</td>
                         ))}
-                        <td className="border px-2 py-1 text-center bg-blue-100 font-bold">
+                        <td className="border px-1 py-1 text-center bg-blue-100 font-bold">
                           {viewingScorecard.holeScores.slice(9, 18).reduce((sum, h) => sum + (h.points || 0), 0)}
                         </td>
-                        <td className="border px-2 py-1 text-center bg-blue-200 font-bold">
+                        <td className="border px-1 py-1 text-center bg-blue-200 font-bold">
                           {viewingScorecard.holeScores.reduce((sum, h) => sum + (h.points || 0), 0)}
                         </td>
                       </tr>
