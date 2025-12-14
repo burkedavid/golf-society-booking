@@ -860,19 +860,25 @@ function HoleRow({
     e.target.select()
   }
 
+  // Golf standard card background colors based on score
+  const getCardStyle = () => {
+    if (isBlob) return 'bg-slate-100 border-slate-300'
+    if (grossScore === null) return 'bg-gray-50 border-gray-200'
+    if (points === null) return 'bg-white border-gray-200'
+    if (points >= 4) return 'bg-amber-50 border-amber-200' // Eagle+
+    if (points === 3) return 'bg-red-50 border-red-200' // Birdie
+    if (points === 2) return 'bg-white border-gray-200' // Par
+    if (points === 1) return 'bg-sky-50 border-sky-200' // Bogey
+    return 'bg-slate-100 border-slate-300' // Double bogey+
+  }
+
   return (
-    <div className={`p-3 rounded-lg border ${
-      isBlob
-        ? 'bg-red-50 border-red-200'
-        : grossScore !== null
-          ? points !== null && points >= 2 ? 'bg-green-50 border-green-200' : 'bg-white border-gray-200'
-          : 'bg-gray-50 border-gray-200'
-    }`}>
+    <div className={`p-3 rounded-lg border ${getCardStyle()}`}>
       {/* Main row */}
       <div className="flex items-center gap-2">
         {/* Hole Number */}
         <div className={`w-8 h-8 rounded-full text-white flex items-center justify-center text-sm font-bold flex-shrink-0 ${
-          isBlob ? 'bg-red-500' : 'bg-gray-800'
+          isBlob ? 'bg-slate-500' : 'bg-gray-800'
         }`}>
           {holeNumber}
         </div>
@@ -900,8 +906,8 @@ function HoleRow({
               disabled={disabled}
               className={`w-full h-10 text-center text-lg font-bold rounded-lg border ${
                 disabled
-                  ? 'bg-red-100 border-red-200 text-red-400'
-                  : 'bg-red-100 border-red-300 text-red-600 hover:bg-red-200'
+                  ? 'bg-slate-100 border-slate-200 text-slate-400'
+                  : 'bg-slate-200 border-slate-400 text-slate-600 hover:bg-slate-300'
               }`}
             >
               ✕
@@ -930,13 +936,14 @@ function HoleRow({
 
         {/* Points */}
         <div className={`w-12 h-10 rounded-lg flex items-center justify-center font-bold text-lg flex-shrink-0 ${
-          isBlob ? 'bg-red-100 text-red-600' : pointsDisplay.colorClass
+          isBlob ? 'bg-slate-200 text-slate-600' : pointsDisplay.colorClass
         }`}>
           {points !== null ? points : '-'}
         </div>
       </div>
 
       {/* Quick Score Buttons - only show when editable and no score entered */}
+      {/* Quick Score Buttons - golf standard colors: red=birdie, white=par, blue=bogey */}
       {!disabled && grossScore === null && (
         <div className="flex gap-1.5 mt-2 justify-center">
           {quickScores.map(score => (
@@ -946,10 +953,10 @@ function HoleRow({
               onClick={() => handleQuickScore(score)}
               className={`w-10 h-9 rounded-md text-sm font-medium border transition-colors ${
                 score === par
-                  ? 'bg-green-100 border-green-300 text-green-800 hover:bg-green-200'
+                  ? 'bg-white border-gray-300 text-gray-800 hover:bg-gray-50'
                   : score < par
-                  ? 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100'
-                  : 'bg-gray-100 border-gray-300 text-gray-700 hover:bg-gray-200'
+                  ? 'bg-red-50 border-red-300 text-red-700 hover:bg-red-100'
+                  : 'bg-sky-50 border-sky-300 text-sky-700 hover:bg-sky-100'
               }`}
             >
               {score}
@@ -959,7 +966,7 @@ function HoleRow({
           <button
             type="button"
             onClick={handleBlob}
-            className="w-10 h-9 rounded-md text-sm font-medium border transition-colors bg-red-50 border-red-300 text-red-700 hover:bg-red-100"
+            className="w-10 h-9 rounded-md text-sm font-medium border transition-colors bg-slate-200 border-slate-400 text-slate-600 hover:bg-slate-300"
             title="Blob - picked up"
           >
             ✕

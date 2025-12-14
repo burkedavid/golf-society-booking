@@ -351,6 +351,12 @@ export function formatPoints(points: number): string {
 
 /**
  * Get display data for points (text and color class).
+ * Uses golf industry standard colors:
+ * - Eagle+: Gold/Orange
+ * - Birdie: Red/Pink
+ * - Par: White/Neutral
+ * - Bogey: Light Blue
+ * - Double Bogey+: Dark Blue/Navy
  *
  * @param points - Stableford points (or null)
  * @returns Object with colorClass and text
@@ -359,11 +365,11 @@ export function getPointsDisplay(points: number | null): { colorClass: string; t
   if (points === null) {
     return { colorClass: 'bg-gray-100 text-gray-400', text: '-' }
   }
-  if (points >= 4) return { colorClass: 'bg-purple-100 text-purple-700', text: points.toString() }
-  if (points === 3) return { colorClass: 'bg-green-100 text-green-700', text: '3' }
-  if (points === 2) return { colorClass: 'bg-blue-100 text-blue-700', text: '2' }
-  if (points === 1) return { colorClass: 'bg-yellow-100 text-yellow-700', text: '1' }
-  return { colorClass: 'bg-red-100 text-red-700', text: '0' }
+  if (points >= 4) return { colorClass: 'bg-amber-100 text-amber-700', text: points.toString() } // Eagle+: Gold
+  if (points === 3) return { colorClass: 'bg-red-100 text-red-700', text: '3' } // Birdie: Red
+  if (points === 2) return { colorClass: 'bg-gray-100 text-gray-700', text: '2' } // Par: Neutral
+  if (points === 1) return { colorClass: 'bg-sky-100 text-sky-700', text: '1' } // Bogey: Light Blue
+  return { colorClass: 'bg-slate-200 text-slate-700', text: '0' } // Double Bogey+: Dark Blue/Gray
 }
 
 // ============================================
