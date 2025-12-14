@@ -52,6 +52,7 @@ export async function processProfileImage(buffer: Buffer): Promise<Buffer> {
       fit: 'cover',      // Crop to square
       position: 'center' // Center the crop
     })
+    .flatten({ background: '#ffffff' }) // Replace transparency with white (for WebP/PNG with no background)
     .jpeg({
       quality: 80,       // Good quality, small size
       progressive: true  // Faster perceived loading
