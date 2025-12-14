@@ -72,12 +72,13 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
   const [updatingPayment, setUpdatingPayment] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'bookings' | 'scores'>('bookings')
 
-  // Determine if scores tab should be shown (golf outings only, on or after event date)
+  // Determine if scores tab should be shown (golf outings only)
   const eventDate = new Date(outing.date)
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   eventDate.setHours(0, 0, 0, 0)
-  const showScoresTab = outing.eventType === 'golf_outing' && eventDate <= today
+  const isEventDay = eventDate <= today
+  const showScoresTab = outing.eventType === 'golf_outing'
 
   // Calculate total people
   const totalPeople = outing.bookings.reduce((total: number, booking: any) => {

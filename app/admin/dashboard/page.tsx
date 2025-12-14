@@ -7,8 +7,7 @@ import { prisma } from '@/lib/db'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
-import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Star, TrendingUp, Settings, Plus, TreePine, UserCheck, ChevronDown, ChevronUp, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock } from 'lucide-react'
-import { UserMenu } from '@/components/user-menu'
+import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Star, TrendingUp, Settings, Plus, TreePine, UserCheck, ChevronDown, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 
 // Helper function to get event-specific styling and icons
@@ -474,26 +473,26 @@ export default async function AdminDashboard() {
                       {/* Content */}
                       <div className="p-3 sm:p-4">
                         {/* Stats Grid - 4 cols */}
-                        <div className="grid grid-cols-4 gap-2 sm:gap-3 mb-3">
-                          <div className="text-center p-2 bg-blue-50 rounded-lg">
-                            <CalendarDays className="w-4 h-4 mx-auto text-blue-600 mb-1" />
-                            <p className="text-xs font-semibold text-gray-900">{new Date(outing.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</p>
-                            <p className="text-[10px] text-gray-500">{outing.time}</p>
+                        <div className="grid grid-cols-4 gap-2 sm:gap-4 mb-3">
+                          <div className="text-center p-2 sm:p-4 bg-blue-50 rounded-lg">
+                            <CalendarDays className="w-4 h-4 sm:w-6 sm:h-6 mx-auto text-blue-600 mb-1" />
+                            <p className="text-xs sm:text-sm font-semibold text-gray-900">{new Date(outing.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</p>
+                            <p className="text-[10px] sm:text-xs text-gray-500">{outing.time}</p>
                           </div>
-                          <div className="text-center p-2 bg-green-50 rounded-lg">
-                            <Users className="w-4 h-4 mx-auto text-green-600 mb-1" />
-                            <p className="text-xs font-semibold text-gray-900">{totalPeople}/{outing.capacity}</p>
-                            <p className="text-[10px] text-gray-500">{availableSpaces} left</p>
+                          <div className="text-center p-2 sm:p-4 bg-green-50 rounded-lg">
+                            <Users className="w-4 h-4 sm:w-6 sm:h-6 mx-auto text-green-600 mb-1" />
+                            <p className="text-xs sm:text-sm font-semibold text-gray-900">{totalPeople}/{outing.capacity}</p>
+                            <p className="text-[10px] sm:text-xs text-gray-500">{availableSpaces} left</p>
                           </div>
-                          <div className="text-center p-2 bg-amber-50 rounded-lg">
-                            <PoundSterling className="w-4 h-4 mx-auto text-amber-600 mb-1" />
-                            <p className="text-xs font-semibold text-gray-900">£{totalRevenue.toFixed(0)}</p>
-                            <p className="text-[10px] text-gray-500">{outing.bookings.length} bookings</p>
+                          <div className="text-center p-2 sm:p-4 bg-amber-50 rounded-lg">
+                            <PoundSterling className="w-4 h-4 sm:w-6 sm:h-6 mx-auto text-amber-600 mb-1" />
+                            <p className="text-xs sm:text-sm font-semibold text-gray-900">£{totalRevenue.toFixed(0)}</p>
+                            <p className="text-[10px] sm:text-xs text-gray-500">{outing.bookings.length} bookings</p>
                           </div>
-                          <div className="text-center p-2 bg-red-50 rounded-lg">
-                            <Clock className="w-4 h-4 mx-auto text-red-600 mb-1" />
-                            <p className="text-xs font-semibold text-gray-900">{new Date(outing.registrationDeadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</p>
-                            <p className="text-[10px] text-gray-500">Deadline</p>
+                          <div className="text-center p-2 sm:p-4 bg-red-50 rounded-lg">
+                            <Clock className="w-4 h-4 sm:w-6 sm:h-6 mx-auto text-red-600 mb-1" />
+                            <p className="text-xs sm:text-sm font-semibold text-gray-900">{new Date(outing.registrationDeadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</p>
+                            <p className="text-[10px] sm:text-xs text-gray-500">Deadline</p>
                           </div>
                         </div>
 
