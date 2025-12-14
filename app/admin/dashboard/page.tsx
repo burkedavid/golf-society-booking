@@ -100,7 +100,10 @@ export default async function AdminDashboard() {
     }
   })
 
-  const totalRevenue = await prisma.booking.aggregate({
+  const totalOwed = await prisma.booking.aggregate({
+    where: {
+      paymentStatus: 'pending'
+    },
     _sum: {
       totalCost: true
     }
@@ -262,15 +265,15 @@ export default async function AdminDashboard() {
           </Card>
 
           <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-yellow-600 to-orange-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
+            <CardHeader className="bg-gradient-to-r from-red-600 to-rose-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
               <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
                 <PoundSterling className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                Revenue
+                Owed
               </CardTitle>
             </CardHeader>
             <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">£{totalRevenue._sum.totalCost?.toFixed(2) || '0.00'}</div>
-              <p className="text-xs sm:text-sm text-gray-600">All time</p>
+              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">£{totalOwed._sum.totalCost?.toFixed(0) || '0'}</div>
+              <p className="text-xs sm:text-sm text-gray-600">Unpaid</p>
             </CardContent>
           </Card>
 
@@ -561,71 +564,56 @@ export default async function AdminDashboard() {
           </CardContent>
         </Card>
 
-        {/* Past Outings Section - Subtle and Collapsible */}
+        {/* Past Outings Section */}
         {pastOutings.length > 0 && (
-          <Card className="shadow-lg border-0 bg-white/60 backdrop-blur-sm mt-8">
-            <CardContent className="p-4 sm:p-6">
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm mt-6">
+            <CardContent className="p-3 sm:p-4">
               <details className="group">
                 <summary className="cursor-pointer list-none">
-                  <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors border border-gray-200">
+                  <div className="flex items-center justify-between p-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
                     <div className="flex items-center">
                       <History className="w-4 h-4 mr-2 text-gray-600" />
-                      <h3 className="font-semibold text-gray-700">Previous Outings</h3>
-                      <span className="ml-2 text-sm text-gray-500">({pastOutings.length})</span>
+                      <h3 className="font-semibold text-gray-700 text-sm">Previous Outings</h3>
+                      <span className="ml-2 text-xs text-gray-500">({pastOutings.length})</span>
                     </div>
-                    <div className="text-gray-500 group-open:rotate-180 transition-transform">
-                      <ChevronDown className="w-5 h-5" />
-                    </div>
+                    <ChevronDown className="w-4 h-4 text-gray-500 group-open:rotate-180 transition-transform" />
                   </div>
                 </summary>
-                
-                <div className="mt-4 space-y-4">
+
+                <div className="mt-3 space-y-2">
                   {pastOutings.map((outing: any) => {
                     const totalPeople = outing.bookings.reduce((total: number, booking: any) => {
                       const guests = JSON.parse(booking.guests || '[]')
                       return total + 1 + guests.length
                     }, 0)
                     const totalRevenue = outing.bookings.reduce((sum: number, booking: any) => sum + booking.totalCost, 0)
+                    const unpaidCount = outing.bookings.filter((b: any) => b.paymentStatus === 'pending').length
                     const eventConfig = getEventConfig(outing.eventType)
                     const EventIcon = eventConfig.icon
 
                     return (
-                      <div key={outing.id} className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow opacity-75">
-                        {/* Mobile: Stack vertically, Desktop: Single row */}
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
-                          {/* Event name and date */}
-                          <div className="flex items-center space-x-2">
-                            <EventIcon className="w-4 h-4 text-gray-500 flex-shrink-0" />
-                            <h4 className="font-medium text-gray-800">{outing.name}</h4>
-                            <span className="text-sm text-gray-500 hidden sm:inline">•</span>
-                            <span className="text-sm text-gray-600 hidden sm:inline">{formatDateUK(outing.date)}</span>
-                          </div>
-
-                          {/* Mobile: Date on separate line */}
-                          <div className="text-sm text-gray-600 sm:hidden pl-6">
-                            {formatDateUK(outing.date)}
-                          </div>
-
-                          {/* Stats and button - always visible */}
-                          <div className="flex items-center justify-between sm:justify-end space-x-3 sm:space-x-4 text-sm text-gray-500">
-                            <div className="flex items-center space-x-3 sm:space-x-4">
-                              <div className="flex items-center">
-                                <Users className="w-3 h-3 mr-1" />
-                                {totalPeople}/{outing.capacity}
-                              </div>
-                              <div className="flex items-center">
-                                <PoundSterling className="w-3 h-3 mr-1" />
-                                £{totalRevenue.toFixed(2)}
+                      <Link key={outing.id} href={`/admin/bookings/${outing.id}`}>
+                        <div className={`bg-white border rounded-lg p-3 hover:shadow-md transition-all cursor-pointer ${unpaidCount > 0 ? 'border-red-200 bg-red-50/50' : 'border-gray-200'}`}>
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                              <EventIcon className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                              <div className="min-w-0">
+                                <h4 className="font-medium text-gray-800 text-sm truncate">{outing.name}</h4>
+                                <p className="text-xs text-gray-500">{new Date(outing.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</p>
                               </div>
                             </div>
-                            <Link href={`/admin/bookings/${outing.id}`}>
-                              <Button size="sm" variant="outline" className="text-xs whitespace-nowrap">
-                                View Details
-                              </Button>
-                            </Link>
+                            <div className="flex items-center gap-2 flex-shrink-0">
+                              <span className="text-xs text-gray-500">{totalPeople} booked</span>
+                              <span className="text-xs font-medium text-green-700">£{totalRevenue.toFixed(0)}</span>
+                              {unpaidCount > 0 && (
+                                <span className="text-xs font-semibold text-red-700 bg-red-100 px-2 py-0.5 rounded-full">
+                                  {unpaidCount} unpaid
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
-                      </div>
+                      </Link>
                     )
                   })}
                 </div>
