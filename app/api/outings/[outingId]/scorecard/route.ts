@@ -338,10 +338,13 @@ export async function PUT(
     const calculatedHoles = submittedHoles.map((hole, index) => {
       const setup = holeSetup[index]
       const strokesReceived = calculateStrokesReceived(playingHandicap, setup.strokeIndex)
-      const points = hole.grossScore
+      // Use !== null to handle blob (0) correctly - 0 is falsy but valid
+      const points = hole.grossScore !== null
         ? calculateStablefordPoints(hole.grossScore, setup.par, strokesReceived)
         : null
-      const netScore = hole.grossScore ? hole.grossScore - strokesReceived : null
+      // Blob (0) should have no net score
+      const isBlob = hole.grossScore === 0
+      const netScore = hole.grossScore !== null && !isBlob ? hole.grossScore - strokesReceived : null
 
       return {
         holeNumber: hole.holeNumber,
