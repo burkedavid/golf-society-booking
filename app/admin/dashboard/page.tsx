@@ -451,7 +451,7 @@ export default async function AdminDashboard() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 min-w-0 flex-1">
                             <EventIcon className={`w-5 h-5 flex-shrink-0 ${eventConfig.colors.iconColor}`} />
-                            <h3 className="font-bold text-white text-base sm:text-lg truncate">{outing.name}</h3>
+                            <h3 className="font-bold text-white text-base sm:text-lg">{outing.name}</h3>
                           </div>
                           <div className="flex items-center gap-2 flex-shrink-0">
                             {outing.memberPrice === 0 && (outing.guestPrice === 0 || outing.guestPrice === null) ? (

@@ -640,26 +640,26 @@ export default function AdminHelpPage() {
           </p>
 
           <div className="bg-gray-100 border rounded-lg p-4 mt-2">
-            <p className="text-sm font-mono text-center text-lg">OSULLIVAN-GOLF-MAR15-A7B2</p>
+            <p className="text-sm font-mono text-center text-lg">OSUL-GO-0315-042</p>
           </div>
 
-          <h4 className="font-semibold mt-4">Reference Format</h4>
+          <h4 className="font-semibold mt-4">Reference Format (16 chars max - bank safe)</h4>
           <ul className="space-y-2 text-sm">
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>LASTNAME</strong> - Member's surname in uppercase</span>
+              <span><strong>OSUL</strong> - First 4 letters of surname</span>
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>EVENT TYPE</strong> - GOLF, XMAS, or AGM</span>
+              <span><strong>GO/XM/AG</strong> - Event type code (Golf/Xmas/AGM)</span>
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>DATE</strong> - Event date (e.g., MAR15)</span>
+              <span><strong>0315</strong> - Event date (MMDD format)</span>
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>CODE</strong> - Unique 4-character identifier</span>
+              <span><strong>042</strong> - Member number (last 3 digits)</span>
             </li>
           </ul>
 
