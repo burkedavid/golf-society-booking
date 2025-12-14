@@ -3,7 +3,7 @@
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { LayoutDashboard, Users, Trophy, Flag, HelpCircle } from 'lucide-react'
+import { LayoutDashboard, Users, Trophy, PlusCircle, HelpCircle } from 'lucide-react'
 
 export function AdminBottomNav() {
   const { data: session } = useSession()
@@ -18,7 +18,7 @@ export function AdminBottomNav() {
     { href: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { href: '/admin/members', icon: Users, label: 'Members' },
     { href: '/admin/competitions', icon: Trophy, label: 'Compete' },
-    { href: '/admin/courses', icon: Flag, label: 'Courses' },
+    { href: '/admin/outings/create', icon: PlusCircle, label: 'Create' },
     { href: '/admin/help', icon: HelpCircle, label: 'Help' },
   ]
 

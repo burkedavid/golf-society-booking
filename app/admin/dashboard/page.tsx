@@ -7,7 +7,7 @@ import { prisma } from '@/lib/db'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
-import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Star, TrendingUp, Settings, Plus, TreePine, UserCheck, ChevronDown, ChevronUp, History, CreditCard, Swords, MapPin } from 'lucide-react'
+import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Star, TrendingUp, Settings, Plus, TreePine, UserCheck, ChevronDown, ChevronUp, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck } from 'lucide-react'
 import { UserMenu } from '@/components/user-menu'
 import { formatDateUK } from '@/lib/utils'
 
@@ -119,6 +119,24 @@ export default async function AdminDashboard() {
   const paidMembers = subscriptionStats.find(stat => stat.subscriptionPaid)?._count.subscriptionPaid || 0
   const unpaidMembers = subscriptionStats.find(stat => !stat.subscriptionPaid)?._count.subscriptionPaid || 0
 
+  // Count scorecards pending admin approval
+  const pendingApproval = await prisma.score.count({
+    where: {
+      enteredByMember: true,
+      isVerified: false,
+      totalPoints: { not: null }
+    }
+  })
+
+  // Count past golf outings needing scores
+  const outingsNeedingScores = await prisma.outing.count({
+    where: {
+      eventType: 'golf_outing',
+      date: { lt: today },
+      scoresStatus: { in: ['no_scores', 'partial'] }
+    }
+  })
+
   // Fetch active competitions
   const activeCompetitions = await prisma.competition.findMany({
     where: {
@@ -201,49 +219,17 @@ export default async function AdminDashboard() {
         </div>
       </div>
 
-      {/* Mobile Navigation - Only show on small screens */}
-      <div className="sm:hidden bg-green-700 border-t border-green-600">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex justify-center space-x-2 py-3">
-            <Link href="/admin/members">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-green-600">
-                <UserCog className="w-4 h-4 mr-1" />
-                Members
-              </Button>
-            </Link>
-            <Link href="/admin/competitions">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-green-600">
-                <Trophy className="w-4 h-4 mr-1" />
-                Comps
-              </Button>
-            </Link>
-            <Link href="/admin/courses">
-              <Button variant="ghost" size="sm" className="text-white hover:bg-green-600">
-                <MapPin className="w-4 h-4 mr-1" />
-                Courses
-              </Button>
-            </Link>
-            <Link href="/admin/outings/create">
-              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                <Plus className="w-4 h-4 mr-1" />
-                Create
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
-
       {/* Hero Section */}
       <div className="bg-gradient-to-r from-green-600 to-emerald-600 text-white py-4">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <p className="text-green-100">Members • Outings • Competitions • Courses</p>
+          <p className="text-green-100 whitespace-nowrap">Golf Society Management</p>
         </div>
       </div>
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
         {/* Mobile-Optimized Admin Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-3 lg:gap-4 mb-8 sm:mb-8 lg:mb-12">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-3 sm:gap-3 lg:gap-4 mb-8 sm:mb-8 lg:mb-12">
           <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
             <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
               <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
@@ -319,6 +305,32 @@ export default async function AdminDashboard() {
             <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
               <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{paidMembers}/{totalMembers}</div>
               <p className="text-xs sm:text-sm text-gray-600">{Math.round((paidMembers / totalMembers) * 100)}% paid</p>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
+            <CardHeader className="bg-gradient-to-r from-rose-500 to-pink-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
+              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
+                <ClipboardCheck className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                Approval
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
+              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{pendingApproval}</div>
+              <p className="text-xs sm:text-sm text-gray-600">Scores pending</p>
+            </CardContent>
+          </Card>
+
+          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
+            <CardHeader className="bg-gradient-to-r from-slate-500 to-slate-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
+              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
+                <ClipboardList className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                Scores
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
+              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{outingsNeedingScores}</div>
+              <p className="text-xs sm:text-sm text-gray-600">Outings need entry</p>
             </CardContent>
           </Card>
         </div>
