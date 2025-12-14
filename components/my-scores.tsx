@@ -376,6 +376,17 @@ export function MyScores() {
                         ))}
                         <td className="border px-1 py-1 text-center bg-gray-100"></td>
                       </tr>
+                      <tr className="bg-yellow-50">
+                        <td className="border px-1 py-1 font-medium text-yellow-700">+</td>
+                        {viewingScorecard.holeScores.slice(0, 9).map(h => (
+                          <td key={h.holeNumber} className="border px-0.5 py-1 text-center text-yellow-600">
+                            {h.strokesReceived > 0 ? h.strokesReceived : '-'}
+                          </td>
+                        ))}
+                        <td className="border px-1 py-1 text-center bg-yellow-100 font-medium text-yellow-700">
+                          {viewingScorecard.holeScores.slice(0, 9).reduce((sum, h) => sum + h.strokesReceived, 0)}
+                        </td>
+                      </tr>
                       <tr className="bg-green-50">
                         <td className="border px-1 py-1 font-medium">Gross</td>
                         {viewingScorecard.holeScores.slice(0, 9).map(h => (
@@ -436,6 +447,20 @@ export function MyScores() {
                         ))}
                         <td className="border px-1 py-1 text-center bg-gray-100"></td>
                         <td className="border px-1 py-1 text-center bg-gray-200"></td>
+                      </tr>
+                      <tr className="bg-yellow-50">
+                        <td className="border px-1 py-1 font-medium text-yellow-700">+</td>
+                        {viewingScorecard.holeScores.slice(9, 18).map(h => (
+                          <td key={h.holeNumber} className="border px-0.5 py-1 text-center text-yellow-600">
+                            {h.strokesReceived > 0 ? h.strokesReceived : '-'}
+                          </td>
+                        ))}
+                        <td className="border px-1 py-1 text-center bg-yellow-100 font-medium text-yellow-700">
+                          {viewingScorecard.holeScores.slice(9, 18).reduce((sum, h) => sum + h.strokesReceived, 0)}
+                        </td>
+                        <td className="border px-1 py-1 text-center bg-yellow-200 font-bold text-yellow-700">
+                          {viewingScorecard.holeScores.reduce((sum, h) => sum + h.strokesReceived, 0)}
+                        </td>
                       </tr>
                       <tr className="bg-green-50">
                         <td className="border px-1 py-1 font-medium">Gross</td>
