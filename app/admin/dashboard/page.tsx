@@ -170,7 +170,7 @@ export default async function AdminDashboard() {
                 width={40}
                 height={55}
                 priority
-                className="sm:w-[50px] sm:h-[69px] rounded-lg shadow-md bg-white p-1"
+                className="sm:w-[50px] sm:h-[69px] rounded-lg shadow-md"
               />
               <div>
                 <h1 className="text-lg sm:text-xl font-bold text-white">Irish Golf Society Scotland</h1>

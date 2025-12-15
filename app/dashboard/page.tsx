@@ -165,7 +165,7 @@ export default async function Dashboard() {
                   width={50}
                   height={69}
                   priority
-                  className="sm:w-[60px] sm:h-[83px] rounded-lg shadow-md bg-white p-1"
+                  className="sm:w-[60px] sm:h-[83px] rounded-lg shadow-md"
                 />
               </div>
               <div>

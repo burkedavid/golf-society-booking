@@ -76,7 +76,7 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
                     alt="Irish Golf Society Scotland Logo"
                     width={35}
                     height={48}
-                    className="sm:w-[40px] sm:h-[55px] rounded-lg shadow-md bg-white p-1"
+                    className="sm:w-[40px] sm:h-[55px] rounded-lg shadow-md"
                   />
                 </div>
                 <div className="min-w-0 flex-1">
