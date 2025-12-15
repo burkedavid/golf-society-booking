@@ -196,7 +196,7 @@ export default async function Dashboard() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-xl sm:text-3xl font-bold mb-1 sm:mb-2">Irish Golf Society Scotland</h2>
           <p className="text-xs sm:text-base text-green-100 max-w-3xl mx-auto leading-tight">
-            Join us celebrating golf and Irish connections in Scotland through exciting events.
+            Join us celebrating golf and Irish connections in Scotland through our events.
           </p>
         </div>
       </div>
