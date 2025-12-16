@@ -244,7 +244,7 @@ export function CourseLibraryClient() {
           gender: teeGender,
           courseRating: teeCourseRating ? parseFloat(teeCourseRating) : null,
           slopeRating: teeSlopeRating ? parseInt(teeSlopeRating) : null,
-          par: parseInt(teePar),
+          par: calculateParFromHoles(),
           holes: teeHoles,
         }),
       })
@@ -569,23 +569,28 @@ export function CourseLibraryClient() {
                 <Label htmlFor="teeCourseRating">Course Rating</Label>
                 <Input
                   id="teeCourseRating"
-                  type="number"
-                  step="0.1"
+                  type="text"
+                  inputMode="decimal"
+                  pattern="[0-9]*\.?[0-9]*"
                   value={teeCourseRating}
                   onChange={(e) => setTeeCourseRating(e.target.value)}
                   placeholder="e.g. 72.5"
                   className="h-11"
+                  style={{ fontSize: '16px' }}
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="teeSlopeRating">Slope Rating</Label>
                 <Input
                   id="teeSlopeRating"
-                  type="number"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
                   value={teeSlopeRating}
                   onChange={(e) => setTeeSlopeRating(e.target.value)}
                   placeholder="e.g. 130"
                   className="h-11"
+                  style={{ fontSize: '16px' }}
                 />
               </div>
               <div className="space-y-2">
@@ -645,13 +650,15 @@ export function CourseLibraryClient() {
                         <div className="space-y-1">
                           <Label className="text-xs text-gray-500">SI</Label>
                           <Input
-                            type="number"
-                            min={1}
-                            max={18}
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            maxLength={2}
                             value={hole.strokeIndex || ''}
                             placeholder="-"
                             onChange={(e) => updateHole(i, 'strokeIndex', parseInt(e.target.value) || 0)}
                             className="h-10 text-center"
+                            style={{ fontSize: '16px' }}
                           />
                         </div>
                       </div>
@@ -685,13 +692,15 @@ export function CourseLibraryClient() {
                         <div className="space-y-1">
                           <Label className="text-xs text-gray-500">SI</Label>
                           <Input
-                            type="number"
-                            min={1}
-                            max={18}
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            maxLength={2}
                             value={hole.strokeIndex || ''}
                             placeholder="-"
                             onChange={(e) => updateHole(i + 9, 'strokeIndex', parseInt(e.target.value) || 0)}
                             className="h-10 text-center"
+                            style={{ fontSize: '16px' }}
                           />
                         </div>
                       </div>
@@ -741,13 +750,15 @@ export function CourseLibraryClient() {
                           {teeHoles.slice(0, 9).map((hole, i) => (
                             <td key={i} className="px-1 py-1">
                               <Input
-                                type="number"
-                                min={1}
-                                max={18}
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                maxLength={2}
                                 value={hole.strokeIndex || ''}
                                 placeholder="-"
                                 onChange={(e) => updateHole(i, 'strokeIndex', parseInt(e.target.value) || 0)}
                                 className="h-8 w-14 text-center px-1"
+                                style={{ fontSize: '16px' }}
                               />
                             </td>
                           ))}
@@ -796,13 +807,15 @@ export function CourseLibraryClient() {
                           {teeHoles.slice(9, 18).map((hole, i) => (
                             <td key={i} className="px-1 py-1">
                               <Input
-                                type="number"
-                                min={1}
-                                max={18}
+                                type="text"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                maxLength={2}
                                 value={hole.strokeIndex || ''}
                                 placeholder="-"
                                 onChange={(e) => updateHole(i + 9, 'strokeIndex', parseInt(e.target.value) || 0)}
                                 className="h-8 w-14 text-center px-1"
+                                style={{ fontSize: '16px' }}
                               />
                             </td>
                           ))}
