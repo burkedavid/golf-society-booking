@@ -979,14 +979,14 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                     {/* Score Entry - always visible */}
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       {/* DNS Checkbox */}
-                      <label className="flex items-center gap-1 text-xs text-gray-600 cursor-pointer">
+                      <label className="flex items-center gap-1 text-xs text-gray-600 cursor-pointer" title="Did Not Start">
                         <input
                           type="checkbox"
                           checked={!!didNotPlay}
                           onChange={(e) => handleScoreChange(player.id, 'didNotPlay', e.target.checked)}
                           className="rounded w-3.5 h-3.5"
                         />
-                        <span className="hidden sm:inline">DNS</span>
+                        <span>DNS</span>
                       </label>
 
                       {/* Total Points */}
@@ -1002,7 +1002,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                           e.target.value ? parseInt(e.target.value) : null
                         )}
                         disabled={!!didNotPlay}
-                        className="w-14 h-8 text-center text-sm"
+                        className="w-14 h-8 py-1 text-center text-sm"
                         placeholder="Pts"
                       />
 
