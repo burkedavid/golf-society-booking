@@ -288,19 +288,24 @@ model Competition {
 model CompetitionEntry {
   id              String      @id @default(cuid())
   competitionId   String
-  userId          String
+  userId          String?     // Nullable for placeholder entries
   enteredAt       DateTime    @default(now())
   enteredByAdmin  Boolean     @default(false) // True if admin added this entry
   withdrawn       Boolean     @default(false)
   withdrawnAt     DateTime?
   withdrawnReason String?
   seedPosition    Int?        // For future: seeding based on handicap
+
+  // Placeholder fields for non-registered players
+  placeholderName     String?   // Name if no user account exists
+  placeholderHandicap Float?    // Handicap if no user account exists
+
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   competition     Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
-  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user            User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([competitionId, userId]) // Prevent duplicate entries
+  @@unique([competitionId, userId]) // Prevent duplicate entries (for registered users)
   @@map("competition_entries")
 }
 

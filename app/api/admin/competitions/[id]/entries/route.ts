@@ -5,8 +5,13 @@ import { prisma } from '@/lib/db'
 import { z } from 'zod'
 
 const addEntrySchema = z.object({
-  memberId: z.string().min(1, 'Member ID is required')
-})
+  memberId: z.string().optional(),
+  placeholderName: z.string().optional(),
+  placeholderHandicap: z.number().optional()
+}).refine(
+  data => data.memberId || data.placeholderName,
+  { message: 'Either member ID or placeholder name is required' }
+)
 
 // GET - Get all entries for a competition
 export async function GET(
@@ -27,7 +32,14 @@ export async function GET(
         competitionId: id,
         withdrawn: false
       },
-      include: {
+      select: {
+        id: true,
+        competitionId: true,
+        userId: true,
+        enteredAt: true,
+        enteredByAdmin: true,
+        placeholderName: true,
+        placeholderHandicap: true,
         user: {
           select: {
             id: true,
@@ -65,9 +77,10 @@ export async function POST(
 
     const { id } = await params
     const body = await request.json()
-    const { memberId } = addEntrySchema.parse(body)
+    const validatedData = addEntrySchema.parse(body)
+    const { memberId, placeholderName, placeholderHandicap } = validatedData
 
-    // Check competition exists and is in 'open' status
+    // Check competition exists
     const competition = await prisma.competition.findUnique({
       where: { id }
     })
@@ -83,73 +96,96 @@ export async function POST(
       )
     }
 
-    // Check member exists
-    const member = await prisma.user.findUnique({
-      where: { id: memberId }
-    })
-
-    if (!member) {
-      return NextResponse.json({ error: 'Member not found' }, { status: 404 })
-    }
-
-    // Check if already entered
-    const existingEntry = await prisma.competitionEntry.findUnique({
-      where: {
-        competitionId_userId: {
-          competitionId: id,
-          userId: memberId
-        }
-      }
-    })
-
-    if (existingEntry && !existingEntry.withdrawn) {
-      return NextResponse.json(
-        { error: 'Member already entered in this competition' },
-        { status: 400 }
-      )
-    }
-
-    // If previously withdrawn, reactivate; otherwise create new entry
     let entry
-    if (existingEntry) {
-      entry = await prisma.competitionEntry.update({
-        where: { id: existingEntry.id },
-        data: {
-          withdrawn: false,
-          withdrawnAt: null,
-          withdrawnReason: null,
-          enteredByAdmin: true,
-          enteredAt: new Date()
-        },
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-              memberNumber: true,
-              handicap: true
-            }
+
+    if (memberId) {
+      // Adding a registered member
+      const member = await prisma.user.findUnique({
+        where: { id: memberId }
+      })
+
+      if (!member) {
+        return NextResponse.json({ error: 'Member not found' }, { status: 404 })
+      }
+
+      // Check if already entered
+      const existingEntry = await prisma.competitionEntry.findUnique({
+        where: {
+          competitionId_userId: {
+            competitionId: id,
+            userId: memberId
           }
         }
       })
+
+      if (existingEntry && !existingEntry.withdrawn) {
+        return NextResponse.json(
+          { error: 'Member already entered in this competition' },
+          { status: 400 }
+        )
+      }
+
+      // If previously withdrawn, reactivate; otherwise create new entry
+      if (existingEntry) {
+        entry = await prisma.competitionEntry.update({
+          where: { id: existingEntry.id },
+          data: {
+            withdrawn: false,
+            withdrawnAt: null,
+            withdrawnReason: null,
+            enteredByAdmin: true,
+            enteredAt: new Date()
+          },
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                memberNumber: true,
+                handicap: true
+              }
+            }
+          }
+        })
+      } else {
+        entry = await prisma.competitionEntry.create({
+          data: {
+            competitionId: id,
+            userId: memberId,
+            enteredByAdmin: true
+          },
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                memberNumber: true,
+                handicap: true
+              }
+            }
+          }
+        })
+      }
     } else {
+      // Adding a placeholder entry (non-registered player)
       entry = await prisma.competitionEntry.create({
         data: {
           competitionId: id,
-          userId: memberId,
+          placeholderName: placeholderName!,
+          placeholderHandicap: placeholderHandicap || null,
           enteredByAdmin: true
         },
-        include: {
-          user: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-              memberNumber: true,
-              handicap: true
-            }
-          }
+        select: {
+          id: true,
+          competitionId: true,
+          userId: true,
+          enteredAt: true,
+          enteredByAdmin: true,
+          placeholderName: true,
+          placeholderHandicap: true,
+          user: true
         }
       })
     }

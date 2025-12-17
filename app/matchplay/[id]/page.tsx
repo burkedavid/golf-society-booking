@@ -64,7 +64,7 @@ export default async function MatchplayDetailPage({ params }: PageProps) {
   }
 
   // Check if user has entered
-  const userEntry = competition.entries.find(e => e.user.id === session.user.id)
+  const userEntry = competition.entries.find(e => e.user?.id === session.user.id)
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">

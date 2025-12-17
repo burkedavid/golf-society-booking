@@ -25,13 +25,15 @@ import { useToast } from '@/components/ui/use-toast'
 
 interface Entry {
   id: string
-  userId: string
+  userId: string | null
+  placeholderName?: string | null
+  placeholderHandicap?: number | null
   user: {
     id: string
     name: string
     memberNumber: string
     handicap: number | null
-  }
+  } | null
 }
 
 interface MatchSlot {
@@ -79,7 +81,11 @@ export function ManualDrawBuilder({
     if (match.player2Id) placedPlayerIds.add(match.player2Id)
   })
 
-  const unplacedPlayers = entries.filter(e => !placedPlayerIds.has(e.userId))
+  // For unplaced players, check if either userId or entryId is placed
+  const unplacedPlayers = entries.filter(e => {
+    const playerId = e.userId || e.id
+    return !placedPlayerIds.has(playerId)
+  })
 
   // Count current byes
   const currentByeCount = matchSlots.reduce((count, match) => {
@@ -174,17 +180,21 @@ export function ManualDrawBuilder({
     }
   }
 
-  const getPlayerName = (userId: string | null) => {
-    if (!userId) return null
-    const entry = entries.find(e => e.userId === userId)
-    return entry?.user.name || 'Unknown'
+  // Note: playerId can be either a userId or an entryId for placeholder entries
+  const getPlayerName = (playerId: string | null) => {
+    if (!playerId) return null
+    const entry = entries.find(e => e.userId === playerId || e.id === playerId)
+    return entry?.user?.name || entry?.placeholderName || 'Unknown'
   }
 
-  const getPlayerHandicap = (userId: string | null) => {
-    if (!userId) return null
-    const entry = entries.find(e => e.userId === userId)
-    return entry?.user.handicap
+  const getPlayerHandicap = (playerId: string | null) => {
+    if (!playerId) return null
+    const entry = entries.find(e => e.userId === playerId || e.id === playerId)
+    return entry?.user?.handicap ?? entry?.placeholderHandicap ?? null
   }
+
+  // Get unique identifier for an entry (userId if registered, id if placeholder)
+  const getEntryPlayerId = (entry: Entry) => entry.userId || entry.id
 
   // Calculate subsequent rounds preview
   const getRoundName = (roundNumber: number) => {
@@ -262,19 +272,25 @@ export function ManualDrawBuilder({
                 All players placed
               </div>
             ) : (
-              <div className="space-y-2 max-h-[400px] overflow-y-auto">
-                {unplacedPlayers.map(entry => (
-                  <div
-                    key={entry.id}
-                    className="p-2 bg-gray-50 rounded-lg text-sm"
-                  >
-                    <div className="font-medium">{entry.user.name}</div>
-                    <div className="text-xs text-gray-500">
-                      {entry.user.memberNumber}
-                      {entry.user.handicap !== null && ` • HC: ${entry.user.handicap}`}
+              <div className="space-y-2 max-h-[600px] overflow-y-auto">
+                {unplacedPlayers.map(entry => {
+                  const name = entry.user?.name || entry.placeholderName || 'Unknown'
+                  const handicap = entry.user?.handicap ?? entry.placeholderHandicap
+                  const isPlaceholder = !entry.user
+
+                  return (
+                    <div
+                      key={entry.id}
+                      className={`p-2 rounded-lg text-sm ${isPlaceholder ? 'bg-amber-50' : 'bg-gray-50'}`}
+                    >
+                      <div className={`font-medium ${isPlaceholder ? 'text-amber-700' : ''}`}>{name}</div>
+                      <div className="text-xs text-gray-500">
+                        {entry.user?.memberNumber || 'Placeholder'}
+                        {handicap !== null && handicap !== undefined && ` • HC: ${handicap}`}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
             )}
           </CardContent>
@@ -292,7 +308,7 @@ export function ManualDrawBuilder({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4 max-h-[400px] overflow-y-auto">
+            <div className="space-y-4 max-h-[600px] overflow-y-auto">
               {matchSlots.map((match, index) => (
                 <div key={match.matchNumber} className="border rounded-lg p-3">
                   <div className="text-xs font-medium text-gray-500 mb-2">
@@ -314,11 +330,16 @@ export function ManualDrawBuilder({
                           {getPlayerName(match.player1Id)}
                         </SelectItem>
                       )}
-                      {unplacedPlayers.map(entry => (
-                        <SelectItem key={entry.userId} value={entry.userId}>
-                          {entry.user.name} {entry.user.handicap !== null && `(HC: ${entry.user.handicap})`}
-                        </SelectItem>
-                      ))}
+                      {unplacedPlayers.map(entry => {
+                          const playerId = getEntryPlayerId(entry)
+                          const name = entry.user?.name || entry.placeholderName || 'Unknown'
+                          const handicap = entry.user?.handicap ?? entry.placeholderHandicap
+                          return (
+                            <SelectItem key={playerId} value={playerId}>
+                              {name} {handicap !== null && handicap !== undefined && `(HC: ${handicap})`}
+                            </SelectItem>
+                          )
+                        })}
                     </SelectContent>
                   </Select>
 
@@ -341,11 +362,16 @@ export function ManualDrawBuilder({
                           {getPlayerName(match.player2Id)}
                         </SelectItem>
                       )}
-                      {unplacedPlayers.map(entry => (
-                        <SelectItem key={entry.userId} value={entry.userId}>
-                          {entry.user.name} {entry.user.handicap !== null && `(HC: ${entry.user.handicap})`}
-                        </SelectItem>
-                      ))}
+                      {unplacedPlayers.map(entry => {
+                          const playerId = getEntryPlayerId(entry)
+                          const name = entry.user?.name || entry.placeholderName || 'Unknown'
+                          const handicap = entry.user?.handicap ?? entry.placeholderHandicap
+                          return (
+                            <SelectItem key={playerId} value={playerId}>
+                              {name} {handicap !== null && handicap !== undefined && `(HC: ${handicap})`}
+                            </SelectItem>
+                          )
+                        })}
                     </SelectContent>
                   </Select>
 

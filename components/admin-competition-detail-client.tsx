@@ -54,7 +54,9 @@ interface Entry {
   id: string
   enteredAt: string
   enteredByAdmin: boolean
-  user: {
+  placeholderName?: string | null
+  placeholderHandicap?: number | null
+  user?: {
     id: string
     name: string
     email: string
@@ -62,7 +64,7 @@ interface Entry {
     handicap: number
     phone: string | null
     profileImageUrl: string | null
-  }
+  } | null
 }
 
 interface Match {
@@ -110,6 +112,9 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
   const [addMemberOpen, setAddMemberOpen] = useState(false)
   const [selectedMember, setSelectedMember] = useState<any>(null)
   const [isAddingMember, setIsAddingMember] = useState(false)
+  const [addEntryMode, setAddEntryMode] = useState<'member' | 'placeholder'>('member')
+  const [placeholderName, setPlaceholderName] = useState('')
+  const [placeholderHandicap, setPlaceholderHandicap] = useState('')
   const [entryToRemove, setEntryToRemove] = useState<Entry | null>(null)
   const [isRemovingEntry, setIsRemovingEntry] = useState(false)
   const [isGeneratingDraw, setIsGeneratingDraw] = useState(false)
@@ -184,36 +189,57 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
     }
   }
 
-  const handleAddMember = async () => {
-    if (!selectedMember) return
+  const handleAddEntry = async () => {
+    if (addEntryMode === 'member' && !selectedMember) return
+    if (addEntryMode === 'placeholder' && !placeholderName.trim()) return
 
     setIsAddingMember(true)
     try {
+      const body = addEntryMode === 'member'
+        ? { memberId: selectedMember.id }
+        : {
+            placeholderName: placeholderName.trim(),
+            placeholderHandicap: placeholderHandicap ? parseFloat(placeholderHandicap) : undefined
+          }
+
       const response = await fetch(`/api/admin/competitions/${competition.id}/entries`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ memberId: selectedMember.id })
+        body: JSON.stringify(body)
       })
 
       if (!response.ok) {
         const data = await response.json()
-        throw new Error(data.error || 'Failed to add member')
+        throw new Error(data.error || 'Failed to add entry')
       }
 
       const { entry } = await response.json()
 
-      setCompetition(prev => ({
-        ...prev,
-        entries: [...prev.entries, { ...entry, user: selectedMember }]
-      }))
-
-      toast({
-        title: 'Member added',
-        description: `${selectedMember.name} has been added to the competition.`
-      })
+      if (addEntryMode === 'member') {
+        setCompetition(prev => ({
+          ...prev,
+          entries: [...prev.entries, { ...entry, user: selectedMember }]
+        }))
+        toast({
+          title: 'Member added',
+          description: `${selectedMember.name} has been added to the competition.`
+        })
+      } else {
+        setCompetition(prev => ({
+          ...prev,
+          entries: [...prev.entries, entry]
+        }))
+        toast({
+          title: 'Entry added',
+          description: `${placeholderName} has been added as a placeholder entry.`
+        })
+      }
 
       setAddMemberOpen(false)
       setSelectedMember(null)
+      setPlaceholderName('')
+      setPlaceholderHandicap('')
+      setAddEntryMode('member')
     } catch (error: any) {
       toast({
         title: 'Error',
@@ -247,7 +273,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
 
       toast({
         title: 'Entry removed',
-        description: `${entryToRemove.user.name} has been removed from the competition.`
+        description: `${entryToRemove.user?.name || entryToRemove.placeholderName} has been removed from the competition.`
       })
     } catch (error: any) {
       toast({
@@ -511,35 +537,52 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
                 </div>
               ) : (
                 <div className="divide-y">
-                  {competition.entries.map((entry, index) => (
-                    <div key={entry.id} className="py-2 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-gray-400 text-xs w-4 flex-shrink-0">{index + 1}.</span>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 text-sm">
-                            <span className="font-medium text-gray-900 truncate">{entry.user.name}</span>
-                            <span className="text-gray-400">({entry.user.handicap})</span>
-                            {entry.enteredByAdmin && (
-                              <Badge variant="secondary" className="text-[10px] px-1.5 py-0 flex-shrink-0 hidden sm:inline-flex">Admin</Badge>
+                  {competition.entries.map((entry, index) => {
+                    const isPlaceholder = !entry.user
+                    const name = entry.user?.name || entry.placeholderName || 'Unknown'
+                    const handicap = entry.user?.handicap ?? entry.placeholderHandicap
+
+                    return (
+                      <div key={entry.id} className="py-2 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-gray-400 text-xs w-4 flex-shrink-0">{index + 1}.</span>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 text-sm">
+                              <span className={`font-medium truncate ${isPlaceholder ? 'text-amber-700' : 'text-gray-900'}`}>
+                                {name}
+                              </span>
+                              {handicap !== null && handicap !== undefined && (
+                                <span className="text-gray-400">({handicap})</span>
+                              )}
+                              {isPlaceholder && (
+                                <Badge variant="outline" className="text-[10px] px-1.5 py-0 flex-shrink-0 border-amber-300 text-amber-600">
+                                  Placeholder
+                                </Badge>
+                              )}
+                              {entry.enteredByAdmin && !isPlaceholder && (
+                                <Badge variant="secondary" className="text-[10px] px-1.5 py-0 flex-shrink-0 hidden sm:inline-flex">Admin</Badge>
+                              )}
+                            </div>
+                            {entry.user && (
+                              <div className="text-xs text-gray-500 hidden sm:block">
+                                {entry.user.memberNumber} · {entry.user.email}
+                              </div>
                             )}
                           </div>
-                          <div className="text-xs text-gray-500 hidden sm:block">
-                            {entry.user.memberNumber} · {entry.user.email}
-                          </div>
                         </div>
+                        {canModifyEntries && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50 flex-shrink-0 h-7 w-7 p-0"
+                            onClick={() => setEntryToRemove(entry)}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
                       </div>
-                      {canModifyEntries && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50 flex-shrink-0 h-7 w-7 p-0"
-                          onClick={() => setEntryToRemove(entry)}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      )}
-                    </div>
-                  ))}
+                    )
+                  })}
                 </div>
               )}
             </CardContent>
@@ -559,27 +602,92 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
       </div>
 
       {/* Add Member Dialog */}
-      <Dialog open={addMemberOpen} onOpenChange={setAddMemberOpen}>
+      <Dialog open={addMemberOpen} onOpenChange={(open) => {
+        setAddMemberOpen(open)
+        if (!open) {
+          setAddEntryMode('member')
+          setSelectedMember(null)
+          setPlaceholderName('')
+          setPlaceholderHandicap('')
+        }
+      }}>
         <DialogContent className="sm:max-w-[500px]">
           <DialogHeader>
-            <DialogTitle>Add Member to Competition</DialogTitle>
+            <DialogTitle>Add Entry to Competition</DialogTitle>
             <DialogDescription>
-              Search for a member to add to this competition.
+              Add a registered member or a placeholder for someone not yet registered.
             </DialogDescription>
           </DialogHeader>
+
+          {/* Mode Toggle */}
+          <div className="flex gap-2 border-b pb-3">
+            <Button
+              type="button"
+              variant={addEntryMode === 'member' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setAddEntryMode('member')}
+              className={addEntryMode === 'member' ? 'bg-emerald-600' : ''}
+            >
+              <Users className="w-4 h-4 mr-2" />
+              Registered Member
+            </Button>
+            <Button
+              type="button"
+              variant={addEntryMode === 'placeholder' ? 'default' : 'outline'}
+              size="sm"
+              onClick={() => setAddEntryMode('placeholder')}
+              className={addEntryMode === 'placeholder' ? 'bg-amber-600' : ''}
+            >
+              <UserPlus className="w-4 h-4 mr-2" />
+              Placeholder
+            </Button>
+          </div>
+
           <div className="py-4">
-            <MemberSearchSelect
-              onSelect={setSelectedMember}
-              selectedMember={selectedMember}
-            />
+            {addEntryMode === 'member' ? (
+              <MemberSearchSelect
+                onSelect={setSelectedMember}
+                selectedMember={selectedMember}
+              />
+            ) : (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="placeholderName">Name *</Label>
+                  <Input
+                    id="placeholderName"
+                    value={placeholderName}
+                    onChange={(e) => setPlaceholderName(e.target.value)}
+                    placeholder="e.g., John Smith"
+                  />
+                  <p className="text-xs text-gray-500">
+                    Enter the player&apos;s name. They can be linked to an account later.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="placeholderHandicap">Handicap (optional)</Label>
+                  <Input
+                    id="placeholderHandicap"
+                    type="number"
+                    step="0.1"
+                    value={placeholderHandicap}
+                    onChange={(e) => setPlaceholderHandicap(e.target.value)}
+                    placeholder="e.g., 12.4"
+                  />
+                </div>
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAddMemberOpen(false)}>
               Cancel
             </Button>
             <Button
-              onClick={handleAddMember}
-              disabled={!selectedMember || isAddingMember}
+              onClick={handleAddEntry}
+              disabled={
+                (addEntryMode === 'member' && !selectedMember) ||
+                (addEntryMode === 'placeholder' && !placeholderName.trim()) ||
+                isAddingMember
+              }
               className="bg-emerald-600 hover:bg-emerald-700"
             >
               {isAddingMember ? (
@@ -604,7 +712,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
           <AlertDialogHeader>
             <AlertDialogTitle>Remove Entry</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to remove {entryToRemove?.user.name} from this competition?
+              Are you sure you want to remove {entryToRemove?.user?.name || entryToRemove?.placeholderName} from this competition?
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -679,13 +787,15 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
             competitionId={competition.id}
             entries={competition.entries.map(e => ({
               id: e.id,
-              userId: e.user.id,
-              user: {
+              userId: e.user?.id || null,
+              placeholderName: e.placeholderName,
+              placeholderHandicap: e.placeholderHandicap,
+              user: e.user ? {
                 id: e.user.id,
                 name: e.user.name,
                 memberNumber: e.user.memberNumber,
                 handicap: e.user.handicap
-              }
+              } : null
             }))}
             onDrawCreated={() => {
               setManualDrawOpen(false)
