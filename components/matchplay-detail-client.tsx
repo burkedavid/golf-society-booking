@@ -26,7 +26,11 @@ import {
   Loader2,
   User,
   GitBranch,
-  Swords
+  Swords,
+  ChevronDown,
+  ChevronUp,
+  Crown,
+  Target
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 import { useToast } from '@/components/ui/use-toast'
@@ -100,6 +104,7 @@ export function MatchplayDetailClient({
   const [isEntered, setIsEntered] = useState(initialIsEntered)
   const [isLoading, setIsLoading] = useState(false)
   const [withdrawDialogOpen, setWithdrawDialogOpen] = useState(false)
+  const [showMatchHistory, setShowMatchHistory] = useState(false)
   const { toast } = useToast()
   const router = useRouter()
 
@@ -378,104 +383,242 @@ export function MatchplayDetailClient({
         </CardContent>
       </Card>
 
-      {/* Your Match Alert */}
-      {pendingUserMatch && (
-        <Card className="bg-amber-50 border-amber-200">
+      {/* My Matches Section */}
+      {userMatches.length > 0 && (
+        <Card className={pendingUserMatch ? "bg-amber-50 border-amber-200" : "bg-gray-50 border-gray-200"}>
           <CardContent className="py-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <Swords className="w-5 h-5 text-amber-600 mr-3" />
-                <div>
-                  <p className="font-medium text-amber-800">
-                    Your Next Match: {getRoundName(pendingUserMatch.roundNumber)}
-                  </p>
-                  <p className="text-sm text-amber-600">
-                    vs {pendingUserMatch.player1Id === userId
-                      ? pendingUserMatch.player2?.name
-                      : pendingUserMatch.player1?.name}
+            {/* Current/Next Match - always visible */}
+            {pendingUserMatch ? (
+              <div className="flex items-start justify-between">
+                <div className="flex items-start flex-1">
+                  <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center mr-3 flex-shrink-0">
+                    <Swords className="w-5 h-5 text-amber-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-amber-800 text-lg">
+                      {getRoundName(pendingUserMatch.roundNumber)}
+                    </p>
+                    <p className="text-amber-700 font-medium">
+                      vs {pendingUserMatch.player1Id === userId
+                        ? pendingUserMatch.player2?.name || 'TBD'
+                        : pendingUserMatch.player1?.name || 'TBD'}
+                    </p>
                     {pendingUserMatch.roundDeadline && (
-                      <span className="ml-2">
-                        (Play by: {formatDateUK(new Date(pendingUserMatch.roundDeadline))})
-                      </span>
+                      <p className="text-sm text-amber-600 flex items-center mt-1">
+                        <Clock className="w-3.5 h-3.5 mr-1" />
+                        Play by: {formatDateUK(new Date(pendingUserMatch.roundDeadline))}
+                      </p>
                     )}
+                  </div>
+                </div>
+                <span className="px-2 py-1 bg-amber-200 text-amber-800 text-xs font-medium rounded-full whitespace-nowrap">
+                  Your Turn
+                </span>
+              </div>
+            ) : (
+              <div className="flex items-center">
+                <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center mr-3 flex-shrink-0">
+                  {userMatches.some(m => m.winnerId === userId) ? (
+                    <Trophy className="w-5 h-5 text-gray-500" />
+                  ) : (
+                    <Target className="w-5 h-5 text-gray-500" />
+                  )}
+                </div>
+                <div>
+                  <p className="font-medium text-gray-700">
+                    {userMatches.every(m => m.winnerId === userId)
+                      ? 'All matches won!'
+                      : userMatches.some(m => m.winnerId && m.winnerId !== userId)
+                        ? 'Eliminated from competition'
+                        : 'Waiting for next round'}
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    {userMatches.filter(m => m.winnerId === userId).length} win{userMatches.filter(m => m.winnerId === userId).length !== 1 ? 's' : ''} in this competition
                   </p>
                 </div>
               </div>
-            </div>
+            )}
+
+            {/* Match History Toggle */}
+            {userMatches.length > 1 && (
+              <>
+                <button
+                  onClick={() => setShowMatchHistory(!showMatchHistory)}
+                  className="w-full mt-3 pt-3 border-t border-amber-200/50 flex items-center justify-center text-sm text-amber-700 hover:text-amber-800"
+                >
+                  {showMatchHistory ? (
+                    <>
+                      <ChevronUp className="w-4 h-4 mr-1" />
+                      Hide Match History
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-4 h-4 mr-1" />
+                      View All My Matches ({userMatches.length})
+                    </>
+                  )}
+                </button>
+
+                {/* Match History */}
+                {showMatchHistory && (
+                  <div className="mt-3 space-y-2">
+                    {userMatches
+                      .sort((a, b) => a.roundNumber - b.roundNumber)
+                      .map(match => {
+                        const opponent = match.player1Id === userId ? match.player2 : match.player1
+                        const isWinner = match.winnerId === userId
+                        const isLoser = match.winnerId && match.winnerId !== userId
+                        const isPending = !match.winnerId
+
+                        return (
+                          <div
+                            key={match.id}
+                            className={`p-3 rounded-lg ${
+                              isWinner
+                                ? 'bg-green-100 border border-green-200'
+                                : isLoser
+                                  ? 'bg-red-50 border border-red-200'
+                                  : 'bg-white border border-amber-200'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center">
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-2 ${
+                                  isWinner ? 'bg-green-200' : isLoser ? 'bg-red-100' : 'bg-amber-100'
+                                }`}>
+                                  {isWinner ? (
+                                    <Crown className="w-4 h-4 text-green-600" />
+                                  ) : isLoser ? (
+                                    <XCircle className="w-4 h-4 text-red-500" />
+                                  ) : (
+                                    <Swords className="w-4 h-4 text-amber-600" />
+                                  )}
+                                </div>
+                                <div>
+                                  <p className="font-medium text-sm text-gray-800">
+                                    {getRoundName(match.roundNumber)}
+                                  </p>
+                                  <p className="text-xs text-gray-500">
+                                    vs {opponent?.name || 'TBD'}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="text-right">
+                                {isWinner && (
+                                  <span className="text-xs font-medium text-green-700 bg-green-200 px-2 py-0.5 rounded-full">
+                                    Won
+                                  </span>
+                                )}
+                                {isLoser && (
+                                  <span className="text-xs font-medium text-red-700 bg-red-100 px-2 py-0.5 rounded-full">
+                                    Lost
+                                  </span>
+                                )}
+                                {isPending && (
+                                  <span className="text-xs font-medium text-amber-700 bg-amber-200 px-2 py-0.5 rounded-full">
+                                    Pending
+                                  </span>
+                                )}
+                                {match.resultNotes && match.resultNotes !== 'Bye' && (
+                                  <p className="text-xs text-gray-500 mt-0.5">{match.resultNotes}</p>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })}
+                  </div>
+                )}
+              </>
+            )}
           </CardContent>
         </Card>
       )}
 
-      {/* Tabs for Entries and Bracket */}
-      <Tabs defaultValue={competition.matches.length > 0 ? "bracket" : "entries"}>
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="entries" className="flex items-center">
-            <Users className="w-4 h-4 mr-2" />
-            Entries ({competition.entries.length})
-          </TabsTrigger>
-          <TabsTrigger value="bracket" className="flex items-center">
-            <GitBranch className="w-4 h-4 mr-2" />
-            Bracket
-          </TabsTrigger>
-        </TabsList>
+      {/* Mobile: Show bracket directly without tabs */}
+      <div className="sm:hidden">
+        <CompetitionBracket
+          competitionId={competition.id}
+          matches={competition.matches}
+          status={competition.status}
+          isAdmin={false}
+          currentUserId={userId}
+          onMatchUpdate={() => router.refresh()}
+        />
+      </div>
 
-        <TabsContent value="entries" className="mt-4">
-          <Card className="bg-white/90">
-            <CardHeader>
-              <CardTitle className="text-lg">Entered Members</CardTitle>
-              <CardDescription>
-                {competition.entries.length} member{competition.entries.length !== 1 ? 's' : ''} entered
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {competition.entries.length === 0 ? (
-                <p className="text-gray-500 text-center py-4">No entries yet</p>
-              ) : (
-                <div className="grid gap-2">
-                  {competition.entries.map((entry, index) => (
-                    <div
-                      key={entry.id}
-                      className={`flex items-center justify-between p-3 rounded-lg ${
-                        entry.user.id === userId ? 'bg-purple-50 border border-purple-200' : 'bg-gray-50'
-                      }`}
-                    >
-                      <div className="flex items-center space-x-3">
-                        <span className="w-6 text-center text-sm font-medium text-gray-500">
-                          {index + 1}
-                        </span>
-                        <User className="w-5 h-5 text-gray-400" />
-                        <div>
-                          <p className="font-medium text-gray-800">
-                            {entry.user.name}
-                            {entry.user.id === userId && (
-                              <span className="ml-2 text-xs text-purple-600">(You)</span>
-                            )}
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            {entry.user.memberNumber}
-                            {entry.user.handicap !== null && ` • Handicap: ${entry.user.handicap}`}
-                          </p>
+      {/* Desktop: Tabs for Entries and Bracket */}
+      <div className="hidden sm:block">
+        <Tabs defaultValue={competition.matches.length > 0 ? "bracket" : "entries"}>
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="entries" className="flex items-center">
+              <Users className="w-4 h-4 mr-2" />
+              Entries ({competition.entries.length})
+            </TabsTrigger>
+            <TabsTrigger value="bracket" className="flex items-center">
+              <GitBranch className="w-4 h-4 mr-2" />
+              Bracket
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="entries" className="mt-4">
+            <Card className="bg-white/90">
+              <CardHeader>
+                <CardTitle className="text-lg">Entered Members</CardTitle>
+                <CardDescription>
+                  {competition.entries.length} member{competition.entries.length !== 1 ? 's' : ''} entered
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {competition.entries.length === 0 ? (
+                  <p className="text-gray-500 text-center py-4">No entries yet</p>
+                ) : (
+                  <div className="grid gap-2">
+                    {competition.entries.map((entry, index) => (
+                      <div
+                        key={entry.id}
+                        className={`flex items-center justify-between p-3 rounded-lg ${
+                          entry.user.id === userId ? 'bg-purple-50 border border-purple-200' : 'bg-gray-50'
+                        }`}
+                      >
+                        <div className="flex items-center space-x-3">
+                          <span className="w-6 text-center text-sm font-medium text-gray-500">
+                            {index + 1}
+                          </span>
+                          <User className="w-5 h-5 text-gray-400" />
+                          <div>
+                            <p className="font-medium text-gray-800">
+                              {entry.user.name}
+                              {entry.user.id === userId && (
+                                <span className="ml-2 text-xs text-purple-600">(You)</span>
+                              )}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {entry.user.memberNumber}
+                              {entry.user.handicap !== null && ` • Handicap: ${entry.user.handicap}`}
+                            </p>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
 
-        <TabsContent value="bracket" className="mt-4">
-          <CompetitionBracket
-            competitionId={competition.id}
-            matches={competition.matches}
-            status={competition.status}
-            isAdmin={false}
-            currentUserId={userId}
-            onMatchUpdate={() => router.refresh()}
-          />
-        </TabsContent>
-      </Tabs>
+          <TabsContent value="bracket" className="mt-4">
+            <CompetitionBracket
+              competitionId={competition.id}
+              matches={competition.matches}
+              status={competition.status}
+              isAdmin={false}
+              currentUserId={userId}
+              onMatchUpdate={() => router.refresh()}
+            />
+          </TabsContent>
+        </Tabs>
+      </div>
 
       {/* Withdraw Confirmation Dialog */}
       <AlertDialog open={withdrawDialogOpen} onOpenChange={setWithdrawDialogOpen}>

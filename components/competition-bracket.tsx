@@ -33,12 +33,14 @@ import {
   CheckCircle2,
   Crown,
   ChevronRight,
+  ChevronLeft,
   Loader2,
   RotateCcw,
   Edit2,
   Swords,
   ArrowLeftRight,
-  X
+  X,
+  Target
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 import { useToast } from '@/components/ui/use-toast'
@@ -103,6 +105,9 @@ export function CompetitionBracket({
   // Photo preview state
   const [previewPlayer, setPreviewPlayer] = useState<Player | null>(null)
 
+  // Mobile round navigation state
+  const [selectedRound, setSelectedRound] = useState<number>(1)
+
   const { toast } = useToast()
 
   // Group matches by round
@@ -133,6 +138,49 @@ export function CompetitionBracket({
     // Round of 16, 32, 64, 128, etc.
     const playersRemaining = Math.pow(2, roundsFromEnd + 1)
     return `Round of ${playersRemaining}`
+  }
+
+  // Short round name for mobile tabs
+  const getShortRoundName = (roundNumber: number) => {
+    const roundsFromEnd = totalRounds - roundNumber
+
+    if (roundsFromEnd === 0) return 'Final'
+    if (roundsFromEnd === 1) return 'Semis'
+    if (roundsFromEnd === 2) return 'QFs'
+
+    return `R${roundNumber}`
+  }
+
+  // Get completion stats for a round
+  const getRoundStats = (roundNumber: number) => {
+    const roundMatches = rounds[roundNumber] || []
+    const completed = roundMatches.filter(m => m.winnerId).length
+    const total = roundMatches.length
+    return { completed, total }
+  }
+
+  // Get overall progress
+  const getOverallProgress = () => {
+    const totalMatches = matches.filter(m => m.status !== 'bye').length
+    const completedMatches = matches.filter(m => m.winnerId && m.status !== 'bye').length
+    return { completed: completedMatches, total: totalMatches }
+  }
+
+  // Find user's match in current round
+  const getUserMatchInRound = (roundNumber: number) => {
+    return matches.find(
+      m => m.roundNumber === roundNumber &&
+           (m.player1Id === currentUserId || m.player2Id === currentUserId)
+    )
+  }
+
+  // Find the round where user has a pending match
+  const getUserPendingRound = () => {
+    const userPendingMatch = matches.find(
+      m => !m.winnerId &&
+           (m.player1Id === currentUserId || m.player2Id === currentUserId)
+    )
+    return userPendingMatch?.roundNumber
   }
 
   const getMatchStatusBadge = (match: Match) => {
@@ -382,7 +430,7 @@ export function CompetitionBracket({
   const PlayerSlot = ({ player, isWinner, isBye }: { player: Player | null, isWinner: boolean, isBye: boolean }) => {
     if (isBye) {
       return (
-        <div className="flex items-center justify-between p-2 bg-gray-100 rounded text-gray-400 text-sm">
+        <div className="flex items-center justify-between p-3 sm:p-2 bg-gray-100 rounded text-gray-400 text-sm min-h-[48px] sm:min-h-0">
           <span>BYE</span>
         </div>
       )
@@ -390,14 +438,14 @@ export function CompetitionBracket({
 
     if (!player) {
       return (
-        <div className="flex items-center justify-between p-2 bg-gray-50 rounded border border-dashed border-gray-300 text-gray-400 text-sm">
+        <div className="flex items-center justify-between p-3 sm:p-2 bg-gray-50 rounded border border-dashed border-gray-300 text-gray-400 text-sm min-h-[48px] sm:min-h-0">
           <span>TBD</span>
         </div>
       )
     }
 
     return (
-      <div className={`flex items-center p-2 rounded text-sm ${
+      <div className={`flex items-center p-3 sm:p-2 rounded text-sm min-h-[48px] sm:min-h-0 ${
         isWinner
           ? 'bg-green-100 border-2 border-green-500'
           : 'bg-white border border-gray-200'
@@ -409,14 +457,14 @@ export function CompetitionBracket({
             alt={player.name}
             width={32}
             height={32}
-            className="w-8 h-8 rounded-full object-cover flex-shrink-0 cursor-pointer hover:ring-2 hover:ring-emerald-400 transition-all"
+            className="w-9 h-9 sm:w-8 sm:h-8 rounded-full object-cover flex-shrink-0 cursor-pointer hover:ring-2 hover:ring-emerald-400 transition-all"
             onClick={(e) => {
               e.stopPropagation()
               setPreviewPlayer(player)
             }}
           />
         ) : (
-          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center flex-shrink-0">
+          <div className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center flex-shrink-0">
             <span className="text-xs font-bold text-white">
               {player.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
             </span>
@@ -424,12 +472,12 @@ export function CompetitionBracket({
         )}
         {/* Name and handicap */}
         <div className="flex items-center ml-2 min-w-0 flex-1">
-          {isWinner && <Crown className="w-3 h-3 text-green-600 mr-1 flex-shrink-0" />}
-          <span className={`truncate ${isWinner ? 'font-semibold text-green-800' : ''}`}>
+          {isWinner && <Crown className="w-4 h-4 sm:w-3 sm:h-3 text-green-600 mr-1 flex-shrink-0" />}
+          <span className={`truncate text-base sm:text-sm ${isWinner ? 'font-semibold text-green-800' : ''}`}>
             {player.name}
           </span>
           {player.handicap !== null && (
-            <span className="text-xs text-gray-500 ml-1 flex-shrink-0">({player.handicap})</span>
+            <span className="text-sm sm:text-xs text-gray-500 ml-1 flex-shrink-0">({player.handicap})</span>
           )}
         </div>
       </div>
@@ -452,7 +500,7 @@ export function CompetitionBracket({
 
       if (!player) {
         return (
-          <div className="flex items-center justify-between p-2 bg-gray-50 rounded border border-dashed border-gray-300 text-gray-400 text-sm">
+          <div className="flex items-center justify-between p-3 sm:p-2 bg-gray-50 rounded border border-dashed border-gray-300 text-gray-400 text-sm min-h-[48px] sm:min-h-0">
             <span>BYE</span>
           </div>
         )
@@ -460,7 +508,7 @@ export function CompetitionBracket({
 
       return (
         <div
-          className={`flex items-center p-2 rounded text-sm transition-all ${
+          className={`flex items-center p-3 sm:p-2 rounded text-sm transition-all min-h-[48px] sm:min-h-0 ${
             isSelected
               ? 'bg-amber-100 border-2 border-amber-500 ring-2 ring-amber-300'
               : isWinner
@@ -483,7 +531,7 @@ export function CompetitionBracket({
               alt={player.name}
               width={32}
               height={32}
-              className={`w-8 h-8 rounded-full object-cover flex-shrink-0 ${!swapMode ? 'cursor-pointer hover:ring-2 hover:ring-emerald-400 transition-all' : ''}`}
+              className={`w-9 h-9 sm:w-8 sm:h-8 rounded-full object-cover flex-shrink-0 ${!swapMode ? 'cursor-pointer hover:ring-2 hover:ring-emerald-400 transition-all' : ''}`}
               onClick={(e) => {
                 if (!swapMode) {
                   e.stopPropagation()
@@ -492,7 +540,7 @@ export function CompetitionBracket({
               }}
             />
           ) : (
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center flex-shrink-0">
+            <div className="w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center flex-shrink-0">
               <span className="text-xs font-bold text-white">
                 {player.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
               </span>
@@ -500,13 +548,13 @@ export function CompetitionBracket({
           )}
           {/* Name and handicap */}
           <div className="flex items-center ml-2 min-w-0 flex-1">
-            {isWinner && <Crown className="w-3 h-3 text-green-600 mr-1 flex-shrink-0" />}
-            {isSelected && <ArrowLeftRight className="w-3 h-3 text-amber-600 mr-1 flex-shrink-0" />}
-            <span className={`truncate ${isWinner ? 'font-semibold text-green-800' : isSelected ? 'font-semibold text-amber-800' : ''}`}>
+            {isWinner && <Crown className="w-4 h-4 sm:w-3 sm:h-3 text-green-600 mr-1 flex-shrink-0" />}
+            {isSelected && <ArrowLeftRight className="w-4 h-4 sm:w-3 sm:h-3 text-amber-600 mr-1 flex-shrink-0" />}
+            <span className={`truncate text-base sm:text-sm ${isWinner ? 'font-semibold text-green-800' : isSelected ? 'font-semibold text-amber-800' : ''}`}>
               {player.name}
             </span>
             {player.handicap !== null && (
-              <span className="text-xs text-gray-500 ml-1 flex-shrink-0">({player.handicap})</span>
+              <span className="text-sm sm:text-xs text-gray-500 ml-1 flex-shrink-0">({player.handicap})</span>
             )}
           </div>
         </div>
@@ -561,7 +609,7 @@ export function CompetitionBracket({
           </div>
         )}
         {isClickable && !swapMode && (
-          <div className="mt-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium py-2 px-3 rounded-md flex items-center justify-center transition-colors">
+          <div className="mt-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium py-3 sm:py-2 px-3 rounded-md flex items-center justify-center transition-colors min-h-[44px]">
             <Swords className="w-4 h-4 mr-2" />
             <span>Report Result</span>
           </div>
@@ -665,7 +713,126 @@ export function CompetitionBracket({
         </div>
       )}
 
-      <div className="overflow-x-auto">
+      {/* Progress Bar */}
+      {(() => {
+        const progress = getOverallProgress()
+        const percentage = progress.total > 0 ? (progress.completed / progress.total) * 100 : 0
+        return (
+          <div className="mb-4 bg-gray-100 rounded-lg p-3">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-gray-700">Tournament Progress</span>
+              <span className="text-sm text-gray-500">{progress.completed}/{progress.total} matches</span>
+            </div>
+            <div className="w-full bg-gray-200 rounded-full h-2">
+              <div
+                className="bg-gradient-to-r from-purple-500 to-purple-600 h-2 rounded-full transition-all duration-500"
+                style={{ width: `${percentage}%` }}
+              />
+            </div>
+          </div>
+        )
+      })()}
+
+      {/* Mobile: Round Navigation Tabs */}
+      <div className="sm:hidden mb-4">
+        {/* Round tabs */}
+        <div className="flex gap-1 overflow-x-auto pb-2 scrollbar-hide">
+          {Object.keys(rounds)
+            .sort((a, b) => parseInt(a) - parseInt(b))
+            .map((roundNum) => {
+              const roundNumber = parseInt(roundNum)
+              const stats = getRoundStats(roundNumber)
+              const isActive = selectedRound === roundNumber
+              const userMatch = getUserMatchInRound(roundNumber)
+              const isUserRound = !!userMatch
+              const isPending = userMatch && !userMatch.winnerId
+
+              return (
+                <button
+                  key={roundNumber}
+                  onClick={() => setSelectedRound(roundNumber)}
+                  className={`flex-shrink-0 px-3 py-2 rounded-lg text-sm font-medium transition-all relative ${
+                    isActive
+                      ? 'bg-purple-600 text-white shadow-md'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  }`}
+                >
+                  <div className="flex flex-col items-center min-w-[48px]">
+                    <span>{getShortRoundName(roundNumber)}</span>
+                    <span className={`text-xs ${isActive ? 'text-purple-200' : 'text-gray-400'}`}>
+                      {stats.completed}/{stats.total}
+                    </span>
+                  </div>
+                  {/* User indicator dot */}
+                  {isUserRound && (
+                    <span className={`absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-white ${
+                      isPending ? 'bg-amber-500 animate-pulse' : 'bg-green-500'
+                    }`} />
+                  )}
+                </button>
+              )
+            })}
+        </div>
+
+        {/* Quick jump to my match */}
+        {currentUserId && getUserPendingRound() && getUserPendingRound() !== selectedRound && (
+          <button
+            onClick={() => setSelectedRound(getUserPendingRound()!)}
+            className="w-full mt-2 py-2 px-3 bg-amber-50 border border-amber-200 rounded-lg flex items-center justify-center text-amber-700 text-sm font-medium"
+          >
+            <Target className="w-4 h-4 mr-2" />
+            Jump to My Match
+          </button>
+        )}
+
+        {/* Mobile Round Content */}
+        <div className="mt-4">
+          {(() => {
+            const roundNumber = selectedRound
+            const roundMatches = rounds[roundNumber] || []
+            return (
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="font-semibold text-gray-700 text-lg">
+                    {getRoundName(roundNumber)}
+                  </h3>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setSelectedRound(Math.max(1, selectedRound - 1))}
+                      disabled={selectedRound === 1}
+                      className="p-1.5 rounded-full bg-gray-100 text-gray-600 disabled:opacity-30"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <button
+                      onClick={() => setSelectedRound(Math.min(totalRounds, selectedRound + 1))}
+                      disabled={selectedRound === totalRounds}
+                      className="p-1.5 rounded-full bg-gray-100 text-gray-600 disabled:opacity-30"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  {roundMatches
+                    .sort((a, b) => a.matchNumber - b.matchNumber)
+                    .map(match => {
+                      const isUserMatch = match.player1Id === currentUserId || match.player2Id === currentUserId
+                      return (
+                        <div key={match.id} className={isUserMatch ? 'ring-2 ring-purple-300 rounded-lg' : ''}>
+                          <MatchCard match={match} />
+                        </div>
+                      )
+                    })}
+                </div>
+              </div>
+            )
+          })()}
+        </div>
+      </div>
+
+      {/* Desktop: Horizontal scroll bracket */}
+      <div className="hidden sm:block overflow-x-auto">
         <div className="flex space-x-4 min-w-max p-4">
           {Object.entries(rounds)
             .sort(([a], [b]) => parseInt(a) - parseInt(b))
