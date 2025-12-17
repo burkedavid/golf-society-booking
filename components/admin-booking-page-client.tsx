@@ -15,7 +15,7 @@ import { ProfileAvatar } from '@/components/profile-avatar'
 import { ScoresTab } from '@/components/scores-tab'
 import { Home, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy } from 'lucide-react'
 import Link from 'next/link'
-import { formatDateUK } from '@/lib/utils'
+import { formatDateUK, formatDateShort } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 
 interface AdminBookingPageClientProps {
@@ -213,24 +213,27 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
               }} bookingCount={outing.bookings.length} menu={outing.menu} />
             </div>
           </CardHeader>
-          <CardContent className="p-4 sm:p-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-              <div className="bg-green-50 rounded-lg p-3 sm:p-4">
-                <span className="font-semibold text-green-800 text-sm">Date:</span>
-                <div className="text-base sm:text-lg font-bold text-gray-900">{formatDateUK(new Date(outing.date))}</div>
+          <CardContent className="p-3 sm:p-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-4">
+              <div className="bg-green-50 rounded-lg p-2 sm:p-4">
+                <span className="font-semibold text-green-800 text-xs sm:text-sm">Date:</span>
+                <div className="text-sm sm:text-lg font-bold text-gray-900">
+                  <span className="sm:hidden">{formatDateShort(new Date(outing.date))}</span>
+                  <span className="hidden sm:inline">{formatDateUK(new Date(outing.date))}</span>
+                </div>
               </div>
-              <div className="bg-blue-50 rounded-lg p-3 sm:p-4">
-                <span className="font-semibold text-blue-800 text-sm">Venue:</span>
-                <div className="text-base sm:text-lg font-bold text-gray-900 truncate">{outing.venue}</div>
+              <div className="bg-blue-50 rounded-lg p-2 sm:p-4">
+                <span className="font-semibold text-blue-800 text-xs sm:text-sm">Venue:</span>
+                <div className="text-sm sm:text-lg font-bold text-gray-900 truncate">{outing.venue}</div>
               </div>
-              <div className="bg-purple-50 rounded-lg p-3 sm:p-4">
-                <span className="font-semibold text-purple-800 text-sm">Capacity:</span>
-                <div className="text-base sm:text-lg font-bold text-gray-900">{totalPeople}/{outing.capacity} players</div>
+              <div className="bg-purple-50 rounded-lg p-2 sm:p-4">
+                <span className="font-semibold text-purple-800 text-xs sm:text-sm">Capacity:</span>
+                <div className="text-sm sm:text-lg font-bold text-gray-900">{totalPeople}/{outing.capacity}</div>
               </div>
-              <div className="bg-yellow-50 rounded-lg p-3 sm:p-4">
-                <span className="font-semibold text-yellow-800 text-sm">Available:</span>
-                <div className={`text-base sm:text-lg font-bold ${availableSpaces > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                  {availableSpaces} spaces
+              <div className="bg-yellow-50 rounded-lg p-2 sm:p-4">
+                <span className="font-semibold text-yellow-800 text-xs sm:text-sm">Available:</span>
+                <div className={`text-sm sm:text-lg font-bold ${availableSpaces > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  {availableSpaces}
                 </div>
               </div>
             </div>

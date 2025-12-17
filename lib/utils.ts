@@ -15,6 +15,22 @@ export function formatDateUK(date: Date | string | null | undefined): string {
   })
 }
 
+// Short date format: "Dec 17th"
+export function formatDateShort(date: Date | string | null | undefined): string {
+  if (!date) return 'TBC'
+  const dateObj = typeof date === 'string' ? new Date(date) : date
+  const day = dateObj.getDate()
+  const month = dateObj.toLocaleDateString('en-GB', { month: 'short' })
+
+  // Add ordinal suffix
+  const suffix = day === 1 || day === 21 || day === 31 ? 'st'
+    : day === 2 || day === 22 ? 'nd'
+    : day === 3 || day === 23 ? 'rd'
+    : 'th'
+
+  return `${month} ${day}${suffix}`
+}
+
 // Safe JSON parsing helper
 export function safeJsonParse<T>(jsonString: string | null | undefined, fallback: T): T {
   if (!jsonString) return fallback
