@@ -222,10 +222,11 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
         <Button
           variant="outline"
           size="sm"
-          className="bg-white/10 border-white/20 text-white hover:bg-white/20 w-full sm:w-auto"
+          className="bg-white/10 border-white/20 text-white hover:bg-white/20"
         >
           <UserPlus className="w-4 h-4 sm:mr-2" />
-          <span className="sm:inline ml-2">Book for Member</span>
+          <span className="hidden sm:inline ml-2">Book for Member</span>
+          <span className="sm:hidden ml-1 text-xs">Book</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-visible flex flex-col">

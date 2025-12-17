@@ -41,36 +41,39 @@ export function AdminBookingClient({ outing, bookingCount, menu }: AdminBookingC
   const outingWithMenu = { ...outing, menu }
 
   return (
-    <div className="flex flex-col sm:flex-row gap-2">
-      <AdminMemberBookingModal outing={outingWithMenu} />
+    <>
+      <div className="grid grid-cols-2 sm:flex sm:flex-row gap-2">
+        <AdminMemberBookingModal outing={outingWithMenu} />
 
-      <MenuManagementModal
-        outingId={outing.id}
-        outingName={outing.name}
-        currentMenu={menu || null}
-      />
+        <MenuManagementModal
+          outingId={outing.id}
+          outingName={outing.name}
+          currentMenu={menu || null}
+        />
 
-      <Button
-        variant="outline"
-        size="sm"
-        className="bg-white/10 border-white/20 text-white hover:bg-white/20 w-full sm:w-auto"
-        onClick={() => setShowEditModal(true)}
-      >
-        <Edit className="w-4 h-4 sm:mr-2" />
-        <span className="sm:inline ml-2">Edit Outing</span>
-      </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+          onClick={() => setShowEditModal(true)}
+        >
+          <Edit className="w-4 h-4 sm:mr-2" />
+          <span className="hidden sm:inline ml-2">Edit Outing</span>
+          <span className="sm:hidden ml-1 text-xs">Edit</span>
+        </Button>
 
-      <OutingDeleteButton
-        outingId={outing.id}
-        outingName={outing.name}
-        bookingCount={bookingCount}
-      />
+        <OutingDeleteButton
+          outingId={outing.id}
+          outingName={outing.name}
+          bookingCount={bookingCount}
+        />
+      </div>
 
       <OutingEditModal
         isOpen={showEditModal}
         onClose={() => setShowEditModal(false)}
         outing={outing}
       />
-    </div>
+    </>
   )
 } 

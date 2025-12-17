@@ -242,10 +242,11 @@ export function MenuManagementModal({ outingId, outingName, currentMenu }: MenuM
         <Button
           variant="outline"
           size="sm"
-          className="bg-white/10 border-white/20 text-white hover:bg-white/20 w-full sm:w-auto"
+          className="bg-white/10 border-white/20 text-white hover:bg-white/20"
         >
           <ChefHat className="w-4 h-4 sm:mr-2" />
-          <span className="sm:inline ml-2">Manage Menu</span>
+          <span className="hidden sm:inline ml-2">Manage Menu</span>
+          <span className="sm:hidden ml-1 text-xs">Menu</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
