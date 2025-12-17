@@ -228,7 +228,7 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
           <span className="sm:inline ml-2">Book for Member</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-3xl max-h-[90vh] overflow-visible flex flex-col">
         <DialogHeader>
           <DialogTitle>Book Member for {outing.name}</DialogTitle>
           <DialogDescription>
@@ -236,13 +236,17 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Member Selection */}
-          <MemberSearchSelect
-            onSelect={setSelectedMember}
-            selectedMember={selectedMember}
-          />
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          {/* Member Selection - outside scroll area for dropdown visibility */}
+          <div className="relative z-50 mb-6">
+            <MemberSearchSelect
+              onSelect={setSelectedMember}
+              selectedMember={selectedMember}
+            />
+          </div>
 
+          {/* Scrollable content area */}
+          <div className="flex-1 overflow-y-auto space-y-6 pr-2">
           {/* Member Handicap (Golf Outings Only) */}
           {selectedMember && isGolfOuting && (
             <div className="space-y-2">
@@ -504,9 +508,10 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
               </div>
             </div>
           )}
+          </div>
 
-          {/* Submit Buttons */}
-          <div className="flex justify-end gap-3 pt-4">
+          {/* Submit Buttons - outside scroll area */}
+          <div className="flex justify-end gap-3 pt-4 border-t mt-4">
             <Button
               type="button"
               variant="outline"

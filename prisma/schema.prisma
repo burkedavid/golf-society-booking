@@ -219,7 +219,8 @@ model Score {
   isNearestPin    Boolean  @default(false) // Nearest the pin winner
 
   // Player info on the day
-  playingHandicap Float?   // Handicap used for the round
+  playingHandicap       Float?    // Handicap used for the round
+  handicapConfirmedAt   DateTime? // When member confirmed their handicap
 
   // Entry tracking (member scorecard entry)
   entryMethod     String   @default("admin") // 'admin' | 'member'

@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
 import {
   Dialog,
   DialogContent,
@@ -79,6 +80,7 @@ interface ScorecardData {
     id: string
     playerName: string
     playingHandicap: number
+    handicapConfirmedAt: string | null
     totalPoints: number | null
     isVerified: boolean
     entryMethod: string
@@ -114,6 +116,13 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   const [activeNine, setActiveNine] = useState<'front' | 'back'>('front')
   const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
 
+  // Handicap confirmation state
+  const [showHandicapConfirm, setShowHandicapConfirm] = useState(false)
+  const [handicapConfirmed, setHandicapConfirmed] = useState(false)
+  const [showHandicapEdit, setShowHandicapEdit] = useState(false)
+  const [newHandicap, setNewHandicap] = useState('')
+  const [confirmingHandicap, setConfirmingHandicap] = useState(false)
+
   // Track which nines have been auto-saved to avoid repeated saves
   const frontNineAutoSaved = useRef(false)
   const backNineAutoSaved = useRef(false)
@@ -139,6 +148,20 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
         }
 
         setData(json)
+
+        // Check if handicap has been confirmed (skip for guest entries)
+        const isGuestScore = guestIndex !== undefined && guestName !== undefined
+        if (!isGuestScore) {
+          if (json.score?.handicapConfirmedAt) {
+            setHandicapConfirmed(true)
+          } else {
+            // Show confirmation modal
+            setShowHandicapConfirm(true)
+          }
+        } else {
+          // Guests don't need to confirm handicap
+          setHandicapConfirmed(true)
+        }
 
         // Load existing scores or draft
         if (json.score?.holeScores?.length) {
@@ -186,6 +209,62 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
       }))
     }
   }, [scores, data, draftKey])
+
+  // Handle handicap confirmation
+  const handleConfirmHandicap = async (confirmed: boolean, updatedHandicap?: number) => {
+    setConfirmingHandicap(true)
+    try {
+      const response = await fetch(`/api/outings/${outingId}/scorecard`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          confirmed,
+          newHandicap: updatedHandicap,
+        }),
+      })
+
+      const json = await response.json()
+      if (!response.ok) {
+        throw new Error(json.error || 'Failed to confirm handicap')
+      }
+
+      // Update local state
+      setHandicapConfirmed(true)
+      setShowHandicapConfirm(false)
+      setShowHandicapEdit(false)
+
+      // Update data with new handicap info
+      if (data && json.member) {
+        setData({
+          ...data,
+          member: {
+            ...data.member,
+            handicapIndex: json.member.handicapIndex,
+            playingHandicap: json.member.playingHandicap,
+          },
+          score: data.score ? {
+            ...data.score,
+            playingHandicap: json.member.playingHandicap,
+            handicapConfirmedAt: json.score.handicapConfirmedAt,
+          } : {
+            id: json.score.id,
+            playerName: data.member.name,
+            playingHandicap: json.member.playingHandicap,
+            handicapConfirmedAt: json.score.handicapConfirmedAt,
+            totalPoints: null,
+            isVerified: false,
+            entryMethod: 'member',
+            version: 0,
+            holeScores: [],
+          },
+        })
+      }
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setConfirmingHandicap(false)
+    }
+  }
 
   const updateScore = useCallback((holeIndex: number, value: string, autoAdvance: boolean = false) => {
     // Handle blob/picked up - store as 0 (not a valid golf score, so unambiguous)
@@ -807,6 +886,114 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
               Clear All Scores
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Handicap Confirmation Modal */}
+      <Dialog open={showHandicapConfirm} onOpenChange={() => {}}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirm Your Handicap</DialogTitle>
+            <DialogDescription>
+              Please verify your handicap before entering scores.
+            </DialogDescription>
+          </DialogHeader>
+
+          {!showHandicapEdit ? (
+            <div className="space-y-4">
+              <div className="text-center py-4">
+                <p className="text-sm text-gray-600 mb-2">Your current handicap index is:</p>
+                <p className="text-4xl font-bold text-green-700">
+                  {data?.member.handicapIndex?.toFixed(1) ?? '0.0'}
+                </p>
+                <p className="text-sm text-gray-500 mt-2">
+                  Playing handicap: {data?.member.playingHandicap ?? 0}
+                </p>
+              </div>
+
+              <div className="text-center text-sm text-gray-600">
+                Is this correct?
+              </div>
+
+              <DialogFooter className="flex-col sm:flex-row gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => setShowHandicapEdit(true)}
+                  disabled={confirmingHandicap}
+                  className="w-full sm:w-auto"
+                >
+                  No, Update
+                </Button>
+                <Button
+                  onClick={() => handleConfirmHandicap(true)}
+                  disabled={confirmingHandicap}
+                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700"
+                >
+                  {confirmingHandicap ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Confirming...
+                    </>
+                  ) : (
+                    'Yes, Continue'
+                  )}
+                </Button>
+              </DialogFooter>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Enter your correct handicap index:</label>
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  pattern="[0-9]*\.?[0-9]*"
+                  placeholder="e.g., 12.4"
+                  value={newHandicap}
+                  onChange={(e) => setNewHandicap(e.target.value)}
+                  className="text-center text-lg"
+                  style={{ fontSize: '16px' }}
+                  autoFocus
+                />
+                <p className="text-xs text-gray-500">
+                  This will update your profile handicap for future outings.
+                </p>
+              </div>
+
+              <DialogFooter className="flex-col sm:flex-row gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowHandicapEdit(false)
+                    setNewHandicap('')
+                  }}
+                  disabled={confirmingHandicap}
+                  className="w-full sm:w-auto"
+                >
+                  Back
+                </Button>
+                <Button
+                  onClick={() => {
+                    const handicapValue = parseFloat(newHandicap)
+                    if (!isNaN(handicapValue) && handicapValue >= -10 && handicapValue <= 54) {
+                      handleConfirmHandicap(true, handicapValue)
+                    }
+                  }}
+                  disabled={confirmingHandicap || !newHandicap || isNaN(parseFloat(newHandicap))}
+                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700"
+                >
+                  {confirmingHandicap ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Updating...
+                    </>
+                  ) : (
+                    'Update & Continue'
+                  )}
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

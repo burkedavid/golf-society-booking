@@ -186,6 +186,7 @@ export async function GET(
         id: score.id,
         playerName: score.guestName || score.player?.name || 'Unknown',
         playingHandicap: score.playingHandicap,
+        handicapConfirmedAt: score.handicapConfirmedAt,
         totalPoints: score.totalPoints,
         isVerified: score.isVerified,
         entryMethod: score.entryMethod,
@@ -518,6 +519,165 @@ export async function PUT(
       }, { status: 409 })
     }
     console.error('Error saving scorecard:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+// Schema for handicap confirmation
+const handicapConfirmSchema = z.object({
+  confirmed: z.boolean(),
+  newHandicap: z.number().min(-10).max(54).optional(), // Optional: only if updating
+})
+
+// POST - Confirm handicap (and optionally update it)
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ outingId: string }> }
+) {
+  try {
+    const { outingId } = await params
+    const session = await getServerSession(authOptions)
+
+    if (!session?.user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const body = await request.json()
+    const validation = handicapConfirmSchema.safeParse(body)
+
+    if (!validation.success) {
+      return NextResponse.json({
+        error: 'Invalid data',
+        details: validation.error.errors
+      }, { status: 400 })
+    }
+
+    const { confirmed, newHandicap } = validation.data
+
+    // Get outing with course setup
+    const outing = await prisma.outing.findUnique({
+      where: { id: outingId },
+      include: {
+        courseSetup: {
+          include: {
+            tee: true
+          }
+        }
+      }
+    })
+
+    if (!outing) {
+      return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
+    }
+
+    if (!outing.allowMemberScoreEntry) {
+      return NextResponse.json({ error: 'Member score entry is not enabled for this outing' }, { status: 400 })
+    }
+
+    if (!outing.courseSetup) {
+      return NextResponse.json({ error: 'Course setup not configured for this outing' }, { status: 400 })
+    }
+
+    // Get member's booking
+    const booking = await prisma.booking.findFirst({
+      where: {
+        outingId,
+        userId: session.user.id
+      }
+    })
+
+    if (!booking) {
+      return NextResponse.json({ error: 'You do not have a booking for this outing' }, { status: 403 })
+    }
+
+    // Get current member data
+    const member = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { id: true, name: true, handicap: true }
+    })
+
+    if (!member) {
+      return NextResponse.json({ error: 'Member not found' }, { status: 404 })
+    }
+
+    const tee = outing.courseSetup.tee
+
+    // Determine the handicap to use (new value or existing)
+    const handicapToUse = newHandicap !== undefined ? newHandicap : (member.handicap || 0)
+
+    // Calculate playing handicap
+    const calculatedPlayingHandicap = calculatePlayingHandicap(
+      handicapToUse,
+      tee.courseRating || tee.par,
+      tee.slopeRating || 113,
+      tee.par
+    )
+
+    // Use transaction to update member handicap (if changed) and score record
+    const result = await prisma.$transaction(async (tx) => {
+      // Update member's handicap if a new value was provided
+      if (newHandicap !== undefined && newHandicap !== member.handicap) {
+        await tx.user.update({
+          where: { id: session.user.id },
+          data: { handicap: newHandicap }
+        })
+      }
+
+      // Find or create score record for this member
+      let score = await tx.score.findFirst({
+        where: {
+          outingId,
+          playerId: session.user.id,
+          isGuest: false
+        }
+      })
+
+      if (score) {
+        // Update existing score with confirmed handicap
+        score = await tx.score.update({
+          where: { id: score.id },
+          data: {
+            playingHandicap: calculatedPlayingHandicap,
+            handicapConfirmedAt: confirmed ? new Date() : null,
+          }
+        })
+      } else {
+        // Create new score record with confirmed handicap
+        score = await tx.score.create({
+          data: {
+            outingId,
+            playerId: session.user.id,
+            bookingId: booking.id,
+            isGuest: false,
+            playingHandicap: calculatedPlayingHandicap,
+            handicapConfirmedAt: confirmed ? new Date() : null,
+            recordedById: session.user.id,
+            entryMethod: 'member',
+          }
+        })
+      }
+
+      return {
+        score,
+        handicapIndex: handicapToUse,
+        playingHandicap: calculatedPlayingHandicap
+      }
+    })
+
+    return NextResponse.json({
+      message: confirmed ? 'Handicap confirmed' : 'Handicap updated',
+      score: {
+        id: result.score.id,
+        playingHandicap: result.playingHandicap,
+        handicapConfirmedAt: result.score.handicapConfirmedAt,
+      },
+      member: {
+        handicapIndex: result.handicapIndex,
+        playingHandicap: result.playingHandicap,
+      }
+    })
+  } catch (error) {
+    console.error('Error confirming handicap:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }

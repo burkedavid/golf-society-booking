@@ -416,3 +416,4 @@ All status badges use consistent styling with `whitespace-nowrap` to prevent tex
 - **Enhanced UX**: Card-based meal selection with descriptions and allergen warnings
 - **Validation Improvements**: Pre-booking validation with detailed error messages
 - **Defensive Rendering**: Robust error handling for menu item display
+- The Vercel build runs prisma migrate deploy which only applies migrations from the prisma/migrations/ folder so if we update the database we need a migrations script
