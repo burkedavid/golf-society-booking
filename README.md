@@ -252,6 +252,115 @@ npm run db:studio    # Open Prisma Studio (database GUI)
 # Code Quality
 npm run lint         # Run ESLint
 npm run type-check   # Run TypeScript checks
+
+# E2E Testing (Playwright)
+npm run test:e2e          # Run all E2E tests headlessly
+npm run test:e2e:ui       # Open Playwright UI for interactive testing
+npm run test:e2e:headed   # Run tests with visible browser
+npm run test:e2e:debug    # Debug mode with step-through
+npm run test:e2e:mobile   # Run mobile viewport tests only
+npm run test:e2e:report   # View HTML test report
+```
+
+## 🎭 E2E Testing with Playwright
+
+The project includes comprehensive end-to-end testing using [Playwright](https://playwright.dev/), covering authentication, booking flows, admin management, and scorecard entry.
+
+### Test Structure
+
+```
+tests/e2e/
+├── auth.setup.ts       # Authentication setup (runs before tests)
+├── fixtures.ts         # Test fixtures with pre-authenticated contexts
+├── auth.spec.ts        # Login, registration, protected routes (8 tests)
+├── booking.spec.ts     # Member booking flow, guests, meals (7 tests)
+├── admin-outings.spec.ts # Admin outing management (11 tests)
+└── scorecard.spec.ts   # Handicap confirmation, score entry (7 tests)
+```
+
+### Running E2E Tests
+
+```bash
+# Run all tests (starts dev server automatically)
+npm run test:e2e
+
+# Interactive UI mode - best for development
+npm run test:e2e:ui
+
+# Run with visible browser
+npm run test:e2e:headed
+
+# Debug mode with inspector
+npm run test:e2e:debug
+
+# Run only mobile viewport tests
+npm run test:e2e:mobile
+
+# View the HTML report after tests complete
+npm run test:e2e:report
+```
+
+### Test Configuration
+
+- **Browsers**: Chromium (desktop) and iPhone 14 (mobile)
+- **Parallel Execution**: Half your CPU cores locally, sequential on CI
+- **Auto-retry**: 2 retries on CI for flaky tests
+- **Screenshots**: Captured on failure
+- **Videos**: Recorded on first retry
+- **Base URL**: `http://localhost:3000` (configurable via `PLAYWRIGHT_BASE_URL`)
+
+### Authentication
+
+Tests use pre-authenticated sessions to avoid logging in for every test:
+
+- **Member tests**: Use `seamus@email.com` / `member123`
+- **Admin tests**: Use `admin@irishgolfsocietyscotland.com` / `admin123`
+
+Authentication state is saved to `tests/.auth/` (gitignored) and reused across tests.
+
+### Writing New Tests
+
+```typescript
+// For member-authenticated tests
+import { test, expect } from './fixtures'
+
+test('should do something as member', async ({ page }) => {
+  await page.goto('/dashboard')
+  // ... test code
+})
+
+// For admin-authenticated tests
+import { adminTest as test, expect } from './fixtures'
+
+test('should do something as admin', async ({ page }) => {
+  await page.goto('/admin/dashboard')
+  // ... test code
+})
+
+// For unauthenticated tests
+import { unauthenticatedTest as test, expect } from './fixtures'
+
+test('should redirect to login', async ({ page }) => {
+  await page.goto('/dashboard')
+  await expect(page).toHaveURL('/auth/signin')
+})
+```
+
+### CI/CD Integration
+
+The Playwright config is CI-ready:
+- Single worker to prevent race conditions
+- Automatic retries for flaky tests
+- HTML report generation
+- Trace files on failure for debugging
+
+Add to your CI workflow:
+```yaml
+- name: Install Playwright
+  run: npx playwright install chromium
+
+- name: Run E2E tests
+  run: npm run test:e2e
 ```
 
 ## 🧪 Testing & Database Management

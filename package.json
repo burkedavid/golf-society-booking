@@ -28,6 +28,12 @@
     "test:bookings": "node tests/scripts/test-bookings.js",
     "test:verify": "node tests/scripts/verify-system.js",
     "test:cleanup": "node tests/scripts/cleanup-test-data.js",
+    "test:e2e": "npx playwright test",
+    "test:e2e:ui": "npx playwright test --ui",
+    "test:e2e:headed": "npx playwright test --headed",
+    "test:e2e:debug": "npx playwright test --debug",
+    "test:e2e:mobile": "npx playwright test --project=mobile",
+    "test:e2e:report": "npx playwright show-report",
     "test:full": "node tests/scripts/run-full-test.js",
     "test:api:auth": "node tests/api/test-auth-profile.js",
     "test:api:member-bookings": "node tests/api/test-member-bookings.js",
@@ -84,6 +90,7 @@
     "zustand": "^4.4.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.57.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/jspdf": "^1.3.3",
     "@types/node": "^20.17.57",
