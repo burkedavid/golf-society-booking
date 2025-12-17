@@ -848,6 +848,21 @@ export function CompetitionBracket({
                 matchPairs.push(sortedMatches.slice(i, i + 2))
               }
 
+              // Calculate spacing multiplier based on round
+              // Round 1: 1x, Round 2: 2x, Round 3: 4x, etc.
+              const spacingMultiplier = Math.pow(2, roundIndex)
+              // Base pair height ~280px (2 match cards + padding + label)
+              const basePairHeight = 280
+              // Gap between pairs in round 1 is ~16px (space-y-4)
+              const baseGap = 16
+
+              // Top padding to center first match with its feeder pair
+              // For round 2+, we need to offset by half the height of a pair
+              const topPadding = roundIndex === 0 ? 0 : (basePairHeight + baseGap) * (spacingMultiplier - 1) / 2
+
+              // Gap between pairs increases each round
+              const pairGap = baseGap + (basePairHeight + baseGap) * (spacingMultiplier - 1)
+
               return (
                 <div key={roundNumber} className="flex items-start">
                   {/* Round column */}
@@ -861,7 +876,13 @@ export function CompetitionBracket({
                       </p>
                     </div>
                     {/* Group matches in pairs with visual grouping */}
-                    <div className="space-y-4">
+                    <div
+                      className="flex flex-col"
+                      style={{
+                        paddingTop: `${topPadding}px`,
+                        gap: `${pairGap}px`
+                      }}
+                    >
                       {matchPairs.map((pair, pairIndex) => (
                         <div
                           key={pairIndex}
