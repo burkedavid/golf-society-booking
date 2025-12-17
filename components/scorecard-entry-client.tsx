@@ -932,34 +932,33 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                 </p>
 
                 {/* Buttons */}
-                <div className="flex flex-col-reverse sm:flex-row gap-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setShowHandicapEdit(true)}
-                    disabled={confirmingHandicap}
-                    className="flex-1 h-12"
-                  >
-                    No, It&apos;s Changed
-                  </Button>
-                  <Button
+                <div className="space-y-3">
+                  <button
                     type="button"
                     onClick={() => handleConfirmHandicap(true)}
                     disabled={confirmingHandicap}
-                    className="flex-1 h-12 bg-green-600 hover:bg-green-700 text-base font-semibold"
+                    className="w-full h-14 rounded-lg bg-green-600 hover:bg-green-700 text-white text-base font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {confirmingHandicap ? (
                       <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        <Loader2 className="h-5 w-5 animate-spin" />
                         Confirming...
                       </>
                     ) : (
                       <>
-                        <CheckCircle className="h-5 w-5 mr-2" />
+                        <CheckCircle className="h-5 w-5" />
                         Yes, Continue
                       </>
                     )}
-                  </Button>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowHandicapEdit(true)}
+                    disabled={confirmingHandicap}
+                    className="w-full h-14 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-base font-medium flex items-center justify-center disabled:opacity-50"
+                  >
+                    No, It&apos;s Changed
+                  </button>
                 </div>
               </div>
             </>
@@ -1003,20 +1002,8 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                 </div>
 
                 {/* Buttons */}
-                <div className="flex flex-col-reverse sm:flex-row gap-3 mt-6">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      setShowHandicapEdit(false)
-                      setNewHandicap('')
-                    }}
-                    disabled={confirmingHandicap}
-                    className="flex-1 h-12"
-                  >
-                    Back
-                  </Button>
-                  <Button
+                <div className="space-y-3 mt-6">
+                  <button
                     type="button"
                     onClick={() => {
                       const handicapValue = parseFloat(newHandicap)
@@ -1025,17 +1012,28 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                       }
                     }}
                     disabled={confirmingHandicap || !newHandicap || isNaN(parseFloat(newHandicap))}
-                    className="flex-1 h-12 bg-blue-600 hover:bg-blue-700 text-base font-semibold"
+                    className="w-full h-14 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-base font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {confirmingHandicap ? (
                       <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        <Loader2 className="h-5 w-5 animate-spin" />
                         Updating...
                       </>
                     ) : (
                       'Update & Continue'
                     )}
-                  </Button>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowHandicapEdit(false)
+                      setNewHandicap('')
+                    }}
+                    disabled={confirmingHandicap}
+                    className="w-full h-14 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-base font-medium flex items-center justify-center disabled:opacity-50"
+                  >
+                    Back
+                  </button>
                 </div>
               </div>
             </>
