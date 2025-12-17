@@ -585,33 +585,44 @@ export function MatchplayDetailClient({
                   <p className="text-gray-500 text-center py-4">No entries yet</p>
                 ) : (
                   <div className="grid gap-2">
-                    {competition.entries.map((entry, index) => (
-                      <div
-                        key={entry.id}
-                        className={`flex items-center justify-between p-3 rounded-lg ${
-                          entry.user.id === userId ? 'bg-purple-50 border border-purple-200' : 'bg-gray-50'
-                        }`}
-                      >
-                        <div className="flex items-center space-x-3">
-                          <span className="w-6 text-center text-sm font-medium text-gray-500">
-                            {index + 1}
-                          </span>
-                          <User className="w-5 h-5 text-gray-400" />
-                          <div>
-                            <p className="font-medium text-gray-800">
-                              {entry.user.name}
-                              {entry.user.id === userId && (
-                                <span className="ml-2 text-xs text-purple-600">(You)</span>
-                              )}
-                            </p>
-                            <p className="text-xs text-gray-500">
-                              {entry.user.memberNumber}
-                              {entry.user.handicap !== null && ` • Handicap: ${entry.user.handicap}`}
-                            </p>
+                    {competition.entries.map((entry, index) => {
+                      const isCurrentUser = entry.user?.id === userId
+                      const isPlaceholder = !entry.user
+                      const name = entry.user?.name || entry.placeholderName || 'Unknown'
+                      const memberNumber = entry.user?.memberNumber
+                      const handicap = entry.user?.handicap ?? entry.placeholderHandicap
+
+                      return (
+                        <div
+                          key={entry.id}
+                          className={`flex items-center justify-between p-3 rounded-lg ${
+                            isCurrentUser ? 'bg-purple-50 border border-purple-200' : isPlaceholder ? 'bg-amber-50' : 'bg-gray-50'
+                          }`}
+                        >
+                          <div className="flex items-center space-x-3">
+                            <span className="w-6 text-center text-sm font-medium text-gray-500">
+                              {index + 1}
+                            </span>
+                            <User className="w-5 h-5 text-gray-400" />
+                            <div>
+                              <p className={`font-medium ${isPlaceholder ? 'text-amber-700' : 'text-gray-800'}`}>
+                                {name}
+                                {isCurrentUser && (
+                                  <span className="ml-2 text-xs text-purple-600">(You)</span>
+                                )}
+                                {isPlaceholder && (
+                                  <span className="ml-2 text-xs text-amber-600">(Placeholder)</span>
+                                )}
+                              </p>
+                              <p className="text-xs text-gray-500">
+                                {memberNumber || (isPlaceholder ? 'Not registered' : '')}
+                                {handicap !== null && handicap !== undefined && ` • Handicap: ${handicap}`}
+                              </p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
               </CardContent>

@@ -34,21 +34,16 @@ export async function GET(request: NextRequest) {
           }
         },
         entries: {
-          where: {
-            userId,
-            withdrawn: false
-          },
+          where: { withdrawn: false },
           select: {
             id: true,
+            userId: true,
+            placeholderName: true,
+            placeholderHandicap: true,
             enteredAt: true
           }
         },
         matches: {
-          include: {
-            player1: { select: { id: true, name: true, handicap: true, email: true, phone: true, profileImageUrl: true } },
-            player2: { select: { id: true, name: true, handicap: true, email: true, phone: true, profileImageUrl: true } },
-            winner: { select: { id: true, name: true } }
-          },
           orderBy: [
             { roundNumber: 'asc' },
             { matchNumber: 'asc' }
@@ -61,9 +56,65 @@ export async function GET(request: NextRequest) {
       ]
     })
 
+    // Fetch all users for all competitions in one query
+    const allUserIds = new Set<string>()
+    competitions.forEach(comp => {
+      comp.entries.forEach(entry => {
+        if (entry.userId) allUserIds.add(entry.userId)
+      })
+    })
+    const users = await prisma.user.findMany({
+      where: { id: { in: Array.from(allUserIds) } },
+      select: { id: true, name: true, handicap: true, email: true, phone: true, profileImageUrl: true }
+    })
+    const userMap = new Map(users.map(u => [u.id, u]))
+
     // Transform data for frontend
     const transformed = competitions.map(comp => {
-      const userEntry = comp.entries[0] || null
+      // Build player map for this competition
+      const playerMap = new Map<string, {
+        id: string
+        name: string
+        handicap: number | null
+        email: string | null
+        phone: string | null
+        profileImageUrl: string | null
+        isPlaceholder: boolean
+      }>()
+
+      for (const entry of comp.entries) {
+        if (entry.userId) {
+          const user = userMap.get(entry.userId)
+          if (user) {
+            playerMap.set(entry.userId, {
+              id: entry.userId,
+              name: user.name,
+              handicap: user.handicap,
+              email: user.email,
+              phone: user.phone,
+              profileImageUrl: user.profileImageUrl,
+              isPlaceholder: false
+            })
+          }
+        } else if (entry.placeholderName) {
+          playerMap.set(entry.id, {
+            id: entry.id,
+            name: entry.placeholderName,
+            handicap: entry.placeholderHandicap,
+            email: null,
+            phone: null,
+            profileImageUrl: null,
+            isPlaceholder: true
+          })
+        }
+      }
+
+      const getPlayer = (playerId: string | null) => {
+        if (!playerId) return null
+        return playerMap.get(playerId) || null
+      }
+
+      const userEntry = comp.entries.find(e => e.userId === userId) || null
       const allMatches = comp.matches
       const userMatches = allMatches.filter(m => m.player1Id === userId || m.player2Id === userId)
 
@@ -81,7 +132,7 @@ export async function GET(request: NextRequest) {
       const finalMatch = allMatches.length > 0
         ? allMatches.reduce((max, m) => m.roundNumber > max.roundNumber ? m : max, allMatches[0])
         : null
-      const winner = finalMatch?.winner || null
+      const winner = finalMatch?.winnerId ? getPlayer(finalMatch.winnerId) : null
 
       return {
         id: comp.id,
@@ -105,7 +156,7 @@ export async function GET(request: NextRequest) {
           matchNumber: m.matchNumber,
           status: m.status,
           roundDeadline: m.roundDeadline,
-          opponent: m.player1Id === userId ? m.player2 : m.player1,
+          opponent: m.player1Id === userId ? getPlayer(m.player2Id) : getPlayer(m.player1Id),
           isHomeTie: m.player1Id === userId,
           result: m.resultNotes,
           won: m.winnerId === userId,
@@ -114,7 +165,7 @@ export async function GET(request: NextRequest) {
         nextMatch: nextMatch ? {
           id: nextMatch.id,
           roundNumber: nextMatch.roundNumber,
-          opponent: nextMatch.player1Id === userId ? nextMatch.player2 : nextMatch.player1,
+          opponent: nextMatch.player1Id === userId ? getPlayer(nextMatch.player2Id) : getPlayer(nextMatch.player1Id),
           isHomeTie: nextMatch.player1Id === userId,
           roundDeadline: nextMatch.roundDeadline
         } : null,

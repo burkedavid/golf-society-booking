@@ -41,9 +41,7 @@ model User {
   // Matchplay competition relations
   competitionEntries    CompetitionEntry[]
   competitionsCreated   Competition[]      @relation("CompetitionCreator")
-  matchesAsPlayer1      Match[]            @relation("MatchPlayer1")
-  matchesAsPlayer2      Match[]            @relation("MatchPlayer2")
-  matchesWon            Match[]            @relation("MatchWinner")
+  // Note: Match relations removed - player IDs in matches can be User IDs or Entry IDs for placeholders
 
   @@map("users")
 }
@@ -314,9 +312,9 @@ model Match {
   competitionId   String
   roundNumber     Int         // 1 = first round, 2 = second round, etc. Final = max round
   matchNumber     Int         // Position within round (1, 2, 3, etc.)
-  player1Id       String?     // Null if bye - Player 1 has HOME TIE (chooses venue)
-  player2Id       String?     // Null if bye - Player 2 is away
-  winnerId        String?     // Set when match is completed
+  player1Id       String?     // User ID or Entry ID for placeholders - Null if bye - Player 1 has HOME TIE (chooses venue)
+  player2Id       String?     // User ID or Entry ID for placeholders - Null if bye - Player 2 is away
+  winnerId        String?     // User ID or Entry ID for placeholders - Set when match is completed
   resultNotes     String?     // e.g., "3&2", "Won on 18th", "Opponent withdrew"
   status          String      @default("pending") // 'pending' | 'ready' | 'in_progress' | 'completed' | 'walkover'
   roundDeadline   DateTime?   // Play-by date for this match
@@ -330,9 +328,8 @@ model Match {
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   competition     Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
-  player1         User?       @relation("MatchPlayer1", fields: [player1Id], references: [id], onDelete: SetNull)
-  player2         User?       @relation("MatchPlayer2", fields: [player2Id], references: [id], onDelete: SetNull)
-  winner          User?       @relation("MatchWinner", fields: [winnerId], references: [id], onDelete: SetNull)
+  // Note: player1, player2, winner relations removed to allow storing Entry IDs for placeholder players
+  // Player info is resolved in application code via entries lookup
 
   @@unique([competitionId, roundNumber, matchNumber])
   @@index([competitionId])

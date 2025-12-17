@@ -27,18 +27,15 @@ export default async function MatchplayPage() {
         }
       },
       entries: {
-        where: {
-          userId: session.user.id,
-          withdrawn: false
-        },
-        select: { id: true }
+        where: { withdrawn: false },
+        select: {
+          id: true,
+          userId: true,
+          placeholderName: true,
+          placeholderHandicap: true
+        }
       },
       matches: {
-        include: {
-          player1: { select: { id: true, name: true, email: true, phone: true, profileImageUrl: true } },
-          player2: { select: { id: true, name: true, email: true, phone: true, profileImageUrl: true } },
-          winner: { select: { id: true, name: true } }
-        },
         orderBy: [
           { roundNumber: 'asc' },
           { matchNumber: 'asc' }
@@ -51,23 +48,62 @@ export default async function MatchplayPage() {
     ]
   })
 
+  // Fetch all users for all competitions in one query
+  const allUserIds = new Set<string>()
+  competitions.forEach(comp => {
+    comp.entries.forEach(entry => {
+      if (entry.userId) allUserIds.add(entry.userId)
+    })
+  })
+  const users = await prisma.user.findMany({
+    where: { id: { in: Array.from(allUserIds) } },
+    select: { id: true, name: true, email: true, phone: true, profileImageUrl: true }
+  })
+  const userMap = new Map(users.map(u => [u.id, u]))
+
   // Transform competitions to include winner info
   const competitionsWithWinner = competitions.map(comp => {
+    // Build player map for this competition
+    const playerMap = new Map<string, { id: string; name: string }>()
+    for (const entry of comp.entries) {
+      if (entry.userId) {
+        const user = userMap.get(entry.userId)
+        if (user) {
+          playerMap.set(entry.userId, { id: entry.userId, name: user.name })
+        }
+      } else if (entry.placeholderName) {
+        playerMap.set(entry.id, { id: entry.id, name: entry.placeholderName })
+      }
+    }
+
+    const getPlayer = (playerId: string | null) => playerId ? playerMap.get(playerId) || null : null
+
     // Find final match (highest round number) to determine total rounds
     const finalMatch = comp.matches.length > 0
       ? comp.matches.reduce((max, m) => m.roundNumber > max.roundNumber ? m : max, comp.matches[0])
       : null
-    const winner = finalMatch?.winner || null
+    const winner = finalMatch?.winnerId ? getPlayer(finalMatch.winnerId) : null
     const totalRounds = finalMatch?.roundNumber || 0
 
+    // Enrich matches with player info
+    const enrichedMatches = comp.matches.map(m => ({
+      ...m,
+      player1: getPlayer(m.player1Id),
+      player2: getPlayer(m.player2Id),
+      winner: getPlayer(m.winnerId)
+    }))
+
     // Filter to user's pending matches for the list display
-    // Use player1?.id and player2?.id since we're using include (not raw fields)
-    const userPendingMatches = comp.matches.filter(m =>
-      (m.player1?.id === session.user.id || m.player2?.id === session.user.id) && !m.winnerId
+    const userPendingMatches = enrichedMatches.filter(m =>
+      (m.player1Id === session.user.id || m.player2Id === session.user.id) && !m.winnerId
     )
+
+    // Check if user is entered
+    const isUserEntered = comp.entries.some(e => e.userId === session.user.id)
 
     return {
       ...comp,
+      entries: isUserEntered ? [{ id: 'user-entry' }] : [],
       matches: userPendingMatches,
       winner,
       totalRounds

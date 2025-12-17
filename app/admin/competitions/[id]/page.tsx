@@ -44,17 +44,6 @@ export default async function AdminCompetitionDetailPage({ params }: PageProps) 
         orderBy: { enteredAt: 'asc' }
       },
       matches: {
-        include: {
-          player1: {
-            select: { id: true, name: true, memberNumber: true, handicap: true, profileImageUrl: true }
-          },
-          player2: {
-            select: { id: true, name: true, memberNumber: true, handicap: true, profileImageUrl: true }
-          },
-          winner: {
-            select: { id: true, name: true }
-          }
-        },
         orderBy: [
           { roundNumber: 'asc' },
           { matchNumber: 'asc' }
@@ -70,65 +59,53 @@ export default async function AdminCompetitionDetailPage({ params }: PageProps) 
     notFound()
   }
 
-  // Build a map of entry IDs to placeholder info for quick lookup
-  const placeholderMap = new Map<string, { name: string; handicap: number | null }>()
+  // Build maps for looking up player info by ID
+  const playerMap = new Map<string, {
+    id: string
+    name: string
+    memberNumber: string | null
+    handicap: number | null
+    profileImageUrl: string | null
+    isPlaceholder: boolean
+  }>()
+
   for (const entry of competition.entries) {
-    if (!entry.userId && entry.placeholderName) {
-      placeholderMap.set(entry.id, {
+    if (entry.userId && entry.user) {
+      // Registered user - map by userId
+      playerMap.set(entry.userId, {
+        id: entry.userId,
+        name: entry.user.name,
+        memberNumber: entry.user.memberNumber,
+        handicap: entry.user.handicap,
+        profileImageUrl: entry.user.profileImageUrl,
+        isPlaceholder: false
+      })
+    } else if (entry.placeholderName) {
+      // Placeholder - map by entry.id
+      playerMap.set(entry.id, {
+        id: entry.id,
         name: entry.placeholderName,
-        handicap: entry.placeholderHandicap
+        memberNumber: null,
+        handicap: entry.placeholderHandicap,
+        profileImageUrl: null,
+        isPlaceholder: true
       })
     }
   }
 
-  // Enrich matches with placeholder info where User relation is null
-  const enrichedMatches = competition.matches.map(match => {
-    const enriched: any = { ...match }
+  // Helper to get player info
+  const getPlayer = (playerId: string | null) => {
+    if (!playerId) return null
+    return playerMap.get(playerId) || null
+  }
 
-    // If player1 relation is null but player1Id exists, check for placeholder
-    if (!match.player1 && match.player1Id) {
-      const placeholder = placeholderMap.get(match.player1Id)
-      if (placeholder) {
-        enriched.player1 = {
-          id: match.player1Id,
-          name: placeholder.name,
-          memberNumber: null,
-          handicap: placeholder.handicap,
-          profileImageUrl: null,
-          isPlaceholder: true
-        }
-      }
-    }
-
-    // If player2 relation is null but player2Id exists, check for placeholder
-    if (!match.player2 && match.player2Id) {
-      const placeholder = placeholderMap.get(match.player2Id)
-      if (placeholder) {
-        enriched.player2 = {
-          id: match.player2Id,
-          name: placeholder.name,
-          memberNumber: null,
-          handicap: placeholder.handicap,
-          profileImageUrl: null,
-          isPlaceholder: true
-        }
-      }
-    }
-
-    // If winner relation is null but winnerId exists, check for placeholder
-    if (!match.winner && match.winnerId) {
-      const placeholder = placeholderMap.get(match.winnerId)
-      if (placeholder) {
-        enriched.winner = {
-          id: match.winnerId,
-          name: placeholder.name,
-          isPlaceholder: true
-        }
-      }
-    }
-
-    return enriched
-  })
+  // Enrich matches with player info
+  const enrichedMatches = competition.matches.map(match => ({
+    ...match,
+    player1: getPlayer(match.player1Id),
+    player2: getPlayer(match.player2Id),
+    winner: getPlayer(match.winnerId)
+  }))
 
   // Create enriched competition object
   const enrichedCompetition = {

@@ -37,17 +37,6 @@ export async function GET(
           }
         },
         matches: {
-          include: {
-            player1: {
-              select: { id: true, name: true, memberNumber: true, handicap: true, profileImageUrl: true }
-            },
-            player2: {
-              select: { id: true, name: true, memberNumber: true, handicap: true, profileImageUrl: true }
-            },
-            winner: {
-              select: { id: true, name: true }
-            }
-          },
           orderBy: [
             { roundNumber: 'asc' },
             { matchNumber: 'asc' }
@@ -63,48 +52,55 @@ export async function GET(
     // Check if user is entered
     const userEntry = competition.entries.find(e => e.userId === userId) || null
 
-    // Build a map of entry IDs to placeholder info for quick lookup
-    const placeholderMap = new Map<string, { name: string; handicap: number | null }>()
+    // Build maps for looking up player info by ID
+    const playerMap = new Map<string, {
+      id: string
+      name: string
+      memberNumber: string | null
+      handicap: number | null
+      profileImageUrl: string | null
+      isPlaceholder: boolean
+    }>()
+
+    // Also fetch user data for registered players
+    const userIds = competition.entries.filter(e => e.userId).map(e => e.userId!)
+    const users = await prisma.user.findMany({
+      where: { id: { in: userIds } },
+      select: { id: true, name: true, memberNumber: true, handicap: true, profileImageUrl: true }
+    })
+    const userMap = new Map(users.map(u => [u.id, u]))
+
     for (const entry of competition.entries) {
-      if (!entry.userId && entry.placeholderName) {
-        placeholderMap.set(entry.id, {
+      if (entry.userId) {
+        const user = userMap.get(entry.userId)
+        if (user) {
+          // Registered user - map by userId
+          playerMap.set(entry.userId, {
+            id: entry.userId,
+            name: user.name,
+            memberNumber: user.memberNumber,
+            handicap: user.handicap,
+            profileImageUrl: user.profileImageUrl,
+            isPlaceholder: false
+          })
+        }
+      } else if (entry.placeholderName) {
+        // Placeholder - map by entry.id
+        playerMap.set(entry.id, {
+          id: entry.id,
           name: entry.placeholderName,
-          handicap: entry.placeholderHandicap
+          memberNumber: null,
+          handicap: entry.placeholderHandicap,
+          profileImageUrl: null,
+          isPlaceholder: true
         })
       }
     }
 
-    // Helper to enrich player data with placeholder info
-    const enrichPlayer = (player: any, playerId: string | null) => {
-      if (player) return player
+    // Helper to get player info
+    const getPlayer = (playerId: string | null) => {
       if (!playerId) return null
-      const placeholder = placeholderMap.get(playerId)
-      if (placeholder) {
-        return {
-          id: playerId,
-          name: placeholder.name,
-          memberNumber: null,
-          handicap: placeholder.handicap,
-          profileImageUrl: null,
-          isPlaceholder: true
-        }
-      }
-      return null
-    }
-
-    // Helper to enrich winner data
-    const enrichWinner = (winner: any, winnerId: string | null) => {
-      if (winner) return winner
-      if (!winnerId) return null
-      const placeholder = placeholderMap.get(winnerId)
-      if (placeholder) {
-        return {
-          id: winnerId,
-          name: placeholder.name,
-          isPlaceholder: true
-        }
-      }
-      return null
+      return playerMap.get(playerId) || null
     }
 
     // Organize matches by round for bracket display
@@ -116,9 +112,9 @@ export async function GET(
       matchesByRound[match.roundNumber].push({
         id: match.id,
         matchNumber: match.matchNumber,
-        player1: enrichPlayer(match.player1, match.player1Id),
-        player2: enrichPlayer(match.player2, match.player2Id),
-        winner: enrichWinner(match.winner, match.winnerId),
+        player1: getPlayer(match.player1Id),
+        player2: getPlayer(match.player2Id),
+        winner: getPlayer(match.winnerId),
         status: match.status,
         resultNotes: match.resultNotes,
         roundDeadline: match.roundDeadline,
@@ -165,8 +161,8 @@ export async function GET(
         id: userCurrentMatch.id,
         roundNumber: userCurrentMatch.roundNumber,
         opponent: userCurrentMatch.player1Id === userId
-          ? enrichPlayer(userCurrentMatch.player2, userCurrentMatch.player2Id)
-          : enrichPlayer(userCurrentMatch.player1, userCurrentMatch.player1Id),
+          ? getPlayer(userCurrentMatch.player2Id)
+          : getPlayer(userCurrentMatch.player1Id),
         isHomeTie: userCurrentMatch.player1Id === userId,
         roundDeadline: userCurrentMatch.roundDeadline
       } : null
