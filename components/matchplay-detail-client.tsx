@@ -466,6 +466,7 @@ export function MatchplayDetailClient({
                       .sort((a, b) => a.roundNumber - b.roundNumber)
                       .map(match => {
                         const opponent = match.player1Id === userId ? match.player2 : match.player1
+                        const isBye = !opponent || match.resultNotes === 'Bye'
                         const isWinner = match.winnerId === userId
                         const isLoser = match.winnerId && match.winnerId !== userId
                         const isPending = !match.winnerId
@@ -474,19 +475,23 @@ export function MatchplayDetailClient({
                           <div
                             key={match.id}
                             className={`p-3 rounded-lg ${
-                              isWinner
-                                ? 'bg-green-100 border border-green-200'
-                                : isLoser
-                                  ? 'bg-red-50 border border-red-200'
-                                  : 'bg-white border border-amber-200'
+                              isBye
+                                ? 'bg-gray-50 border border-gray-200'
+                                : isWinner
+                                  ? 'bg-green-100 border border-green-200'
+                                  : isLoser
+                                    ? 'bg-red-50 border border-red-200'
+                                    : 'bg-white border border-amber-200'
                             }`}
                           >
                             <div className="flex items-center justify-between">
                               <div className="flex items-center">
                                 <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-2 ${
-                                  isWinner ? 'bg-green-200' : isLoser ? 'bg-red-100' : 'bg-amber-100'
+                                  isBye ? 'bg-gray-200' : isWinner ? 'bg-green-200' : isLoser ? 'bg-red-100' : 'bg-amber-100'
                                 }`}>
-                                  {isWinner ? (
+                                  {isBye ? (
+                                    <ChevronRight className="w-4 h-4 text-gray-500" />
+                                  ) : isWinner ? (
                                     <Crown className="w-4 h-4 text-green-600" />
                                   ) : isLoser ? (
                                     <XCircle className="w-4 h-4 text-red-500" />
@@ -499,12 +504,17 @@ export function MatchplayDetailClient({
                                     {getRoundName(match.roundNumber)}
                                   </p>
                                   <p className="text-xs text-gray-500">
-                                    vs {opponent?.name || 'TBD'}
+                                    {isBye ? 'Bye (auto-advance)' : `vs ${opponent?.name || 'TBD'}`}
                                   </p>
                                 </div>
                               </div>
                               <div className="text-right">
-                                {isWinner && (
+                                {isBye && (
+                                  <span className="text-xs font-medium text-gray-600 bg-gray-200 px-2 py-0.5 rounded-full">
+                                    Bye
+                                  </span>
+                                )}
+                                {!isBye && isWinner && (
                                   <span className="text-xs font-medium text-green-700 bg-green-200 px-2 py-0.5 rounded-full">
                                     Won
                                   </span>
@@ -514,7 +524,7 @@ export function MatchplayDetailClient({
                                     Lost
                                   </span>
                                 )}
-                                {isPending && (
+                                {!isBye && isPending && (
                                   <span className="text-xs font-medium text-amber-700 bg-amber-200 px-2 py-0.5 rounded-full">
                                     Pending
                                   </span>
