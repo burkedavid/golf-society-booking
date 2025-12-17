@@ -831,30 +831,132 @@ export function CompetitionBracket({
         </div>
       </div>
 
-      {/* Desktop: Horizontal scroll bracket */}
+      {/* Desktop: Horizontal scroll bracket with connectors */}
       <div className="hidden sm:block overflow-x-auto">
-        <div className="flex space-x-4 min-w-max p-4">
+        <div className="flex min-w-max p-4">
           {Object.entries(rounds)
             .sort(([a], [b]) => parseInt(a) - parseInt(b))
-            .map(([roundNumber, roundMatches]) => (
-              <div key={roundNumber} className="w-64 flex-shrink-0">
-                <div className="text-center mb-3">
-                  <h3 className="font-semibold text-gray-700">
-                    {getRoundName(parseInt(roundNumber))}
-                  </h3>
-                  <p className="text-xs text-gray-500">
-                    {roundMatches.length} match{roundMatches.length !== 1 ? 'es' : ''}
-                  </p>
+            .map(([roundNumber, roundMatches], roundIndex, allRounds) => {
+              const roundNum = parseInt(roundNumber)
+              const isLastRound = roundIndex === allRounds.length - 1
+              const matchCount = roundMatches.length
+
+              // Calculate spacing to align matches with their feeder matches
+              // Each subsequent round needs more vertical spacing between matches
+              // to align with the center point of two feeder matches
+              const baseMatchHeight = 140 // Approximate match card height in px
+              const baseGap = 8 // Base gap between matches
+
+              // For round 1, use normal spacing
+              // For subsequent rounds, calculate spacing to center between feeder matches
+              const getMatchSpacing = (round: number) => {
+                if (round === 1) return baseGap
+                // Each round doubles the spacing to align with feeder match centers
+                return baseMatchHeight * Math.pow(2, round - 1) - baseMatchHeight + baseGap * Math.pow(2, round - 1)
+              }
+
+              const getTopPadding = (round: number) => {
+                if (round === 1) return 0
+                // Center the first match between the first two feeder matches
+                return (baseMatchHeight + baseGap) * (Math.pow(2, round - 1) - 1) / 2
+              }
+
+              return (
+                <div key={roundNumber} className="flex items-start">
+                  {/* Round column */}
+                  <div className="w-64 flex-shrink-0">
+                    <div className="text-center mb-3">
+                      <h3 className="font-semibold text-gray-700">
+                        {getRoundName(roundNum)}
+                      </h3>
+                      <p className="text-xs text-gray-500">
+                        {matchCount} match{matchCount !== 1 ? 'es' : ''}
+                      </p>
+                    </div>
+                    <div
+                      className="flex flex-col"
+                      style={{
+                        gap: `${getMatchSpacing(roundNum)}px`,
+                        paddingTop: `${getTopPadding(roundNum)}px`
+                      }}
+                    >
+                      {roundMatches
+                        .sort((a, b) => a.matchNumber - b.matchNumber)
+                        .map((match) => (
+                          <div key={match.id} className="relative">
+                            <MatchCard match={match} />
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+
+                  {/* Connector lines to next round */}
+                  {!isLastRound && (
+                    <div
+                      className="w-8 flex-shrink-0 relative"
+                      style={{ paddingTop: `${getTopPadding(roundNum)}px` }}
+                    >
+                      {/* Draw connector lines for each pair of matches */}
+                      {Array.from({ length: Math.ceil(matchCount / 2) }).map((_, pairIndex) => {
+                        const matchSpacing = getMatchSpacing(roundNum)
+                        const pairHeight = baseMatchHeight * 2 + matchSpacing
+                        const topOffset = pairIndex * (pairHeight + matchSpacing)
+
+                        return (
+                          <svg
+                            key={pairIndex}
+                            className="absolute text-gray-300"
+                            style={{
+                              top: `${topOffset}px`,
+                              left: 0,
+                              width: '32px',
+                              height: `${pairHeight}px`
+                            }}
+                          >
+                            {/* Top horizontal line from match 1 */}
+                            <line
+                              x1="0"
+                              y1={baseMatchHeight / 2}
+                              x2="16"
+                              y2={baseMatchHeight / 2}
+                              stroke="currentColor"
+                              strokeWidth="2"
+                            />
+                            {/* Bottom horizontal line from match 2 */}
+                            <line
+                              x1="0"
+                              y1={pairHeight - baseMatchHeight / 2}
+                              x2="16"
+                              y2={pairHeight - baseMatchHeight / 2}
+                              stroke="currentColor"
+                              strokeWidth="2"
+                            />
+                            {/* Vertical line connecting the two */}
+                            <line
+                              x1="16"
+                              y1={baseMatchHeight / 2}
+                              x2="16"
+                              y2={pairHeight - baseMatchHeight / 2}
+                              stroke="currentColor"
+                              strokeWidth="2"
+                            />
+                            {/* Horizontal line to next round */}
+                            <line
+                              x1="16"
+                              y1={pairHeight / 2}
+                              x2="32"
+                              y2={pairHeight / 2}
+                              stroke="currentColor"
+                              strokeWidth="2"
+                            />
+                          </svg>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
-                <div className="space-y-2">
-                  {roundMatches
-                    .sort((a, b) => a.matchNumber - b.matchNumber)
-                    .map(match => (
-                      <MatchCard key={match.id} match={match} />
-                    ))}
-                </div>
-              </div>
-            ))}
+              )
+            })}
         </div>
       </div>
 
