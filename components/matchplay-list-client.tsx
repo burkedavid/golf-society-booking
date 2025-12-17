@@ -98,6 +98,13 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
             In Progress
           </span>
         )
+      case 'completed':
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200 whitespace-nowrap">
+            <span className="w-1.5 h-1.5 bg-gray-500 rounded-full"></span>
+            Completed
+          </span>
+        )
       default:
         return <Badge>{status}</Badge>
     }
