@@ -354,16 +354,14 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                         <div className="flex-1 min-w-0">
                           <div className={`flex items-center text-sm font-medium ${isWaitingForOpponent ? 'text-blue-800' : 'text-orange-800'}`}>
                             <Flag className="w-4 h-4 mr-1.5 flex-shrink-0" />
-                            <span className="truncate">
-                              {isWaitingForOpponent
-                                ? `${roundName} - opponent TBD`
-                                : `${roundName} vs ${opponent?.name}`
-                              }
-                            </span>
-                            <span className={`ml-2 text-xs px-1.5 py-0.5 rounded ${isPlayer1 ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
+                            <span>{roundName}</span>
+                            <span className={`ml-2 text-xs px-1.5 py-0.5 rounded flex-shrink-0 ${isPlayer1 ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
                               {isPlayer1 ? 'H' : 'A'}
                             </span>
                           </div>
+                          <p className={`text-sm font-medium truncate ${isWaitingForOpponent ? 'text-blue-700' : 'text-orange-700'}`}>
+                            {isWaitingForOpponent ? 'Opponent TBD' : `vs ${opponent?.name}`}
+                          </p>
                           {isWaitingForOpponent ? (
                             <p className="text-xs text-blue-600 mt-0.5">
                               {pendingMatch.feederMatch?.player1 && pendingMatch.feederMatch?.player2 ? (

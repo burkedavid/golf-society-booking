@@ -420,12 +420,12 @@ export function MatchplayDetailClient({
                         <p className="font-semibold text-amber-800 text-lg">
                           {getRoundName(pendingUserMatch.roundNumber)}
                         </p>
-                        <span className={`text-xs px-1.5 py-0.5 rounded ${isPlayer1 ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
+                        <span className={`text-xs px-1.5 py-0.5 rounded flex-shrink-0 ${isPlayer1 ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
                           {isPlayer1 ? 'H' : 'A'}
                         </span>
                       </div>
-                      <p className="text-amber-700 font-medium">
-                        vs {opponent?.name || 'TBD'}
+                      <p className="text-amber-700 font-medium truncate">
+                        {opponent ? `vs ${opponent.name}` : 'Opponent TBD'}
                       </p>
                       {isWaitingForOpponent && feederMatch?.player1 && feederMatch?.player2 && (
                         <p className="text-sm text-amber-600 mt-1">
