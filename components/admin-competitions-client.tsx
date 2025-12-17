@@ -204,7 +204,7 @@ export function AdminCompetitionsClient({ competitions: initialCompetitions }: A
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-5">
+        <div className="grid gap-6">
           {filteredCompetitions.map(competition => {
             const deadlineStatus = getDeadlineStatus(competition.entryDeadline)
             const isDeadlinePassed = new Date() > new Date(competition.entryDeadline)
@@ -214,7 +214,7 @@ export function AdminCompetitionsClient({ competitions: initialCompetitions }: A
                                     competition._count.entries >= 2
 
             return (
-              <Card key={competition.id} className="bg-white/90 hover:shadow-lg transition-shadow overflow-hidden">
+              <Card key={competition.id} className="bg-white shadow-md hover:shadow-lg transition-shadow overflow-hidden border border-gray-100">
                 {/* Mobile-optimized header */}
                 <CardHeader className="p-4 sm:p-6 pb-3 sm:pb-4">
                   <div className="flex items-start justify-between gap-2">
