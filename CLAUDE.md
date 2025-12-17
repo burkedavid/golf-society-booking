@@ -97,7 +97,7 @@ When you need to change the database schema:
 # 1. Edit prisma/schema.prisma
 # Example: Add a new field like phoneNumber2 String?
 
-# 2. Create migration
+# 2. Create migration - ALWAYS use migrate dev, NEVER use db push
 npx prisma migrate dev --name add_phone_number_2
 # This will:
 # - Create a new migration file in prisma/migrations/
@@ -140,6 +140,12 @@ git push
 1. **Production blocking**: The safety system prevents dangerous operations like `db:reset` from running in production
 2. **Migration-based**: Uses proper migrations instead of `db push` (which bypasses migration tracking)
 3. **Rollback support**: You can roll back migrations if needed using `prisma migrate resolve`
+
+**⚠️ NEVER use `prisma db push` for schema changes:**
+- `db push` updates the database directly WITHOUT creating a migration file
+- This causes `prisma migrate deploy` to fail on Vercel because the column already exists but no migration exists
+- If you accidentally used `db push`, fix it with: `npx prisma migrate resolve --applied <migration_name>`
+- ALWAYS use `npx prisma migrate dev --name your_change` instead
 
 **Verifying Deployment:**
 
