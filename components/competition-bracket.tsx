@@ -842,26 +842,42 @@ export function CompetitionBracket({
               const matchCount = roundMatches.length
               const sortedMatches = [...roundMatches].sort((a, b) => a.matchNumber - b.matchNumber)
 
-              // Group matches into pairs for bracket display
-              const matchPairs: Match[][] = []
-              for (let i = 0; i < sortedMatches.length; i += 2) {
-                matchPairs.push(sortedMatches.slice(i, i + 2))
+              // Calculate spacing so each match aligns with its feeder matches
+              // Using individual match positions, not pairs
+
+              const matchCardHeight = 140 // Approximate height of a MatchCard
+              const matchGap = 8 // Gap between matches (space-y-2)
+
+              // In round 1, matches are stacked with matchGap between them
+              // In round 2+, each match should be centered between its two feeder matches
+
+              // Total height one match occupies (including gap to next)
+              const matchSlot = matchCardHeight + matchGap
+
+              // For round N, the vertical offset multiplier is 2^(N-1)
+              // Round 1: matches at positions 0, 1, 2, 3... (multiplier 1)
+              // Round 2: matches centered between pairs, so at 0.5, 2.5, 4.5... (multiplier 2)
+              // Round 3: at 1.5, 5.5... (multiplier 4)
+              // etc.
+
+              let topPadding = 0
+              let matchSpacing = matchGap
+
+              if (roundIndex > 0) {
+                // Offset to center first match between first two matches of round 1
+                // For round 2: half a matchSlot down
+                // For round 3: 1.5 matchSlots down
+                // Formula: (2^roundIndex - 1) / 2 * matchSlot
+                topPadding = matchSlot * (Math.pow(2, roundIndex) - 1) / 2
+
+                // Spacing between matches doubles each round
+                // Round 2: 2 * matchSlot - matchCardHeight = matchSlot + matchGap
+                // Round 3: 4 * matchSlot - matchCardHeight
+                matchSpacing = matchSlot * Math.pow(2, roundIndex) - matchCardHeight
               }
 
-              // Calculate spacing multiplier based on round
-              // Round 1: 1x, Round 2: 2x, Round 3: 4x, etc.
-              const spacingMultiplier = Math.pow(2, roundIndex)
-              // Base pair height ~280px (2 match cards + padding + label)
-              const basePairHeight = 280
-              // Gap between pairs in round 1 is ~16px (space-y-4)
-              const baseGap = 16
-
-              // Top padding to center first match with its feeder pair
-              // For round 2+, we need to offset by half the height of a pair
-              const topPadding = roundIndex === 0 ? 0 : (basePairHeight + baseGap) * (spacingMultiplier - 1) / 2
-
-              // Gap between pairs increases each round
-              const pairGap = baseGap + (basePairHeight + baseGap) * (spacingMultiplier - 1)
+              // Wrap matches in pairs only for the colored grouping display
+              // but position based on individual match calculations
 
               return (
                 <div key={roundNumber} className="flex items-start">
@@ -875,38 +891,41 @@ export function CompetitionBracket({
                         {matchCount} match{matchCount !== 1 ? 'es' : ''}
                       </p>
                     </div>
-                    {/* Group matches in pairs with visual grouping */}
+                    {/* Individual matches with calculated spacing */}
                     <div
                       className="flex flex-col"
                       style={{
                         paddingTop: `${topPadding}px`,
-                        gap: `${pairGap}px`
+                        gap: `${matchSpacing}px`
                       }}
                     >
-                      {matchPairs.map((pair, pairIndex) => (
-                        <div
-                          key={pairIndex}
-                          className={`rounded-lg p-2 ${
-                            !isLastRound
-                              ? pairIndex % 2 === 0
-                                ? 'bg-purple-50/50 border border-purple-100'
-                                : 'bg-blue-50/50 border border-blue-100'
-                              : ''
-                          }`}
-                        >
-                          {/* Pair label showing which next-round match this feeds */}
-                          {!isLastRound && (
-                            <div className="text-[10px] text-gray-400 text-center mb-1 font-medium">
-                              → {getRoundName(roundNum + 1)} M{pairIndex + 1}
+                      {sortedMatches.map((match, matchIndex) => {
+                        // Determine pair grouping for visual indication
+                        const pairIndex = Math.floor(matchIndex / 2)
+                        const isFirstInPair = matchIndex % 2 === 0
+                        const isPurplePair = pairIndex % 2 === 0
+
+                        return (
+                          <div key={match.id}>
+                            {/* Show pair label above first match in pair (not for last round) */}
+                            {isFirstInPair && !isLastRound && (
+                              <div className={`text-[10px] text-center mb-1 font-medium ${isPurplePair ? 'text-purple-400' : 'text-blue-400'}`}>
+                                → {getRoundName(roundNum + 1)} M{pairIndex + 1}
+                              </div>
+                            )}
+                            {/* Match card with pair color border */}
+                            <div className={`rounded-lg ${
+                              !isLastRound
+                                ? isPurplePair
+                                  ? 'ring-2 ring-purple-200'
+                                  : 'ring-2 ring-blue-200'
+                                : ''
+                            }`}>
+                              <MatchCard match={match} />
                             </div>
-                          )}
-                          <div className="space-y-2">
-                            {pair.map((match) => (
-                              <MatchCard key={match.id} match={match} />
-                            ))}
                           </div>
-                        </div>
-                      ))}
+                        )
+                      })}
                     </div>
                   </div>
 
