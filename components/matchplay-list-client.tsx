@@ -259,6 +259,8 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
           const canWithdraw = isEntered && competition.status === 'open'
           const hasMatch = competition.matches.length > 0
           const pendingMatch = competition.matches[0]
+          // Check if the match is actually ready to play (both players known)
+          const canEnterResult = hasMatch && pendingMatch && pendingMatch.player1 && pendingMatch.player2
 
           return (
             <Card key={competition.id} className="bg-white/90 hover:shadow-lg transition-shadow overflow-hidden">
@@ -324,7 +326,6 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                   const isPlayer1 = pendingMatch.player1?.id === userId
                   const opponent = isPlayer1 ? pendingMatch.player2 : pendingMatch.player1
                   const roundName = getRoundName(pendingMatch.roundNumber, competition.totalRounds)
-                  const homeAwayLabel = isPlayer1 ? '🏠 Home' : '✈️ Away'
 
                   // Check if opponent is known yet
                   const isWaitingForOpponent = !opponent
@@ -359,8 +360,8 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                                 : `${roundName} vs ${opponent?.name}`
                               }
                             </span>
-                            <span className={`ml-2 text-xs px-1.5 py-0.5 rounded ${isWaitingForOpponent ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700'}`}>
-                              {homeAwayLabel}
+                            <span className={`ml-2 text-xs px-1.5 py-0.5 rounded ${isPlayer1 ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
+                              {isPlayer1 ? 'H' : 'A'}
                             </span>
                           </div>
                           {isWaitingForOpponent ? (
@@ -417,16 +418,21 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                 <div className="flex flex-wrap gap-2">
                   <Link href={`/matchplay/${competition.id}`} className="flex-1 sm:flex-none">
                     <Button
-                      variant={hasMatch ? "default" : "outline"}
+                      variant={canEnterResult ? "default" : "outline"}
                       size="sm"
-                      className={`w-full sm:w-auto ${hasMatch ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}
+                      className={`w-full sm:w-auto ${canEnterResult ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}
                     >
-                      {hasMatch ? (
+                      {canEnterResult ? (
                         <>
                           <Flag className="w-4 h-4 mr-1" />
                           Enter Result
                         </>
                       ) : competition.status === 'completed' ? (
+                        <>
+                          View Bracket
+                          <ChevronRight className="w-4 h-4 ml-1" />
+                        </>
+                      ) : (competition.status === 'draw_made' || competition.status === 'in_progress') ? (
                         <>
                           View Bracket
                           <ChevronRight className="w-4 h-4 ml-1" />

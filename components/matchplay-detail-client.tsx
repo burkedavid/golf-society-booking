@@ -394,7 +394,6 @@ export function MatchplayDetailClient({
             {pendingUserMatch ? (() => {
               const isPlayer1 = pendingUserMatch.player1Id === userId
               const opponent = isPlayer1 ? pendingUserMatch.player2 : pendingUserMatch.player1
-              const homeAwayLabel = isPlayer1 ? '🏠 Home' : '✈️ Away'
               const isWaitingForOpponent = !opponent
 
               // Find feeder match if opponent is TBD
@@ -421,8 +420,8 @@ export function MatchplayDetailClient({
                         <p className="font-semibold text-amber-800 text-lg">
                           {getRoundName(pendingUserMatch.roundNumber)}
                         </p>
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">
-                          {homeAwayLabel}
+                        <span className={`text-xs px-1.5 py-0.5 rounded ${isPlayer1 ? 'bg-green-100 text-green-700' : 'bg-blue-100 text-blue-700'}`}>
+                          {isPlayer1 ? 'H' : 'A'}
                         </span>
                       </div>
                       <p className="text-amber-700 font-medium">
