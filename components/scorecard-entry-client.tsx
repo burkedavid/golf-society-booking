@@ -891,108 +891,147 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
 
       {/* Handicap Confirmation Modal */}
       <Dialog open={showHandicapConfirm} onOpenChange={() => {}}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Confirm Your Handicap</DialogTitle>
-            <DialogDescription>
-              Please verify your handicap before entering scores.
-            </DialogDescription>
-          </DialogHeader>
-
+        <DialogContent className="sm:max-w-md p-0 overflow-hidden">
           {!showHandicapEdit ? (
-            <div className="space-y-4">
-              <div className="text-center py-4">
-                <p className="text-sm text-gray-600 mb-2">Your current handicap index is:</p>
-                <p className="text-4xl font-bold text-green-700">
-                  {data?.member.handicapIndex?.toFixed(1) ?? '0.0'}
-                </p>
-                <p className="text-sm text-gray-500 mt-2">
-                  Playing handicap: {data?.member.playingHandicap ?? 0}
-                </p>
+            <>
+              {/* Header with gradient */}
+              <div className="bg-gradient-to-br from-green-600 to-green-700 px-6 py-5 text-white">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
+                    <Flag className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold">Confirm Your Handicap</h2>
+                    <p className="text-green-100 text-sm">Before entering your scores</p>
+                  </div>
+                </div>
               </div>
 
-              <div className="text-center text-sm text-gray-600">
-                Is this correct?
-              </div>
+              {/* Content */}
+              <div className="px-6 py-6">
+                {/* Handicap display card */}
+                <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-6 border border-gray-200 shadow-sm mb-6">
+                  <p className="text-xs uppercase tracking-wider text-gray-500 font-medium text-center mb-1">
+                    Handicap Index
+                  </p>
+                  <p className="text-5xl font-bold text-gray-900 text-center">
+                    {data?.member.handicapIndex?.toFixed(1) ?? '0.0'}
+                  </p>
+                  <div className="flex items-center justify-center gap-2 mt-3">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800 border border-green-200">
+                      Playing: {data?.member.playingHandicap ?? 0}
+                    </span>
+                  </div>
+                </div>
 
-              <DialogFooter className="flex-col sm:flex-row gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => setShowHandicapEdit(true)}
-                  disabled={confirmingHandicap}
-                  className="w-full sm:w-auto"
-                >
-                  No, Update
-                </Button>
-                <Button
-                  onClick={() => handleConfirmHandicap(true)}
-                  disabled={confirmingHandicap}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700"
-                >
-                  {confirmingHandicap ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Confirming...
-                    </>
-                  ) : (
-                    'Yes, Continue'
-                  )}
-                </Button>
-              </DialogFooter>
-            </div>
+                <p className="text-center text-gray-600 mb-6">
+                  Is this handicap correct for today&apos;s round?
+                </p>
+
+                {/* Buttons */}
+                <div className="flex flex-col-reverse sm:flex-row gap-3">
+                  <Button
+                    variant="outline"
+                    onClick={() => setShowHandicapEdit(true)}
+                    disabled={confirmingHandicap}
+                    className="flex-1 h-12"
+                  >
+                    No, It&apos;s Changed
+                  </Button>
+                  <Button
+                    onClick={() => handleConfirmHandicap(true)}
+                    disabled={confirmingHandicap}
+                    className="flex-1 h-12 bg-green-600 hover:bg-green-700 text-base font-semibold"
+                  >
+                    {confirmingHandicap ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Confirming...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle className="h-5 w-5 mr-2" />
+                        Yes, Continue
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </>
           ) : (
-            <div className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Enter your correct handicap index:</label>
-                <Input
-                  type="text"
-                  inputMode="decimal"
-                  pattern="[0-9]*\.?[0-9]*"
-                  placeholder="e.g., 12.4"
-                  value={newHandicap}
-                  onChange={(e) => setNewHandicap(e.target.value)}
-                  className="text-center text-lg"
-                  style={{ fontSize: '16px' }}
-                  autoFocus
-                />
-                <p className="text-xs text-gray-500">
-                  This will update your profile handicap for future outings.
-                </p>
+            <>
+              {/* Header for edit mode */}
+              <div className="bg-gradient-to-br from-blue-600 to-blue-700 px-6 py-5 text-white">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
+                    <Flag className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-bold">Update Your Handicap</h2>
+                    <p className="text-blue-100 text-sm">Enter your current handicap index</p>
+                  </div>
+                </div>
               </div>
 
-              <DialogFooter className="flex-col sm:flex-row gap-2">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setShowHandicapEdit(false)
-                    setNewHandicap('')
-                  }}
-                  disabled={confirmingHandicap}
-                  className="w-full sm:w-auto"
-                >
-                  Back
-                </Button>
-                <Button
-                  onClick={() => {
-                    const handicapValue = parseFloat(newHandicap)
-                    if (!isNaN(handicapValue) && handicapValue >= -10 && handicapValue <= 54) {
-                      handleConfirmHandicap(true, handicapValue)
-                    }
-                  }}
-                  disabled={confirmingHandicap || !newHandicap || isNaN(parseFloat(newHandicap))}
-                  className="w-full sm:w-auto bg-green-600 hover:bg-green-700"
-                >
-                  {confirmingHandicap ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Updating...
-                    </>
-                  ) : (
-                    'Update & Continue'
-                  )}
-                </Button>
-              </DialogFooter>
-            </div>
+              {/* Edit content */}
+              <div className="px-6 py-6">
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium text-gray-700 block mb-2">
+                      New Handicap Index
+                    </label>
+                    <Input
+                      type="text"
+                      inputMode="decimal"
+                      pattern="[0-9]*\.?[0-9]*"
+                      placeholder="e.g., 12.4"
+                      value={newHandicap}
+                      onChange={(e) => setNewHandicap(e.target.value)}
+                      className="text-center text-2xl h-14 font-semibold"
+                      style={{ fontSize: '24px' }}
+                      autoFocus
+                    />
+                  </div>
+                  <p className="text-sm text-gray-500 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    <strong>Note:</strong> This will also update your profile for future outings.
+                  </p>
+                </div>
+
+                {/* Buttons */}
+                <div className="flex flex-col-reverse sm:flex-row gap-3 mt-6">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setShowHandicapEdit(false)
+                      setNewHandicap('')
+                    }}
+                    disabled={confirmingHandicap}
+                    className="flex-1 h-12"
+                  >
+                    Back
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      const handicapValue = parseFloat(newHandicap)
+                      if (!isNaN(handicapValue) && handicapValue >= -10 && handicapValue <= 54) {
+                        handleConfirmHandicap(true, handicapValue)
+                      }
+                    }}
+                    disabled={confirmingHandicap || !newHandicap || isNaN(parseFloat(newHandicap))}
+                    className="flex-1 h-12 bg-blue-600 hover:bg-blue-700 text-base font-semibold"
+                  >
+                    {confirmingHandicap ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Updating...
+                      </>
+                    ) : (
+                      'Update & Continue'
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </>
           )}
         </DialogContent>
       </Dialog>
