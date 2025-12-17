@@ -892,6 +892,9 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
       {/* Handicap Confirmation Modal */}
       <Dialog open={showHandicapConfirm} onOpenChange={() => {}}>
         <DialogContent className="sm:max-w-md p-0 overflow-hidden">
+          <DialogTitle className="sr-only">
+            {showHandicapEdit ? 'Update Your Handicap' : 'Confirm Your Handicap'}
+          </DialogTitle>
           {!showHandicapEdit ? (
             <>
               {/* Header with gradient */}
