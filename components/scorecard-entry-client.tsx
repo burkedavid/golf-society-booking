@@ -987,7 +987,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                       type="text"
                       inputMode="decimal"
                       pattern="[0-9]*\.?[0-9]*"
-                      placeholder="e.g., 12.4"
+                      placeholder="0.0"
                       value={newHandicap}
                       onChange={(e) => setNewHandicap(e.target.value)}
                       className="text-center text-2xl h-14 font-semibold"
