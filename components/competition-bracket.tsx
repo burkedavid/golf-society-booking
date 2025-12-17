@@ -37,7 +37,7 @@ import {
   Loader2,
   RotateCcw,
   Edit2,
-  Swords,
+  Flag,
   ArrowLeftRight,
   X,
   Target
@@ -610,7 +610,7 @@ export function CompetitionBracket({
         )}
         {isClickable && !swapMode && (
           <div className="mt-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium py-3 sm:py-2 px-3 rounded-md flex items-center justify-center transition-colors min-h-[44px]">
-            <Swords className="w-4 h-4 mr-2" />
+            <Flag className="w-4 h-4 mr-2" />
             <span>Report Result</span>
           </div>
         )}

@@ -26,7 +26,7 @@ import {
   Loader2,
   User,
   GitBranch,
-  Swords,
+  Flag,
   ChevronDown,
   ChevronUp,
   ChevronRight,
@@ -393,7 +393,7 @@ export function MatchplayDetailClient({
               <div className="flex items-start justify-between">
                 <div className="flex items-start flex-1">
                   <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center mr-3 flex-shrink-0">
-                    <Swords className="w-5 h-5 text-amber-600" />
+                    <Flag className="w-5 h-5 text-amber-600" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-amber-800 text-lg">
@@ -497,7 +497,7 @@ export function MatchplayDetailClient({
                                   ) : isLoser ? (
                                     <XCircle className="w-4 h-4 text-red-500" />
                                   ) : (
-                                    <Swords className="w-4 h-4 text-amber-600" />
+                                    <Flag className="w-4 h-4 text-amber-600" />
                                   )}
                                 </div>
                                 <div>

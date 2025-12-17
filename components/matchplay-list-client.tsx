@@ -25,7 +25,7 @@ import {
   XCircle,
   AlertCircle,
   Loader2,
-  Swords,
+  Flag,
   Mail,
   Phone
 } from 'lucide-react'
@@ -348,7 +348,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                         )}
                         <div className="flex-1 min-w-0">
                           <div className={`flex items-center text-sm font-medium ${isWaitingForOpponent ? 'text-blue-800' : 'text-orange-800'}`}>
-                            <Swords className="w-4 h-4 mr-1.5 flex-shrink-0" />
+                            <Flag className="w-4 h-4 mr-1.5 flex-shrink-0" />
                             <span className="truncate">
                               {isWaitingForOpponent
                                 ? `${roundName} - opponent TBD`
@@ -408,7 +408,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                     >
                       {hasMatch ? (
                         <>
-                          <Swords className="w-4 h-4 mr-1" />
+                          <Flag className="w-4 h-4 mr-1" />
                           Enter Result
                         </>
                       ) : competition.status === 'completed' ? (
