@@ -48,7 +48,9 @@ interface EntryUser {
 interface Entry {
   id: string
   enteredAt: string
-  user: EntryUser
+  user: EntryUser | null
+  placeholderName?: string | null
+  placeholderHandicap?: number | null
 }
 
 interface Player {
