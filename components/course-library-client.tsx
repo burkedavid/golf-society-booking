@@ -413,35 +413,26 @@ export function CourseLibraryClient() {
                         {course.tees.map(tee => (
                           <div
                             key={tee.id}
-                            className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+                            className="p-3 bg-gray-50 rounded-lg"
                           >
-                            <div className="flex items-center gap-3">
-                              <div
-                                className={`w-4 h-4 rounded-full border ${
-                                  TEE_COLOURS.find(c => c.value === tee.colour)?.color || 'bg-gray-200'
-                                }`}
-                              />
-                              <div>
+                            {/* Top row: Name and actions */}
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <div
+                                  className={`w-4 h-4 rounded-full border flex-shrink-0 ${
+                                    TEE_COLOURS.find(c => c.value === tee.colour)?.color || 'bg-gray-200'
+                                  }`}
+                                />
                                 <span className="font-medium">{tee.name}</span>
-                                <span className="text-gray-500 text-sm ml-2">
-                                  ({tee.gender === 'mens' ? 'Mens' : 'Ladies'})
+                                <span className="text-gray-500 text-xs">
+                                  ({tee.gender === 'mens' ? 'M' : 'L'})
                                 </span>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-4">
-                              <div className="text-sm text-gray-600">
-                                <span>Par {tee.par}</span>
-                                {tee.courseRating && (
-                                  <span className="ml-2">CR {tee.courseRating}</span>
-                                )}
-                                {tee.slopeRating && (
-                                  <span className="ml-2">Slope {tee.slopeRating}</span>
-                                )}
                               </div>
                               <div className="flex gap-1">
                                 <Button
                                   variant="ghost"
                                   size="sm"
+                                  className="h-8 w-8 p-0"
                                   onClick={() => openEditTee(course.id, tee)}
                                 >
                                   <Edit className="w-4 h-4" />
@@ -449,12 +440,28 @@ export function CourseLibraryClient() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="text-red-600 hover:text-red-700"
+                                  className="h-8 w-8 p-0 text-red-600 hover:text-red-700"
                                   onClick={() => confirmDelete('tee', tee.id, tee.name, course.id)}
                                 >
                                   <Trash2 className="w-4 h-4" />
                                 </Button>
                               </div>
+                            </div>
+                            {/* Stats row */}
+                            <div className="flex gap-2 mt-2 flex-wrap">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
+                                Par {tee.par}
+                              </span>
+                              {tee.courseRating && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-blue-100 text-blue-800">
+                                  CR {tee.courseRating}
+                                </span>
+                              )}
+                              {tee.slopeRating && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-800">
+                                  Slope {tee.slopeRating}
+                                </span>
+                              )}
                             </div>
                           </div>
                         ))}
