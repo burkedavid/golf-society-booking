@@ -22,7 +22,8 @@ import {
   Phone,
   Mail,
   Edit,
-  Pencil
+  Pencil,
+  Link2
 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -117,6 +118,9 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
   const [placeholderHandicap, setPlaceholderHandicap] = useState('')
   const [entryToRemove, setEntryToRemove] = useState<Entry | null>(null)
   const [isRemovingEntry, setIsRemovingEntry] = useState(false)
+  const [entryToLink, setEntryToLink] = useState<Entry | null>(null)
+  const [linkMember, setLinkMember] = useState<any>(null)
+  const [isLinking, setIsLinking] = useState(false)
   const [isGeneratingDraw, setIsGeneratingDraw] = useState(false)
   const [generateDrawOpen, setGenerateDrawOpen] = useState(false)
   const [manualDrawOpen, setManualDrawOpen] = useState(false)
@@ -284,6 +288,59 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
     } finally {
       setIsRemovingEntry(false)
       setEntryToRemove(null)
+    }
+  }
+
+  const handleLinkEntry = async () => {
+    if (!entryToLink || !linkMember) return
+
+    setIsLinking(true)
+    try {
+      const response = await fetch(
+        `/api/admin/competitions/${competition.id}/entries/${entryToLink.id}/link`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ memberId: linkMember.id })
+        }
+      )
+
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || 'Failed to link entry')
+      }
+
+      const { entry: updatedEntry } = await response.json()
+
+      // Update local state
+      setCompetition(prev => ({
+        ...prev,
+        entries: prev.entries.map(e =>
+          e.id === entryToLink.id
+            ? { ...e, userId: linkMember.id, user: linkMember, placeholderName: null, placeholderHandicap: null }
+            : e
+        )
+      }))
+
+      toast({
+        title: 'Entry linked',
+        description: `${entryToLink.placeholderName} has been linked to ${linkMember.name}.`
+      })
+
+      // Refresh to update matches if draw has been made
+      if (competition.drawGeneratedAt) {
+        router.refresh()
+      }
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive'
+      })
+    } finally {
+      setIsLinking(false)
+      setEntryToLink(null)
+      setLinkMember(null)
     }
   }
 
@@ -570,16 +627,29 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
                             )}
                           </div>
                         </div>
+                        <div className="flex items-center gap-1 flex-shrink-0">
+                        {isPlaceholder && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 h-7 w-7 p-0"
+                            onClick={() => setEntryToLink(entry)}
+                            title="Link to registered member"
+                          >
+                            <Link2 className="w-4 h-4" />
+                          </Button>
+                        )}
                         {canModifyEntries && (
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50 flex-shrink-0 h-7 w-7 p-0"
+                            className="text-red-600 hover:text-red-700 hover:bg-red-50 h-7 w-7 p-0"
                             onClick={() => setEntryToRemove(entry)}
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
                         )}
+                      </div>
                       </div>
                     )
                   })}
@@ -911,6 +981,52 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
                 </>
               ) : (
                 'Save Changes'
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Link Entry Dialog */}
+      <Dialog open={!!entryToLink} onOpenChange={(open) => {
+        if (!open) {
+          setEntryToLink(null)
+          setLinkMember(null)
+        }
+      }}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Link to Registered Member</DialogTitle>
+            <DialogDescription>
+              Link &quot;{entryToLink?.placeholderName}&quot; to a registered member account.
+              {competition.drawGeneratedAt && ' Match history will be updated automatically.'}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <MemberSearchSelect
+              onSelect={setLinkMember}
+              selectedMember={linkMember}
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEntryToLink(null)} disabled={isLinking}>
+              Cancel
+            </Button>
+            <Button
+              onClick={handleLinkEntry}
+              disabled={!linkMember || isLinking}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              {isLinking ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  Linking...
+                </>
+              ) : (
+                <>
+                  <Link2 className="w-4 h-4 mr-2" />
+                  Link Member
+                </>
               )}
             </Button>
           </DialogFooter>

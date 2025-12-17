@@ -27,12 +27,12 @@ export async function GET(
           }
         },
         entries: {
-          where: {
-            userId,
-            withdrawn: false
-          },
+          where: { withdrawn: false },
           select: {
             id: true,
+            userId: true,
+            placeholderName: true,
+            placeholderHandicap: true,
             enteredAt: true
           }
         },
@@ -61,7 +61,51 @@ export async function GET(
     }
 
     // Check if user is entered
-    const userEntry = competition.entries[0] || null
+    const userEntry = competition.entries.find(e => e.userId === userId) || null
+
+    // Build a map of entry IDs to placeholder info for quick lookup
+    const placeholderMap = new Map<string, { name: string; handicap: number | null }>()
+    for (const entry of competition.entries) {
+      if (!entry.userId && entry.placeholderName) {
+        placeholderMap.set(entry.id, {
+          name: entry.placeholderName,
+          handicap: entry.placeholderHandicap
+        })
+      }
+    }
+
+    // Helper to enrich player data with placeholder info
+    const enrichPlayer = (player: any, playerId: string | null) => {
+      if (player) return player
+      if (!playerId) return null
+      const placeholder = placeholderMap.get(playerId)
+      if (placeholder) {
+        return {
+          id: playerId,
+          name: placeholder.name,
+          memberNumber: null,
+          handicap: placeholder.handicap,
+          profileImageUrl: null,
+          isPlaceholder: true
+        }
+      }
+      return null
+    }
+
+    // Helper to enrich winner data
+    const enrichWinner = (winner: any, winnerId: string | null) => {
+      if (winner) return winner
+      if (!winnerId) return null
+      const placeholder = placeholderMap.get(winnerId)
+      if (placeholder) {
+        return {
+          id: winnerId,
+          name: placeholder.name,
+          isPlaceholder: true
+        }
+      }
+      return null
+    }
 
     // Organize matches by round for bracket display
     const matchesByRound: Record<number, any[]> = {}
@@ -72,9 +116,9 @@ export async function GET(
       matchesByRound[match.roundNumber].push({
         id: match.id,
         matchNumber: match.matchNumber,
-        player1: match.player1,
-        player2: match.player2,
-        winner: match.winner,
+        player1: enrichPlayer(match.player1, match.player1Id),
+        player2: enrichPlayer(match.player2, match.player2Id),
+        winner: enrichWinner(match.winner, match.winnerId),
         status: match.status,
         resultNotes: match.resultNotes,
         roundDeadline: match.roundDeadline,
@@ -120,7 +164,9 @@ export async function GET(
       userCurrentMatch: userCurrentMatch ? {
         id: userCurrentMatch.id,
         roundNumber: userCurrentMatch.roundNumber,
-        opponent: userCurrentMatch.player1Id === userId ? userCurrentMatch.player2 : userCurrentMatch.player1,
+        opponent: userCurrentMatch.player1Id === userId
+          ? enrichPlayer(userCurrentMatch.player2, userCurrentMatch.player2Id)
+          : enrichPlayer(userCurrentMatch.player1, userCurrentMatch.player1Id),
         isHomeTie: userCurrentMatch.player1Id === userId,
         roundDeadline: userCurrentMatch.roundDeadline
       } : null

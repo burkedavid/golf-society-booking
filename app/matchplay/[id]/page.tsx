@@ -26,7 +26,12 @@ export default async function MatchplayDetailPage({ params }: PageProps) {
     include: {
       entries: {
         where: { withdrawn: false },
-        include: {
+        select: {
+          id: true,
+          userId: true,
+          placeholderName: true,
+          placeholderHandicap: true,
+          enteredAt: true,
           user: {
             select: {
               id: true,
@@ -61,6 +66,75 @@ export default async function MatchplayDetailPage({ params }: PageProps) {
 
   if (!competition) {
     notFound()
+  }
+
+  // Build a map of entry IDs to placeholder info for quick lookup
+  const placeholderMap = new Map<string, { name: string; handicap: number | null }>()
+  for (const entry of competition.entries) {
+    if (!entry.userId && entry.placeholderName) {
+      placeholderMap.set(entry.id, {
+        name: entry.placeholderName,
+        handicap: entry.placeholderHandicap
+      })
+    }
+  }
+
+  // Enrich matches with placeholder info where User relation is null
+  const enrichedMatches = competition.matches.map(match => {
+    const enriched: any = { ...match }
+
+    // If player1 relation is null but player1Id exists, check for placeholder
+    if (!match.player1 && match.player1Id) {
+      const placeholder = placeholderMap.get(match.player1Id)
+      if (placeholder) {
+        enriched.player1 = {
+          id: match.player1Id,
+          name: placeholder.name,
+          memberNumber: null,
+          handicap: placeholder.handicap,
+          profileImageUrl: null,
+          isPlaceholder: true
+        }
+      }
+    }
+
+    // If player2 relation is null but player2Id exists, check for placeholder
+    if (!match.player2 && match.player2Id) {
+      const placeholder = placeholderMap.get(match.player2Id)
+      if (placeholder) {
+        enriched.player2 = {
+          id: match.player2Id,
+          name: placeholder.name,
+          memberNumber: null,
+          handicap: placeholder.handicap,
+          profileImageUrl: null,
+          isPlaceholder: true
+        }
+      }
+    }
+
+    // If winner relation is null but winnerId exists, check for placeholder
+    if (!match.winner && match.winnerId) {
+      const placeholder = placeholderMap.get(match.winnerId)
+      if (placeholder) {
+        enriched.winner = {
+          id: match.winnerId,
+          name: placeholder.name,
+          memberNumber: null,
+          handicap: placeholder.handicap,
+          profileImageUrl: null,
+          isPlaceholder: true
+        }
+      }
+    }
+
+    return enriched
+  })
+
+  // Create enriched competition object
+  const enrichedCompetition = {
+    ...competition,
+    matches: enrichedMatches
   }
 
   // Check if user has entered
@@ -102,7 +176,7 @@ export default async function MatchplayDetailPage({ params }: PageProps) {
       {/* Main Content */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
         <MatchplayDetailClient
-          competition={JSON.parse(JSON.stringify(competition))}
+          competition={JSON.parse(JSON.stringify(enrichedCompetition))}
           userId={session.user.id}
           isEntered={!!userEntry}
         />

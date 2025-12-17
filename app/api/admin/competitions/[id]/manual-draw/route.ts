@@ -28,13 +28,13 @@ export async function POST(
     const body = await request.json()
     const { matches: matchData } = manualDrawSchema.parse(body)
 
-    // Get competition with entries
+    // Get competition with entries (include id for placeholder entries)
     const competition = await prisma.competition.findUnique({
       where: { id },
       include: {
         entries: {
           where: { withdrawn: false },
-          select: { userId: true }
+          select: { id: true, userId: true }
         }
       }
     })
@@ -75,39 +75,49 @@ export async function POST(
     }
 
     // Validate all entries are placed exactly once
-    const entryUserIds = new Set(entries.map(e => e.userId))
-    const placedUserIds: string[] = []
+    // Build a set of valid player IDs: userId for registered members, entry.id for placeholders
+    const validPlayerIds = new Set<string>()
+    for (const entry of entries) {
+      if (entry.userId) {
+        validPlayerIds.add(entry.userId)
+      } else {
+        // Placeholder entry - use entry ID as player ID
+        validPlayerIds.add(entry.id)
+      }
+    }
+
+    const placedPlayerIds: string[] = []
     let byeCount = 0
 
     for (const match of matchData) {
       if (match.player1Id) {
-        if (!entryUserIds.has(match.player1Id)) {
+        if (!validPlayerIds.has(match.player1Id)) {
           return NextResponse.json(
             { error: `Player ${match.player1Id} is not entered in this competition` },
             { status: 400 }
           )
         }
-        placedUserIds.push(match.player1Id)
+        placedPlayerIds.push(match.player1Id)
       } else {
         byeCount++
       }
 
       if (match.player2Id) {
-        if (!entryUserIds.has(match.player2Id)) {
+        if (!validPlayerIds.has(match.player2Id)) {
           return NextResponse.json(
             { error: `Player ${match.player2Id} is not entered in this competition` },
             { status: 400 }
           )
         }
-        placedUserIds.push(match.player2Id)
+        placedPlayerIds.push(match.player2Id)
       } else {
         byeCount++
       }
     }
 
     // Check for duplicates
-    const uniquePlaced = new Set(placedUserIds)
-    if (uniquePlaced.size !== placedUserIds.length) {
+    const uniquePlaced = new Set(placedPlayerIds)
+    if (uniquePlaced.size !== placedPlayerIds.length) {
       return NextResponse.json(
         { error: 'Each player can only be placed once' },
         { status: 400 }

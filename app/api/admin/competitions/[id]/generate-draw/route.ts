@@ -27,13 +27,17 @@ export async function POST(
     const body = await request.json()
     const { roundDeadlines } = generateDrawSchema.parse(body)
 
-    // Get competition with entries
+    // Get competition with entries (include entry id for placeholders)
     const competition = await prisma.competition.findUnique({
       where: { id },
       include: {
         entries: {
           where: { withdrawn: false },
-          include: {
+          select: {
+            id: true,
+            userId: true,
+            placeholderName: true,
+            placeholderHandicap: true,
             user: { select: { id: true, name: true, handicap: true } }
           }
         }
@@ -85,20 +89,24 @@ export async function POST(
       // Generate first round matches
       const firstRoundMatches = bracketSize / 2
 
+      // Helper to get player ID (userId for registered, entry.id for placeholders)
+      const getPlayerId = (entry: any) => entry.userId || entry.id
+
       for (let matchNum = 1; matchNum <= firstRoundMatches; matchNum++) {
         const isByeMatch = matchNum <= byesNeeded
 
         if (isByeMatch) {
           // Bye match - player 1 auto-advances
           const player = shuffledEntries[entryIndex++]
+          const playerId = getPlayerId(player)
           const match = await tx.match.create({
             data: {
               competitionId: id,
               roundNumber: 1,
               matchNumber: matchNum,
-              player1Id: player.userId,
+              player1Id: playerId,
               player2Id: null,
-              winnerId: player.userId, // Auto-advance
+              winnerId: playerId, // Auto-advance
               status: 'completed',
               resultNotes: 'Bye',
               completedAt: new Date(),
@@ -115,8 +123,8 @@ export async function POST(
               competitionId: id,
               roundNumber: 1,
               matchNumber: matchNum,
-              player1Id: player1.userId,
-              player2Id: player2.userId,
+              player1Id: getPlayerId(player1),
+              player2Id: getPlayerId(player2),
               status: 'ready',
               roundDeadline: deadlineMap.get(1) || null
             }
