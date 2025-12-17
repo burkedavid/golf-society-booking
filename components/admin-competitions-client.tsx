@@ -204,7 +204,7 @@ export function AdminCompetitionsClient({ competitions: initialCompetitions }: A
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-5">
           {filteredCompetitions.map(competition => {
             const deadlineStatus = getDeadlineStatus(competition.entryDeadline)
             const isDeadlinePassed = new Date() > new Date(competition.entryDeadline)
