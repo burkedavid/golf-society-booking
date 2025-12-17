@@ -934,6 +934,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                 {/* Buttons */}
                 <div className="flex flex-col-reverse sm:flex-row gap-3">
                   <Button
+                    type="button"
                     variant="outline"
                     onClick={() => setShowHandicapEdit(true)}
                     disabled={confirmingHandicap}
@@ -942,6 +943,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                     No, It&apos;s Changed
                   </Button>
                   <Button
+                    type="button"
                     onClick={() => handleConfirmHandicap(true)}
                     disabled={confirmingHandicap}
                     className="flex-1 h-12 bg-green-600 hover:bg-green-700 text-base font-semibold"
@@ -1003,6 +1005,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                 {/* Buttons */}
                 <div className="flex flex-col-reverse sm:flex-row gap-3 mt-6">
                   <Button
+                    type="button"
                     variant="outline"
                     onClick={() => {
                       setShowHandicapEdit(false)
@@ -1014,6 +1017,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                     Back
                   </Button>
                   <Button
+                    type="button"
                     onClick={() => {
                       const handicapValue = parseFloat(newHandicap)
                       if (!isNaN(handicapValue) && handicapValue >= -10 && handicapValue <= 54) {
