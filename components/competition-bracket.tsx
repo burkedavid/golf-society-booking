@@ -427,7 +427,13 @@ export function CompetitionBracket({
     }
   }
 
-  const PlayerSlot = ({ player, isWinner, isBye }: { player: Player | null, isWinner: boolean, isBye: boolean }) => {
+  const PlayerSlot = ({ player, isWinner, isBye, slot, feederMatch }: { player: Player | null, isWinner: boolean, isBye: boolean, slot: 'player1' | 'player2', feederMatch?: Match | null }) => {
+    const homeAwayBadge = slot === 'player1' ? (
+      <span className="text-[10px] px-1 py-0.5 bg-green-100 text-green-700 rounded ml-1 flex-shrink-0">H</span>
+    ) : (
+      <span className="text-[10px] px-1 py-0.5 bg-blue-100 text-blue-700 rounded ml-1 flex-shrink-0">A</span>
+    )
+
     if (isBye) {
       return (
         <div className="flex items-center justify-between p-3 sm:p-2 bg-gray-100 rounded text-gray-400 text-sm min-h-[48px] sm:min-h-0">
@@ -438,8 +444,21 @@ export function CompetitionBracket({
 
     if (!player) {
       return (
-        <div className="flex items-center justify-between p-3 sm:p-2 bg-gray-50 rounded border border-dashed border-gray-300 text-gray-400 text-sm min-h-[48px] sm:min-h-0">
-          <span>TBD</span>
+        <div className="p-3 sm:p-2 bg-gray-50 rounded border border-dashed border-gray-300 text-gray-400 text-sm min-h-[48px] sm:min-h-0">
+          <div className="flex items-center justify-between">
+            <span>TBD</span>
+            {homeAwayBadge}
+          </div>
+          {feederMatch && feederMatch.player1 && feederMatch.player2 && (
+            <p className="text-[10px] text-gray-400 mt-1 truncate">
+              ↳ {feederMatch.player1.name} vs {feederMatch.player2.name}
+            </p>
+          )}
+          {feederMatch && feederMatch.player1 && !feederMatch.player2 && (
+            <p className="text-[10px] text-gray-400 mt-1 truncate">
+              ↳ {feederMatch.player1.name} (BYE)
+            </p>
+          )}
         </div>
       )
     }
@@ -479,15 +498,30 @@ export function CompetitionBracket({
           {player.handicap !== null && (
             <span className="text-sm sm:text-xs text-gray-500 ml-1 flex-shrink-0">({player.handicap})</span>
           )}
+          {homeAwayBadge}
         </div>
       </div>
     )
+  }
+
+  // Helper to find feeder match that determines a TBD slot
+  const getFeederMatch = (match: Match, slot: 'player1' | 'player2') => {
+    if (match.roundNumber <= 1) return null
+    const feederMatchNum = slot === 'player1'
+      ? (2 * match.matchNumber - 1)
+      : (2 * match.matchNumber)
+    const feederRound = match.roundNumber - 1
+    return matches.find(m => m.roundNumber === feederRound && m.matchNumber === feederMatchNum) || null
   }
 
   const MatchCard = ({ match }: { match: Match }) => {
     const isClickable = canReportResult(match) && !swapMode
     const isBye = match.status === 'bye' || (!match.player2Id && match.player1Id && match.winnerId === match.player1Id)
     const isRound1 = match.roundNumber === 1
+
+    // Get feeder matches for TBD slots
+    const player1FeederMatch = !match.player1Id ? getFeederMatch(match, 'player1') : null
+    const player2FeederMatch = !match.player2Id && !isBye ? getFeederMatch(match, 'player2') : null
 
     // Check if a slot is selected for swap
     const isPlayer1Selected = swapSelection?.matchId === match.id && swapSelection?.slot === 'player1'
@@ -497,6 +531,11 @@ export function CompetitionBracket({
     const SwappablePlayerSlot = ({ player, slot, isWinner }: { player: Player | null, slot: 'player1' | 'player2', isWinner: boolean }) => {
       const isSelected = slot === 'player1' ? isPlayer1Selected : isPlayer2Selected
       const canSwapThis = swapMode && isRound1 && player
+      const homeAwayBadge = slot === 'player1' ? (
+        <span className="text-[10px] px-1 py-0.5 bg-green-100 text-green-700 rounded ml-1 flex-shrink-0">H</span>
+      ) : (
+        <span className="text-[10px] px-1 py-0.5 bg-blue-100 text-blue-700 rounded ml-1 flex-shrink-0">A</span>
+      )
 
       if (!player) {
         return (
@@ -556,6 +595,7 @@ export function CompetitionBracket({
             {player.handicap !== null && (
               <span className="text-sm sm:text-xs text-gray-500 ml-1 flex-shrink-0">({player.handicap})</span>
             )}
+            {homeAwayBadge}
           </div>
         </div>
       )
@@ -586,14 +626,18 @@ export function CompetitionBracket({
                 player={match.player1}
                 isWinner={match.winnerId === match.player1?.id}
                 isBye={false}
+                slot="player1"
+                feederMatch={player1FeederMatch}
               />
               {isBye ? (
-                <PlayerSlot player={null} isWinner={false} isBye={true} />
+                <PlayerSlot player={null} isWinner={false} isBye={true} slot="player2" />
               ) : (
                 <PlayerSlot
                   player={match.player2}
                   isWinner={match.winnerId === match.player2?.id}
                   isBye={false}
+                  slot="player2"
+                  feederMatch={player2FeederMatch}
                 />
               )}
             </>
@@ -944,9 +988,10 @@ export function CompetitionBracket({
                         <div className="flex items-center space-x-2">
                           <User className="w-4 h-4 text-gray-400" />
                           <span className="font-medium">{selectedMatch.player1.name}</span>
+                          <span className="text-xs px-1.5 py-0.5 bg-green-100 text-green-700 rounded">Home</span>
                           {selectedMatch.player1.handicap !== null && (
                             <span className="text-sm text-gray-500">
-                              (Handicap: {selectedMatch.player1.handicap})
+                              ({selectedMatch.player1.handicap})
                             </span>
                           )}
                         </div>
@@ -969,9 +1014,10 @@ export function CompetitionBracket({
                         <div className="flex items-center space-x-2">
                           <User className="w-4 h-4 text-gray-400" />
                           <span className="font-medium">{selectedMatch.player2.name}</span>
+                          <span className="text-xs px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded">Away</span>
                           {selectedMatch.player2.handicap !== null && (
                             <span className="text-sm text-gray-500">
-                              (Handicap: {selectedMatch.player2.handicap})
+                              ({selectedMatch.player2.handicap})
                             </span>
                           )}
                         </div>
@@ -1057,9 +1103,10 @@ export function CompetitionBracket({
                         <div className="flex items-center space-x-2">
                           <User className="w-4 h-4 text-gray-400" />
                           <span className="font-medium">{selectedMatch.player1.name}</span>
+                          <span className="text-xs px-1.5 py-0.5 bg-green-100 text-green-700 rounded">Home</span>
                           {selectedMatch.player1.handicap !== null && (
                             <span className="text-sm text-gray-500">
-                              (Handicap: {selectedMatch.player1.handicap})
+                              ({selectedMatch.player1.handicap})
                             </span>
                           )}
                         </div>
@@ -1082,9 +1129,10 @@ export function CompetitionBracket({
                         <div className="flex items-center space-x-2">
                           <User className="w-4 h-4 text-gray-400" />
                           <span className="font-medium">{selectedMatch.player2.name}</span>
+                          <span className="text-xs px-1.5 py-0.5 bg-blue-100 text-blue-700 rounded">Away</span>
                           {selectedMatch.player2.handicap !== null && (
                             <span className="text-sm text-gray-500">
-                              (Handicap: {selectedMatch.player2.handicap})
+                              ({selectedMatch.player2.handicap})
                             </span>
                           )}
                         </div>

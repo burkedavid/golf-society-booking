@@ -391,33 +391,67 @@ export function MatchplayDetailClient({
         <Card className={pendingUserMatch ? "bg-amber-50 border-amber-200" : "bg-gray-50 border-gray-200"}>
           <CardContent className="py-4">
             {/* Current/Next Match - always visible */}
-            {pendingUserMatch ? (
-              <div className="flex items-start justify-between">
-                <div className="flex items-start flex-1">
-                  <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center mr-3 flex-shrink-0">
-                    <Flag className="w-5 h-5 text-amber-600" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-amber-800 text-lg">
-                      {getRoundName(pendingUserMatch.roundNumber)}
-                    </p>
-                    <p className="text-amber-700 font-medium">
-                      vs {pendingUserMatch.player1Id === userId
-                        ? pendingUserMatch.player2?.name || 'TBD'
-                        : pendingUserMatch.player1?.name || 'TBD'}
-                    </p>
-                    {pendingUserMatch.roundDeadline && (
-                      <p className="text-sm text-amber-600 flex items-center mt-1">
-                        <Clock className="w-3.5 h-3.5 mr-1" />
-                        Play by: {formatDateUK(new Date(pendingUserMatch.roundDeadline))}
+            {pendingUserMatch ? (() => {
+              const isPlayer1 = pendingUserMatch.player1Id === userId
+              const opponent = isPlayer1 ? pendingUserMatch.player2 : pendingUserMatch.player1
+              const homeAwayLabel = isPlayer1 ? '🏠 Home' : '✈️ Away'
+              const isWaitingForOpponent = !opponent
+
+              // Find feeder match if opponent is TBD
+              let feederMatch: { player1: Player | null; player2: Player | null } | null = null
+              if (isWaitingForOpponent && pendingUserMatch.roundNumber > 1) {
+                const opponentFeederMatchNum = isPlayer1 ? (2 * pendingUserMatch.matchNumber) : (2 * pendingUserMatch.matchNumber - 1)
+                const feederRound = pendingUserMatch.roundNumber - 1
+                const feeder = competition.matches.find(
+                  fm => fm.roundNumber === feederRound && fm.matchNumber === opponentFeederMatchNum
+                )
+                if (feeder) {
+                  feederMatch = { player1: feeder.player1, player2: feeder.player2 }
+                }
+              }
+
+              return (
+                <div className="flex items-start justify-between">
+                  <div className="flex items-start flex-1">
+                    <div className="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center mr-3 flex-shrink-0">
+                      <Flag className="w-5 h-5 text-amber-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="font-semibold text-amber-800 text-lg">
+                          {getRoundName(pendingUserMatch.roundNumber)}
+                        </p>
+                        <span className="text-xs px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">
+                          {homeAwayLabel}
+                        </span>
+                      </div>
+                      <p className="text-amber-700 font-medium">
+                        vs {opponent?.name || 'TBD'}
                       </p>
-                    )}
+                      {isWaitingForOpponent && feederMatch?.player1 && feederMatch?.player2 && (
+                        <p className="text-sm text-amber-600 mt-1">
+                          Winner of: <span className="font-medium">{feederMatch.player1.name}</span> vs <span className="font-medium">{feederMatch.player2.name}</span>
+                        </p>
+                      )}
+                      {isWaitingForOpponent && feederMatch && (!feederMatch.player1 || !feederMatch.player2) && (
+                        <p className="text-sm text-amber-600 mt-1">
+                          Waiting for: <span className="font-medium">{feederMatch.player1?.name || feederMatch.player2?.name}</span> (opponent had BYE)
+                        </p>
+                      )}
+                      {pendingUserMatch.roundDeadline && (
+                        <p className="text-sm text-amber-600 flex items-center mt-1">
+                          <Clock className="w-3.5 h-3.5 mr-1" />
+                          Play by: {formatDateUK(new Date(pendingUserMatch.roundDeadline))}
+                        </p>
+                      )}
+                    </div>
                   </div>
+                  <span className="px-2 py-1 bg-amber-200 text-amber-800 text-xs font-medium rounded-full whitespace-nowrap">
+                    Your Turn
+                  </span>
                 </div>
-                <span className="px-2 py-1 bg-amber-200 text-amber-800 text-xs font-medium rounded-full whitespace-nowrap">
-                  Your Turn
-                </span>
-              </div>
+              )
+            })()
             ) : (
               <div className="flex items-center">
                 <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center mr-3 flex-shrink-0">

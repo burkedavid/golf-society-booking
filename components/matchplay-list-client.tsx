@@ -41,6 +41,10 @@ interface PendingMatch {
   player1: { id: string; name: string; email: string; phone: string | null; profileImageUrl: string | null; handicap?: number | null } | null
   player2: { id: string; name: string; email: string; phone: string | null; profileImageUrl: string | null; handicap?: number | null } | null
   roundDeadline: string | null
+  feederMatch?: {
+    player1: { id: string; name: string } | null
+    player2: { id: string; name: string } | null
+  } | null
 }
 
 interface Competition {
@@ -317,10 +321,10 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
 
                 {/* Pending Match Alert */}
                 {hasMatch && pendingMatch && (() => {
-                  const opponent = pendingMatch.player1?.id === userId
-                    ? pendingMatch.player2
-                    : pendingMatch.player1
+                  const isPlayer1 = pendingMatch.player1?.id === userId
+                  const opponent = isPlayer1 ? pendingMatch.player2 : pendingMatch.player1
                   const roundName = getRoundName(pendingMatch.roundNumber, competition.totalRounds)
+                  const homeAwayLabel = isPlayer1 ? '🏠 Home' : '✈️ Away'
 
                   // Check if opponent is known yet
                   const isWaitingForOpponent = !opponent
@@ -355,10 +359,21 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                                 : `${roundName} vs ${opponent?.name}`
                               }
                             </span>
+                            <span className={`ml-2 text-xs px-1.5 py-0.5 rounded ${isWaitingForOpponent ? 'bg-blue-100 text-blue-700' : 'bg-orange-100 text-orange-700'}`}>
+                              {homeAwayLabel}
+                            </span>
                           </div>
                           {isWaitingForOpponent ? (
                             <p className="text-xs text-blue-600 mt-0.5">
-                              Your opponent will be decided by an earlier match
+                              {pendingMatch.feederMatch?.player1 && pendingMatch.feederMatch?.player2 ? (
+                                <>Winner of: <span className="font-medium">{pendingMatch.feederMatch.player1.name}</span> vs <span className="font-medium">{pendingMatch.feederMatch.player2.name}</span></>
+                              ) : pendingMatch.feederMatch?.player1 ? (
+                                <>Waiting for: <span className="font-medium">{pendingMatch.feederMatch.player1.name}</span> (opponent had BYE)</>
+                              ) : pendingMatch.feederMatch?.player2 ? (
+                                <>Waiting for: <span className="font-medium">{pendingMatch.feederMatch.player2.name}</span> (opponent had BYE)</>
+                              ) : (
+                                'Your opponent will be decided by an earlier match'
+                              )}
                             </p>
                           ) : (
                             <>

@@ -96,7 +96,38 @@ export default async function MatchplayPage() {
     // Filter to user's pending matches for the list display
     const userPendingMatches = enrichedMatches.filter(m =>
       (m.player1Id === session.user.id || m.player2Id === session.user.id) && !m.winnerId
-    )
+    ).map(m => {
+      // If opponent is TBD, find the feeder match that determines the opponent
+      let feederMatch: { player1: { id: string; name: string } | null; player2: { id: string; name: string } | null } | null = null
+
+      const opponent = m.player1Id === session.user.id ? m.player2 : m.player1
+      const isPlayer1 = m.player1Id === session.user.id
+
+      if (!opponent && m.roundNumber > 1) {
+        // For match M in round R:
+        // - Player 1 slot is filled by winner of match (2*M - 1) in round R-1
+        // - Player 2 slot is filled by winner of match (2*M) in round R-1
+        // So if user is player1, opponent comes from match (2*M), else from match (2*M - 1)
+        const opponentFeederMatchNum = isPlayer1 ? (2 * m.matchNumber) : (2 * m.matchNumber - 1)
+        const feederRound = m.roundNumber - 1
+
+        const feeder = enrichedMatches.find(
+          fm => fm.roundNumber === feederRound && fm.matchNumber === opponentFeederMatchNum
+        )
+
+        if (feeder) {
+          feederMatch = {
+            player1: feeder.player1,
+            player2: feeder.player2
+          }
+        }
+      }
+
+      return {
+        ...m,
+        feederMatch
+      }
+    })
 
     // Check if user is entered
     const isUserEntered = comp.entries.some(e => e.userId === session.user.id)
