@@ -29,6 +29,7 @@ import {
   Swords,
   ChevronDown,
   ChevronUp,
+  ChevronRight,
   Crown,
   Target
 } from 'lucide-react'
