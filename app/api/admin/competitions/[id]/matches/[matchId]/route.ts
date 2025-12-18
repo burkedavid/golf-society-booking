@@ -151,6 +151,22 @@ export async function PUT(
         }
       }
 
+      // Update competition status to 'in_progress' when first result is entered
+      if (match.competition.status === 'draw_made') {
+        await tx.competition.update({
+          where: { id },
+          data: { status: 'in_progress' }
+        })
+      }
+
+      // Update to 'completed' if this was the final match
+      if (match.roundNumber === totalRounds) {
+        await tx.competition.update({
+          where: { id },
+          data: { status: 'completed' }
+        })
+      }
+
       return updatedMatch
     })
 

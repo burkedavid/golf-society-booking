@@ -129,22 +129,12 @@ export async function PUT(
         })
       }
 
-      // Check if all first round matches are complete - update to in_progress
+      // Update to in_progress as soon as first result is entered
       if (match.competition.status === 'draw_made') {
-        const pendingFirstRoundMatches = await tx.match.count({
-          where: {
-            competitionId: id,
-            roundNumber: 1,
-            status: { not: 'completed' }
-          }
+        await tx.competition.update({
+          where: { id },
+          data: { status: 'in_progress' }
         })
-
-        if (pendingFirstRoundMatches === 0) {
-          await tx.competition.update({
-            where: { id },
-            data: { status: 'in_progress' }
-          })
-        }
       }
 
       return updatedMatch
