@@ -445,7 +445,7 @@ export function CompetitionBracket({
     if (!player) {
       // Get resolved display names for the feeder match
       const feederNames = feederMatch ? getFeederMatchDisplayNames(feederMatch) : { name1: null, name2: null }
-      const isBye = feederMatch && (feederMatch.status === 'bye' || feederMatch.resultNotes === 'Bye')
+      const isByeMatch = feederMatch && (feederMatch.status === 'bye' || feederMatch.resultNotes === 'Bye')
 
       return (
         <div className="p-3 sm:p-2 bg-gray-50 rounded border border-dashed border-gray-300 text-gray-400 text-sm min-h-[48px] sm:min-h-0">
@@ -453,21 +453,11 @@ export function CompetitionBracket({
             <span>TBD</span>
             {homeAwayBadge}
           </div>
-          {feederNames.name1 && feederNames.name2 && (
-            <p className="text-[10px] text-gray-400 mt-1 truncate">
-              ↳ {feederNames.name1} vs {feederNames.name2}
-            </p>
-          )}
-          {feederNames.name1 && !feederNames.name2 && isBye && (
-            <p className="text-[10px] text-gray-400 mt-1 truncate">
-              ↳ {feederNames.name1} (BYE)
-            </p>
-          )}
-          {feederNames.name1 && !feederNames.name2 && !isBye && (
-            <p className="text-[10px] text-gray-400 mt-1 truncate">
-              ↳ {feederNames.name1}
-            </p>
-          )}
+          <PotentialOpponentsDisplay
+            name1={feederNames.name1}
+            name2={feederNames.name2}
+            isBye={!!isByeMatch}
+          />
         </div>
       )
     }
@@ -565,6 +555,69 @@ export function CompetitionBracket({
     }
 
     return { name1, name2 }
+  }
+
+  // Helper to format a list of potential opponents nicely
+  // When there are many names, abbreviate to "First L." format
+  const formatPotentialOpponents = (namesString: string): string[] => {
+    const names = namesString.split('/')
+    if (names.length <= 2) {
+      // Keep full names for short lists
+      return names.map(n => n.trim())
+    }
+    // Abbreviate to "First L." format for longer lists
+    return names.map(name => {
+      const parts = name.trim().split(' ')
+      if (parts.length >= 2) {
+        const lastName = parts[parts.length - 1]
+        return `${parts[0]} ${lastName[0]}.`
+      }
+      return name.trim()
+    })
+  }
+
+  // Component to display potential opponents nicely
+  const PotentialOpponentsDisplay = ({ name1, name2, isBye }: { name1: string | null, name2: string | null, isBye: boolean }) => {
+    if (!name1) return null
+
+    // Single player (BYE or waiting)
+    if (!name2) {
+      const formatted = formatPotentialOpponents(name1)
+      if (isBye) {
+        return (
+          <p className="text-[10px] text-gray-400 mt-1">
+            ↳ {formatted.join(', ')} (BYE)
+          </p>
+        )
+      }
+      return (
+        <p className="text-[10px] text-gray-400 mt-1">
+          ↳ {formatted.join(', ')}
+        </p>
+      )
+    }
+
+    // Two sides - format each
+    const side1 = formatPotentialOpponents(name1)
+    const side2 = formatPotentialOpponents(name2)
+    const totalNames = side1.length + side2.length
+
+    // If few names total, show inline
+    if (totalNames <= 4) {
+      return (
+        <p className="text-[10px] text-gray-400 mt-1">
+          ↳ {side1.join(', ')} vs {side2.join(', ')}
+        </p>
+      )
+    }
+
+    // Many names - show on separate lines
+    return (
+      <div className="text-[10px] text-gray-400 mt-1 space-y-0.5">
+        <p>↳ {side1.join(', ')}</p>
+        <p className="pl-2.5">vs {side2.join(', ')}</p>
+      </div>
+    )
   }
 
   const MatchCard = ({ match }: { match: Match }) => {
