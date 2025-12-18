@@ -848,13 +848,13 @@ export function CompetitionBracket({
                 <button
                   key={roundNumber}
                   onClick={() => setSelectedRound(roundNumber)}
-                  className={`flex-shrink-0 px-2 py-1.5 rounded-lg text-xs font-medium transition-all relative ${
+                  className={`flex-shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all relative ${
                     isActive
                       ? 'bg-purple-600 text-white shadow-md'
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
                   }`}
                 >
-                  <div className="flex flex-col items-center min-w-[40px]">
+                  <div className="flex flex-col items-center min-w-[44px]">
                     <span>{getShortRoundName(roundNumber)}</span>
                     <span className={`text-[10px] ${isActive ? 'text-purple-200' : 'text-gray-400'}`}>
                       {stats.completed}/{stats.total}
