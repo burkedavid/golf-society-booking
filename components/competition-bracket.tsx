@@ -443,20 +443,29 @@ export function CompetitionBracket({
     }
 
     if (!player) {
+      // Get resolved display names for the feeder match
+      const feederNames = feederMatch ? getFeederMatchDisplayNames(feederMatch) : { name1: null, name2: null }
+      const isBye = feederMatch && (feederMatch.status === 'bye' || feederMatch.resultNotes === 'Bye')
+
       return (
         <div className="p-3 sm:p-2 bg-gray-50 rounded border border-dashed border-gray-300 text-gray-400 text-sm min-h-[48px] sm:min-h-0">
           <div className="flex items-center justify-between">
             <span>TBD</span>
             {homeAwayBadge}
           </div>
-          {feederMatch && feederMatch.player1 && feederMatch.player2 && (
+          {feederNames.name1 && feederNames.name2 && (
             <p className="text-[10px] text-gray-400 mt-1 truncate">
-              ↳ {feederMatch.player1.name} vs {feederMatch.player2.name}
+              ↳ {feederNames.name1} vs {feederNames.name2}
             </p>
           )}
-          {feederMatch && feederMatch.player1 && !feederMatch.player2 && (
+          {feederNames.name1 && !feederNames.name2 && isBye && (
             <p className="text-[10px] text-gray-400 mt-1 truncate">
-              ↳ {feederMatch.player1.name} (BYE)
+              ↳ {feederNames.name1} (BYE)
+            </p>
+          )}
+          {feederNames.name1 && !feederNames.name2 && !isBye && (
+            <p className="text-[10px] text-gray-400 mt-1 truncate">
+              ↳ {feederNames.name1}
             </p>
           )}
         </div>
@@ -512,6 +521,50 @@ export function CompetitionBracket({
       : (2 * match.matchNumber)
     const feederRound = match.roundNumber - 1
     return matches.find(m => m.roundNumber === feederRound && m.matchNumber === feederMatchNum) || null
+  }
+
+  // Helper to get display names for a feeder match, recursively resolving TBDs
+  const getFeederMatchDisplayNames = (feederMatch: Match | null): { name1: string | null, name2: string | null } => {
+    if (!feederMatch) return { name1: null, name2: null }
+
+    // Get player 1 name - if TBD, look deeper
+    let name1: string | null = null
+    if (feederMatch.player1) {
+      name1 = feederMatch.player1.name
+    } else if (feederMatch.roundNumber > 1) {
+      // Look at the feeder match for this slot
+      const deeperFeeder = getFeederMatch(feederMatch, 'player1')
+      if (deeperFeeder) {
+        const deeperNames = getFeederMatchDisplayNames(deeperFeeder)
+        if (deeperNames.name1 && deeperNames.name2) {
+          name1 = `${deeperNames.name1}/${deeperNames.name2}`
+        } else if (deeperNames.name1) {
+          name1 = deeperNames.name1
+        }
+      }
+    }
+
+    // Get player 2 name - if TBD, look deeper
+    let name2: string | null = null
+    if (feederMatch.player2) {
+      name2 = feederMatch.player2.name
+    } else if (feederMatch.status === 'bye' || feederMatch.resultNotes === 'Bye') {
+      // It's actually a BYE
+      name2 = null
+    } else if (feederMatch.roundNumber > 1) {
+      // Look at the feeder match for this slot
+      const deeperFeeder = getFeederMatch(feederMatch, 'player2')
+      if (deeperFeeder) {
+        const deeperNames = getFeederMatchDisplayNames(deeperFeeder)
+        if (deeperNames.name1 && deeperNames.name2) {
+          name2 = `${deeperNames.name1}/${deeperNames.name2}`
+        } else if (deeperNames.name1) {
+          name2 = deeperNames.name1
+        }
+      }
+    }
+
+    return { name1, name2 }
   }
 
   const MatchCard = ({ match }: { match: Match }) => {

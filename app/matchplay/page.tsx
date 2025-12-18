@@ -93,6 +93,60 @@ export default async function MatchplayPage() {
       winner: getPlayer(m.winnerId)
     }))
 
+    // Helper to find a feeder match
+    const findFeederMatch = (match: typeof enrichedMatches[0], slot: 'player1' | 'player2') => {
+      if (match.roundNumber <= 1) return null
+      const feederMatchNum = slot === 'player1'
+        ? (2 * match.matchNumber - 1)
+        : (2 * match.matchNumber)
+      const feederRound = match.roundNumber - 1
+      return enrichedMatches.find(fm => fm.roundNumber === feederRound && fm.matchNumber === feederMatchNum) || null
+    }
+
+    // Helper to recursively get display names for feeder match players
+    const getFeederDisplayNames = (feederMatch: typeof enrichedMatches[0] | null): { name1: string | null, name2: string | null } => {
+      if (!feederMatch) return { name1: null, name2: null }
+
+      // Get player 1 name - if TBD, look deeper
+      let name1: string | null = null
+      if (feederMatch.player1) {
+        name1 = feederMatch.player1.name
+      } else if (feederMatch.roundNumber > 1) {
+        const deeperFeeder = findFeederMatch(feederMatch, 'player1')
+        if (deeperFeeder) {
+          const deeperNames = getFeederDisplayNames(deeperFeeder)
+          if (deeperNames.name1 && deeperNames.name2) {
+            name1 = `${deeperNames.name1}/${deeperNames.name2}`
+          } else if (deeperNames.name1) {
+            name1 = deeperNames.name1
+          }
+        }
+      }
+
+      // Get player 2 name - if TBD (and not a BYE), look deeper
+      let name2: string | null = null
+      const isBye = feederMatch.status === 'bye' ||
+        (!feederMatch.player2Id && feederMatch.player1Id && feederMatch.winnerId === feederMatch.player1Id)
+
+      if (feederMatch.player2) {
+        name2 = feederMatch.player2.name
+      } else if (isBye) {
+        name2 = null // It's a BYE
+      } else if (feederMatch.roundNumber > 1) {
+        const deeperFeeder = findFeederMatch(feederMatch, 'player2')
+        if (deeperFeeder) {
+          const deeperNames = getFeederDisplayNames(deeperFeeder)
+          if (deeperNames.name1 && deeperNames.name2) {
+            name2 = `${deeperNames.name1}/${deeperNames.name2}`
+          } else if (deeperNames.name1) {
+            name2 = deeperNames.name1
+          }
+        }
+      }
+
+      return { name1, name2 }
+    }
+
     // Filter to user's pending matches for the list display
     const userPendingMatches = enrichedMatches.filter(m =>
       (m.player1Id === session.user.id || m.player2Id === session.user.id) && !m.winnerId
@@ -116,9 +170,14 @@ export default async function MatchplayPage() {
         )
 
         if (feeder) {
+          // Get resolved display names (recursively resolving TBDs)
+          const displayNames = getFeederDisplayNames(feeder)
+          const isBye = feeder.status === 'bye' ||
+            (!feeder.player2Id && feeder.player1Id && feeder.winnerId === feeder.player1Id)
+
           feederMatch = {
-            player1: feeder.player1,
-            player2: feeder.player2
+            player1: displayNames.name1 ? { id: 'resolved', name: displayNames.name1 } : null,
+            player2: displayNames.name2 ? { id: 'resolved', name: displayNames.name2 } : (isBye ? null : { id: 'tbd', name: 'TBD' })
           }
         }
       }
