@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { MemberEditModal } from '@/components/member-edit-modal'
 import { PasswordResetButton } from '@/components/password-reset-button'
+import { SubscriptionEmailButton } from '@/components/subscription-email-button'
 import { ProfileAvatar } from '@/components/profile-avatar'
 import { ProfilePhotoDialog } from '@/components/profile-photo-dialog'
 import { Users, Mail, Phone, Trophy, Search, X, CreditCard, CheckCircle, XCircle, ChevronLeft, ChevronRight, List, Filter, RotateCcw } from 'lucide-react'
@@ -353,6 +354,11 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap text-right">
                         <div className="flex items-center justify-end space-x-1">
+                          <SubscriptionEmailButton
+                            memberId={member.id}
+                            memberName={member.name}
+                            memberEmail={member.email}
+                          />
                           <MemberEditModal member={member} />
                           <PasswordResetButton memberId={member.id} memberName={member.name} />
                         </div>

@@ -21,9 +21,12 @@ model User {
   placeOfBirth    String?
   homeGolfClub    String?
   proposingMember String?
-  subscriptionPaid Boolean   @default(false)
-  subscriptionYear Int       @default(2025)
+  subscriptionPaid Boolean   @default(false)  // Legacy - use subscriptionStatus instead
+  subscriptionStatus String  @default("unpaid")  // "unpaid" | "pending" | "paid"
+  subscriptionYear Int       @default(2026)
   subscriptionPaidDate DateTime?
+  subscriptionPendingDate DateTime?  // When member clicked "I've Paid"
+  subscriptionReference String?  // Unique payment reference e.g. JMURPHY-26-C3D4
   role            String    @default("member") // 'admin' | 'member'
   // Profile photo fields
   profileImageUrl String?   // Vercel Blob URL

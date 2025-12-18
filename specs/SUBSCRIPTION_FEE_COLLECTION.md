@@ -8,9 +8,9 @@ Streamline the collection of yearly membership fees via bank transfer by adding 
 
 ## Current System
 
-### Database Fields (User model)
-- `subscriptionPaid` - Boolean (paid/unpaid)
-- `subscriptionYear` - Integer (e.g., 2025)
+### Database Fields (User model) - Current
+- `subscriptionPaid` - Boolean (paid/unpaid) → **will be replaced by `subscriptionStatus` enum**
+- `subscriptionYear` - Integer (e.g., 2026)
 - `subscriptionPaidDate` - DateTime (when marked as paid)
 
 ### Existing Admin Features
@@ -27,12 +27,12 @@ Streamline the collection of yearly membership fees via bank transfer by adding 
 
 Generate unique references for each member's subscription payment:
 
-**Format:** `SURNAME-SUBS-YEAR-XXXX`
+**Format:** `XSURNAME-26-XXXX` (first initial + surname, max 16 chars for bank compatibility)
 
 **Examples:**
-- `OSULLIVAN-SUBS-2025-A7B2`
-- `MURPHY-SUBS-2025-C3D4`
-- `SMITH-SUBS-2025-E5F6`
+- `JMURPHY-26-C3D4` (John Murphy)
+- `MSMITH-26-E5F6` (Mary Smith)
+- `SOSULLIVAN-26-A7` (Seamus O'Sullivan)
 
 **Benefits:**
 - Admin can easily match bank statement entries to members
@@ -53,7 +53,7 @@ Add a card to the member dashboard showing their subscription status:
 **When Paid:**
 ```
 +----------------------------------+
-|  2025 Membership          PAID   |
+|  2026 Membership          PAID   |
 |  -------------------------------- |
 |  Paid on: 15 Jan 2025            |
 |  Thank you for your support!     |
@@ -63,17 +63,16 @@ Add a card to the member dashboard showing their subscription status:
 **When Unpaid:**
 ```
 +----------------------------------+
-|  2025 Membership        UNPAID   |
+|  2026 Membership        UNPAID   |
 |  -------------------------------- |
-|  Amount Due: £50                 |
+|  Amount Due: £85 (before 1 Apr)  |
 |                                  |
-|  Bank Transfer Details:          |
-|  Account: Irish Golf Society     |
-|  Sort Code: 12-34-56             |
-|  Account No: 12345678            |
-|                                  |
-|  Reference: MURPHY-SUBS-2025-C3D4|
+|  Your payment reference:         |
+|  JMURPHY-26-C3D4                 |
 |  [Copy Reference]                |
+|                                  |
+|  Contact the Secretary for       |
+|  bank transfer details.          |
 |                                  |
 |  Please use the exact reference  |
 |  so we can match your payment.   |
@@ -82,8 +81,8 @@ Add a card to the member dashboard showing their subscription status:
 
 **Features:**
 - Clear paid/unpaid status with colored badge
-- Bank details with copy-to-clipboard for reference
-- Consistent UX with outing booking payments
+- Payment reference with copy-to-clipboard
+- Dynamic pricing based on current date
 
 ---
 
@@ -135,16 +134,10 @@ Admin tool to send payment reminders to unpaid members.
 New settings section for subscription configuration:
 
 **Fields:**
-- `subscriptionFee` - Amount (e.g., £50)
-- `bankAccountName` - e.g., "Irish Golf Society Scotland"
-- `bankSortCode` - e.g., "12-34-56"
-- `bankAccountNumber` - e.g., "12345678"
+- `subscriptionYear` - Current subscription year (e.g., 2026)
 - `subscriptionReminderText` - Custom message for reminders
 
-**Benefits:**
-- Centralized configuration
-- Easy to update bank details
-- No hardcoding
+Note: Bank details handled offline - members contact Secretary.
 
 ---
 
@@ -183,13 +176,12 @@ subscriptionReminderSent   DateTime? // Last reminder sent date
 ```prisma
 model SocietySettings {
   id                    String  @id @default(cuid())
-  subscriptionFee       Decimal @default(50)
-  bankAccountName       String?
-  bankSortCode          String?
-  bankAccountNumber     String?
+  subscriptionYear      Int     @default(2026)
   subscriptionReminder  String? // Custom reminder text
 }
 ```
+
+Note: Bank details not stored in system - members contact Secretary directly.
 
 ---
 
@@ -222,21 +214,16 @@ UNPAID (Red) → PENDING (Yellow) → PAID (Green)
 
 ```
 +--------------------------------------------------+
-|  2025 Membership                                 |
+|  2026 Membership                                 |
 |  ------------------------------------------------|
 |  Status: [SUBS DUE] (red badge)                  |
 |                                                  |
-|  Amount: £50                                     |
+|  Amount: £85 (pay by 1 Apr to save £20)          |
 |                                                  |
-|  Pay by Bank Transfer:                           |
-|  ┌────────────────────────────────────────────┐  |
-|  │  Account: Irish Golf Society Scotland      │  |
-|  │  Sort Code: 12-34-56                       │  |
-|  │  Account No: 12345678                      │  |
-|  │                                            │  |
-|  │  Reference: MURPHY-SUBS-2025-C3D4          │  |
-|  │  [Copy Reference]                          │  |
-|  └────────────────────────────────────────────┘  |
+|  Your payment reference:                         |
+|  JMURPHY-26-C3D4  [Copy]                         |
+|                                                  |
+|  Contact the Secretary for bank details.         |
 |                                                  |
 |  [I've Made Payment]                             |
 +--------------------------------------------------+
@@ -259,7 +246,7 @@ UNPAID (Red) → PENDING (Yellow) → PAID (Green)
    |  Confirm Payment Submitted               |
    |  ----------------------------------------|
    |  Have you transferred £50 using          |
-   |  reference MURPHY-SUBS-2025-C3D4?        |
+   |  reference JMURPHY-26-C3D4?        |
    |                                          |
    |  The committee will verify your payment  |
    |  and update your membership status.      |
@@ -274,14 +261,14 @@ UNPAID (Red) → PENDING (Yellow) → PAID (Green)
 
 ```
 +--------------------------------------------------+
-|  2025 Membership                                 |
+|  2026 Membership                                 |
 |  ------------------------------------------------|
 |  Status: [PENDING] (yellow/amber badge)          |
 |                                                  |
 |  Your payment is being verified.                 |
 |  Submitted: 15 Jan 2025 at 14:32                 |
 |                                                  |
-|  Reference used: MURPHY-SUBS-2025-C3D4           |
+|  Reference used: JMURPHY-26-C3D4           |
 |                                                  |
 |  If you haven't paid yet, please transfer £50    |
 |  using the reference above.                      |
@@ -301,7 +288,7 @@ UNPAID (Red) → PENDING (Yellow) → PAID (Green)
 
 ```
 +--------------------------------------------------+
-|  2025 Membership                                 |
+|  2026 Membership                                 |
 |  ------------------------------------------------|
 |  Status: [PAID] (green badge with checkmark)     |
 |                                                  |
@@ -335,13 +322,13 @@ UNPAID (Red) → PENDING (Yellow) → PAID (Green)
 
 | Member | Reference | Submitted | Actions |
 |--------|-----------|-----------|---------|
-| John Murphy | MURPHY-SUBS-2025-C3D4 | 15 Jan 14:32 | [Confirm] [Reject] |
-| Mary Smith | SMITH-SUBS-2025-E5F6 | 15 Jan 16:45 | [Confirm] [Reject] |
+| John Murphy | JMURPHY-26-C3D4 | 15 Jan 14:32 | [Confirm] [Reject] |
+| Mary Smith | MSMITH-26-E5F6 | 15 Jan 16:45 | [Confirm] [Reject] |
 
 **Confirm Action:**
-- Sets `subscriptionPaid = true`
+- Sets `subscriptionStatus = 'paid'`
 - Sets `subscriptionPaidDate = now`
-- Clears pending status
+- Clears `subscriptionPendingDate`
 
 **Reject Action:**
 - Sets status back to UNPAID
@@ -354,19 +341,16 @@ UNPAID (Red) → PENDING (Yellow) → PAID (Green)
 
 ```prisma
 model User {
-  // Existing fields
-  subscriptionPaid         Boolean   @default(false)
-  subscriptionYear         Int       @default(2025)
-  subscriptionPaidDate     DateTime?
-
-  // New fields
+  // Replace subscriptionPaid boolean with status enum
   subscriptionStatus       String    @default("unpaid") // "unpaid", "pending", "paid"
+  subscriptionYear         Int       @default(2026)
+  subscriptionPaidDate     DateTime? // When admin confirmed payment
   subscriptionReference    String?   // Unique payment reference
   subscriptionPendingDate  DateTime? // When member clicked "I've Paid"
 }
 ```
 
-**Note:** We keep `subscriptionPaid` for backwards compatibility and quick queries, but `subscriptionStatus` drives the UI.
+**Migration:** Remove `subscriptionPaid` boolean, use `subscriptionStatus` as single source of truth. Query `status === 'paid'` instead of boolean check.
 
 ---
 
@@ -419,7 +403,273 @@ model User {
 
 6. **Payment Reference Generation**
    - Generate on new year reset
-   - Format: `SURNAME-SUBS-YEAR-XXXX`
+   - Format: `XSURNAME-YY-XXXX` (first initial + surname)
+
+---
+
+---
+
+## Early Bird Pricing & Email Reminders
+
+### Tiered Pricing Structure
+
+Encourage early payment with graduated pricing:
+
+| Deadline | Price | Saving |
+|----------|-------|--------|
+| By 1st April | £85 | £20 off |
+| By 1st May | £95 | £10 off |
+| After 1st June | £105 | Full price |
+
+### Database Fields
+
+```prisma
+model SocietySettings {
+  // Existing fields...
+
+  // Tiered pricing
+  earlyBirdPrice1      Decimal   @default(85)   // By April
+  earlyBirdDeadline1   DateTime?               // 1st April
+  earlyBirdPrice2      Decimal   @default(95)   // By May
+  earlyBirdDeadline2   DateTime?               // 1st May
+  standardPrice        Decimal   @default(105)  // After June
+}
+```
+
+### Email Templates
+
+#### 1. Welcome/Initial Email (January/February)
+
+**Subject:** 2026 Membership Fees - Early Bird Prices Available
+
+```
+Hi {name},
+
+Happy New Year from Irish Golf Society Scotland!
+
+It's time to renew your membership for 2026. Pay early and save:
+
+   Pay by 1st April  →  £85
+   Pay by 1st May    →  £95
+   After 1st June    →  £105
+
+Please transfer funds to the Irish Golf Society bank account.
+Contact the Secretary if you don't have the bank details.
+
+Your payment reference: {XSURNAME-26-XXXX}
+
+Please use this exact reference so we can match your payment.
+
+Looking forward to seeing you on the course!
+
+Irish Golf Society Scotland
+```
+
+#### 2. Reminder Email (Approaching Deadline)
+
+**Subject:** Reminder: Pay by {deadline} to save £{amount}
+
+```
+Hi {name},
+
+Just a friendly reminder - the early bird deadline is approaching!
+
+Pay by {deadline} to get the discounted rate of £{price}.
+After this date, the fee increases to £{next_price}.
+
+Please transfer funds to the Irish Golf Society bank account.
+Contact the Secretary if you don't have the bank details.
+
+Your payment reference: {XSURNAME-26-XXXX}
+
+Thanks,
+Irish Golf Society Scotland
+```
+
+#### 3. Final Reminder (Unpaid After June)
+
+**Subject:** 2026 Membership - Payment Outstanding
+
+```
+Hi {name},
+
+Our records show your 2025 membership fee (£105) is still outstanding.
+
+Please transfer funds to the Irish Golf Society bank account.
+Contact the Secretary if you don't have the bank details.
+
+Your payment reference: {XSURNAME-26-XXXX}
+
+If you've already paid, please let us know and we'll update your records.
+
+Thanks,
+Irish Golf Society Scotland
+```
+
+### Admin Email Controls
+
+**Location:** Admin Members page
+
+**Actions:**
+- "Send Welcome Email to All" - Beginning of year
+- "Send Reminder to Unpaid" - Before each deadline
+- "Send to Selected Members" - Individual follow-up
+
+**Tracking:**
+- `lastReminderSent` - DateTime per member
+- `reminderCount` - Number of reminders sent this year
+- Prevent spam: "Last sent X days ago" warning
+
+### Dynamic Price Display
+
+Member's subscription card shows current applicable price:
+
+```typescript
+function getCurrentPrice(settings: SocietySettings): number {
+  const now = new Date()
+  if (now <= settings.earlyBirdDeadline1) return settings.earlyBirdPrice1  // On or before 1 Apr
+  if (now <= settings.earlyBirdDeadline2) return settings.earlyBirdPrice2  // On or before 1 May
+  return settings.standardPrice  // After 1 June
+}
+```
+
+### Implementation Steps
+
+#### Phase 1: Database & Foundation
+1. **Migration**: Add new fields to User model
+   - `subscriptionStatus` (enum: unpaid/pending/paid)
+   - `subscriptionReference` (unique payment ref)
+   - `subscriptionPendingDate`
+   - Remove/migrate `subscriptionPaid` boolean
+
+2. **Generate references** for existing members (`JMURPHY-26-C3D4` format)
+
+---
+
+#### Phase 2: Single Member Email (Test Mode)
+3. **API endpoint**: `POST /api/admin/members/[id]/send-subscription-email`
+4. **Email templates**: Welcome, Reminder, Final (HTML like password reset)
+5. **Admin UI**: Add email button/dropdown on member rows
+6. **Test** on yourself
+
+---
+
+#### Phase 3: Member Dashboard
+7. **Subscription card** on member profile (status, reference, "I've Paid" button)
+8. **Dynamic pricing** display based on current date
+9. **API**: `POST /api/profile/subscription/mark-paid` (member marks as pending)
+
+---
+
+#### Phase 4: Admin Verification
+10. **Pending filter** on admin members page
+11. **Verify/Reject buttons** for pending payments
+12. **Dashboard card** showing "X payments to verify"
+
+---
+
+#### Phase 5: Bulk Send
+13. **"Send to All Unpaid"** button
+14. **Confirmation dialog** with count
+15. **Tracking**: reminder count, last sent date per member
+
+---
+
+**Recommended starting point:** Phase 1 + 2 - gets you sending test emails quickly.
+
+---
+
+## Development & Testing Approach
+
+### Phase 1: Single Member Email (Test Mode)
+
+Build the ability to send emails one member at a time for testing.
+
+**Admin Members Page - Add email button per member:**
+
+```
+| Name        | Email              | Subs   | Actions              |
+|-------------|--------------------| -------|----------------------|
+| John Murphy | john@email.com     | UNPAID | [✉️] [Edit] [Toggle] |
+| Mary Smith  | mary@email.com     | PAID   | [✉️] [Edit] [Toggle] |
+```
+
+**API Endpoint:**
+```
+POST /api/admin/members/[id]/send-subscription-email
+Body: { emailType: 'welcome' | 'reminder' | 'final' }
+```
+
+**Email Type Dropdown:**
+```
+[Send Email ▼]
+  → Welcome (Early Bird Prices)
+  → Reminder (Deadline Approaching)
+  → Final Notice (Payment Outstanding)
+```
+
+**Test Flow:**
+1. Find yourself in the member list
+2. Click envelope icon
+3. Select email type
+4. Check your inbox
+5. Tweak template if needed, repeat
+
+**Implementation Steps:**
+1. Create `/api/admin/members/[id]/send-subscription-email` endpoint
+2. Add email button/dropdown to member rows on admin members page
+3. Create HTML email templates (similar to password reset)
+4. Test on yourself first
+
+---
+
+### Phase 2: Bulk Send (After Testing)
+
+Once templates are tested and approved:
+
+**UI Elements:**
+- "Send to All Unpaid" button at top of members page
+- Filter to show only unpaid members first
+- Confirmation dialog: "Send welcome email to 23 unpaid members?"
+
+**Safety Features:**
+- Preview count before sending
+- Confirmation required
+- Progress indicator during send
+- Summary: "23 emails sent, 2 failed"
+
+**Bulk API Endpoint:**
+```
+POST /api/admin/members/send-bulk-subscription-email
+Body: {
+  emailType: 'welcome' | 'reminder' | 'final',
+  memberIds: string[] | 'all_unpaid'
+}
+```
+
+---
+
+### Phase 3: Tracking & History
+
+This is a friendly golf society - multiple reminders are expected and welcome!
+
+**Database Fields (per member):**
+```prisma
+subscriptionEmailsSent    Int       @default(0)  // Count this year
+lastSubscriptionEmail     DateTime?              // When last sent
+lastSubscriptionEmailType String?                // welcome/reminder/final
+```
+
+**Admin Visibility:**
+- Show "Last emailed: 3 days ago" on member row
+- Show count: "Reminders sent: 3"
+- Filter: "Not yet emailed this year"
+
+**Friendly Reminders:**
+- Multiple reminders are fine - it's a social club!
+- No hard limits on sending
+- Just show history so admin knows who's been contacted
+- Typical schedule: Welcome in Jan, reminders before each deadline, follow-ups as needed
 
 ---
 
@@ -431,3 +681,4 @@ model User {
 - Could integrate with existing email system used for booking confirmations
 - The "pending" state prevents members repeatedly clicking "I've Paid"
 - Admin can still manually toggle paid status for edge cases
+- **Bank details**: Never shown in app or emails - members contact Secretary for bank details
