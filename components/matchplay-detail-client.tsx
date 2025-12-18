@@ -261,13 +261,13 @@ export function MatchplayDetailClient({
         <div className="flex items-center gap-2">
           {getStatusBadge(competition.status)}
           {isEntered ? (
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700 border border-green-200">
-              <CheckCircle2 className="w-3 h-3" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800 border border-green-200 shadow-sm whitespace-nowrap">
+              <CheckCircle2 className="w-3.5 h-3.5" />
               Entered
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">
-              <XCircle className="w-3 h-3" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-gray-100 text-gray-700 border border-gray-200 shadow-sm whitespace-nowrap">
+              <XCircle className="w-3.5 h-3.5" />
               Not Entered
             </span>
           )}
@@ -542,11 +542,33 @@ export function MatchplayDetailClient({
                     {userMatches
                       .sort((a, b) => a.roundNumber - b.roundNumber)
                       .map(match => {
-                        const opponent = match.player1Id === userId ? match.player2 : match.player1
-                        const isBye = !opponent || match.resultNotes === 'Bye'
-                        const isWinner = match.winnerId === userId
+                        const isPlayer1 = match.player1Id === userId
+                        const opponent = isPlayer1 ? match.player2 : match.player1
+                        // A BYE is only when: match status is 'bye', OR user won automatically with no opponent in round 1
+                        const isBye = match.status === 'bye' ||
+                          (match.winnerId === userId && !opponent && match.roundNumber === 1) ||
+                          match.resultNotes === 'Bye'
+                        const isWaitingForOpponent = !opponent && !isBye && !match.winnerId
+                        const isWinner = match.winnerId === userId && !isBye
                         const isLoser = match.winnerId && match.winnerId !== userId
-                        const isPending = !match.winnerId
+                        const isPending = !match.winnerId && !isWaitingForOpponent
+
+                        // Find feeder match if waiting for opponent
+                        let feederMatchPlayers: { name1: string | null, name2: string | null } = { name1: null, name2: null }
+                        if (isWaitingForOpponent && match.roundNumber > 1) {
+                          // Opponent comes from feeder match in previous round
+                          const opponentFeederMatchNum = isPlayer1 ? (2 * match.matchNumber) : (2 * match.matchNumber - 1)
+                          const feederRound = match.roundNumber - 1
+                          const feederMatch = competition.matches.find(
+                            fm => fm.roundNumber === feederRound && fm.matchNumber === opponentFeederMatchNum
+                          )
+                          if (feederMatch) {
+                            feederMatchPlayers = {
+                              name1: feederMatch.player1?.name || null,
+                              name2: feederMatch.player2?.name || null
+                            }
+                          }
+                        }
 
                         return (
                           <div
@@ -554,20 +576,24 @@ export function MatchplayDetailClient({
                             className={`p-3 rounded-lg ${
                               isBye
                                 ? 'bg-gray-50 border border-gray-200'
-                                : isWinner
-                                  ? 'bg-green-100 border border-green-200'
-                                  : isLoser
-                                    ? 'bg-red-50 border border-red-200'
-                                    : 'bg-white border border-amber-200'
+                                : isWaitingForOpponent
+                                  ? 'bg-blue-50 border border-blue-200'
+                                  : isWinner
+                                    ? 'bg-green-100 border border-green-200'
+                                    : isLoser
+                                      ? 'bg-red-50 border border-red-200'
+                                      : 'bg-white border border-amber-200'
                             }`}
                           >
                             <div className="flex items-center justify-between">
                               <div className="flex items-center">
                                 <div className={`w-8 h-8 rounded-full flex items-center justify-center mr-2 ${
-                                  isBye ? 'bg-gray-200' : isWinner ? 'bg-green-200' : isLoser ? 'bg-red-100' : 'bg-amber-100'
+                                  isBye ? 'bg-gray-200' : isWaitingForOpponent ? 'bg-blue-200' : isWinner ? 'bg-green-200' : isLoser ? 'bg-red-100' : 'bg-amber-100'
                                 }`}>
                                   {isBye ? (
                                     <ChevronRight className="w-4 h-4 text-gray-500" />
+                                  ) : isWaitingForOpponent ? (
+                                    <Clock className="w-4 h-4 text-blue-600" />
                                   ) : isWinner ? (
                                     <Crown className="w-4 h-4 text-green-600" />
                                   ) : isLoser ? (
@@ -581,8 +607,18 @@ export function MatchplayDetailClient({
                                     {getRoundName(match.roundNumber)}
                                   </p>
                                   <p className="text-xs text-gray-500">
-                                    {isBye ? 'Bye (auto-advance)' : `vs ${opponent?.name || 'TBD'}`}
+                                    {isBye ? 'Bye (auto-advance)' : isWaitingForOpponent ? 'Waiting for opponent' : `vs ${opponent?.name || 'TBD'}`}
                                   </p>
+                                  {isWaitingForOpponent && feederMatchPlayers.name1 && feederMatchPlayers.name2 && (
+                                    <p className="text-[10px] text-gray-400 mt-0.5 truncate">
+                                      ↳ {feederMatchPlayers.name1} vs {feederMatchPlayers.name2}
+                                    </p>
+                                  )}
+                                  {isWaitingForOpponent && feederMatchPlayers.name1 && !feederMatchPlayers.name2 && (
+                                    <p className="text-[10px] text-gray-400 mt-0.5 truncate">
+                                      ↳ {feederMatchPlayers.name1}
+                                    </p>
+                                  )}
                                 </div>
                               </div>
                               <div className="text-right">
@@ -591,7 +627,12 @@ export function MatchplayDetailClient({
                                     Bye
                                   </span>
                                 )}
-                                {!isBye && isWinner && (
+                                {isWaitingForOpponent && (
+                                  <span className="text-xs font-medium text-blue-700 bg-blue-200 px-2 py-0.5 rounded-full">
+                                    Waiting
+                                  </span>
+                                )}
+                                {isWinner && (
                                   <span className="text-xs font-medium text-green-700 bg-green-200 px-2 py-0.5 rounded-full">
                                     Won
                                   </span>
@@ -601,7 +642,7 @@ export function MatchplayDetailClient({
                                     Lost
                                   </span>
                                 )}
-                                {!isBye && isPending && (
+                                {isPending && opponent && (
                                   <span className="text-xs font-medium text-amber-700 bg-amber-200 px-2 py-0.5 rounded-full">
                                     Pending
                                   </span>
