@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
               <p>We received a request to reset your password for your Irish Golf Society Scotland account. If you made this request, click the button below to reset your password:</p>
               
               <div style="text-align: center; margin: 30px 0;">
-                <a href="${resetUrl}" style="background: linear-gradient(135deg, #059669, #047857); color: white; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">
+                <a href="${resetUrl}" style="background-color: #059669; color: #ffffff; padding: 15px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block;">
                   Reset My Password
                 </a>
               </div>
