@@ -256,6 +256,48 @@ export function MatchplayDetailClient({
 
   return (
     <div className="space-y-6">
+      {/* Mobile Status Bar - Shows competition status and user entry status */}
+      <div className="flex items-center justify-between sm:hidden">
+        <div className="flex items-center gap-2">
+          {getStatusBadge(competition.status)}
+          {isEntered ? (
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700 border border-green-200">
+              <CheckCircle2 className="w-3 h-3" />
+              Entered
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">
+              <XCircle className="w-3 h-3" />
+              Not Entered
+            </span>
+          )}
+        </div>
+        {/* Mobile action buttons */}
+        <div className="flex gap-2">
+          {canEnter && (
+            <Button
+              size="sm"
+              className="bg-purple-600 hover:bg-purple-700"
+              onClick={handleEnter}
+              disabled={isLoading}
+            >
+              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+            </Button>
+          )}
+          {canWithdraw && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+              onClick={() => setWithdrawDialogOpen(true)}
+              disabled={isLoading}
+            >
+              <XCircle className="w-4 h-4" />
+            </Button>
+          )}
+        </div>
+      </div>
+
       {/* Winner Celebration Card - Show when competition is completed */}
       {competition.status === 'completed' && winner && (
         <Card className="bg-gradient-to-r from-yellow-50 via-amber-50 to-yellow-50 border-2 border-yellow-300 shadow-lg overflow-hidden">
@@ -292,8 +334,8 @@ export function MatchplayDetailClient({
         </Card>
       )}
 
-      {/* Status Card */}
-      <Card className="bg-white/90">
+      {/* Status Card - Hidden on mobile as info is shown on list page */}
+      <Card className="bg-white/90 hidden sm:block">
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg flex items-center">
