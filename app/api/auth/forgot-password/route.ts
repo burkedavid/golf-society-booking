@@ -82,12 +82,7 @@ export async function POST(request: NextRequest) {
             <title>Reset Your Password</title>
           </head>
           <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <div style="background: linear-gradient(135deg, #059669, #047857); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-              <h1 style="margin: 0; font-size: 28px;">🏌️ Irish Golf Society Scotland</h1>
-              <p style="margin: 10px 0 0 0; opacity: 0.9;">Password Reset Request</p>
-            </div>
-            
-            <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; border: 1px solid #e5e5e5;">
+            <div style="background: #f9f9f9; padding: 30px; border-radius: 10px; border: 1px solid #e5e5e5;">
               <h2 style="color: #059669; margin-top: 0;">Reset Your Password</h2>
               
               <p>Hello <strong>${user.name}</strong>,</p>
