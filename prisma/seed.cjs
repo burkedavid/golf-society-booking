@@ -4,6 +4,23 @@ const { checkDatabaseSafety } = require('../lib/db-safety')
 
 const prisma = new PrismaClient()
 
+// Generate subscription reference - Format: XSURNAME-XXXX
+function generateSubscriptionReference(name) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  let suffix = ''
+  for (let i = 0; i < 4; i++) {
+    suffix += chars.charAt(Math.floor(Math.random() * chars.length))
+  }
+
+  const parts = name.trim().split(' ')
+  const firstName = parts[0] || ''
+  const surname = parts[parts.length - 1] || ''
+  const firstInitial = firstName.charAt(0).toUpperCase()
+  const cleanSurname = surname.replace(/['\-\s]/g, '').toUpperCase().slice(0, 8)
+
+  return `${firstInitial}${cleanSurname}-${suffix}`
+}
+
 async function main() {
   // Safety check - block production, require confirmation for development
   const isSafe = await checkDatabaseSafety('npm run db:seed', {
@@ -16,85 +33,97 @@ async function main() {
   }
   // Create admin user
   const adminPassword = await bcrypt.hash('admin123', 12)
+  const adminName = 'IGSS Administrator'
   const admin = await prisma.user.upsert({
     where: { email: 'admin@irishgolfsocietyscotland.com' },
     update: {},
     create: {
       email: 'admin@irishgolfsocietyscotland.com',
       passwordHash: adminPassword,
-      name: 'IGSS Administrator',
+      name: adminName,
       memberNumber: 'ADM001',
       handicap: 18,
       role: 'admin',
-      phone: '07700 900000'
+      phone: '07700 900000',
+      subscriptionReference: generateSubscriptionReference(adminName)
     }
   })
 
   // Create member users
   const memberPassword = await bcrypt.hash('member123', 12)
-  
+
+  const seamusName = "Seamus O'Connor"
   const seamus = await prisma.user.upsert({
     where: { email: 'seamus@email.com' },
     update: {},
     create: {
       email: 'seamus@email.com',
       passwordHash: memberPassword,
-      name: 'Seamus O\'Connor',
+      name: seamusName,
       memberNumber: 'IGS001',
       handicap: 12,
-      phone: '07700 900123'
+      phone: '07700 900123',
+      subscriptionReference: generateSubscriptionReference(seamusName)
     }
   })
 
+  const paddyName = 'Paddy Murphy'
   const paddy = await prisma.user.upsert({
     where: { email: 'paddy@email.com' },
     update: {},
     create: {
       email: 'paddy@email.com',
       passwordHash: memberPassword,
-      name: 'Paddy Murphy',
+      name: paddyName,
       memberNumber: 'IGS002',
       handicap: 24,
-      phone: '07700 900124'
+      phone: '07700 900124',
+      subscriptionReference: generateSubscriptionReference(paddyName)
     }
   })
 
+  const brendanName = 'Brendan Kelly'
   const brendan = await prisma.user.upsert({
     where: { email: 'brendan@email.com' },
     update: {},
     create: {
       email: 'brendan@email.com',
       passwordHash: memberPassword,
-      name: 'Brendan Kelly',
+      name: brendanName,
       memberNumber: 'IGS003',
       handicap: 8,
-      phone: '07700 900125'
+      phone: '07700 900125',
+      subscriptionReference: generateSubscriptionReference(brendanName)
     }
   })
 
+  const liamName = "Liam O'Sullivan"
   const liam = await prisma.user.upsert({
     where: { email: 'liam@email.com' },
     update: {},
     create: {
       email: 'liam@email.com',
       passwordHash: memberPassword,
-      name: 'Liam O\'Sullivan',
+      name: liamName,
       memberNumber: 'IGS004',
       handicap: 16,
-      phone: '07700 900126'
+      phone: '07700 900126',
+      subscriptionReference: generateSubscriptionReference(liamName)
     }
   })
 
+  const declanName = 'Declan Walsh'
   const declan = await prisma.user.upsert({
     where: { email: 'declan@email.com' },
     update: {},
     create: {
       email: 'declan@email.com',
       passwordHash: memberPassword,
-      name: 'Declan Walsh',
+      name: declanName,
       memberNumber: 'IGS005',
       handicap: 20,
-      phone: '07700 900127'
+      phone: '07700 900127',
+      subscriptionReference: generateSubscriptionReference(declanName)
     }
   })
 

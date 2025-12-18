@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { z } from 'zod'
 import bcrypt from 'bcryptjs'
+import { generateSubscriptionReference } from '@/lib/subscription'
 
 const registerSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -67,19 +68,23 @@ export async function POST(request: NextRequest) {
 
       const memberNumber = `IGS${nextNumber.toString().padStart(3, '0')}`
 
+      // Generate subscription reference
+      const subscriptionReference = generateSubscriptionReference(validatedData.name)
+
       // Create new member atomically with unique member number
       return await tx.user.create({
         data: {
-        email: validatedData.email,
-        passwordHash,
-        name: validatedData.name,
-        handicap: validatedData.handicap || 28.0,
-        phone: validatedData.phone || null,
-        placeOfBirth: validatedData.placeOfBirth || null,
-        homeGolfClub: validatedData.homeGolfClub || null,
-        proposingMember: validatedData.proposingMember || null,
-        memberNumber,
-        role: 'member'
+          email: validatedData.email,
+          passwordHash,
+          name: validatedData.name,
+          handicap: validatedData.handicap || 28.0,
+          phone: validatedData.phone || null,
+          placeOfBirth: validatedData.placeOfBirth || null,
+          homeGolfClub: validatedData.homeGolfClub || null,
+          proposingMember: validatedData.proposingMember || null,
+          memberNumber,
+          role: 'member',
+          subscriptionReference
         }
       })
     })

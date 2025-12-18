@@ -92,35 +92,28 @@ function getEmailContent(
   const pricingTable = `
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 24px 0; border-radius: 12px; overflow: hidden; border: 1px solid #e5e7eb;">
       <tr>
-        <td style="background-color: #059669; color: #ffffff; padding: 14px 20px; font-weight: 600; font-size: 13px;">Pay by</td>
-        <td style="background-color: #059669; color: #ffffff; padding: 14px 20px; font-weight: 600; font-size: 13px; text-align: right;">Price</td>
-        <td style="background-color: #059669; color: #ffffff; padding: 14px 20px; font-weight: 600; font-size: 13px; text-align: center; width: 80px;">Save</td>
-      </tr>
-      <tr>
-        <td style="background-color: #ecfdf5; padding: 16px 20px; font-weight: 600; color: #059669; border-bottom: 1px solid #d1fae5;">1st April</td>
-        <td style="background-color: #ecfdf5; padding: 16px 20px; text-align: right; border-bottom: 1px solid #d1fae5;">
-          <span style="font-size: 24px; font-weight: 700; color: #059669;">£85</span>
+        <td style="background-color: #ecfdf5; padding: 18px 20px; border-bottom: 1px solid #d1fae5;">
+          <span style="color: #059669; font-weight: 700; font-size: 15px; white-space: nowrap;">1 Apr</span>
+          <span style="display: block; color: #059669; font-size: 12px; margin-top: 2px;">Best price</span>
         </td>
-        <td style="background-color: #ecfdf5; padding: 16px 20px; text-align: center; border-bottom: 1px solid #d1fae5;">
-          <span style="background-color: #059669; color: #ffffff; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">£20</span>
+        <td style="background-color: #ecfdf5; padding: 18px 20px; text-align: right; border-bottom: 1px solid #d1fae5;">
+          <span style="font-size: 28px; font-weight: 700; color: #059669;">£85</span>
         </td>
       </tr>
       <tr>
-        <td style="padding: 16px 20px; color: #374151; border-bottom: 1px solid #e5e7eb;">1st May</td>
-        <td style="padding: 16px 20px; text-align: right; border-bottom: 1px solid #e5e7eb;">
-          <span style="font-size: 20px; font-weight: 600; color: #374151;">£95</span>
+        <td style="padding: 18px 20px; border-bottom: 1px solid #e5e7eb;">
+          <span style="color: #374151; font-weight: 600; font-size: 15px; white-space: nowrap;">1 May</span>
         </td>
-        <td style="padding: 16px 20px; text-align: center; border-bottom: 1px solid #e5e7eb;">
-          <span style="background-color: #fef3c7; color: #d97706; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;">£10</span>
+        <td style="padding: 18px 20px; text-align: right; border-bottom: 1px solid #e5e7eb;">
+          <span style="font-size: 24px; font-weight: 600; color: #374151;">£95</span>
         </td>
       </tr>
       <tr>
-        <td style="padding: 16px 20px; color: #6b7280;">After 1st June</td>
-        <td style="padding: 16px 20px; text-align: right;">
-          <span style="font-size: 18px; font-weight: 500; color: #6b7280;">£105</span>
+        <td style="padding: 18px 20px;">
+          <span style="color: #6b7280; font-weight: 500; font-size: 15px; white-space: nowrap;">After 1 Jun</span>
         </td>
-        <td style="padding: 16px 20px; text-align: center;">
-          <span style="color: #9ca3af; font-size: 12px;">—</span>
+        <td style="padding: 18px 20px; text-align: right;">
+          <span style="font-size: 20px; font-weight: 500; color: #6b7280;">£105</span>
         </td>
       </tr>
     </table>

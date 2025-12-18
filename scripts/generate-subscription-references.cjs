@@ -1,14 +1,16 @@
 /**
  * Generate subscription payment references for all members
- * Format: XSURNAME-YY-XXXX (e.g., JMURPHY-26-C3D4)
+ * Format: XSURNAME-XXXX (e.g., JMURPHY-C3D4)
  *
  * Run with: node scripts/generate-subscription-references.cjs
  * For production: node scripts/generate-subscription-references.cjs production
+ * To regenerate all: node scripts/generate-subscription-references.cjs [production] --regenerate
  */
 
 const { PrismaClient } = require('@prisma/client')
 
-const isProduction = process.argv[2] === 'production'
+const isProduction = process.argv.includes('production')
+const regenerateAll = process.argv.includes('--regenerate')
 
 const prisma = new PrismaClient({
   datasources: {
@@ -29,8 +31,8 @@ function generateSuffix() {
 }
 
 // Generate payment reference from name
-// Format: XSURNAME-YY-XXXX (first initial + surname + year + random suffix)
-function generateReference(name, year = 26) {
+// Format: XSURNAME-XXXX (first initial + surname + random suffix)
+function generateReference(name) {
   const parts = name.trim().split(' ')
   const firstName = parts[0] || ''
   const surname = parts[parts.length - 1] || ''
@@ -43,35 +45,37 @@ function generateReference(name, year = 26) {
     .replace(/['\-\s]/g, '')
     .toUpperCase()
 
-  // Truncate if needed to keep under 16 chars total
-  // Format: X + SURNAME + -YY- + XXXX = initial(1) + surname(?) + hyphen(1) + year(2) + hyphen(1) + suffix(4) = 9 + surname
-  // Max 16 chars means surname max 7 chars
-  const maxSurnameLength = 7
+  // Truncate surname to max 8 chars to keep total under 14 chars
+  // Format: X + SURNAME + - + XXXX = initial(1) + surname(8) + hyphen(1) + suffix(4) = 14 max
+  const maxSurnameLength = 8
   const truncatedSurname = cleanSurname.slice(0, maxSurnameLength)
 
   const suffix = generateSuffix()
 
-  return `${firstInitial}${truncatedSurname}-${year}-${suffix}`
+  return `${firstInitial}${truncatedSurname}-${suffix}`
 }
 
 async function main() {
-  console.log(`\n🔧 Generating subscription references (${isProduction ? 'PRODUCTION' : 'development'})...\n`)
+  console.log(`\n🔧 Generating subscription references (${isProduction ? 'PRODUCTION' : 'development'})${regenerateAll ? ' - REGENERATING ALL' : ''}...\n`)
 
-  // Get all users without a subscription reference
+  // Get users based on mode
   const users = await prisma.user.findMany({
-    where: {
-      subscriptionReference: null
-    },
+    where: regenerateAll ? {} : { subscriptionReference: null },
     select: {
       id: true,
       name: true,
-      memberNumber: true
+      memberNumber: true,
+      subscriptionReference: true
     }
   })
 
-  console.log(`Found ${users.length} members without references\n`)
+  const usersToUpdate = regenerateAll
+    ? users
+    : users.filter(u => !u.subscriptionReference)
 
-  if (users.length === 0) {
+  console.log(`Found ${usersToUpdate.length} members ${regenerateAll ? 'to regenerate' : 'without references'}\n`)
+
+  if (usersToUpdate.length === 0) {
     console.log('✅ All members already have references')
     return
   }
@@ -80,7 +84,7 @@ async function main() {
   const existingRefs = new Set()
   const updates = []
 
-  for (const user of users) {
+  for (const user of usersToUpdate) {
     let reference
     let attempts = 0
 
@@ -95,17 +99,19 @@ async function main() {
       id: user.id,
       name: user.name,
       memberNumber: user.memberNumber,
-      reference
+      reference,
+      oldReference: user.subscriptionReference
     })
   }
 
   // Preview what we'll do
   console.log('References to generate:')
-  console.log('─'.repeat(60))
+  console.log('─'.repeat(70))
   for (const update of updates) {
-    console.log(`  ${update.memberNumber} ${update.name.padEnd(25)} → ${update.reference}`)
+    const oldRef = update.oldReference ? ` (was: ${update.oldReference})` : ''
+    console.log(`  ${update.memberNumber} ${update.name.padEnd(25)} → ${update.reference}${oldRef}`)
   }
-  console.log('─'.repeat(60))
+  console.log('─'.repeat(70))
 
   // Update database
   console.log('\nUpdating database...')
