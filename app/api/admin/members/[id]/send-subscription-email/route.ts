@@ -18,6 +18,7 @@ function getEmailContent(
 ) {
   const firstName = member.name.split(' ')[0]
   const reference = member.subscriptionReference || 'Contact Secretary'
+  const year = new Date().getFullYear()
 
   // Color themes per email type
   const themes = {
@@ -133,12 +134,12 @@ function getEmailContent(
 
   if (emailType === 'welcome') {
     const content = `
-      <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">2026 Membership</h2>
+      <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${year} Membership</h2>
       <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">Renew early and save up to £20</p>
 
       <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
 
-      <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Happy New Year! It's time to renew your membership for 2026. The earlier you pay, the more you save:</p>
+      <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Happy New Year! It's time to renew your membership for ${year}. The earlier you pay, the more you save:</p>
 
       ${pricingTable}
 
@@ -149,7 +150,7 @@ function getEmailContent(
       <p style="margin: 0; color: #374151; font-size: 15px; line-height: 1.6;">Looking forward to seeing you on the course!</p>
     `
     return {
-      subject: '2026 Membership - Early Bird Prices Now Open',
+      subject: `${year} Membership - Early Bird Prices Now Open`,
       html: emailWrapper.replace('{{CONTENT}}', content)
     }
   }
@@ -161,7 +162,7 @@ function getEmailContent(
 
       <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
 
-      <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Just a friendly nudge — the early bird deadline is coming up! Pay soon to lock in the best price for your 2026 membership:</p>
+      <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Just a friendly nudge — the early bird deadline is coming up! Pay soon to lock in the best price for your ${year} membership:</p>
 
       ${pricingTable}
 
@@ -178,11 +179,11 @@ function getEmailContent(
   // Final notice
   const finalContent = `
     <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">Payment Outstanding</h2>
-    <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">Your 2026 membership fee is due</p>
+    <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">Your ${year} membership fee is due</p>
 
     <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
 
-    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Our records show your 2026 membership fee is still outstanding.</p>
+    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Our records show your ${year} membership fee is still outstanding.</p>
 
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 24px 0;">
       <tr>
@@ -202,7 +203,7 @@ function getEmailContent(
     </p>
   `
   return {
-    subject: '2026 Membership - Payment Outstanding',
+    subject: `${year} Membership - Payment Outstanding`,
     html: emailWrapper.replace('{{CONTENT}}', finalContent)
   }
 }
@@ -251,9 +252,11 @@ export async function POST(
     const { subject, html } = getEmailContent(emailType, member)
 
     // Send email
+    const replyTo = process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL
     const emailResult = await resend.emails.send({
       from: 'Irish Golf Society Scotland <noreply@irishgolfsocietyscotland.com>',
       to: [member.email],
+      replyTo: replyTo || undefined,
       subject,
       html
     })
