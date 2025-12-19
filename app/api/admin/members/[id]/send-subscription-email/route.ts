@@ -256,7 +256,7 @@ export async function POST(
     const emailResult = await resend.emails.send({
       from: 'Irish Golf Society Scotland <noreply@irishgolfsocietyscotland.com>',
       to: [member.email],
-      replyTo: replyTo || undefined,
+      replyTo: replyTo ? [replyTo] : undefined,
       subject,
       html
     })
