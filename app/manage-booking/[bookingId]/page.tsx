@@ -368,43 +368,63 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
 
       {/* Main Content */}
       <div className="max-w-4xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-12">
-        {/* Event Details Card */}
-        <Card className="mb-6 sm:mb-8 shadow-xl border-0 bg-white/80 backdrop-blur-sm overflow-hidden">
-          <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-3 sm:p-6">
-            <CardTitle className="flex items-center text-lg sm:text-xl lg:text-2xl">
-              <CalendarDays className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3 flex-shrink-0" />
+        {/* Event Details Card - Compact on mobile */}
+        <Card className="mb-4 sm:mb-8 shadow-xl border-0 bg-white/80 backdrop-blur-sm overflow-hidden">
+          <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-2.5 sm:p-6">
+            <CardTitle className="flex items-center text-base sm:text-xl lg:text-2xl">
+              <CalendarDays className="w-4 h-4 sm:w-6 sm:h-6 mr-2 flex-shrink-0" />
               <span className="truncate">{booking.outing.name}</span>
             </CardTitle>
-            <CardDescription className="text-blue-100 text-sm sm:text-base truncate">
+            <CardDescription className="text-blue-100 text-xs sm:text-base">
               {formatDateUK(booking.outing.date)} at {booking.outing.time}
             </CardDescription>
           </CardHeader>
-          <CardContent className="p-3 sm:p-4 lg:p-6 overflow-x-hidden">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 text-center">
-              <div className="bg-blue-50 p-3 sm:p-4 rounded-lg overflow-hidden">
-                <MapPin className="w-5 h-5 sm:w-6 sm:h-6 mx-auto text-blue-600 mb-2 flex-shrink-0" />
-                <p className="font-semibold text-gray-800 text-xs sm:text-sm line-clamp-2">{booking.outing.venue}</p>
+          <CardContent className="p-2.5 sm:p-4 lg:p-6 overflow-x-hidden">
+            {/* Mobile: Compact inline layout */}
+            <div className="sm:hidden">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                  <MapPin className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
+                  <span className="text-gray-700 truncate">{booking.outing.venue}</span>
+                </div>
+                <div className="flex items-center gap-3 flex-shrink-0">
+                  <span className="text-gray-600">£{booking.outing.memberPrice}/£{booking.outing.guestPrice}</span>
+                  <span className="font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded">£{calculateTotal().toFixed(2)}</span>
+                </div>
               </div>
-              <div className="bg-green-50 p-3 sm:p-4 rounded-lg overflow-hidden">
-                <PoundSterling className="w-5 h-5 sm:w-6 sm:h-6 mx-auto text-green-600 mb-2" />
-                <p className="font-semibold text-gray-800 text-sm sm:text-base">£{booking.outing.memberPrice} / £{booking.outing.guestPrice}</p>
-                <p className="text-xs sm:text-sm text-gray-600">Member / Guest</p>
-              </div>
-              <div className="bg-yellow-50 p-3 sm:p-4 rounded-lg overflow-hidden">
-                <PoundSterling className="w-5 h-5 sm:w-6 sm:h-6 mx-auto text-yellow-600 mb-2" />
-                <p className="font-semibold text-gray-800 text-base sm:text-lg">£{calculateTotal().toFixed(2)}</p>
-                <p className="text-xs sm:text-sm text-gray-600">Current Total</p>
-              </div>
+              {booking.paymentReference && (
+                <p className="text-[10px] text-gray-400 mt-1.5 text-center">
+                  Ref: <span className="font-mono">{booking.paymentReference}</span>
+                </p>
+              )}
             </div>
 
-            {/* Payment Reference - Subtle Display */}
-            {booking.paymentReference && (
-              <div className="mt-4 pt-3 border-t border-gray-200">
-                <p className="text-xs text-gray-500 text-center">
-                  Payment Reference: <span className="font-mono font-semibold text-gray-700">{booking.paymentReference}</span>
-                </p>
+            {/* Desktop: Original grid layout */}
+            <div className="hidden sm:block">
+              <div className="grid grid-cols-3 gap-4 text-center">
+                <div className="bg-blue-50 p-4 rounded-lg overflow-hidden">
+                  <MapPin className="w-6 h-6 mx-auto text-blue-600 mb-2 flex-shrink-0" />
+                  <p className="font-semibold text-gray-800 text-sm line-clamp-2">{booking.outing.venue}</p>
+                </div>
+                <div className="bg-green-50 p-4 rounded-lg overflow-hidden">
+                  <PoundSterling className="w-6 h-6 mx-auto text-green-600 mb-2" />
+                  <p className="font-semibold text-gray-800 text-base">£{booking.outing.memberPrice} / £{booking.outing.guestPrice}</p>
+                  <p className="text-sm text-gray-600">Member / Guest</p>
+                </div>
+                <div className="bg-yellow-50 p-4 rounded-lg overflow-hidden">
+                  <PoundSterling className="w-6 h-6 mx-auto text-yellow-600 mb-2" />
+                  <p className="font-semibold text-gray-800 text-lg">£{calculateTotal().toFixed(2)}</p>
+                  <p className="text-sm text-gray-600">Current Total</p>
+                </div>
               </div>
-            )}
+              {booking.paymentReference && (
+                <div className="mt-4 pt-3 border-t border-gray-200">
+                  <p className="text-xs text-gray-500 text-center">
+                    Payment Reference: <span className="font-mono font-semibold text-gray-700">{booking.paymentReference}</span>
+                  </p>
+                </div>
+              )}
+            </div>
           </CardContent>
         </Card>
 
