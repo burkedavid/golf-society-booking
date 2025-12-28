@@ -69,16 +69,14 @@ export default function ForgotPasswordPage() {
             {/* Logo */}
             <div className="text-center">
               <div className="flex justify-center mb-4">
-                <div className="bg-white rounded-2xl p-3 shadow-2xl">
-                  <Image
-                    src="/image-640x886.png"
-                    alt="Irish Golf Society Scotland Logo"
-                    width={60}
-                    height={83}
-                    priority
-                    className="rounded-lg"
-                  />
-                </div>
+                <Image
+                  src="/image-640x886.png"
+                  alt="Irish Golf Society Scotland Logo"
+                  width={90}
+                  height={125}
+                  priority
+                  className="w-[70px] h-[97px] sm:w-[90px] sm:h-[125px] rounded-lg shadow-2xl"
+                />
               </div>
               <h1 className="text-2xl font-bold text-white mb-2">Email Sent!</h1>
             </div>
@@ -164,15 +162,13 @@ export default function ForgotPasswordPage() {
           {/* Logo and Header */}
           <div className="text-center">
             <div className="flex justify-center mb-4">
-              <div className="bg-white rounded-2xl p-3 shadow-2xl">
-                <Image
-                  src="/image-640x886.png"
-                  alt="Irish Golf Society Scotland Logo"
-                  width={60}
-                  height={83}
-                  className="rounded-lg"
-                />
-              </div>
+              <Image
+                src="/image-640x886.png"
+                alt="Irish Golf Society Scotland Logo"
+                width={90}
+                height={125}
+                className="w-[70px] h-[97px] sm:w-[90px] sm:h-[125px] rounded-lg shadow-2xl"
+              />
             </div>
             <h1 className="text-2xl font-bold text-white mb-2">Forgot Password?</h1>
             <p className="text-green-100">

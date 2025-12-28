@@ -201,16 +201,14 @@ export default function SignInPage() {
           {/* Mobile-Optimized Logo and Header */}
           <div className="text-center">
             <div className="flex justify-center mb-4 sm:mb-6">
-              <div className="bg-white rounded-2xl p-3 sm:p-4 shadow-2xl">
-                <Image
-                  src="/image-640x886.png"
-                  alt="Irish Golf Society Scotland Logo"
-                  width={60}
-                  height={83}
-                  priority
-                  className="sm:w-[80px] sm:h-[111px] rounded-lg"
-                />
-              </div>
+              <Image
+                src="/image-640x886.png"
+                alt="Irish Golf Society Scotland Logo"
+                width={90}
+                height={125}
+                priority
+                className="w-[70px] h-[97px] sm:w-[90px] sm:h-[125px] rounded-lg shadow-2xl"
+              />
             </div>
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white mb-2 flex items-center justify-center">
               <Trophy className="w-6 h-6 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-yellow-400" />
