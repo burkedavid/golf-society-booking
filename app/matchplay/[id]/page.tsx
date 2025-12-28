@@ -38,7 +38,9 @@ export default async function MatchplayDetailPage({ params }: PageProps) {
               name: true,
               memberNumber: true,
               handicap: true,
-              profileImageUrl: true
+              profileImageUrl: true,
+              phone: true,
+              email: true
             }
           }
         },
@@ -65,6 +67,8 @@ export default async function MatchplayDetailPage({ params }: PageProps) {
     handicap: number | null
     profileImageUrl: string | null
     isPlaceholder: boolean
+    phone?: string | null
+    email?: string | null
   }>()
 
   for (const entry of competition.entries) {
@@ -76,7 +80,9 @@ export default async function MatchplayDetailPage({ params }: PageProps) {
         memberNumber: entry.user.memberNumber,
         handicap: entry.user.handicap,
         profileImageUrl: entry.user.profileImageUrl,
-        isPlaceholder: false
+        isPlaceholder: false,
+        phone: entry.user.phone,
+        email: entry.user.email
       })
     } else if (entry.placeholderName) {
       // Placeholder - map by entry.id

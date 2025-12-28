@@ -63,16 +63,34 @@ export default async function MatchplayPage() {
 
   // Transform competitions to include winner info
   const competitionsWithWinner = competitions.map(comp => {
-    // Build player map for this competition
-    const playerMap = new Map<string, { id: string; name: string }>()
+    // Build player map for this competition with contact details
+    const playerMap = new Map<string, {
+      id: string
+      name: string
+      email: string
+      phone: string | null
+      profileImageUrl: string | null
+    }>()
     for (const entry of comp.entries) {
       if (entry.userId) {
         const user = userMap.get(entry.userId)
         if (user) {
-          playerMap.set(entry.userId, { id: entry.userId, name: user.name })
+          playerMap.set(entry.userId, {
+            id: entry.userId,
+            name: user.name,
+            email: user.email,
+            phone: user.phone,
+            profileImageUrl: user.profileImageUrl
+          })
         }
       } else if (entry.placeholderName) {
-        playerMap.set(entry.id, { id: entry.id, name: entry.placeholderName })
+        playerMap.set(entry.id, {
+          id: entry.id,
+          name: entry.placeholderName,
+          email: '',
+          phone: null,
+          profileImageUrl: null
+        })
       }
     }
 
