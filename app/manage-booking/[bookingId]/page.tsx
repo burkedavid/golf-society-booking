@@ -69,6 +69,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
   const [memberMainCourse, setMemberMainCourse] = useState('')
   const [memberDessert, setMemberDessert] = useState('')
   const [specialRequests, setSpecialRequests] = useState('')
+  const [originalTotalCost, setOriginalTotalCost] = useState(0)
 
   useEffect(() => {
     if (status === 'loading') return
@@ -85,7 +86,8 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
       if (response.ok) {
         const data = await response.json()
         setBooking(data)
-        
+        setOriginalTotalCost(data.totalCost)
+
         // Populate form with existing data
         const guests = data.guests || []
         const memberMeals = data.memberMeals || {}
@@ -264,7 +266,22 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
       })
 
       if (response.ok) {
-        alert('Booking updated successfully!')
+        const newTotal = calculateTotal()
+        const additionalAmount = newTotal - originalTotalCost
+
+        if (additionalAmount > 0 && booking.paymentReference) {
+          alert(
+            `Booking updated successfully!\n\n` +
+            `Additional payment required: £${additionalAmount.toFixed(2)}\n\n` +
+            `Please transfer the additional amount using:\n` +
+            `Reference: ${booking.paymentReference}\n\n` +
+            `Bank: Bank of Scotland\n` +
+            `Sort Code: 80-02-77\n` +
+            `Account: 00382152`
+          )
+        } else {
+          alert('Booking updated successfully!')
+        }
         router.push('/dashboard?booking=updated')
         router.refresh()
       } else {
@@ -709,6 +726,18 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                 className="min-h-[100px]"
               />
             </div>
+
+            {/* Additional Payment Warning */}
+            {calculateTotal() > originalTotalCost && (
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 sm:p-4">
+                <p className="text-amber-800 font-medium text-sm sm:text-base">
+                  Additional payment required: £{(calculateTotal() - originalTotalCost).toFixed(2)}
+                </p>
+                <p className="text-amber-700 text-xs sm:text-sm mt-1">
+                  You will need to transfer an additional £{(calculateTotal() - originalTotalCost).toFixed(2)} using your payment reference after saving.
+                </p>
+              </div>
+            )}
 
             {/* Action Buttons - Mobile Optimized */}
             <div className="flex flex-col gap-3 pt-6 border-t px-0">
