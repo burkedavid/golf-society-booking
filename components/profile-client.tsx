@@ -238,7 +238,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 type="email"
                 value={formData.email}
                 onChange={(e) => handleInputChange('email', e.target.value)}
-                className="w-full text-sm sm:text-base"
+                className="w-full"
                 required
               />
               <p className="text-xs text-gray-500">
@@ -257,7 +257,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 type="tel"
                 value={formData.phone}
                 onChange={(e) => handleInputChange('phone', e.target.value)}
-                className="w-full text-sm sm:text-base"
+                className="w-full"
                 placeholder="e.g., +44 7123 456789"
               />
               <p className="text-xs text-gray-500">
@@ -279,7 +279,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 step="0.1"
                 value={formData.handicap}
                 onChange={(e) => handleInputChange('handicap', parseFloat(e.target.value) || 0)}
-                className="w-full text-sm sm:text-base"
+                className="w-full"
                 placeholder="e.g., 17.2"
                 required
               />
@@ -299,7 +299,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 type="text"
                 value={formData.homeGolfClub}
                 onChange={(e) => handleInputChange('homeGolfClub', e.target.value)}
-                className="w-full text-sm sm:text-base"
+                className="w-full"
                 placeholder="e.g., Royal Dublin Golf Club"
               />
               <p className="text-xs text-gray-500">
@@ -363,7 +363,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 type="password"
                 value={passwordData.currentPassword}
                 onChange={(e) => setPasswordData(prev => ({ ...prev, currentPassword: e.target.value }))}
-                className="w-full text-sm sm:text-base"
+                className="w-full"
                 placeholder="Enter your current password"
                 required
               />
@@ -381,7 +381,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                   type="text"
                   value={passwordData.newPassword}
                   onChange={(e) => setPasswordData(prev => ({ ...prev, newPassword: e.target.value }))}
-                  className="w-full text-sm sm:text-base pr-24"
+                  className="w-full pr-24"
                   placeholder="Enter new password (min 8 characters)"
                   required
                   minLength={8}
@@ -430,7 +430,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 type="password"
                 value={passwordData.confirmPassword}
                 onChange={(e) => setPasswordData(prev => ({ ...prev, confirmPassword: e.target.value }))}
-                className="w-full text-sm sm:text-base"
+                className="w-full"
                 placeholder="Re-enter new password"
                 required
                 minLength={8}

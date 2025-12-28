@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { del } from '@vercel/blob'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
+import { updateFutureBookingHandicaps } from '@/lib/handicap'
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
 
@@ -53,6 +54,9 @@ export async function PATCH(
         handicap: parseFloat(handicap)
       }
     })
+
+    // Update handicap on future bookings
+    await updateFutureBookingHandicaps(id, parseFloat(handicap))
 
     return NextResponse.json({ 
       success: true, 

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
+import { updateFutureBookingHandicaps } from '@/lib/handicap'
 import { z } from 'zod'
 
 const updateProfileSchema = z.object({
@@ -48,6 +49,9 @@ export async function PUT(request: NextRequest) {
         homeGolfClub: validatedData.homeGolfClub ? validatedData.homeGolfClub.trim() : null
       }
     })
+
+    // Update handicap on future bookings
+    await updateFutureBookingHandicaps(session.user.id, validatedData.handicap)
 
     return NextResponse.json({
       message: 'Profile updated successfully',

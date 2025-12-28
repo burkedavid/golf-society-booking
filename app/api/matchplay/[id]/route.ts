@@ -60,13 +60,15 @@ export async function GET(
       handicap: number | null
       profileImageUrl: string | null
       isPlaceholder: boolean
+      phone?: string | null
+      email?: string | null
     }>()
 
     // Also fetch user data for registered players
     const userIds = competition.entries.filter(e => e.userId).map(e => e.userId!)
     const users = await prisma.user.findMany({
       where: { id: { in: userIds } },
-      select: { id: true, name: true, memberNumber: true, handicap: true, profileImageUrl: true }
+      select: { id: true, name: true, memberNumber: true, handicap: true, profileImageUrl: true, phone: true, email: true }
     })
     const userMap = new Map(users.map(u => [u.id, u]))
 
@@ -81,7 +83,9 @@ export async function GET(
             memberNumber: user.memberNumber,
             handicap: user.handicap,
             profileImageUrl: user.profileImageUrl,
-            isPlaceholder: false
+            isPlaceholder: false,
+            phone: user.phone,
+            email: user.email
           })
         }
       } else if (entry.placeholderName) {
@@ -97,8 +101,18 @@ export async function GET(
       }
     }
 
-    // Helper to get player info
+    // Helper to get player info (excludes contact details for privacy)
     const getPlayer = (playerId: string | null) => {
+      if (!playerId) return null
+      const player = playerMap.get(playerId)
+      if (!player) return null
+      // Return without contact details for general bracket display
+      const { phone, email, ...publicPlayer } = player
+      return publicPlayer
+    }
+
+    // Helper to get player info with contact details (only for opponent in current match)
+    const getPlayerWithContact = (playerId: string | null) => {
       if (!playerId) return null
       return playerMap.get(playerId) || null
     }
@@ -161,8 +175,8 @@ export async function GET(
         id: userCurrentMatch.id,
         roundNumber: userCurrentMatch.roundNumber,
         opponent: userCurrentMatch.player1Id === userId
-          ? getPlayer(userCurrentMatch.player2Id)
-          : getPlayer(userCurrentMatch.player1Id),
+          ? getPlayerWithContact(userCurrentMatch.player2Id)
+          : getPlayerWithContact(userCurrentMatch.player1Id),
         isHomeTie: userCurrentMatch.player1Id === userId,
         roundDeadline: userCurrentMatch.roundDeadline
       } : null
