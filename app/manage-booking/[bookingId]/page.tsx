@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { UserMenu } from '@/components/user-menu'
-import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Trash2, Save } from 'lucide-react'
+import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Trash2, Save, CheckCircle, CreditCard } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK } from '@/lib/utils'
 
@@ -56,7 +56,12 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
   const [saving, setSaving] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [formKey, setFormKey] = useState(0)
-  
+  const [successDialog, setSuccessDialog] = useState<{
+    open: boolean
+    additionalAmount: number
+    paymentReference: string | null
+  }>({ open: false, additionalAmount: 0, paymentReference: null })
+
   // Form state
   const [guestCount, setGuestCount] = useState(0)
   const [guestNames, setGuestNames] = useState<string[]>([])
@@ -270,20 +275,15 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
         const additionalAmount = newTotal - originalTotalCost
 
         if (additionalAmount > 0 && booking.paymentReference) {
-          alert(
-            `Booking updated successfully!\n\n` +
-            `Additional payment required: £${additionalAmount.toFixed(2)}\n\n` +
-            `Please transfer the additional amount using:\n` +
-            `Reference: ${booking.paymentReference}\n\n` +
-            `Bank: Bank of Scotland\n` +
-            `Sort Code: 80-02-77\n` +
-            `Account: 00382152`
-          )
+          setSuccessDialog({
+            open: true,
+            additionalAmount,
+            paymentReference: booking.paymentReference
+          })
         } else {
-          alert('Booking updated successfully!')
+          router.push('/dashboard?booking=updated')
+          router.refresh()
         }
-        router.push('/dashboard?booking=updated')
-        router.refresh()
       } else {
         let errorMessage = 'Unknown error occurred'
         try {
@@ -772,7 +772,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                   <AlertDialogHeader>
                     <AlertDialogTitle>Cancel Booking</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Are you sure you want to cancel your booking for "{booking.outing.name}"? 
+                      Are you sure you want to cancel your booking for "{booking.outing.name}"?
                       This action cannot be undone and you will lose your spot for this event.
                     </AlertDialogDescription>
                   </AlertDialogHeader>
@@ -788,6 +788,64 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                 </AlertDialogContent>
               </AlertDialog>
             </div>
+
+            {/* Success Dialog for Additional Payment */}
+            <AlertDialog open={successDialog.open} onOpenChange={(open) => {
+              if (!open) {
+                setSuccessDialog({ open: false, additionalAmount: 0, paymentReference: null })
+                router.push('/dashboard?booking=updated')
+                router.refresh()
+              }
+            }}>
+              <AlertDialogContent className="max-w-md">
+                <AlertDialogHeader className="text-center sm:text-center">
+                  <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
+                    <CheckCircle className="w-10 h-10 text-green-600" />
+                  </div>
+                  <AlertDialogTitle className="text-xl font-bold text-gray-900">
+                    Booking Updated Successfully!
+                  </AlertDialogTitle>
+                  <AlertDialogDescription asChild>
+                    <div className="space-y-4 mt-4">
+                      <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                        <div className="flex items-center justify-center gap-2 mb-2">
+                          <CreditCard className="w-5 h-5 text-amber-600" />
+                          <span className="font-semibold text-amber-800">Additional Payment Required</span>
+                        </div>
+                        <p className="text-2xl font-bold text-amber-900 text-center">
+                          £{successDialog.additionalAmount.toFixed(2)}
+                        </p>
+                      </div>
+
+                      {successDialog.paymentReference && (
+                        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                          <p className="text-sm text-gray-600 mb-1">Use the same payment reference:</p>
+                          <p className="font-mono font-bold text-gray-900 text-center text-lg">
+                            {successDialog.paymentReference}
+                          </p>
+                        </div>
+                      )}
+
+                      <p className="text-sm text-gray-600 text-center">
+                        Please transfer the additional amount to complete your booking update.
+                      </p>
+                    </div>
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter className="mt-4 sm:justify-center">
+                  <AlertDialogAction
+                    className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white font-semibold px-8"
+                    onClick={() => {
+                      setSuccessDialog({ open: false, additionalAmount: 0, paymentReference: null })
+                      router.push('/dashboard?booking=updated')
+                      router.refresh()
+                    }}
+                  >
+                    Got it, thanks!
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </CardContent>
         </Card>
       </div>
