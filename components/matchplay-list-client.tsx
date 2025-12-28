@@ -74,11 +74,17 @@ interface MatchplayListClientProps {
 export function MatchplayListClient({ competitions: initialCompetitions, userId }: MatchplayListClientProps) {
   const [competitions, setCompetitions] = useState(initialCompetitions)
   const [loadingId, setLoadingId] = useState<string | null>(null)
+  const [navigatingId, setNavigatingId] = useState<string | null>(null)
   const [withdrawDialogOpen, setWithdrawDialogOpen] = useState(false)
   const [competitionToWithdraw, setCompetitionToWithdraw] = useState<Competition | null>(null)
   const [previewPlayer, setPreviewPlayer] = useState<{ name: string; profileImageUrl: string | null; handicap?: number | null } | null>(null)
   const { toast } = useToast()
   const router = useRouter()
+
+  const handleNavigate = (competitionId: string) => {
+    setNavigatingId(competitionId)
+    router.push(`/matchplay/${competitionId}`)
+  }
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -424,35 +430,40 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
 
                 {/* Action Buttons */}
                 <div className="flex flex-wrap gap-2">
-                  <Link href={`/matchplay/${competition.id}`} className="flex-1 sm:flex-none">
-                    <Button
-                      variant={canEnterResult ? "default" : "outline"}
-                      size="sm"
-                      className={`w-full sm:w-auto ${canEnterResult ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}
-                    >
-                      {canEnterResult ? (
-                        <>
-                          <Flag className="w-4 h-4 mr-1" />
-                          Enter Result
-                        </>
-                      ) : competition.status === 'completed' ? (
-                        <>
-                          View Bracket
-                          <ChevronRight className="w-4 h-4 ml-1" />
-                        </>
-                      ) : (competition.status === 'draw_made' || competition.status === 'in_progress') ? (
-                        <>
-                          View Bracket
-                          <ChevronRight className="w-4 h-4 ml-1" />
-                        </>
-                      ) : (
-                        <>
-                          View Details
-                          <ChevronRight className="w-4 h-4 ml-1" />
-                        </>
-                      )}
-                    </Button>
-                  </Link>
+                  <Button
+                    variant={canEnterResult ? "default" : "outline"}
+                    size="sm"
+                    className={`flex-1 sm:flex-none sm:w-auto ${canEnterResult ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}
+                    onClick={() => handleNavigate(competition.id)}
+                    disabled={navigatingId === competition.id}
+                  >
+                    {navigatingId === competition.id ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                        Loading...
+                      </>
+                    ) : canEnterResult ? (
+                      <>
+                        <Flag className="w-4 h-4 mr-1" />
+                        Enter Result
+                      </>
+                    ) : competition.status === 'completed' ? (
+                      <>
+                        View Bracket
+                        <ChevronRight className="w-4 h-4 ml-1" />
+                      </>
+                    ) : (competition.status === 'draw_made' || competition.status === 'in_progress') ? (
+                      <>
+                        View Bracket
+                        <ChevronRight className="w-4 h-4 ml-1" />
+                      </>
+                    ) : (
+                      <>
+                        View Details
+                        <ChevronRight className="w-4 h-4 ml-1" />
+                      </>
+                    )}
+                  </Button>
 
                   {canEnter && (
                     <Button
