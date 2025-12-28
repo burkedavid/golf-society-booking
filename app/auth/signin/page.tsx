@@ -207,7 +207,7 @@ export default function SignInPage() {
                 width={90}
                 height={125}
                 priority
-                className="w-[70px] h-[97px] sm:w-[90px] sm:h-[125px] rounded-lg shadow-2xl"
+                className="w-auto h-[100px] sm:h-[130px] rounded-lg shadow-2xl object-contain"
               />
             </div>
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white mb-2 flex items-center justify-center">

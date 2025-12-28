@@ -16,7 +16,8 @@
       "Bash(npx next:*)",
       "Bash(find:*)",
       "WebFetch(domain:golf-society-booking.vercel.app)",
-      "WebFetch(domain:localhost)"
+      "WebFetch(domain:localhost)",
+      "Bash(identify:*)"
     ],
     "deny": [],
     "ask": []

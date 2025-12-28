@@ -143,7 +143,7 @@ function ResetPasswordContent() {
                   width={90}
                   height={125}
                   priority
-                  className="w-[70px] h-[97px] sm:w-[90px] sm:h-[125px] rounded-lg shadow-2xl"
+                  className="w-auto h-[100px] sm:h-[130px] rounded-lg shadow-2xl object-contain"
                 />
               </div>
               <h1 className="text-2xl font-bold text-white mb-2">Invalid Reset Link</h1>
@@ -216,7 +216,7 @@ function ResetPasswordContent() {
                   width={90}
                   height={125}
                   priority
-                  className="w-[70px] h-[97px] sm:w-[90px] sm:h-[125px] rounded-lg shadow-2xl"
+                  className="w-auto h-[100px] sm:h-[130px] rounded-lg shadow-2xl object-contain"
                 />
               </div>
               <h1 className="text-2xl font-bold text-white mb-2">Password Reset!</h1>
@@ -275,7 +275,7 @@ function ResetPasswordContent() {
                 width={90}
                 height={125}
                 priority
-                className="w-[70px] h-[97px] sm:w-[90px] sm:h-[125px] rounded-lg shadow-2xl"
+                className="w-auto h-[100px] sm:h-[130px] rounded-lg shadow-2xl object-contain"
               />
             </div>
             <h1 className="text-2xl font-bold text-white mb-2">Create New Password</h1>
