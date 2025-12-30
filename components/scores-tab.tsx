@@ -951,15 +951,15 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                           <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Guest</Badge>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 mt-0.5">
+                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                         {player.handicap != null && (
-                          <span className="text-xs text-gray-500">H: {player.handicap}</span>
+                          <span className="text-xs text-gray-500 mr-1">H: {player.handicap}</span>
                         )}
                         {player.score?.enteredByMember && (
                           player.score?.isVerified ? (
                             <Badge
                               variant="default"
-                              className="text-[10px] px-1.5 py-0 bg-green-600 cursor-pointer hover:bg-green-700"
+                              className="text-[10px] px-1.5 py-0.5 bg-green-600 cursor-pointer hover:bg-green-700"
                               onClick={() => player.score?.id && verifyScore(player.score.id, false)}
                               title="Click to remove verification"
                             >
@@ -967,7 +967,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                               Verified
                             </Badge>
                           ) : (
-                            <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-yellow-500 text-yellow-700 bg-yellow-50 whitespace-nowrap">
+                            <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 border-yellow-500 text-yellow-700 bg-yellow-50">
                               <Clock className="w-2.5 h-2.5 mr-0.5" />
                               Member Entry
                             </Badge>
