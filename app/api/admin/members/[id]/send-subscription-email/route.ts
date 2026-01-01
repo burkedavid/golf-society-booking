@@ -42,9 +42,9 @@ function getEmailContent(
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);">
                 <!-- Header -->
                 <tr>
-                  <td style="background-color: ${theme.accent}; padding: 32px 40px; text-align: center;">
-                    <h1 style="margin: 0; color: #ffffff; font-size: 24px; font-weight: 700; letter-spacing: -0.5px;">Irish Golf Society Scotland</h1>
-                    <p style="margin: 8px 0 0 0; color: rgba(255,255,255,0.9); font-size: 14px;">Est. 1985</p>
+                  <td style="background-color: ${theme.accent}; padding: 24px 20px; text-align: center;">
+                    <h1 style="margin: 0; color: #ffffff; font-size: 18px; font-weight: 700;">Irish Golf Society Scotland</h1>
+                    <p style="margin: 6px 0 0 0; color: rgba(255,255,255,0.9); font-size: 13px;">Est. 1985</p>
                   </td>
                 </tr>
                 <!-- Badge -->
@@ -123,10 +123,10 @@ function getEmailContent(
   const referenceBox = `
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 28px 0;">
       <tr>
-        <td style="background-color: #f9fafb; border: 2px dashed #d1d5db; border-radius: 12px; padding: 24px; text-align: center;">
-          <p style="margin: 0 0 8px 0; color: #6b7280; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">Your Payment Reference</p>
-          <p style="margin: 0; font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace; font-size: 28px; font-weight: 700; color: #059669; letter-spacing: 2px;">${reference}</p>
-          <p style="margin: 12px 0 0 0; color: #9ca3af; font-size: 12px;">Use this exact reference for your bank transfer</p>
+        <td style="background-color: #f9fafb; border: 2px dashed #d1d5db; border-radius: 12px; padding: 20px 16px; text-align: center;">
+          <p style="margin: 0 0 8px 0; color: #6b7280; font-size: 12px; text-transform: uppercase;">Your Payment Reference</p>
+          <p style="margin: 0; font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace; font-size: 16px; font-weight: 700; color: #059669; word-break: break-all;">${reference}</p>
+          <p style="margin: 10px 0 0 0; color: #9ca3af; font-size: 11px;">Use this exact reference for your bank transfer</p>
         </td>
       </tr>
     </table>

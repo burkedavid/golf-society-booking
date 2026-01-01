@@ -2,6 +2,26 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Mobile-First Design (IMPORTANT)
+
+**This is a mobile-first PWA. ALWAYS consider how changes will look on a phone.**
+
+Before implementing any UI changes:
+1. **Think mobile first** - Design for small screens (375px width) before desktop
+2. **Test touch targets** - Buttons should be minimum 44px height for easy tapping
+3. **Check text wrapping** - Long text, references, and titles must not overflow or wrap awkwardly
+4. **Responsive patterns** - Use Tailwind's `sm:`, `md:`, `lg:` prefixes appropriately
+5. **Match existing buttons** - New buttons should match sibling button styling (icon size, text visibility, spacing)
+
+Common mobile issues to avoid:
+- Font sizes too large for mobile (emails especially - keep under 18px for headers)
+- Letter-spacing causing text to wrap unnecessarily
+- Hidden text on mobile that should be visible for consistency
+- Fixed elements not staying fixed on iOS Safari
+- Touch events passing through overlays
+
+When adding new UI elements, check similar existing components for patterns.
+
 ## Essential Development Commands
 
 ```bash

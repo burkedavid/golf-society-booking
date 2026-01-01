@@ -4,6 +4,7 @@ import { useState, useMemo } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { ClientUserMenu } from '@/components/client-user-menu'
 import { BookingEditModal } from '@/components/booking-edit-modal'
 import { MealEditModal } from '@/components/meal-edit-modal'
@@ -13,7 +14,7 @@ import { PDFGenerator } from '@/components/pdf-generator'
 import { ExcelGenerator } from '@/components/excel-generator'
 import { ProfileAvatar } from '@/components/profile-avatar'
 import { ScoresTab } from '@/components/scores-tab'
-import { Home, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy } from 'lucide-react'
+import { Home, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK, formatDateShort } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
@@ -70,7 +71,12 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
   const [paymentFilter, setPaymentFilter] = useState<string>('all')
   const [expandedBookings, setExpandedBookings] = useState<Set<string>>(new Set())
   const [updatingPayment, setUpdatingPayment] = useState<string | null>(null)
+  const [sendingReminder, setSendingReminder] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'bookings' | 'scores'>('bookings')
+
+  // Reminder dialog states
+  const [reminderConfirm, setReminderConfirm] = useState<{ open: boolean; bookingId: string; memberName: string; email: string } | null>(null)
+  const [reminderResult, setReminderResult] = useState<{ open: boolean; success: boolean; memberName: string; error?: string } | null>(null)
 
   // Determine if scores tab should be shown (golf outings only)
   const eventDate = new Date(outing.date)
@@ -157,6 +163,45 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
       alert('Failed to update payment status. Please try again.')
     } finally {
       setUpdatingPayment(null)
+    }
+  }
+
+  // Open reminder confirmation dialog
+  const openReminderConfirm = (bookingId: string, memberName: string, email: string) => {
+    setReminderConfirm({ open: true, bookingId, memberName, email })
+  }
+
+  // Send payment reminder email
+  const handleSendReminder = async () => {
+    if (!reminderConfirm) return
+
+    const { bookingId, memberName } = reminderConfirm
+    setReminderConfirm(null)
+    setSendingReminder(bookingId)
+
+    try {
+      const response = await fetch(`/api/admin/bookings/${bookingId}/send-reminder`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to send reminder')
+      }
+
+      setReminderResult({ open: true, success: true, memberName })
+    } catch (error) {
+      console.error('Error sending reminder:', error)
+      setReminderResult({
+        open: true,
+        success: false,
+        memberName,
+        error: error instanceof Error ? error.message : 'Failed to send reminder'
+      })
+    } finally {
+      setSendingReminder(null)
     }
   }
 
@@ -792,6 +837,25 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                           <div className="flex gap-1 sm:gap-2 w-full sm:w-auto">
                             <MealEditModal booking={booking} outing={outing} />
                             <BookingEditModal booking={booking} outing={outing} />
+                            {booking.paymentStatus === 'pending' && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => openReminderConfirm(booking.id, booking.user.name, booking.user.email)}
+                                disabled={sendingReminder === booking.id}
+                                className="text-amber-700 border-amber-300 hover:bg-amber-50"
+                                title="Send payment reminder email"
+                              >
+                                {sendingReminder === booking.id ? (
+                                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-amber-700" />
+                                ) : (
+                                  <>
+                                    <Mail className="w-4 h-4 mr-2" />
+                                    Remind
+                                  </>
+                                )}
+                              </Button>
+                            )}
                             <BookingDeleteButton
                               bookingId={booking.id}
                               memberName={booking.user.name}
@@ -876,6 +940,88 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
           </>
         )}
       </div>
+
+      {/* Reminder Confirmation Dialog */}
+      <AlertDialog open={reminderConfirm?.open ?? false} onOpenChange={(open) => !open && setReminderConfirm(null)}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <div className="mx-auto w-14 h-14 bg-amber-100 rounded-full flex items-center justify-center mb-3">
+              <Mail className="w-7 h-7 text-amber-600" />
+            </div>
+            <AlertDialogTitle className="text-center text-lg">Send Payment Reminder?</AlertDialogTitle>
+            <AlertDialogDescription className="text-center">
+              <span className="block mt-2">
+                Send a friendly payment reminder email to:
+              </span>
+              <span className="block mt-2 font-semibold text-gray-900">
+                {reminderConfirm?.memberName}
+              </span>
+              <span className="block text-sm text-gray-500">
+                {reminderConfirm?.email}
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="sm:justify-center gap-2 mt-4">
+            <AlertDialogCancel className="sm:w-auto">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleSendReminder}
+              className="bg-amber-600 hover:bg-amber-700 text-white sm:w-auto"
+            >
+              <Mail className="w-4 h-4 mr-2" />
+              Send Reminder
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Reminder Result Dialog */}
+      <AlertDialog open={reminderResult?.open ?? false} onOpenChange={(open) => !open && setReminderResult(null)}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader className="text-center sm:text-center">
+            {reminderResult?.success ? (
+              <>
+                <div className="mx-auto w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
+                  <CheckCircle className="w-10 h-10 text-green-600" />
+                </div>
+                <AlertDialogTitle className="text-xl font-bold text-gray-900">
+                  Reminder Sent!
+                </AlertDialogTitle>
+                <AlertDialogDescription className="mt-2">
+                  Payment reminder email has been sent to{' '}
+                  <span className="font-semibold text-gray-900">{reminderResult?.memberName}</span>.
+                  <span className="block mt-2 text-sm text-gray-500">
+                    They will receive details about the booking and payment reference.
+                  </span>
+                </AlertDialogDescription>
+              </>
+            ) : (
+              <>
+                <div className="mx-auto w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mb-4">
+                  <XCircle className="w-10 h-10 text-red-600" />
+                </div>
+                <AlertDialogTitle className="text-xl font-bold text-gray-900">
+                  Failed to Send
+                </AlertDialogTitle>
+                <AlertDialogDescription className="mt-2">
+                  Could not send reminder to{' '}
+                  <span className="font-semibold text-gray-900">{reminderResult?.memberName}</span>.
+                  <span className="block mt-2 text-sm text-red-600">
+                    {reminderResult?.error || 'Please try again later.'}
+                  </span>
+                </AlertDialogDescription>
+              </>
+            )}
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-4 sm:justify-center">
+            <AlertDialogAction
+              className={`w-full sm:w-auto ${reminderResult?.success ? 'bg-green-600 hover:bg-green-700' : 'bg-gray-600 hover:bg-gray-700'} text-white font-semibold px-8`}
+              onClick={() => setReminderResult(null)}
+            >
+              {reminderResult?.success ? 'Great!' : 'OK'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }

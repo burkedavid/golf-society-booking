@@ -678,6 +678,109 @@ export default function AdminHelpPage() {
       )
     },
     {
+      id: 'emails',
+      title: 'Email Communications',
+      icon: <Mail className="w-5 h-5" />,
+      description: 'Send subscription and payment reminder emails to members',
+      content: (
+        <div className="space-y-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <p className="text-sm text-blue-700">
+              The system can send professional HTML emails to members for subscription reminders and booking payment reminders.
+              Emails include society branding and payment references.
+            </p>
+          </div>
+
+          <h4 className="font-semibold">Subscription Emails</h4>
+          <p className="text-sm text-gray-600 mb-2">
+            Send subscription reminder emails from the <strong>Members</strong> page. Click the <strong>Email</strong> button on any member card.
+          </p>
+          <div className="grid gap-2 text-sm">
+            <div className="flex items-start gap-3 p-3 bg-green-50 rounded-lg border border-green-200">
+              <div className="w-6 h-6 bg-green-600 rounded-full flex items-center justify-center flex-shrink-0">
+                <Mail className="w-3 h-3 text-white" />
+              </div>
+              <div>
+                <strong className="text-green-800">Welcome / Early Bird</strong>
+                <p className="text-sm text-green-700">New year subscription reminder with tiered pricing (£85/£95/£105).</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3 bg-amber-50 rounded-lg border border-amber-200">
+              <div className="w-6 h-6 bg-amber-600 rounded-full flex items-center justify-center flex-shrink-0">
+                <Mail className="w-3 h-3 text-white" />
+              </div>
+              <div>
+                <strong className="text-amber-800">Reminder</strong>
+                <p className="text-sm text-amber-700">Friendly nudge about approaching early bird deadline.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3 bg-red-50 rounded-lg border border-red-200">
+              <div className="w-6 h-6 bg-red-600 rounded-full flex items-center justify-center flex-shrink-0">
+                <Mail className="w-3 h-3 text-white" />
+              </div>
+              <div>
+                <strong className="text-red-800">Final Notice</strong>
+                <p className="text-sm text-red-700">Outstanding payment notice with amount due (£105).</p>
+              </div>
+            </div>
+          </div>
+
+          <h4 className="font-semibold mt-6">Booking Payment Reminders</h4>
+          <p className="text-sm text-gray-600 mb-2">
+            Send payment reminders for unpaid bookings from the booking management page.
+          </p>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Go to an outing's booking management page</li>
+            <li>Find bookings with <strong>Pending</strong> payment status</li>
+            <li>Click the <strong>Remind</strong> button (amber mail icon)</li>
+            <li>Confirm to send the reminder email</li>
+          </ol>
+
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-gray-800 mb-2">Email Contents</h4>
+            <p className="text-sm text-gray-600">Payment reminder emails include:</p>
+            <ul className="mt-2 space-y-1 text-sm">
+              <li className="flex items-start gap-2">
+                <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+                <span>Event name, type, date, and venue</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+                <span>Amount due prominently displayed</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+                <span>Payment reference for bank transfer</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+                <span>Friendly note about contacting you if it's a mistake</span>
+              </li>
+            </ul>
+          </div>
+
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-amber-800 mb-2">Email Configuration</h4>
+            <p className="text-sm text-amber-700">
+              Emails are sent from <strong>noreply@irishgolfsocietyscotland.com</strong>.
+              Members can reply to emails and they will go to the configured secretary email address.
+            </p>
+          </div>
+
+          <h4 className="font-semibold mt-6">Automated Emails</h4>
+          <p className="text-sm text-gray-600">
+            The system also sends automated emails for:
+          </p>
+          <ul className="space-y-2 text-sm mt-2">
+            <li className="flex items-start gap-2">
+              <Lock className="w-4 h-4 mt-0.5 text-blue-600" />
+              <span><strong>Password Reset</strong> - Sent when members use "Forgot Password"</span>
+            </li>
+          </ul>
+        </div>
+      )
+    },
+    {
       id: 'exports',
       title: 'Reports & Exports',
       icon: <Download className="w-5 h-5" />,
