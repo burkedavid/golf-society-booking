@@ -7,7 +7,7 @@ import { prisma } from '@/lib/db'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
-import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Star, TrendingUp, Settings, Plus, TreePine, UserCheck, ChevronDown, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock } from 'lucide-react'
+import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Star, TrendingUp, Settings, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 
 // Helper function to get event-specific styling and icons
@@ -584,7 +584,10 @@ export default async function AdminDashboard() {
                   </div>
                 </summary>
 
-                <div className="mt-3 space-y-2">
+                <p className="mt-2 text-xs text-gray-500 flex items-center px-1">
+                  <span>Tap any event to view details and manage bookings</span>
+                </p>
+                <div className="mt-2 space-y-2">
                   {pastOutings.map((outing: any) => {
                     const totalPeople = outing.bookings.reduce((total: number, booking: any) => {
                       const guests = JSON.parse(booking.guests || '[]')
@@ -597,7 +600,7 @@ export default async function AdminDashboard() {
 
                     return (
                       <Link key={outing.id} href={`/admin/bookings/${outing.id}`}>
-                        <div className={`bg-white border rounded-lg p-3 hover:shadow-md transition-all cursor-pointer ${unpaidCount > 0 ? 'border-red-200 bg-red-50/50' : 'border-gray-200'}`}>
+                        <div className={`bg-white border-2 rounded-lg p-3 hover:shadow-md hover:border-blue-400 transition-all cursor-pointer group ${unpaidCount > 0 ? 'border-red-200 bg-red-50/50 hover:border-red-400' : 'border-gray-200'}`}>
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 min-w-0 flex-1">
                               <EventIcon className="w-4 h-4 text-gray-500 flex-shrink-0" />
@@ -614,6 +617,7 @@ export default async function AdminDashboard() {
                                   {unpaidCount} unpaid
                                 </span>
                               )}
+                              <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-blue-500 transition-colors flex-shrink-0" />
                             </div>
                           </div>
                         </div>
