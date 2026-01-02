@@ -7,7 +7,8 @@ import { prisma } from '@/lib/db'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
-import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Star, TrendingUp, Settings, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock } from 'lucide-react'
+import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock } from 'lucide-react'
+import { ManageOutingButton } from '@/components/manage-outing-button'
 import { formatDateUK } from '@/lib/utils'
 
 // Helper function to get event-specific styling and icons
@@ -461,12 +462,7 @@ export default async function AdminDashboard() {
                                 £{outing.memberPrice}{outing.guestPrice !== null && outing.eventType !== 'agm' ? `/${outing.guestPrice}` : ''}
                               </span>
                             )}
-                            <Link href={`/admin/bookings/${outing.id}`}>
-                              <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white h-8 px-3">
-                                <Settings className="w-3.5 h-3.5 sm:mr-1" />
-                                <span className="hidden sm:inline">Manage</span>
-                              </Button>
-                            </Link>
+                            <ManageOutingButton outingId={outing.id} />
                           </div>
                         </div>
                       </div>

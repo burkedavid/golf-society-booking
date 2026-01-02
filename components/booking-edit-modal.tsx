@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -34,6 +34,24 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
   const [guestMealChoices, setGuestMealChoices] = useState(guestMeals)
   const [specialRequests, setSpecialRequests] = useState(memberMeals.specialRequests || '')
   const [paymentStatus, setPaymentStatus] = useState(booking.paymentStatus)
+
+  // Reset form state when modal opens to sync with latest booking data
+  useEffect(() => {
+    if (open) {
+      const latestGuests = JSON.parse(booking.guests || '[]')
+      const latestMemberMeals = JSON.parse(booking.memberMeals || '{}')
+      const latestGuestMeals = JSON.parse(booking.guestMeals || '[]')
+
+      setMemberHandicap(booking.memberHandicap)
+      setGuestData(latestGuests)
+      setMemberStarter(latestMemberMeals.starter || '')
+      setMemberMainCourse(latestMemberMeals.mainCourse || '')
+      setMemberDessert(latestMemberMeals.dessert || '')
+      setGuestMealChoices(latestGuestMeals)
+      setSpecialRequests(latestMemberMeals.specialRequests || '')
+      setPaymentStatus(booking.paymentStatus)
+    }
+  }, [open, booking])
 
   // Parse menu options from the new structure
   const menuOptions = outing.menu ? {
