@@ -318,6 +318,11 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
                 {paymentStatus === 'paid' && (
                   <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
                     ✓ Payment Received
+                    {booking.paymentReceivedAt && (
+                      <span className="ml-1 text-xs opacity-75">
+                        ({new Date(booking.paymentReceivedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })})
+                      </span>
+                    )}
                   </div>
                 )}
               </div>

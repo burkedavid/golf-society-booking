@@ -70,6 +70,15 @@ export async function PUT(
     }
     if (validatedData.paymentStatus !== undefined) {
       updateData.paymentStatus = validatedData.paymentStatus
+
+      // Track when payment was received
+      if (validatedData.paymentStatus === 'paid' && existingBooking.paymentStatus !== 'paid') {
+        // Setting to paid - record the timestamp
+        updateData.paymentReceivedAt = new Date()
+      } else if (validatedData.paymentStatus !== 'paid') {
+        // Changing away from paid - clear the timestamp
+        updateData.paymentReceivedAt = null
+      }
     }
 
     // Update the booking

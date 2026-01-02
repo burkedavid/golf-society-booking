@@ -46,6 +46,7 @@ interface AdminBookingPageClientProps {
       paymentReference: string | null
       status: string
       paymentStatus: string
+      paymentReceivedAt: string | null
       createdAt: string
       updatedAt: string
       user: {
@@ -789,6 +790,11 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                               'bg-red-100 text-red-800'
                             }`}>
                               {booking.paymentStatus}
+                              {booking.paymentStatus === 'paid' && booking.paymentReceivedAt && (
+                                <span className="hidden sm:inline ml-1 text-[10px] opacity-75">
+                                  {new Date(booking.paymentReceivedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                                </span>
+                              )}
                             </span>
 
                             {/* Quick Payment Toggle Button - Only show for paid/pending */}

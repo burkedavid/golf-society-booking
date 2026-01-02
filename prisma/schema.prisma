@@ -111,7 +111,8 @@ model Booking {
   bookedByAdminId String? // Admin who created this booking (if created by admin)
   adminNotes    String?  // Notes from admin when creating booking
   status        String   @default("pending") // 'pending' | 'confirmed' | 'cancelled'
-  paymentStatus String   @default("pending") // 'pending' | 'paid'
+  paymentStatus String   @default("pending") // 'pending' | 'paid' | 'refunded'
+  paymentReceivedAt DateTime? // When payment was marked as received
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   user          User     @relation("UserBookings", fields: [userId], references: [id], onDelete: Cascade)

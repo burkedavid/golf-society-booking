@@ -42,6 +42,7 @@ export default async function AdminBookingsPage({ params }: { params: Promise<{ 
           mealOrderingDeadline: outing.mealOrderingDeadline?.toISOString() || null,
           bookings: outing.bookings.map(booking => ({
             ...booking,
+            paymentReceivedAt: booking.paymentReceivedAt?.toISOString() || null,
             createdAt: booking.createdAt.toISOString(),
             updatedAt: booking.updatedAt.toISOString()
           }))
