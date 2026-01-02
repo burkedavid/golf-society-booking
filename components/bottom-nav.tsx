@@ -1,13 +1,20 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { BookUser, Trophy, TrendingUp, User, Home } from 'lucide-react'
+import { BookUser, Trophy, TrendingUp, User, Home, Loader2 } from 'lucide-react'
 
 export function BottomNav() {
   const { data: session } = useSession()
   const pathname = usePathname()
+  const [loadingHref, setLoadingHref] = useState<string | null>(null)
+
+  // Reset loading state when pathname changes (navigation complete)
+  useEffect(() => {
+    setLoadingHref(null)
+  }, [pathname])
 
   // Only show for logged-in non-admin users
   if (!session || session.user.role === 'admin') {
@@ -22,6 +29,13 @@ export function BottomNav() {
     { href: '/profile', icon: User, label: 'Profile' },
   ]
 
+  const handleNavClick = (href: string, isActive: boolean) => {
+    // Only show loading if navigating to a different page
+    if (!isActive) {
+      setLoadingHref(href)
+    }
+  }
+
   return (
     <nav
       className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-[100] sm:hidden safe-bottom pointer-events-auto transform-gpu"
@@ -33,11 +47,13 @@ export function BottomNav() {
           const isActive = pathname === item.href ||
             (item.href !== '/dashboard' && pathname.startsWith(item.href))
           const Icon = item.icon
+          const isLoading = loadingHref === item.href
 
           return (
             <Link
               key={item.href}
               href={item.href}
+              onClick={() => handleNavClick(item.href, isActive)}
               className={`flex flex-col items-center justify-center flex-1 h-full
                 active:scale-95 active:bg-gray-100
                 touch-manipulation
@@ -45,11 +61,17 @@ export function BottomNav() {
                 [-webkit-tap-highlight-color:transparent]
                 ${isActive
                   ? 'text-green-600'
-                  : 'text-gray-500'
+                  : isLoading
+                    ? 'text-green-500'
+                    : 'text-gray-500'
                 }`}
             >
-              <Icon className={`w-6 h-6 ${isActive ? 'stroke-[2.5]' : ''}`} />
-              <span className={`text-[11px] mt-1 ${isActive ? 'font-semibold' : ''}`}>
+              {isLoading ? (
+                <Loader2 className="w-6 h-6 animate-spin" />
+              ) : (
+                <Icon className={`w-6 h-6 ${isActive ? 'stroke-[2.5]' : ''}`} />
+              )}
+              <span className={`text-[11px] mt-1 ${isActive || isLoading ? 'font-semibold' : ''}`}>
                 {item.label}
               </span>
             </Link>
