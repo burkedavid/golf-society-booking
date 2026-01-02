@@ -134,7 +134,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
       
       {/* Header */}
       <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             <div className="flex items-center space-x-3">
               <Link href="/admin/dashboard">
@@ -160,7 +160,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
       </div>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
         {/* Members List with Pagination */}
         <AdminMembersClient 
           members={members} 
