@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { z } from 'zod'
+import { generateSubscriptionReference } from '@/lib/subscription'
 
 const updateSubscriptionSchema = z.object({
   subscriptionPaid: z.boolean(),
@@ -34,17 +35,28 @@ export async function PATCH(
       return NextResponse.json({ error: 'Member not found' }, { status: 404 })
     }
 
+    // Check if subscription year is changing - if so, regenerate reference
+    const yearChanging = existingMember.subscriptionYear !== validatedData.subscriptionYear
+    const newReference = yearChanging
+      ? generateSubscriptionReference(
+          existingMember.name,
+          existingMember.memberNumber,
+          validatedData.subscriptionYear
+        )
+      : undefined
+
     // Update subscription status
     const updatedMember = await prisma.user.update({
       where: { id: id },
       data: {
         subscriptionPaid: validatedData.subscriptionPaid,
         subscriptionYear: validatedData.subscriptionYear,
-        subscriptionPaidDate: validatedData.subscriptionPaidDate 
+        subscriptionPaidDate: validatedData.subscriptionPaidDate
           ? new Date(validatedData.subscriptionPaidDate)
-          : validatedData.subscriptionPaid 
-            ? new Date() 
-            : null
+          : validatedData.subscriptionPaid
+            ? new Date()
+            : null,
+        ...(newReference && { subscriptionReference: newReference })
       }
     })
 

@@ -4,6 +4,7 @@ import { del } from '@vercel/blob'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { updateFutureBookingHandicaps } from '@/lib/handicap'
+import { generateSubscriptionReference } from '@/lib/subscription'
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
 
@@ -44,6 +45,22 @@ export async function PATCH(
       return NextResponse.json({ error: 'Email address is already in use' }, { status: 400 })
     }
 
+    // Get current member data to check if name changed
+    const currentMember = await prisma.user.findUnique({
+      where: { id },
+      select: { name: true, memberNumber: true, subscriptionYear: true }
+    })
+
+    if (!currentMember) {
+      return NextResponse.json({ error: 'Member not found' }, { status: 404 })
+    }
+
+    // Regenerate subscription reference if name changed
+    const nameChanged = currentMember.name !== name
+    const newReference = nameChanged
+      ? generateSubscriptionReference(name, currentMember.memberNumber, currentMember.subscriptionYear)
+      : undefined
+
     // Update the member
     const updatedMember = await prisma.user.update({
       where: { id },
@@ -51,23 +68,26 @@ export async function PATCH(
         name,
         email,
         phone: phone || null,
-        handicap: parseFloat(handicap)
+        handicap: parseFloat(handicap),
+        ...(newReference && { subscriptionReference: newReference })
       }
     })
 
     // Update handicap on future bookings
     await updateFutureBookingHandicaps(id, parseFloat(handicap))
 
-    return NextResponse.json({ 
-      success: true, 
+    return NextResponse.json({
+      success: true,
       member: {
         id: updatedMember.id,
         name: updatedMember.name,
         email: updatedMember.email,
         phone: updatedMember.phone,
         handicap: updatedMember.handicap,
-        memberNumber: updatedMember.memberNumber
-      }
+        memberNumber: updatedMember.memberNumber,
+        subscriptionReference: updatedMember.subscriptionReference
+      },
+      referenceUpdated: nameChanged
     })
 
   } catch (error) {

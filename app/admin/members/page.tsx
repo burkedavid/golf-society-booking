@@ -11,6 +11,7 @@ import { PasswordResetButton } from '@/components/password-reset-button'
 import { AddMemberModal } from '@/components/add-member-modal'
 import { AdminMembersClient } from '@/components/admin-members-client'
 import { SubscriptionResetButton } from '@/components/subscription-reset-button'
+import { RegenerateReferencesButton } from '@/components/regenerate-references-button'
 import { Home, Edit, RotateCcw, Users, Mail, Phone, Trophy, UserPlus, CalendarDays, Star, PoundSterling, UserCog } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 
@@ -147,7 +148,10 @@ export default async function MembersPage({ searchParams }: PageProps) {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <div className="hidden sm:block"><SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} /></div>
+              <div className="hidden sm:flex gap-2">
+                <RegenerateReferencesButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
+                <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
+              </div>
               <AddMemberModal />
               <ClientUserMenu variant="header" />
             </div>

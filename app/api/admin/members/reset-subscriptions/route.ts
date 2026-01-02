@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
+import { generateSubscriptionReference } from '@/lib/subscription'
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,41 +17,57 @@ export async function POST(request: NextRequest) {
     }
 
     // Get all members to determine current year
-    const sampleMember = await prisma.user.findFirst({
+    const members = await prisma.user.findMany({
       where: { role: 'member' },
-      select: { subscriptionYear: true }
+      select: {
+        id: true,
+        name: true,
+        memberNumber: true,
+        subscriptionYear: true
+      }
     })
 
-    if (!sampleMember) {
+    if (members.length === 0) {
       return NextResponse.json(
         { error: 'No members found in the system' },
         { status: 404 }
       )
     }
 
-    const currentYear = sampleMember.subscriptionYear
+    const currentYear = members[0].subscriptionYear
     const newYear = currentYear + 1
 
-    // Reset all member subscriptions in a transaction
-    const result = await prisma.user.updateMany({
-      where: {
-        role: 'member'
-      },
-      data: {
-        subscriptionPaid: false,
-        subscriptionYear: newYear,
-        subscriptionPaidDate: null
+    // Reset all member subscriptions and regenerate references with new year
+    // Use transaction for consistency
+    await prisma.$transaction(async (tx) => {
+      for (const member of members) {
+        // Generate new reference with updated year
+        const newReference = generateSubscriptionReference(
+          member.name,
+          member.memberNumber,
+          newYear
+        )
+
+        await tx.user.update({
+          where: { id: member.id },
+          data: {
+            subscriptionPaid: false,
+            subscriptionYear: newYear,
+            subscriptionPaidDate: null,
+            subscriptionReference: newReference
+          }
+        })
       }
     })
 
-    console.log(`Subscription reset completed: ${result.count} members updated from year ${currentYear} to ${newYear}`)
+    console.log(`Subscription reset completed: ${members.length} members updated from year ${currentYear} to ${newYear}`)
 
     return NextResponse.json({
       success: true,
-      count: result.count,
+      count: members.length,
       previousYear: currentYear,
       newYear: newYear,
-      message: `Successfully reset ${result.count} member subscriptions to year ${newYear}`
+      message: `Successfully reset ${members.length} member subscriptions to year ${newYear} with new payment references`
     })
 
   } catch (error) {

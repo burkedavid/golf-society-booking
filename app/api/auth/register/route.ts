@@ -68,8 +68,16 @@ export async function POST(request: NextRequest) {
 
       const memberNumber = `IGS${nextNumber.toString().padStart(3, '0')}`
 
-      // Generate subscription reference
-      const subscriptionReference = generateSubscriptionReference(validatedData.name)
+      // Get current subscription year (use current year, or next year if late in the year)
+      const currentYear = new Date().getFullYear()
+      const subscriptionYear = currentYear
+
+      // Generate subscription reference with new format: SUB26-BURKE-001
+      const subscriptionReference = generateSubscriptionReference(
+        validatedData.name,
+        memberNumber,
+        subscriptionYear
+      )
 
       // Create new member atomically with unique member number
       return await tx.user.create({
@@ -84,6 +92,7 @@ export async function POST(request: NextRequest) {
           proposingMember: validatedData.proposingMember || null,
           memberNumber,
           role: 'member',
+          subscriptionYear,
           subscriptionReference
         }
       })

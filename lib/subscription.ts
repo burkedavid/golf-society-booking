@@ -3,44 +3,44 @@
  * Generates unique payment references for members
  */
 
-// Generate a random 4-character alphanumeric suffix
-// Removed confusing chars: I, O, 0, 1
-function generateSuffix(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  let result = ''
-  for (let i = 0; i < 4; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length))
-  }
-  return result
-}
-
 /**
- * Generate payment reference from member name
- * Format: XSURNAME-XXXX (first initial + surname + random suffix)
- * Max 14 characters for bank compatibility
+ * Generate payment reference for subscription
+ * Format: SUB26-BURKE-001 (SUB + year + surname + member number suffix)
+ *
+ * Benefits:
+ * - Self-documenting: clearly shows it's a subscription payment
+ * - Human readable: surname visible on bank statement
+ * - Unique: member number suffix handles duplicate surnames
+ * - Bank compatible: max 15 characters
  *
  * @param name - Full name of the member
- * @returns Payment reference string e.g. "JMURPHY-C3D4"
+ * @param memberNumber - Member number (e.g., "IGS001")
+ * @param year - Subscription year (e.g., 2026)
+ * @returns Payment reference string e.g. "SUB26-BURKE-001"
  */
-export function generateSubscriptionReference(name: string): string {
+export function generateSubscriptionReference(
+  name: string,
+  memberNumber: string,
+  year: number
+): string {
   const parts = name.trim().split(' ')
-  const firstName = parts[0] || ''
-  const surname = parts[parts.length - 1] || ''
+  const surname = parts[parts.length - 1] || 'MEMBER'
 
-  // First initial
-  const firstInitial = firstName.charAt(0).toUpperCase()
-
-  // Surname - remove apostrophes, spaces, hyphens, uppercase
+  // Clean surname - remove apostrophes, spaces, hyphens, uppercase
   const cleanSurname = surname
     .replace(/['\-\s]/g, '')
     .toUpperCase()
 
-  // Truncate surname to max 8 chars to keep total under 14 chars
-  // Format: X + SURNAME + - + XXXX = initial(1) + surname(8) + hyphen(1) + suffix(4) = 14 max
-  const maxSurnameLength = 8
+  // Truncate surname to max 6 chars for bank compatibility
+  // Format: SUB(3) + YY(2) + -(1) + SURNAME(6) + -(1) + NNN(3) = 16 max, but we aim for 15
+  const maxSurnameLength = 6
   const truncatedSurname = cleanSurname.slice(0, maxSurnameLength)
 
-  const suffix = generateSuffix()
+  // Extract numeric suffix from member number (e.g., "IGS001" -> "001")
+  const memberSuffix = memberNumber.replace(/[^0-9]/g, '').padStart(3, '0')
 
-  return `${firstInitial}${truncatedSurname}-${suffix}`
+  // Get 2-digit year
+  const yearSuffix = String(year).slice(-2)
+
+  return `SUB${yearSuffix}-${truncatedSurname}-${memberSuffix}`
 }

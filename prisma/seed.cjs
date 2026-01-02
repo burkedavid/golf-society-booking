@@ -4,21 +4,15 @@ const { checkDatabaseSafety } = require('../lib/db-safety')
 
 const prisma = new PrismaClient()
 
-// Generate subscription reference - Format: XSURNAME-XXXX
-function generateSubscriptionReference(name) {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  let suffix = ''
-  for (let i = 0; i < 4; i++) {
-    suffix += chars.charAt(Math.floor(Math.random() * chars.length))
-  }
-
+// Generate subscription reference - Format: SUB26-BURKE-001
+function generateSubscriptionReference(name, memberNumber, year = 2026) {
   const parts = name.trim().split(' ')
-  const firstName = parts[0] || ''
-  const surname = parts[parts.length - 1] || ''
-  const firstInitial = firstName.charAt(0).toUpperCase()
-  const cleanSurname = surname.replace(/['\-\s]/g, '').toUpperCase().slice(0, 8)
+  const surname = parts[parts.length - 1] || 'MEMBER'
+  const cleanSurname = surname.replace(/['\-\s]/g, '').toUpperCase().slice(0, 6)
+  const memberSuffix = memberNumber.replace(/[^0-9]/g, '').padStart(3, '0')
+  const yearSuffix = String(year).slice(-2)
 
-  return `${firstInitial}${cleanSurname}-${suffix}`
+  return `SUB${yearSuffix}-${cleanSurname}-${memberSuffix}`
 }
 
 async function main() {
@@ -45,7 +39,7 @@ async function main() {
       handicap: 18,
       role: 'admin',
       phone: '07700 900000',
-      subscriptionReference: generateSubscriptionReference(adminName)
+      subscriptionReference: generateSubscriptionReference(adminName, 'ADM001')
     }
   })
 
@@ -63,7 +57,7 @@ async function main() {
       memberNumber: 'IGS001',
       handicap: 12,
       phone: '07700 900123',
-      subscriptionReference: generateSubscriptionReference(seamusName)
+      subscriptionReference: generateSubscriptionReference(seamusName, 'IGS001')
     }
   })
 
@@ -78,7 +72,7 @@ async function main() {
       memberNumber: 'IGS002',
       handicap: 24,
       phone: '07700 900124',
-      subscriptionReference: generateSubscriptionReference(paddyName)
+      subscriptionReference: generateSubscriptionReference(paddyName, 'IGS002')
     }
   })
 
@@ -93,7 +87,7 @@ async function main() {
       memberNumber: 'IGS003',
       handicap: 8,
       phone: '07700 900125',
-      subscriptionReference: generateSubscriptionReference(brendanName)
+      subscriptionReference: generateSubscriptionReference(brendanName, 'IGS003')
     }
   })
 
@@ -108,7 +102,7 @@ async function main() {
       memberNumber: 'IGS004',
       handicap: 16,
       phone: '07700 900126',
-      subscriptionReference: generateSubscriptionReference(liamName)
+      subscriptionReference: generateSubscriptionReference(liamName, 'IGS004')
     }
   })
 
@@ -123,7 +117,7 @@ async function main() {
       memberNumber: 'IGS005',
       handicap: 20,
       phone: '07700 900127',
-      subscriptionReference: generateSubscriptionReference(declanName)
+      subscriptionReference: generateSubscriptionReference(declanName, 'IGS005')
     }
   })
 
