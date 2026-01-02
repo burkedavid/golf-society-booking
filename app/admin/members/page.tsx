@@ -64,7 +64,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
 
   // Pagination setup
   const currentPage = parseInt(resolvedSearchParams.page || '1')
-  const pageSize = 20
+  const pageSize = 50
   const skip = (currentPage - 1) * pageSize
   const searchTerm = resolvedSearchParams.search || ''
   const subscriptionFilter = resolvedSearchParams.subscription
