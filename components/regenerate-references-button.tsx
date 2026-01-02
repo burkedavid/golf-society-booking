@@ -14,6 +14,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { RefreshCw, Loader2, CheckCircle } from 'lucide-react'
 
 interface RegenerateReferencesButtonProps {
@@ -66,18 +72,25 @@ export function RegenerateReferencesButton({ currentYear, totalMembers }: Regene
   }
 
   return (
-    <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-      <AlertDialogTrigger asChild>
-        <Button
-          variant="outline"
-          className="w-full sm:w-auto border-gray-300 text-gray-700 hover:bg-gray-100 hover:border-gray-400 transition-all duration-200"
-          title={`Reset all ${totalMembers} members to unpaid for ${currentYear} and update payment references to new format`}
-        >
-          <RefreshCw className="w-4 h-4 mr-2" />
-          <span className="hidden sm:inline">Reset Current Year ({currentYear})</span>
-          <span className="sm:hidden">Reset {currentYear}</span>
-        </Button>
-      </AlertDialogTrigger>
+    <TooltipProvider>
+      <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-full sm:w-auto border-gray-300 text-gray-700 hover:bg-gray-100 hover:border-gray-400 transition-all duration-200"
+              >
+                <RefreshCw className="w-4 h-4 mr-2" />
+                <span className="hidden sm:inline">Reset Current Year ({currentYear})</span>
+                <span className="sm:hidden">Reset {currentYear}</span>
+              </Button>
+            </AlertDialogTrigger>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">
+            <p>Reset all {totalMembers} members to unpaid for {currentYear} and regenerate payment references</p>
+          </TooltipContent>
+        </Tooltip>
       <AlertDialogContent className="sm:max-w-[500px]">
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center text-xl">
@@ -165,6 +178,7 @@ export function RegenerateReferencesButton({ currentYear, totalMembers }: Regene
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
-    </AlertDialog>
+      </AlertDialog>
+    </TooltipProvider>
   )
 }

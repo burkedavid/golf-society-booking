@@ -12,7 +12,13 @@ import { AddMemberModal } from '@/components/add-member-modal'
 import { AdminMembersClient } from '@/components/admin-members-client'
 import { SubscriptionResetButton } from '@/components/subscription-reset-button'
 import { RegenerateReferencesButton } from '@/components/regenerate-references-button'
-import { Home, Edit, RotateCcw, Users, Mail, Phone, Trophy, UserPlus, CalendarDays, Star, PoundSterling, UserCog } from 'lucide-react'
+import { Home, Edit, RotateCcw, Users, Mail, Phone, Trophy, UserPlus, CalendarDays, Star, PoundSterling, UserCog, Info } from 'lucide-react'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { formatDateUK } from '@/lib/utils'
 
 interface Member {
@@ -148,7 +154,20 @@ export default async function MembersPage({ searchParams }: PageProps) {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <div className="hidden sm:flex gap-2">
+              <div className="hidden sm:flex items-center gap-2">
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/20 text-white border border-white/30 cursor-help">
+                        <CalendarDays className="w-3.5 h-3.5" />
+                        Membership Year: {currentSubscriptionYear}
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom">
+                      <p>Current subscription year for all members</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
                 <RegenerateReferencesButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
                 <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
               </div>
