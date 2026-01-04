@@ -454,19 +454,16 @@ export default function CreateOutingPage() {
                     <Label htmlFor="date">
                       {formData.eventType === 'agm' ? 'Meeting Date' : formData.eventType === 'christmas_dinner' ? 'Dinner Date' : 'Outing Date'} *
                     </Label>
-                    <div className="relative mt-1">
-                      <Calendar className="absolute left-3 top-3 h-4 w-4 text-gray-400 z-10 pointer-events-none" />
-                      <Input
-                        id="date"
-                        name="date"
-                        type="date"
-                        value={formData.date}
-                        onChange={handleInputChange}
-                        required
-                        className="pl-10 w-full max-w-full"
-                        style={{ fontSize: '16px', boxSizing: 'border-box' }}
-                      />
-                    </div>
+                    <Input
+                      id="date"
+                      name="date"
+                      type="date"
+                      value={formData.date}
+                      onChange={handleInputChange}
+                      required
+                      className="mt-1 w-full max-w-full"
+                      style={{ fontSize: '16px' }}
+                    />
                   </div>
 
                   <div>
