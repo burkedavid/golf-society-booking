@@ -25,12 +25,14 @@ export async function GET(request: NextRequest) {
     }
 
     // Fetch all members with their booking statistics
+    // Only select the booking fields we actually use (totalCost, createdAt)
     const members = await prisma.user.findMany({
       where: { role: 'member' },
       include: {
         bookings: {
-          include: {
-            outing: true
+          select: {
+            totalCost: true,
+            createdAt: true
           }
         }
       },

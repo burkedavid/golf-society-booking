@@ -33,7 +33,18 @@ export async function GET(
             userId: true,
             placeholderName: true,
             placeholderHandicap: true,
-            enteredAt: true
+            enteredAt: true,
+            user: {
+              select: {
+                id: true,
+                name: true,
+                memberNumber: true,
+                handicap: true,
+                profileImageUrl: true,
+                phone: true,
+                email: true
+              }
+            }
           }
         },
         matches: {
@@ -53,6 +64,7 @@ export async function GET(
     const userEntry = competition.entries.find(e => e.userId === userId) || null
 
     // Build maps for looking up player info by ID
+    // User data is already included in entries via the relation
     const playerMap = new Map<string, {
       id: string
       name: string
@@ -64,30 +76,19 @@ export async function GET(
       email?: string | null
     }>()
 
-    // Also fetch user data for registered players
-    const userIds = competition.entries.filter(e => e.userId).map(e => e.userId!)
-    const users = await prisma.user.findMany({
-      where: { id: { in: userIds } },
-      select: { id: true, name: true, memberNumber: true, handicap: true, profileImageUrl: true, phone: true, email: true }
-    })
-    const userMap = new Map(users.map(u => [u.id, u]))
-
     for (const entry of competition.entries) {
-      if (entry.userId) {
-        const user = userMap.get(entry.userId)
-        if (user) {
-          // Registered user - map by userId
-          playerMap.set(entry.userId, {
-            id: entry.userId,
-            name: user.name,
-            memberNumber: user.memberNumber,
-            handicap: user.handicap,
-            profileImageUrl: user.profileImageUrl,
-            isPlaceholder: false,
-            phone: user.phone,
-            email: user.email
-          })
-        }
+      if (entry.userId && entry.user) {
+        // Registered user - map by userId, use data from entry.user relation
+        playerMap.set(entry.userId, {
+          id: entry.userId,
+          name: entry.user.name,
+          memberNumber: entry.user.memberNumber,
+          handicap: entry.user.handicap,
+          profileImageUrl: entry.user.profileImageUrl,
+          isPlaceholder: false,
+          phone: entry.user.phone,
+          email: entry.user.email
+        })
       } else if (entry.placeholderName) {
         // Placeholder - map by entry.id
         playerMap.set(entry.id, {

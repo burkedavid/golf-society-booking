@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -165,6 +165,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
   const [outingInfo, setOutingInfo] = useState<OutingInfo | null>(null)
   const [stats, setStats] = useState({ totalPlayers: 0, scoresEntered: 0, didNotPlay: 0 })
   const [countbackWarnings, setCountbackWarnings] = useState<Array<{ position: number; players: string[]; message: string }>>([])
+  const [refreshingLeaderboard, setRefreshingLeaderboard] = useState(false)
 
   // Course setup state
   const [courseSetup, setCourseSetup] = useState<CourseSetup | null>(null)
@@ -524,6 +525,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
   // Fetch leaderboard
   const fetchLeaderboard = useCallback(async () => {
     try {
+      setRefreshingLeaderboard(true)
       const response = await fetch(`/api/admin/outings/${outingId}/leaderboard`)
       if (!response.ok) throw new Error('Failed to fetch leaderboard')
       const data = await response.json()
@@ -538,6 +540,8 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
         title: 'Error',
         description: 'Failed to load leaderboard'
       })
+    } finally {
+      setRefreshingLeaderboard(false)
     }
   }, [outingId, toast])
 
@@ -830,8 +834,8 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
 
   // Auto-assign podium based on leaderboard
   const autoAssignPodium = () => {
-    const eligible = eligiblePlayers.all.filter(p => !p.isGuest || outingInfo?.guestsEligibleForPodium)
-    const sortedByPoints = [...eligible].sort((a, b) => (b.totalPoints ?? 0) - (a.totalPoints ?? 0))
+    // Use memoized podiumEligiblePlayers for better performance
+    const sortedByPoints = [...podiumEligiblePlayers].sort((a, b) => (b.totalPoints ?? 0) - (a.totalPoints ?? 0))
 
     const newWinner = sortedByPoints[0] || null
 
@@ -868,8 +872,26 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
     })
   }
 
-  // Check if there are unsaved changes
-  const hasUnsavedChanges = Object.keys(scoreEdits).length > 0
+  // Memoize expensive calculations to prevent unnecessary re-renders
+  const hasUnsavedChanges = useMemo(() => Object.keys(scoreEdits).length > 0, [scoreEdits])
+
+  // Memoize score entry stats
+  const scoreEntryStats = useMemo(() => ({
+    totalPlayers: players.length,
+    scoresEntered: players.filter(p => p.score?.totalPoints != null || p.score?.didNotPlay).length
+  }), [players])
+
+  // Memoize podium-eligible players for prize assignment
+  const podiumEligiblePlayers = useMemo(() => {
+    if (!outingInfo) return []
+    return eligiblePlayers.all.filter(p => !p.isGuest || outingInfo.guestsEligibleForPodium)
+  }, [eligiblePlayers.all, outingInfo])
+
+  // Memoize selected course to avoid recalculating on every render
+  const selectedCourse = useMemo(() =>
+    courses.find(c => c.id === selectedCourseId),
+    [courses, selectedCourseId]
+  )
 
   if (loading) {
     return (
@@ -878,9 +900,6 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
       </div>
     )
   }
-
-  // Get selected course tees
-  const selectedCourse = courses.find(c => c.id === selectedCourseId)
 
   return (
     <div className="space-y-4">
@@ -1058,10 +1077,10 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
           <div className="flex flex-wrap gap-4 items-center justify-between bg-gray-50 rounded-lg p-3">
             <div className="flex gap-4 text-sm">
               <span className="text-gray-600">
-                <span className="font-semibold">{players.length}</span> players
+                <span className="font-semibold">{scoreEntryStats.totalPlayers}</span> players
               </span>
               <span className="text-gray-600">
-                <span className="font-semibold">{players.filter(p => p.score?.totalPoints != null || p.score?.didNotPlay).length}</span> scores entered
+                <span className="font-semibold">{scoreEntryStats.scoresEntered}</span> scores entered
               </span>
             </div>
             <div className="flex gap-2">
@@ -1347,9 +1366,10 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
               variant="outline"
               size="sm"
               onClick={fetchLeaderboard}
+              disabled={refreshingLeaderboard}
             >
-              <RefreshCw className="w-4 h-4 mr-1" />
-              Refresh
+              <RefreshCw className={`w-4 h-4 mr-1 ${refreshingLeaderboard ? 'animate-spin' : ''}`} />
+              {refreshingLeaderboard ? 'Refreshing...' : 'Refresh'}
             </Button>
           </div>
 

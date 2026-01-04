@@ -1,7 +1,7 @@
 # Performance Optimization Opportunities
 
 **Date:** January 2026
-**Status:** Recommendations for future implementation
+**Status:** Remaining items for future implementation
 
 ---
 
@@ -9,134 +9,26 @@
 
 | Priority | Category | Items | Estimated Impact |
 |----------|----------|-------|------------------|
-| ~~High~~ | ~~Database Indexes~~ | ~~8~~ | ✅ DONE |
-| High | API Query Optimization | 4 | 30-50% less data transfer |
-| ~~High~~ | ~~DB Sort~~ | ~~1~~ | ⚠️ Partial (surname needs JS) |
-| Medium | Frontend Memoization | 4 | Smoother UI interactions |
-| ~~Medium~~ | ~~Code Splitting~~ | ~~2~~ | ✅ DONE (~250KB saved) |
-| Low | Configuration | 3 | 10-20% improvement |
-
----
-
-## High Priority
-
-### 1. Optimize API Response Payloads
-
-#### A. Leaderboard API - Fetch Only Needed Fields
-
-**File:** `app/api/admin/outings/[id]/leaderboard/route.ts`
-
-**Current (fetches all user fields):**
-```typescript
-include: {
-  player: true  // Returns 20+ fields
-}
-```
-
-**Optimized:**
-```typescript
-include: {
-  player: {
-    select: {
-      id: true,
-      name: true,
-      profileImageUrl: true
-    }
-  }
-}
-```
-
-**Impact:** ~80% reduction in response size for leaderboard
-
----
-
-#### B. Admin Members API - Remove Unnecessary Nested Data
-
-**File:** `app/api/admin/members/route.ts`
-
-**Issue:** Fetches full `outing` objects for every booking just to count them.
-
-**Current:**
-```typescript
-include: {
-  bookings: {
-    include: { outing: true }  // Full outing data for counting
-  }
-}
-```
-
-**Optimized:**
-```typescript
-include: {
-  _count: {
-    select: { bookings: true }
-  }
-}
-```
-
-**Impact:** For 100 members × 10 bookings = 1000 fewer outing objects transferred
-
----
-
-#### C. Competition API - Remove Redundant User Fetch
-
-**File:** `app/api/admin/competitions/[id]/route.ts` (Lines 69-72)
-
-**Issue:** Fetches users twice - once in entries include, once separately.
-
-```typescript
-// REDUNDANT: entries.user already fetched above
-const userIds = competition.entries.filter(e => e.userId).map(e => e.userId!)
-const users = await prisma.user.findMany({ where: { id: { in: userIds } } })
-```
-
-**Fix:** Remove the second query, use `entries.user` data directly.
-
-**Impact:** Eliminates 1 database query per request
-
----
-
-### ~~2. Sort in Database, Not JavaScript~~ - PARTIALLY IMPLEMENTED
-
-**File:** `app/api/members/directory/route.ts`
-**Status:** Optimized where possible (January 2026)
-
-**What was done:**
-- Added `orderBy: { name: 'asc' }` to database query for initial sorting
-- JS sort still required because members are sorted by **surname** (last word in name)
-- Database cannot parse surnames from "First Last" format without raw SQL
-
-**Why JS sort is still needed:**
-```
-Database sort: "Adam Smith", "John Burke", "Seamus O'Sullivan"
-Required sort: "Burke, John", "O'Sullivan, Seamus", "Smith, Adam"
-```
-
-**Mitigations in place:**
-- Route is cached for 5 minutes (`revalidate = 300`)
-- Browser caches for 2 minutes with stale-while-revalidate
-- Member count is typically < 200, so JS sort is negligible
+| Medium | Frontend Memoization | 3 remaining | Smoother UI interactions |
+| Low | Configuration & Caching | 5 | 10-20% improvement |
 
 ---
 
 ## Medium Priority
 
-### 3. Add React Memoization to Heavy Components
-
-#### A. Scores Tab - Memoize Leaderboard Calculation
+### ~~1. Scores Tab - Memoize Calculations~~ - IMPLEMENTED
 
 **File:** `components/scores-tab.tsx`
+**Status:** DONE (January 2026)
 
-```typescript
-// Add memoization for expensive calculations
-const sortedLeaderboard = useMemo(() => {
-  return buildLeaderboard(scores)
-}, [scores])
+**What was done:**
+- Added `useMemo` for `hasUnsavedChanges` calculation
+- Added `useMemo` for `scoreEntryStats` (player count, scores entered)
+- Added `useMemo` for `podiumEligiblePlayers` (filtered players for prize assignment)
+- Added `useMemo` for `selectedCourse` lookup
+- Updated `autoAssignPodium` to use memoized `podiumEligiblePlayers`
 
-const prizeEligible = useMemo(() => {
-  return getPodiumEligiblePlayers(sortedLeaderboard, guestsEligibleForPodium)
-}, [sortedLeaderboard, guestsEligibleForPodium])
-```
+**Impact:** Prevents unnecessary recalculations on every render
 
 ---
 
@@ -168,37 +60,7 @@ const matchesByRound = useMemo(() => {
 
 ---
 
-### ~~4. Lazy Load Heavy Libraries~~ - IMPLEMENTED
-
-**File:** `components/admin-booking-page-client.tsx`
-**Status:** DONE (January 2026)
-
-**What was done:**
-- Replaced static imports with `next/dynamic` for PDFGenerator and ExcelGenerator
-- Added loading states with animated icons while libraries load
-- Set `ssr: false` since PDF/Excel generation is client-only
-
-**Implementation:**
-```typescript
-const PDFGenerator = dynamic(
-  () => import('@/components/pdf-generator').then(mod => ({ default: mod.PDFGenerator })),
-  {
-    ssr: false,
-    loading: () => (
-      <Button variant="outline" size="sm" disabled className="gap-2">
-        <FileText className="w-4 h-4 animate-pulse" />
-        <span className="hidden sm:inline">Loading...</span>
-      </Button>
-    )
-  }
-)
-```
-
-**Impact:** ~250KB removed from initial bundle - jsPDF and XLSX only load when user visits admin booking page
-
----
-
-### 5. Use React.memo for List Items
+### 2. Use React.memo for List Items
 
 **Pattern:** Wrap booking cards, score entries, and match cards.
 
@@ -217,7 +79,7 @@ export const BookingCard = memo(function BookingCard({ booking, onEdit }) {
 
 ## Low Priority
 
-### 6. Optimize Next.js Configuration
+### 3. Optimize Next.js Configuration
 
 **File:** `next.config.js`
 
@@ -239,7 +101,7 @@ const nextConfig = {
 
 ---
 
-### 7. Optimize Icon Imports
+### 4. Optimize Icon Imports
 
 **Current pattern (imports all icons):**
 ```typescript
@@ -255,7 +117,7 @@ import { Users, Calendar, Trophy } from 'lucide-react'
 
 ---
 
-### 8. Image Optimization with next/image
+### 5. Image Optimization with next/image
 
 **File:** `components/profile-avatar.tsx`
 
@@ -285,7 +147,7 @@ import Image from 'next/image'
 
 ---
 
-### 9. Shorten Transaction Scope
+### 6. Shorten Transaction Scope
 
 **File:** `app/api/bookings/route.ts`
 
@@ -309,7 +171,7 @@ await prisma.$transaction(async (tx) => {
 
 ---
 
-### 10. Increase Cache Duration for Stable Data
+### 7. Increase Cache Duration for Stable Data
 
 **File:** `app/api/members/directory/route.ts`
 
@@ -327,26 +189,26 @@ export const revalidate = 3600 // 1 hour (member directory rarely changes)
 
 ## Quick Wins Checklist
 
-| Task | File | Time | Status |
-|------|------|------|--------|
-| ~~Add database indexes~~ | ~~`prisma/schema.prisma`~~ | ~~10 min~~ | ✅ Done |
-| ~~Sort in database~~ | ~~`app/api/members/directory/route.ts`~~ | ~~5 min~~ | ⚠️ Partial (surname sort needs JS) |
-| Add `select` to leaderboard API | `app/api/admin/outings/[id]/leaderboard/route.ts` | 5 min | |
-| Remove redundant user fetch | `app/api/admin/competitions/[id]/route.ts` | 5 min | |
-| Add `useMemo` to scores tab | `components/scores-tab.tsx` | 15 min | |
-| Enable compression in next.config | `next.config.js` | 2 min | |
-| Increase directory cache to 1 hour | `app/api/members/directory/route.ts` | 1 min | |
+| Task | File | Priority |
+|------|------|----------|
+| Add `useMemo` to booking page | `components/admin-booking-page-client.tsx` | Medium |
+| Add `useMemo` to bracket | `components/competition-bracket.tsx` | Medium |
+| Enable compression in next.config | `next.config.js` | Low |
+| Increase directory cache to 1 hour | `app/api/members/directory/route.ts` | Low |
 
 ---
 
-## Monitoring Recommendations
+## Completed Optimizations (January 2026)
 
-After implementing optimizations:
-
-1. **Database:** Use Prisma metrics or database EXPLAIN to verify index usage
-2. **Bundle:** Run `npm run build` and check `.next/analyze` for bundle sizes
-3. **API:** Add timing logs to measure response times before/after
-4. **Frontend:** Use React DevTools Profiler to verify reduced re-renders
+| Optimization | Impact |
+|--------------|--------|
+| Database indexes (8 added) | Faster queries on User, Booking, CompetitionEntry, Match |
+| DB sort for member directory | Partial - surname sort still needs JS |
+| Leaderboard API field selection | ~80% reduction in response size |
+| Competition API redundant fetch removed | 1 fewer DB query per request |
+| Lazy load PDF/Excel generators | ~250KB removed from initial bundle |
+| Admin Members API optimized | Removed unused outing data, select only needed booking fields |
+| Scores Tab memoization | Prevents recalculations on every render |
 
 ---
 
