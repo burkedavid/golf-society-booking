@@ -265,23 +265,18 @@ export default async function Dashboard() {
                   <Trophy className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
                 </div>
                 <div>
-                  {session.user.handicapCut > 0 ? (
-                    <>
-                      <p className="text-[9px] sm:text-[10px] font-medium text-amber-700 leading-tight">Handicap</p>
-                      <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">
-                        {(session.user.handicap - session.user.handicapCut).toFixed(1)}
-                      </p>
-                      <p className="text-[9px] sm:text-[10px] text-amber-600">
-                        <span className="font-semibold">↓{session.user.handicapCut}</span>
-                        <span className="hidden sm:inline ml-1">cut</span>
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-[10px] sm:text-xs font-medium text-yellow-700 leading-tight">Handicap</p>
-                      <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{session.user.handicap}</p>
-                    </>
-                  )}
+                  <p className={`text-[10px] sm:text-xs font-medium leading-tight ${
+                    session.user.handicapCut > 0 ? 'text-amber-700' : 'text-yellow-700'
+                  }`}>Handicap</p>
+                  <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900 flex items-center justify-center gap-0.5">
+                    {session.user.handicapCut > 0
+                      ? (session.user.handicap - session.user.handicapCut).toFixed(1)
+                      : session.user.handicap
+                    }
+                    {session.user.handicapCut > 0 && (
+                      <span className="text-[10px] sm:text-xs text-amber-600 font-semibold">↓{session.user.handicapCut}<span className="hidden sm:inline"> cut</span></span>
+                    )}
+                  </p>
                 </div>
               </div>
             </CardContent>
