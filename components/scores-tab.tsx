@@ -57,6 +57,7 @@ interface Player {
   isGuest: boolean
   handicap: number | null
   handicapCut: number | null
+  cutFromThisOuting: boolean
   profileImageUrl: string | null
   bookingId: string
   score: Score | null
@@ -1117,21 +1118,25 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                        {/* Show handicap - only show cut if it existed BEFORE this outing */}
                         {player.handicap != null && (
                           <span className="text-xs text-gray-500">
-                            {player.handicapCut ? (
-                              <>
-                                <span title="Handicap Index (with cut applied)">H: <span className="text-amber-700 font-medium">{player.handicap - player.handicapCut}</span></span>
-                                <span className="text-amber-600 ml-0.5" title={`Official ${player.handicap}, cut ${player.handicapCut}`}>↓{player.handicapCut}</span>
-                              </>
+                            {player.handicapCut && !player.cutFromThisOuting ? (
+                              // Cut existed before this outing - show it as it affected their play
+                              <span title={`Official ${player.handicap} with ${player.handicapCut} cut = ${player.handicap - player.handicapCut}`}>
+                                H: <span className="text-amber-700 font-medium">{player.handicap - player.handicapCut}</span>
+                                <span className="text-amber-600 ml-0.5">↓{player.handicapCut}</span>
+                              </span>
                             ) : (
+                              // No cut, or cut came FROM this outing - show official handicap
                               <span title="Handicap Index">H: {player.handicap}</span>
                             )}
-                            {player.score?.playingHandicap != null && (
-                              <span className="ml-1.5 text-green-700" title="Playing handicap for this course">
-                                Play: <span className="font-medium">{player.score.playingHandicap}</span>
-                              </span>
-                            )}
+                          </span>
+                        )}
+                        {/* Show playing handicap if score exists */}
+                        {player.score?.playingHandicap != null && (
+                          <span className="text-xs text-green-700" title="Playing handicap used on the day">
+                            Play: <span className="font-medium">{player.score.playingHandicap}</span>
                           </span>
                         )}
                         {player.score?.enteredByMember && (

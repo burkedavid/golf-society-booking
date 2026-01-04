@@ -110,6 +110,7 @@ export async function GET(
                 name: true,
                 handicap: true,
                 handicapCut: true,
+                handicapCutReason: true,
                 profileImageUrl: true,
               }
             }
@@ -141,6 +142,7 @@ export async function GET(
       isGuest: boolean
       handicap: number | null
       handicapCut: number | null
+      cutFromThisOuting: boolean
       profileImageUrl: string | null
       bookingId: string
       score: typeof outing.scores[0] | null
@@ -149,12 +151,15 @@ export async function GET(
     for (const booking of outing.bookings) {
       // Add member
       const memberScore = outing.scores.find(s => s.playerId === booking.user.id)
+      // Check if their cut came from THIS outing (so it didn't affect their play)
+      const cutFromThisOuting = booking.user.handicapCutReason?.includes(`Won ${outing.name}`) || false
       players.push({
         id: booking.user.id,
         name: booking.user.name,
         isGuest: false,
         handicap: booking.user.handicap,
         handicapCut: booking.user.handicapCut,
+        cutFromThisOuting,
         profileImageUrl: booking.user.profileImageUrl,
         bookingId: booking.id,
         score: memberScore || null,
@@ -170,6 +175,7 @@ export async function GET(
           isGuest: true,
           handicap: guest.handicap ?? null,
           handicapCut: null,
+          cutFromThisOuting: false,
           profileImageUrl: null,
           bookingId: booking.id,
           score: guestScore || null,
