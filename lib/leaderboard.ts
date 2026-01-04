@@ -349,12 +349,14 @@ export function suggestPrizeAssignments(
  * @param assignments Prize assignments to validate
  * @param leaderboard Leaderboard to validate against
  * @param scoresFinalized Whether scores are finalized
+ * @param guestsEligibleForPodium Whether guests can win podium prizes (optional, defaults to true)
  * @returns Validation result
  */
 export function validatePrizeAssignments(
   assignments: Partial<PrizeAssignments>,
   leaderboard: LeaderboardEntry[],
-  scoresFinalized: boolean
+  scoresFinalized: boolean,
+  guestsEligibleForPodium: boolean = true
 ): { valid: boolean; errors: string[] } {
   const errors: string[] = []
 
@@ -364,6 +366,7 @@ export function validatePrizeAssignments(
   }
 
   const validIds = new Set(leaderboard.map(l => l.id))
+  const scoreMap = new Map(leaderboard.map(l => [l.id, l]))
 
   // Check each assignment is a valid score ID
   const prizeFields: (keyof PrizeAssignments)[] = [
@@ -379,9 +382,27 @@ export function validatePrizeAssignments(
 
   // Check bestGuest is actually a guest
   if (assignments.bestGuestId) {
-    const bestGuest = leaderboard.find(l => l.id === assignments.bestGuestId)
+    const bestGuest = scoreMap.get(assignments.bestGuestId)
     if (bestGuest && !bestGuest.isGuest) {
       errors.push('Best Guest prize must be assigned to a guest')
+    }
+  }
+
+  // Check guests can't win podium if not eligible
+  if (!guestsEligibleForPodium) {
+    const podiumAssignments = [
+      { id: assignments.winnerId, position: '1st' },
+      { id: assignments.runnerUpId, position: '2nd' },
+      { id: assignments.thirdId, position: '3rd' }
+    ]
+
+    for (const { id, position } of podiumAssignments) {
+      if (id) {
+        const entry = scoreMap.get(id)
+        if (entry?.isGuest) {
+          errors.push(`Guest cannot be assigned ${position} place - guests are not eligible for podium`)
+        }
+      }
     }
   }
 

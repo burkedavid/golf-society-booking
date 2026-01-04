@@ -815,6 +815,130 @@ describe('validatePrizeAssignments', () => {
 
     expect(result.valid).toBe(true)
   })
+
+  describe('guest podium eligibility', () => {
+    it('allows guest on podium when guestsEligibleForPodium is true', () => {
+      const scores = [
+        createScore('1', 'Guest Winner', 42, { isGuest: true }),
+        createScore('2', 'Member', 38)
+      ]
+      const leaderboard = buildLeaderboard(scores)
+
+      const result = validatePrizeAssignments(
+        { winnerId: '1' },
+        leaderboard,
+        false,
+        true // guests eligible
+      )
+
+      expect(result.valid).toBe(true)
+    })
+
+    it('fails when guest assigned 1st place and guests not eligible', () => {
+      const scores = [
+        createScore('1', 'Guest Winner', 42, { isGuest: true }),
+        createScore('2', 'Member', 38)
+      ]
+      const leaderboard = buildLeaderboard(scores)
+
+      const result = validatePrizeAssignments(
+        { winnerId: '1' },
+        leaderboard,
+        false,
+        false // guests NOT eligible
+      )
+
+      expect(result.valid).toBe(false)
+      expect(result.errors[0]).toContain('Guest cannot be assigned 1st place')
+    })
+
+    it('fails when guest assigned 2nd place and guests not eligible', () => {
+      const scores = [
+        createScore('1', 'Member', 42),
+        createScore('2', 'Guest Runner Up', 38, { isGuest: true })
+      ]
+      const leaderboard = buildLeaderboard(scores)
+
+      const result = validatePrizeAssignments(
+        { winnerId: '1', runnerUpId: '2' },
+        leaderboard,
+        false,
+        false
+      )
+
+      expect(result.valid).toBe(false)
+      expect(result.errors[0]).toContain('Guest cannot be assigned 2nd place')
+    })
+
+    it('fails when guest assigned 3rd place and guests not eligible', () => {
+      const scores = [
+        createScore('1', 'Member 1', 42),
+        createScore('2', 'Member 2', 40),
+        createScore('3', 'Guest Third', 38, { isGuest: true })
+      ]
+      const leaderboard = buildLeaderboard(scores)
+
+      const result = validatePrizeAssignments(
+        { winnerId: '1', runnerUpId: '2', thirdId: '3' },
+        leaderboard,
+        false,
+        false
+      )
+
+      expect(result.valid).toBe(false)
+      expect(result.errors[0]).toContain('Guest cannot be assigned 3rd place')
+    })
+
+    it('defaults to guests eligible when parameter not provided', () => {
+      const scores = [createScore('1', 'Guest', 42, { isGuest: true })]
+      const leaderboard = buildLeaderboard(scores)
+
+      // Not passing guestsEligibleForPodium - should default to true
+      const result = validatePrizeAssignments(
+        { winnerId: '1' },
+        leaderboard,
+        false
+      )
+
+      expect(result.valid).toBe(true)
+    })
+
+    it('allows member on podium regardless of guest eligibility setting', () => {
+      const scores = [
+        createScore('1', 'Member', 42),
+        createScore('2', 'Guest', 38, { isGuest: true })
+      ]
+      const leaderboard = buildLeaderboard(scores)
+
+      const result = validatePrizeAssignments(
+        { winnerId: '1' },
+        leaderboard,
+        false,
+        false // guests not eligible, but member should be fine
+      )
+
+      expect(result.valid).toBe(true)
+    })
+
+    it('reports multiple errors for multiple guest podium assignments', () => {
+      const scores = [
+        createScore('1', 'Guest 1', 42, { isGuest: true }),
+        createScore('2', 'Guest 2', 40, { isGuest: true }),
+        createScore('3', 'Guest 3', 38, { isGuest: true })
+      ]
+      const leaderboard = buildLeaderboard(scores)
+
+      const result = validatePrizeAssignments(
+        { winnerId: '1', runnerUpId: '2', thirdId: '3' },
+        leaderboard,
+        false,
+        false
+      )
+
+      expect(result.valid).toBe(false)
+      expect(result.errors).toHaveLength(3)
+    })
+  })
 })
 
 // ============================================================================

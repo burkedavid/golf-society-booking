@@ -41,11 +41,11 @@ tests/
 | `lib/booking.ts` | 100 | 99.26% | Guest limits, capacity, meal validation, payment references |
 | `lib/stableford.ts` | 113 | 97.93% | WHS handicap calculations, Stableford points, countback |
 | `lib/matchplay.ts` | 71 | 100% | Bracket generation, seeding algorithm, match progression |
-| `lib/leaderboard.ts` | 77 | 100% | Position calculation, tie detection, prize eligibility |
+| `lib/leaderboard.ts` | 84 | 100% | Position calculation, tie detection, prize eligibility, guest podium validation |
 | `lib/utils.ts` | 52 | 100% | Date formatting, JSON parsing, error handling |
 | `lib/image-processing.ts` | 40 | 25.88% | Image signature validation (magic bytes) |
 
-**Total: 453 tests**
+**Total: 426 tests**
 
 ## What's Tested
 
