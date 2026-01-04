@@ -105,13 +105,46 @@ export default function SignInPage() {
       if (result?.error) {
         setError('Invalid email or password')
       } else {
-        // Blur active input to dismiss keyboard and reset viewport scroll on mobile
+        // Blur active input to dismiss keyboard on mobile
         if (document.activeElement instanceof HTMLElement) {
           document.activeElement.blur()
         }
-        // Small delay to let the viewport reset after keyboard dismissal
-        await new Promise(resolve => setTimeout(resolve, 100))
-        window.scrollTo(0, 0)
+
+        // Wait for visual viewport to stabilize (keyboard fully dismissed)
+        // This is more reliable than a fixed timeout
+        await new Promise<void>(resolve => {
+          const startHeight = window.visualViewport?.height ?? window.innerHeight
+          let stableCount = 0
+
+          const checkViewport = () => {
+            const currentHeight = window.visualViewport?.height ?? window.innerHeight
+            // Viewport is stable when height stops changing (keyboard gone)
+            if (currentHeight >= startHeight) {
+              stableCount++
+              if (stableCount >= 2) {
+                resolve()
+                return
+              }
+            } else {
+              stableCount = 0
+            }
+            // Keep checking, but timeout after 500ms max
+            if (stableCount < 2) {
+              setTimeout(checkViewport, 100)
+            }
+          }
+
+          // Start checking after initial delay for keyboard to begin closing
+          setTimeout(checkViewport, 100)
+
+          // Fallback timeout in case viewport API isn't working
+          setTimeout(resolve, 500)
+        })
+
+        // Force scroll to top before navigation
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+        document.documentElement.scrollTop = 0
+        document.body.scrollTop = 0
 
         // Get the session to determine redirect
         const session = await getSession()
