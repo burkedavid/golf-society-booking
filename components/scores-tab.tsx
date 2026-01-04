@@ -48,7 +48,8 @@ import {
   Clock,
   Settings2,
   Eye,
-  Loader2
+  Loader2,
+  Info
 } from 'lucide-react'
 
 interface Player {
@@ -980,6 +981,10 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                     </SelectContent>
                   </Select>
                 </div>
+              </div>
+              <div className="flex items-start gap-2 p-2 bg-amber-50 border border-amber-200 rounded text-xs text-amber-800">
+                <Info className="w-3.5 h-3.5 mt-0.5 flex-shrink-0" />
+                <p>Verify ratings match the scorecard on the day - they may have changed.</p>
               </div>
               <div className="flex gap-2">
                 <Button

@@ -18,6 +18,7 @@
     "db:studio": "prisma studio",
     "db:seed": "node prisma/seed.cjs",
     "db:seed:production": "node prisma/seed-production.cjs",
+    "db:seed:courses": "node scripts/seed-courses.cjs",
     "db:reset": "node scripts/reset-to-seed.cjs",
     "db:migrate:reset": "node scripts/safe-migrate-reset.cjs",
     "db:migrate:reset:unsafe": "prisma migrate reset",

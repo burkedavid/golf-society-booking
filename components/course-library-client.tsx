@@ -27,7 +27,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
-import { Plus, Edit, Trash2, MapPin, Flag, Loader2, AlertCircle } from 'lucide-react'
+import { Plus, Edit, Trash2, MapPin, Flag, Loader2, AlertCircle, Info } from 'lucide-react'
 
 // Empty template for new tees - user must fill in actual course data
 const EMPTY_HOLE_TEMPLATE: HoleSetup[] = Array.from({ length: 18 }, (_, i) => ({
@@ -335,6 +335,14 @@ export function CourseLibraryClient() {
           <Plus className="w-4 h-4 mr-2" />
           Add Course
         </Button>
+      </div>
+
+      {/* Data freshness notice */}
+      <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800">
+        <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />
+        <p>
+          Course ratings and stroke indexes may change. Always verify against the scorecard on the day.
+        </p>
       </div>
 
       {/* Courses List */}
