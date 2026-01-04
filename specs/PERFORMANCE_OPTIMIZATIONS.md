@@ -13,7 +13,7 @@
 | High | API Query Optimization | 4 | 30-50% less data transfer |
 | ~~High~~ | ~~DB Sort~~ | ~~1~~ | ⚠️ Partial (surname needs JS) |
 | Medium | Frontend Memoization | 4 | Smoother UI interactions |
-| Medium | Code Splitting | 2 | 200KB+ smaller initial bundle |
+| ~~Medium~~ | ~~Code Splitting~~ | ~~2~~ | ✅ DONE (~250KB saved) |
 | Low | Configuration | 3 | 10-20% improvement |
 
 ---
@@ -168,37 +168,33 @@ const matchesByRound = useMemo(() => {
 
 ---
 
-### 4. Lazy Load Heavy Libraries
+### ~~4. Lazy Load Heavy Libraries~~ - IMPLEMENTED
 
-**Files:**
-- `components/pdf-generator.tsx`
-- `components/excel-generator.tsx`
+**File:** `components/admin-booking-page-client.tsx`
+**Status:** DONE (January 2026)
 
-**Issue:** jsPDF (~150KB) and XLSX (~100KB) loaded on every page.
+**What was done:**
+- Replaced static imports with `next/dynamic` for PDFGenerator and ExcelGenerator
+- Added loading states with animated icons while libraries load
+- Set `ssr: false` since PDF/Excel generation is client-only
 
-**Solution:** Use Next.js dynamic imports:
-
+**Implementation:**
 ```typescript
-import dynamic from 'next/dynamic'
-
 const PDFGenerator = dynamic(
-  () => import('@/components/pdf-generator'),
+  () => import('@/components/pdf-generator').then(mod => ({ default: mod.PDFGenerator })),
   {
     ssr: false,
-    loading: () => <Button disabled>Loading PDF...</Button>
-  }
-)
-
-const ExcelGenerator = dynamic(
-  () => import('@/components/excel-generator'),
-  {
-    ssr: false,
-    loading: () => <Button disabled>Loading Excel...</Button>
+    loading: () => (
+      <Button variant="outline" size="sm" disabled className="gap-2">
+        <FileText className="w-4 h-4 animate-pulse" />
+        <span className="hidden sm:inline">Loading...</span>
+      </Button>
+    )
   }
 )
 ```
 
-**Impact:** 250KB+ smaller initial bundle, faster page loads
+**Impact:** ~250KB removed from initial bundle - jsPDF and XLSX only load when user visits admin booking page
 
 ---
 

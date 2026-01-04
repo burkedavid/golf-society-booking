@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
+import dynamic from 'next/dynamic'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -10,14 +11,39 @@ import { BookingEditModal } from '@/components/booking-edit-modal'
 import { MealEditModal } from '@/components/meal-edit-modal'
 import { AdminBookingClient } from '@/components/admin-booking-client'
 import { BookingDeleteButton } from '@/components/booking-delete-button'
-import { PDFGenerator } from '@/components/pdf-generator'
-import { ExcelGenerator } from '@/components/excel-generator'
 import { ProfileAvatar } from '@/components/profile-avatar'
 import { ScoresTab } from '@/components/scores-tab'
-import { Home, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail } from 'lucide-react'
+import { Home, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail, FileText, FileSpreadsheet } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK, formatDateShort } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
+
+// Lazy load heavy PDF/Excel libraries (~250KB combined) - only loaded when needed
+const PDFGenerator = dynamic(
+  () => import('@/components/pdf-generator').then(mod => ({ default: mod.PDFGenerator })),
+  {
+    ssr: false,
+    loading: () => (
+      <Button variant="outline" size="sm" disabled className="gap-2">
+        <FileText className="w-4 h-4 animate-pulse" />
+        <span className="hidden sm:inline">Loading...</span>
+      </Button>
+    )
+  }
+)
+
+const ExcelGenerator = dynamic(
+  () => import('@/components/excel-generator').then(mod => ({ default: mod.ExcelGenerator })),
+  {
+    ssr: false,
+    loading: () => (
+      <Button variant="outline" size="sm" disabled className="gap-2">
+        <FileSpreadsheet className="w-4 h-4 animate-pulse" />
+        <span className="hidden sm:inline">Loading...</span>
+      </Button>
+    )
+  }
+)
 
 interface AdminBookingPageClientProps {
   outing: {
