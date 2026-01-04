@@ -41,6 +41,26 @@
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }
+
+    /* Fix iOS date inputs expanding beyond container */
+    input[type="date"] {
+      min-width: 0 !important;
+      max-width: 100% !important;
+      width: 100% !important;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    input[type="date"]::-webkit-date-and-time-value {
+      text-align: left;
+      min-width: 0;
+    }
+
+    input[type="datetime-local"] {
+      min-width: 0 !important;
+      max-width: 100% !important;
+      width: 100% !important;
+    }
   }
 
   /* Android-specific font rendering improvements */

@@ -450,12 +450,12 @@ export default function CreateOutingPage() {
 
                 {/* Date and Time */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="min-w-0">
+                  <div className="min-w-0 overflow-hidden">
                     <Label htmlFor="date">
                       {formData.eventType === 'agm' ? 'Meeting Date' : formData.eventType === 'christmas_dinner' ? 'Dinner Date' : 'Outing Date'} *
                     </Label>
                     <div className="relative mt-1">
-                      <Calendar className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                      <Calendar className="absolute left-3 top-3 h-4 w-4 text-gray-400 z-10 pointer-events-none" />
                       <Input
                         id="date"
                         name="date"
@@ -463,8 +463,8 @@ export default function CreateOutingPage() {
                         value={formData.date}
                         onChange={handleInputChange}
                         required
-                        className="pl-10 w-full"
-                        style={{ fontSize: '16px' }}
+                        className="pl-10 w-full max-w-full"
+                        style={{ fontSize: '16px', boxSizing: 'border-box' }}
                       />
                     </div>
                   </div>
@@ -564,7 +564,7 @@ export default function CreateOutingPage() {
                 </div>
 
                 {/* Registration Deadline */}
-                <div className="min-w-0">
+                <div className="min-w-0 overflow-hidden">
                   <Label htmlFor="registrationDeadline">Registration Deadline {formData.status !== 'draft' && '*'}</Label>
                   <Input
                     id="registrationDeadline"
@@ -573,8 +573,8 @@ export default function CreateOutingPage() {
                     value={formData.registrationDeadline}
                     onChange={handleInputChange}
                     required={formData.status !== 'draft'}
-                    className="mt-1 w-full"
-                    style={{ fontSize: '16px' }}
+                    className="mt-1 w-full max-w-full"
+                    style={{ fontSize: '16px', boxSizing: 'border-box' }}
                   />
                   <p className="text-sm text-gray-500 mt-1">
                     {formData.status === 'draft'
