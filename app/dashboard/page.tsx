@@ -8,6 +8,7 @@ import { prisma } from '@/lib/db'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
+import { ScrollToTop } from '@/components/scroll-to-top'
 import { CalendarDays, Users, Clock, MapPin, Trophy, Star, TrendingUp, PoundSterling, TreePine, UserCheck, History, ChevronDown, Settings } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 
@@ -152,6 +153,7 @@ export default async function Dashboard() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
+      <ScrollToTop />
       {/* Header with Golf Theme */}
       <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
