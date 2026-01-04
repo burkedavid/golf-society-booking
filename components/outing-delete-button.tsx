@@ -70,28 +70,32 @@ export function OutingDeleteButton({ outingId, outingName, bookingCount }: Outin
               <AlertTriangle className="w-5 h-5 mr-2" />
               Delete Outing
             </DialogTitle>
-            <DialogDescription className="space-y-3">
-              <p>
-                Are you sure you want to delete <strong>"{outingName}"</strong>?
-              </p>
-              
-              {bookingCount > 0 && (
+            <DialogDescription asChild>
+              <div className="text-sm text-muted-foreground space-y-3">
+                <p>
+                  Are you sure you want to delete <strong>"{outingName}"</strong>?
+                </p>
+
                 <div className="bg-red-50 border border-red-200 rounded-lg p-3">
                   <p className="text-red-800 font-medium">
                     ⚠️ This will permanently delete:
                   </p>
                   <ul className="text-red-700 text-sm mt-2 space-y-1">
-                    <li>• {bookingCount} booking{bookingCount !== 1 ? 's' : ''}</li>
-                    <li>• All guest information</li>
-                    <li>• All meal selections</li>
-                    <li>• All payment records</li>
+                    {bookingCount > 0 && (
+                      <li>• {bookingCount} booking{bookingCount !== 1 ? 's' : ''} with guest info</li>
+                    )}
+                    <li>• All scores and leaderboard data</li>
+                    <li>• Prize assignments</li>
+                    <li>• Meal selections</li>
+                    <li>• Payment records</li>
+                    <li>• Course setup</li>
                   </ul>
                 </div>
-              )}
-              
-              <p className="text-gray-600 text-sm">
-                This action cannot be undone. All data associated with this outing will be permanently removed.
-              </p>
+
+                <p className="text-gray-600 text-sm">
+                  This action cannot be undone. All data associated with this outing will be permanently removed.
+                </p>
+              </div>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-col sm:flex-row gap-2">

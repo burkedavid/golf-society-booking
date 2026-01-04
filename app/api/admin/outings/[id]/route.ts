@@ -152,19 +152,37 @@ export async function DELETE(
     }
 
     // Delete all associated data in the correct order (due to foreign key constraints)
-    // 1. Delete all bookings (this will cascade to delete guest data and meal data)
-    await prisma.booking.deleteMany({
-      where: { outingId: id }
-    })
+    // Use transaction to ensure atomic deletion
+    await prisma.$transaction(async (tx) => {
+      // 1. Delete hole scores (child of scores)
+      await tx.holeScore.deleteMany({
+        where: { score: { outingId: id } }
+      })
 
-    // 2. Delete menu items
-    await prisma.menu.deleteMany({
-      where: { outingId: id }
-    })
+      // 2. Delete scores (has player stats, prizes, etc.)
+      await tx.score.deleteMany({
+        where: { outingId: id }
+      })
 
-    // 3. Finally delete the outing
-    await prisma.outing.delete({
-      where: { id: id }
+      // 3. Delete course setup (tee selection for the outing)
+      await tx.courseSetup.deleteMany({
+        where: { outingId: id }
+      })
+
+      // 4. Delete all bookings (guest data, meal selections, payment records)
+      await tx.booking.deleteMany({
+        where: { outingId: id }
+      })
+
+      // 5. Delete menu
+      await tx.menu.deleteMany({
+        where: { outingId: id }
+      })
+
+      // 6. Finally delete the outing
+      await tx.outing.delete({
+        where: { id: id }
+      })
     })
 
     return NextResponse.json({ 

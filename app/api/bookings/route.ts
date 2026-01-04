@@ -19,7 +19,7 @@ const mealChoiceSchema = z.object({
 
 const bookingSchema = z.object({
   outingId: z.string(),
-  guestCount: z.number().min(0).max(3),
+  guestCount: z.number().min(0).max(5),
   guestNames: z.array(z.string()).optional(),
   guestHandicaps: z.array(z.number()).optional(),
   memberMeals: mealChoiceSchema.optional(),

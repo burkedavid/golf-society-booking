@@ -53,6 +53,44 @@ export async function POST(
 
     const { winnerId, runnerUpId, thirdId, bestGuestId, longestDriveId, nearestPinId } = validation.data
 
+    // Fetch scores being assigned to validate eligibility
+    const scoreIdsToValidate = [winnerId, runnerUpId, thirdId, bestGuestId, longestDriveId, nearestPinId].filter(Boolean) as string[]
+
+    if (scoreIdsToValidate.length > 0) {
+      const scoresToValidate = await prisma.score.findMany({
+        where: { id: { in: scoreIdsToValidate } },
+        select: { id: true, isGuest: true, guestName: true, player: { select: { name: true } } }
+      })
+
+      const scoreMap = new Map(scoresToValidate.map(s => [s.id, s]))
+
+      // Validate: Guests can't win podium if guestsEligibleForPodium is false
+      if (!outing.guestsEligibleForPodium) {
+        const podiumIds = [winnerId, runnerUpId, thirdId].filter(Boolean) as string[]
+        for (const podiumId of podiumIds) {
+          const score = scoreMap.get(podiumId)
+          if (score?.isGuest) {
+            const guestName = score.guestName || 'Guest'
+            const position = podiumId === winnerId ? '1st' : podiumId === runnerUpId ? '2nd' : '3rd'
+            return NextResponse.json({
+              error: `${guestName} cannot be assigned ${position} place - guests are not eligible for podium prizes in this outing`
+            }, { status: 400 })
+          }
+        }
+      }
+
+      // Validate: Best Guest must actually be a guest
+      if (bestGuestId) {
+        const bestGuestScore = scoreMap.get(bestGuestId)
+        if (bestGuestScore && !bestGuestScore.isGuest) {
+          const memberName = bestGuestScore.player?.name || 'Member'
+          return NextResponse.json({
+            error: `${memberName} cannot be assigned Best Guest - they are a member, not a guest`
+          }, { status: 400 })
+        }
+      }
+    }
+
     // Clear all existing prize assignments for this outing
     await prisma.score.updateMany({
       where: { outingId },
