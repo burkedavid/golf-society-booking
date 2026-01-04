@@ -450,7 +450,7 @@ export default function CreateOutingPage() {
 
                 {/* Date and Time */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
+                  <div className="min-w-0">
                     <Label htmlFor="date">
                       {formData.eventType === 'agm' ? 'Meeting Date' : formData.eventType === 'christmas_dinner' ? 'Dinner Date' : 'Outing Date'} *
                     </Label>
@@ -463,7 +463,7 @@ export default function CreateOutingPage() {
                         value={formData.date}
                         onChange={handleInputChange}
                         required
-                        className="pl-10"
+                        className="pl-10 w-full"
                         style={{ fontSize: '16px' }}
                       />
                     </div>
@@ -486,6 +486,32 @@ export default function CreateOutingPage() {
                     )}
                   </div>
                 </div>
+
+                {/* Guest Bookings Configuration - Not shown for AGM */}
+                {formData.eventType !== 'agm' && (
+                  <div className="flex items-center justify-between p-4 bg-purple-50 border border-purple-200 rounded-lg">
+                    <div className="flex items-center space-x-3">
+                      <input
+                        type="checkbox"
+                        id="guestsEnabled"
+                        checked={formData.guestsEnabled}
+                        onChange={(e) => handleCheckboxChange('guestsEnabled', e.target.checked)}
+                        className="w-4 h-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+                      />
+                      <div>
+                        <Label htmlFor="guestsEnabled" className="font-medium text-purple-800">
+                          Allow guest bookings
+                        </Label>
+                        <p className="text-sm text-gray-600">
+                          {formData.guestsEnabled
+                            ? `Members can bring up to ${getEventTypeConfig().maxGuests} guests`
+                            : 'Members-only booking (can enable later)'}
+                        </p>
+                      </div>
+                    </div>
+                    <Users className="w-5 h-5 text-purple-400" />
+                  </div>
+                )}
 
                 {/* Pricing */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -538,7 +564,7 @@ export default function CreateOutingPage() {
                 </div>
 
                 {/* Registration Deadline */}
-                <div>
+                <div className="min-w-0">
                   <Label htmlFor="registrationDeadline">Registration Deadline {formData.status !== 'draft' && '*'}</Label>
                   <Input
                     id="registrationDeadline"
@@ -547,7 +573,7 @@ export default function CreateOutingPage() {
                     value={formData.registrationDeadline}
                     onChange={handleInputChange}
                     required={formData.status !== 'draft'}
-                    className="mt-1"
+                    className="mt-1 w-full"
                     style={{ fontSize: '16px' }}
                   />
                   <p className="text-sm text-gray-500 mt-1">
@@ -556,52 +582,6 @@ export default function CreateOutingPage() {
                       : "Members won't be able to book after this date (deadline is at end of day)"}
                   </p>
                 </div>
-
-                {/* Guest Bookings Configuration - Not shown for AGM */}
-                {formData.eventType !== 'agm' && (
-                  <Card className="border-purple-200 bg-purple-50/50">
-                    <CardHeader>
-                      <CardTitle className="flex items-center text-purple-800">
-                        <Users className="w-5 h-5 mr-2" />
-                        Guest Bookings
-                      </CardTitle>
-                      <CardDescription>
-                        Control whether members can bring guests to this event.
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <div className="flex items-center space-x-3">
-                        <input
-                          type="checkbox"
-                          id="guestsEnabled"
-                          checked={formData.guestsEnabled}
-                          onChange={(e) => handleCheckboxChange('guestsEnabled', e.target.checked)}
-                          className="w-4 h-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
-                        />
-                        <Label htmlFor="guestsEnabled" className="font-medium">
-                          Allow guest bookings
-                        </Label>
-                      </div>
-
-                      {!formData.guestsEnabled && (
-                        <div className="ml-7 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                          <h4 className="font-medium text-yellow-800 mb-2">Members-First Booking:</h4>
-                          <ul className="text-sm text-yellow-700 space-y-1">
-                            <li>• Members can book for themselves only</li>
-                            <li>• You can enable guest bookings later once capacity is confirmed</li>
-                            <li>• Members will be able to add guests to existing bookings when enabled</li>
-                          </ul>
-                        </div>
-                      )}
-
-                      {formData.guestsEnabled && (
-                        <p className="ml-7 text-sm text-gray-600">
-                          Members can bring up to {getEventTypeConfig().maxGuests} guests per booking.
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
 
                 {/* Meal Ordering Configuration */}
                 <Card className="border-orange-200 bg-orange-50/50">
