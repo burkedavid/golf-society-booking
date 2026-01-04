@@ -24,6 +24,7 @@ import {
   CheckCircle,
   Clock,
   Trash2,
+  Trophy,
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 import {
@@ -73,6 +74,8 @@ interface ScorecardData {
   member: {
     id: string
     name: string
+    officialHandicap: number
+    handicapCut: number
     handicapIndex: number
     playingHandicap: number
   }
@@ -599,7 +602,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
 
       {/* Course Info */}
       <div className="max-w-lg mx-auto px-4 py-4">
-        <Card className="mb-4">
+        <Card className={`mb-4 ${data.member.handicapCut > 0 ? 'border-amber-200 bg-gradient-to-r from-amber-50/50 to-white' : ''}`}>
           <CardContent className="py-4">
             <div className="flex items-center justify-between">
               <div>
@@ -610,14 +613,32 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-sm text-gray-500">Playing H/cap</p>
-                <p className="font-semibold text-lg">
-                  {data.score?.playingHandicap ?? data.member.playingHandicap}
-                </p>
-                {!data.score && (
-                  <p className="text-xs text-gray-400">
-                    (H/I: {data.member.handicapIndex})
-                  </p>
+                {data.member.handicapCut > 0 ? (
+                  <>
+                    <p className="text-sm text-gray-500">Playing H/cap</p>
+                    <p className="font-bold text-xl text-green-700 flex items-center justify-end gap-1.5">
+                      {data.score?.playingHandicap ?? data.member.playingHandicap}
+                      <span className="inline-flex items-center gap-0.5 text-xs font-medium text-amber-700">
+                        <Trophy className="w-3 h-3 text-amber-600" />
+                        ↓{data.member.handicapCut}
+                      </span>
+                    </p>
+                    <p className="text-xs text-gray-500">
+                      was {data.member.officialHandicap}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-sm text-gray-500">Playing H/cap</p>
+                    <p className="font-semibold text-lg">
+                      {data.score?.playingHandicap ?? data.member.playingHandicap}
+                    </p>
+                    {!data.score && (
+                      <p className="text-xs text-gray-400">
+                        (H/I: {data.member.handicapIndex})
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
             </div>
@@ -913,21 +934,50 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
               {/* Content */}
               <div className="px-6 py-6">
                 {/* Handicap display card */}
-                <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-6 border border-gray-200 shadow-sm mb-6">
-                  <p className="text-xs uppercase tracking-wider text-gray-500 font-medium text-center mb-1">
-                    Handicap Index
-                  </p>
-                  <p className="text-5xl font-bold text-gray-900 text-center">
-                    {data?.member.handicapIndex?.toFixed(1) ?? '0.0'}
-                  </p>
-                  <div className="flex items-center justify-center gap-2 mt-3">
-                    <span className="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800 border border-green-200">
-                      Playing: {data?.member.playingHandicap ?? 0}
-                    </span>
+                <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-5 border border-gray-200 shadow-sm mb-5">
+                  {/* Show winner's cut badge if applicable */}
+                  {(data?.member.handicapCut ?? 0) > 0 && (
+                    <div className="flex justify-center mb-3">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold bg-amber-100 text-amber-800 border border-amber-200">
+                        <Trophy className="w-4 h-4" />
+                        Winner&apos;s Cut: ↓{data?.member.handicapCut}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Main handicap display */}
+                  <div className="text-center">
+                    <p className="text-xs uppercase tracking-wider text-gray-500 font-medium mb-1">
+                      {(data?.member.handicapCut ?? 0) > 0 ? 'Playing Handicap Index' : 'Handicap Index'}
+                    </p>
+                    <p className="text-5xl font-bold text-gray-900">
+                      {data?.member.handicapIndex?.toFixed(1) ?? '0.0'}
+                    </p>
+                    {/* Show official handicap if there's a cut */}
+                    {(data?.member.handicapCut ?? 0) > 0 && (
+                      <p className="text-sm text-gray-500 mt-1">
+                        Official: {data?.member.officialHandicap?.toFixed(1)}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Divider */}
+                  <div className="my-4 border-t border-gray-200" />
+
+                  {/* Course calculation breakdown */}
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-500">{data?.tee?.name} Tees</span>
+                      <span className="text-gray-700 font-medium">Slope {data?.tee?.slopeRating}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-gray-500 text-sm">Playing Handicap</span>
+                      <span className="text-2xl font-bold text-green-700">{data?.member.playingHandicap ?? 0}</span>
+                    </div>
                   </div>
                 </div>
 
-                <p className="text-center text-gray-600 mb-6">
+                <p className="text-center text-gray-600 mb-5 text-sm">
                   Is this handicap correct for today&apos;s round?
                 </p>
 

@@ -755,18 +755,59 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
     }
   }
 
+  // Handle winner dropdown change - also updates handicap cut state immediately
+  const handleWinnerChange = (scoreId: string) => {
+    const isNone = scoreId === 'none'
+
+    // Update prize assignment
+    setPrizeAssignments(prev => ({ ...prev, winnerId: isNone ? null : scoreId }))
+
+    // Update handicap cut related state immediately
+    if (isNone) {
+      setWinnerPlayerId(null)
+      setWinnerCutInfo(null)
+      setCutApplied(false)
+    } else {
+      // Find the player to get their playerId (User ID)
+      const player = eligiblePlayers.all.find(p => p.id === scoreId)
+      if (player?.playerId && !player.isGuest) {
+        setWinnerPlayerId(player.playerId)
+        fetchWinnerCutInfo(player.playerId)
+        setCutApplied(false)
+      } else {
+        // Guest winner - no handicap cut
+        setWinnerPlayerId(null)
+        setWinnerCutInfo(null)
+        setCutApplied(false)
+      }
+    }
+  }
+
   // Auto-assign podium based on leaderboard
   const autoAssignPodium = () => {
     const eligible = eligiblePlayers.all.filter(p => !p.isGuest || outingInfo?.guestsEligibleForPodium)
     const sortedByPoints = [...eligible].sort((a, b) => (b.totalPoints ?? 0) - (a.totalPoints ?? 0))
 
+    const newWinner = sortedByPoints[0] || null
+
     setPrizeAssignments(prev => ({
       ...prev,
-      winnerId: sortedByPoints[0]?.id || null,
+      winnerId: newWinner?.id || null,
       runnerUpId: sortedByPoints[1]?.id || null,
       thirdId: sortedByPoints[2]?.id || null,
       bestGuestId: eligiblePlayers.guests[0]?.id || null, // Highest scoring guest
     }))
+
+    // Update handicap cut state for the new winner
+    if (newWinner?.playerId && !newWinner.isGuest) {
+      setWinnerPlayerId(newWinner.playerId)
+      fetchWinnerCutInfo(newWinner.playerId)
+      setCutApplied(false)
+    } else {
+      setWinnerPlayerId(null)
+      setWinnerCutInfo(null)
+      setCutApplied(false)
+    }
   }
 
   // Toggle player expansion for countback entry
@@ -1379,7 +1420,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                   </Label>
                   <Select
                     value={prizeAssignments.winnerId || 'none'}
-                    onValueChange={(v) => setPrizeAssignments(prev => ({ ...prev, winnerId: v === 'none' ? null : v }))}
+                    onValueChange={handleWinnerChange}
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Select winner..." />

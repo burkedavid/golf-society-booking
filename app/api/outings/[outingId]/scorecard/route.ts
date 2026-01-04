@@ -179,7 +179,9 @@ export async function GET(
       member: {
         id: member?.id,
         name: member?.name || 'Unknown',
-        handicapIndex: memberHandicapIndex,
+        officialHandicap: member?.handicap || 0,
+        handicapCut: member?.handicapCut || 0,
+        handicapIndex: memberHandicapIndex,  // Cut-adjusted (official - cut)
         playingHandicap: calculatedPlayingHandicap,
       },
       score: score ? {
