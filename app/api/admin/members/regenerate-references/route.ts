@@ -62,7 +62,11 @@ export async function POST(request: NextRequest) {
             subscriptionPaid: false,
             subscriptionStatus: 'unpaid',
             subscriptionPaidDate: null,
-            subscriptionPendingDate: null
+            subscriptionPendingDate: null,
+            // Clear handicap cuts on year reset
+            handicapCut: 0,
+            handicapCutReason: null,
+            handicapCutAt: null
           }
         })
       }

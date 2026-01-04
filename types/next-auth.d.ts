@@ -9,6 +9,8 @@ declare module 'next-auth' {
       role: string
       memberNumber: string
       handicap: number
+      handicapCut: number
+      handicapCutReason: string | null
       phone: string | null
       profileImageUrl: string | null
       homeGolfClub: string | null
@@ -22,6 +24,8 @@ declare module 'next-auth' {
     role: string
     memberNumber: string
     handicap: number
+    handicapCut: number
+    handicapCutReason: string | null
     phone: string | null
     profileImageUrl: string | null
     homeGolfClub: string | null
@@ -33,6 +37,8 @@ declare module 'next-auth/jwt' {
     role: string
     memberNumber: string
     handicap: number
+    handicapCut: number
+    handicapCutReason: string | null
     phone: string | null
     profileImageUrl: string | null
     homeGolfClub: string | null

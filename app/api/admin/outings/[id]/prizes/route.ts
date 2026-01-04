@@ -161,6 +161,7 @@ export async function GET(
       .filter(s => !s.didNotPlay && s.totalPoints != null)
       .map(s => ({
         id: s.id,
+        playerId: s.playerId,  // User ID for member scores (null for guests)
         name: s.isGuest ? s.guestName : s.player?.name,
         isGuest: s.isGuest,
         totalPoints: s.totalPoints,
@@ -172,9 +173,9 @@ export async function GET(
 
     return NextResponse.json({
       currentPrizes: {
-        winner: winner ? { id: winner.id, name: winner.isGuest ? winner.guestName : winner.player?.name } : null,
-        runnerUp: runnerUp ? { id: runnerUp.id, name: runnerUp.isGuest ? runnerUp.guestName : runnerUp.player?.name } : null,
-        third: third ? { id: third.id, name: third.isGuest ? third.guestName : third.player?.name } : null,
+        winner: winner ? { id: winner.id, playerId: winner.playerId, name: winner.isGuest ? winner.guestName : winner.player?.name, isGuest: winner.isGuest } : null,
+        runnerUp: runnerUp ? { id: runnerUp.id, playerId: runnerUp.playerId, name: runnerUp.isGuest ? runnerUp.guestName : runnerUp.player?.name } : null,
+        third: third ? { id: third.id, playerId: third.playerId, name: third.isGuest ? third.guestName : third.player?.name } : null,
         bestGuest: bestGuest ? { id: bestGuest.id, name: bestGuest.isGuest ? bestGuest.guestName : bestGuest.player?.name } : null,
         longestDrive: longestDrive ? { id: longestDrive.id, name: longestDrive.isGuest ? longestDrive.guestName : longestDrive.player?.name } : null,
         nearestPin: nearestPin ? { id: nearestPin.id, name: nearestPin.isGuest ? nearestPin.guestName : nearestPin.player?.name } : null,

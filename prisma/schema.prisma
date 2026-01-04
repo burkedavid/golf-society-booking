@@ -27,6 +27,10 @@ model User {
   subscriptionPaidDate DateTime?
   subscriptionPendingDate DateTime?  // When member clicked "I've Paid"
   subscriptionReference String?  // Unique payment reference e.g. JMURPHY-26-C3D4
+  // Handicap cut fields (winner's society cuts - cleared on year reset)
+  handicapCut       Int       @default(0)  // Positive = reduction (2 means play off handicap-2)
+  handicapCutReason String?                // e.g., "Won Spring Open 2026"
+  handicapCutAt     DateTime?              // When cut was last updated
   role            String    @default("member") // 'admin' | 'member'
   // Profile photo fields
   profileImageUrl String?   // Vercel Blob URL

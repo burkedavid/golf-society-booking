@@ -188,6 +188,7 @@ export default async function Dashboard() {
               <ClientUserMenu variant="header" />
             </div>
           </div>
+
         </div>
       </div>
 
@@ -250,16 +251,37 @@ export default async function Dashboard() {
             </CardContent>
           </Card>
 
-          {/* Handicap - Yellow/Gold (achievement/trophy) */}
-          <Card className="bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-200 shadow-lg hover:shadow-xl transition-all duration-300">
+          {/* Handicap - Yellow/Gold (achievement/trophy) - Shows cut if applicable */}
+          <Card className={`shadow-lg hover:shadow-xl transition-all duration-300 ${
+            session.user.handicapCut > 0
+              ? 'bg-gradient-to-br from-amber-50 to-yellow-100 border-amber-300 ring-2 ring-amber-200'
+              : 'bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-200'
+          }`}>
             <CardContent className="p-1.5 sm:p-3 lg:p-6">
               <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
-                <div className="p-1 sm:p-2 lg:p-3 bg-yellow-600 rounded-full">
+                <div className={`p-1 sm:p-2 lg:p-3 rounded-full ${
+                  session.user.handicapCut > 0 ? 'bg-amber-500' : 'bg-yellow-600'
+                }`}>
                   <Trophy className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-[10px] sm:text-xs font-medium text-yellow-700 leading-tight">H/Cap</p>
-                  <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{session.user.handicap}</p>
+                  {session.user.handicapCut > 0 ? (
+                    <>
+                      <p className="text-[9px] sm:text-[10px] font-medium text-amber-700 leading-tight">Handicap</p>
+                      <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">
+                        {(session.user.handicap - session.user.handicapCut).toFixed(1)}
+                      </p>
+                      <p className="text-[9px] sm:text-[10px] text-amber-600">
+                        <span className="font-semibold">↓{session.user.handicapCut}</span>
+                        <span className="hidden sm:inline ml-1">cut</span>
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-[10px] sm:text-xs font-medium text-yellow-700 leading-tight">Handicap</p>
+                      <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{session.user.handicap}</p>
+                    </>
+                  )}
                 </div>
               </div>
             </CardContent>
@@ -537,10 +559,24 @@ export default async function Dashboard() {
                               Your Booking
                             </h5>
                             <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
-                              {booking.outing.eventType !== 'christmas_dinner' && (
-                                <div className="flex justify-between">
-                                  <span className="text-gray-600">Handicap:</span>
-                                  <span className="font-medium">{booking.memberHandicap}</span>
+                              {booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap && (
+                                <div className="flex justify-between items-center">
+                                  <span className="text-gray-600">
+                                    {session.user.handicapCut > 0 ? 'Playing:' : 'Handicap:'}
+                                  </span>
+                                  <span className="font-medium flex items-center gap-1">
+                                    {session.user.handicapCut > 0 ? (
+                                      <>
+                                        {(session.user.handicap - session.user.handicapCut).toFixed(1)}
+                                        <span className="inline-flex items-center gap-0.5 text-amber-600">
+                                          <Trophy className="w-3 h-3" />
+                                          <span className="text-[10px] font-semibold">↓{session.user.handicapCut}</span>
+                                        </span>
+                                      </>
+                                    ) : (
+                                      session.user.handicap
+                                    )}
+                                  </span>
                                 </div>
                               )}
                               {memberMeals.starter && (

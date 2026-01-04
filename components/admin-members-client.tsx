@@ -21,6 +21,8 @@ interface Member {
   phone: string | undefined
   memberNumber: string
   handicap: number
+  handicapCut: number
+  handicapCutReason: string | null
   createdAt: Date
   subscriptionPaid: boolean
   subscriptionYear: number
@@ -47,9 +49,10 @@ interface AdminMembersClientProps {
   subscriptionFilter?: string
   handicapMin?: number
   handicapMax?: number
+  handicapCutFilter?: string
 }
 
-export function AdminMembersClient({ members, totalMembers, currentPage, totalPages, pageSize, searchTerm: initialSearchTerm, subscriptionFilter, handicapMin, handicapMax }: AdminMembersClientProps) {
+export function AdminMembersClient({ members, totalMembers, currentPage, totalPages, pageSize, searchTerm: initialSearchTerm, subscriptionFilter, handicapMin, handicapMax, handicapCutFilter }: AdminMembersClientProps) {
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm)
   const [updatingSubscription, setUpdatingSubscription] = useState<string | null>(null)
   const [showFilters, setShowFilters] = useState(false)
@@ -59,19 +62,21 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
   // Build URL params with all current filters
   const buildUrlParams = (overrides: Record<string, string | undefined> = {}) => {
     const params = new URLSearchParams()
-    
+
     const finalSearchTerm = overrides.search !== undefined ? overrides.search : initialSearchTerm
     const finalSubscription = overrides.subscription !== undefined ? overrides.subscription : subscriptionFilter
     const finalHandicapMin = overrides.handicapMin !== undefined ? overrides.handicapMin : handicapMin?.toString()
     const finalHandicapMax = overrides.handicapMax !== undefined ? overrides.handicapMax : handicapMax?.toString()
+    const finalHandicapCut = overrides.handicapCut !== undefined ? overrides.handicapCut : handicapCutFilter
     const finalPage = overrides.page !== undefined ? overrides.page : currentPage.toString()
 
     if (finalSearchTerm) params.set('search', finalSearchTerm)
     if (finalSubscription) params.set('subscription', finalSubscription)
     if (finalHandicapMin) params.set('handicapMin', finalHandicapMin)
     if (finalHandicapMax) params.set('handicapMax', finalHandicapMax)
+    if (finalHandicapCut) params.set('handicapCut', finalHandicapCut)
     if (finalPage !== '1') params.set('page', finalPage)
-    
+
     return params
   }
 
@@ -206,7 +211,7 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
             >
               <Filter className="w-4 h-4 mr-2" />
               Filters
-              {(subscriptionFilter || handicapMin !== undefined || handicapMax !== undefined) && (
+              {(subscriptionFilter || handicapMin !== undefined || handicapMax !== undefined || handicapCutFilter) && (
                 <span className="ml-2 bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">
                   Active
                 </span>
@@ -215,9 +220,9 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
             
             {showFilters && (
               <div className="mt-4 p-4 bg-gray-50 rounded-lg border">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Subscription Status</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Subscription</label>
                     <Select value={subscriptionFilter || 'all'} onValueChange={(value) => handleFilterChange('subscription', value === 'all' ? undefined : value)}>
                       <SelectTrigger>
                         <SelectValue placeholder="All members" />
@@ -229,7 +234,26 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                       </SelectContent>
                     </Select>
                   </div>
-                  
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Handicap Cut</label>
+                    <Select value={handicapCutFilter || 'all'} onValueChange={(value) => handleFilterChange('handicapCut', value === 'all' ? undefined : value)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All members" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All members</SelectItem>
+                        <SelectItem value="with">
+                          <span className="flex items-center gap-1.5">
+                            <Trophy className="w-3 h-3 text-amber-500" />
+                            With Cut
+                          </span>
+                        </SelectItem>
+                        <SelectItem value="none">No Cut</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Min Handicap</label>
                     <Input
@@ -242,7 +266,7 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                       onChange={(e) => handleFilterChange('handicapMin', e.target.value || undefined)}
                     />
                   </div>
-                  
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Max Handicap</label>
                     <Input
@@ -255,7 +279,7 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                       onChange={(e) => handleFilterChange('handicapMax', e.target.value || undefined)}
                     />
                   </div>
-                  
+
                   <div className="flex items-end">
                     <Button
                       variant="outline"
@@ -338,8 +362,23 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap">
                         <div className="text-sm">
-                          <div className="text-gray-900 font-medium">HC: {member.handicap}</div>
-                          <div className="text-xs text-gray-500">{formatDateUK(member.createdAt)}</div>
+                          {member.handicapCut > 0 ? (
+                            <div className="text-gray-900 font-medium">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-amber-700">Playing: {(member.handicap - member.handicapCut).toFixed(1)}</span>
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-700 border border-amber-200">
+                                  <Trophy className="w-3 h-3" />
+                                  <span>↓{member.handicapCut}</span>
+                                </span>
+                              </div>
+                              <div className="text-xs text-gray-500">Official: {member.handicap}</div>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="text-gray-900 font-medium">HC: {member.handicap}</div>
+                              <div className="text-xs text-gray-500">{formatDateUK(member.createdAt)}</div>
+                            </>
+                          )}
                         </div>
                       </td>
                       <td className="px-3 py-3 text-sm text-gray-600">

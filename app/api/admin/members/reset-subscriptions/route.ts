@@ -54,7 +54,11 @@ export async function POST(request: NextRequest) {
             subscriptionPaid: false,
             subscriptionYear: newYear,
             subscriptionPaidDate: null,
-            subscriptionReference: newReference
+            subscriptionReference: newReference,
+            // Clear handicap cuts on year reset
+            handicapCut: 0,
+            handicapCutReason: null,
+            handicapCutAt: null
           }
         })
       }

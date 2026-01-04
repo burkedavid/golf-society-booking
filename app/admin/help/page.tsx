@@ -35,7 +35,9 @@ import {
   FileText,
   Download,
   Smartphone,
-  ClipboardCheck
+  ClipboardCheck,
+  TrendingDown,
+  RotateCcw
 } from 'lucide-react'
 
 interface HelpSection {
@@ -303,6 +305,130 @@ export default function AdminHelpPage() {
           <p className="text-sm text-gray-600 mt-2">
             Toggle <strong>Guests Eligible for Podium</strong> to allow guests to win 1st/2nd/3rd places.
           </p>
+
+          <h4 className="font-semibold mt-6">Winner's Handicap Cuts</h4>
+          <p className="text-sm text-gray-600 mb-2">
+            After assigning prizes, you can apply society handicap cuts to winners:
+          </p>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Scroll to the <strong>Winner's Handicap Cut</strong> section below prizes</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>The 1st place winner is auto-detected from prize assignments</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Select cut amount (+1 to +3 strokes) based on committee rules</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Click <strong>Apply Cut</strong> - cuts are additive (multiple wins accumulate)</span>
+            </li>
+          </ul>
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mt-3">
+            <p className="text-sm text-amber-700">
+              <strong>Note:</strong> Guests cannot receive handicap cuts. Only members can have cuts applied.
+              Cuts are cleared automatically when you run the year-end subscription reset.
+            </p>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'handicap-cuts',
+      title: "Winner's Handicap Cuts",
+      icon: <TrendingDown className="w-5 h-5" />,
+      description: 'Apply society handicap reductions for competition winners',
+      content: (
+        <div className="space-y-4">
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+            <div className="flex items-start gap-3">
+              <Trophy className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <h4 className="font-semibold text-amber-800">What are Handicap Cuts?</h4>
+                <p className="text-sm text-amber-700 mt-1">
+                  Society handicap cuts reduce a member's playing handicap for society events only.
+                  They don't affect official WHS handicaps. Winners play off a lower handicap as recognition
+                  of their success and to keep competitions fair.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <h4 className="font-semibold">How Cuts Work</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Additive</strong> - Multiple wins accumulate (e.g., win twice = 2 shot cut)</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Maximum 10</strong> - Cuts are capped at 10 strokes total</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Yearly Reset</strong> - All cuts clear when you run the year-end subscription reset</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Members Only</strong> - Guests cannot receive handicap cuts</span>
+            </li>
+          </ul>
+
+          <h4 className="font-semibold mt-6">Applying Cuts from Scores Tab</h4>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Record scores and assign prizes as normal</li>
+            <li>Scroll to <strong>Winner's Handicap Cut</strong> section below prizes</li>
+            <li>The 1st place winner is auto-detected (if they're a member)</li>
+            <li>Select cut amount: +1, +2, or +3 strokes</li>
+            <li>Click <strong>Apply Cut</strong></li>
+          </ol>
+
+          <h4 className="font-semibold mt-6">Manual Cut Adjustment</h4>
+          <p className="text-sm text-gray-600 mb-2">
+            You can also edit cuts directly from the Members page:
+          </p>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Go to <strong>Members</strong> and find the member</li>
+            <li>Click <strong>Edit</strong> on their card</li>
+            <li>Scroll to the <strong>Handicap Cut</strong> section</li>
+            <li>Set the cut amount (0-10) and reason</li>
+            <li>Use <strong>Clear Cut</strong> to remove all cuts</li>
+          </ol>
+
+          <h4 className="font-semibold mt-6">Finding Members with Cuts</h4>
+          <div className="grid gap-2 text-sm">
+            <div className="flex items-center gap-2">
+              <ChevronRight className="w-4 h-4 text-emerald-600" />
+              <span>Use the <strong>Handicap Cut</strong> filter dropdown on the Members page</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <ChevronRight className="w-4 h-4 text-emerald-600" />
+              <span>Look for the amber trophy badge (e.g., "↓2") next to member names</span>
+            </div>
+          </div>
+
+          <h4 className="font-semibold mt-6">Member Experience</h4>
+          <p className="text-sm text-gray-600 mb-2">
+            Members with cuts see a celebratory card on their dashboard:
+          </p>
+          <div className="bg-gradient-to-r from-amber-50 to-yellow-50 border border-amber-200 rounded-lg p-3">
+            <div className="flex items-start gap-3">
+              <div className="p-1.5 bg-amber-100 rounded-lg flex-shrink-0">
+                <Trophy className="w-4 h-4 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-amber-800">Winner's Cut Applied</p>
+                <p className="text-sm text-amber-700 mt-0.5">
+                  Playing off: <strong>16.5</strong> <span className="text-amber-600">(↓2)</span>
+                </p>
+                <p className="text-xs text-amber-600 mt-0.5">Won Spring Open, Won Summer Trophy</p>
+              </div>
+            </div>
+          </div>
         </div>
       )
     },
@@ -567,13 +693,20 @@ export default function AdminHelpPage() {
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Filters</strong> - Filter by subscription status (paid/unpaid) or handicap range</span>
+              <span><strong>Filters</strong> - Filter by subscription status, handicap range, or handicap cuts</span>
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
               <span><strong>Pagination</strong> - Browse through large member lists (20 per page)</span>
             </li>
           </ul>
+
+          <div className="flex items-center gap-2 mt-4 p-3 bg-amber-50 rounded-lg border border-amber-200">
+            <Trophy className="w-4 h-4 text-amber-600" />
+            <span className="text-sm text-amber-800">
+              Members with handicap cuts show a <strong>trophy badge</strong> (e.g., "↓2") next to their name
+            </span>
+          </div>
 
           <h4 className="font-semibold mt-6">Member Actions</h4>
           <div className="grid gap-2 text-sm">
@@ -592,6 +725,10 @@ export default function AdminHelpPage() {
             <div className="flex items-center gap-2">
               <Camera className="w-4 h-4 text-purple-500" />
               <span><strong>View Photo</strong> - Click profile photo to see larger preview</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Trophy className="w-4 h-4 text-amber-500" />
+              <span><strong>Handicap Cut</strong> - Edit winner's cuts (0-10) in member edit modal</span>
             </div>
           </div>
 
@@ -616,6 +753,16 @@ export default function AdminHelpPage() {
               <span>Payment dates are tracked automatically when marked as paid</span>
             </li>
           </ul>
+
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mt-3">
+            <div className="flex items-start gap-2">
+              <RotateCcw className="w-4 h-4 mt-0.5 text-blue-600 flex-shrink-0" />
+              <p className="text-sm text-blue-700">
+                <strong>Year Reset:</strong> When you reset subscriptions, all winner's handicap cuts are also cleared.
+                This allows members to start the new year with a clean slate.
+              </p>
+            </div>
+          </div>
 
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
             <h4 className="font-semibold text-blue-800 mb-2">Member Self-Service</h4>
@@ -899,6 +1046,10 @@ export default function AdminHelpPage() {
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
               <span>View booking history and payment references</span>
             </li>
+            <li className="flex items-start gap-2">
+              <Trophy className="w-4 h-4 mt-0.5 text-amber-500" />
+              <span>See winner's handicap cuts displayed prominently (if applicable)</span>
+            </li>
           </ul>
 
           <h4 className="font-semibold mt-4">Profile Management</h4>
@@ -1019,6 +1170,14 @@ export default function AdminHelpPage() {
               <div className="flex items-start gap-2">
                 <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600 flex-shrink-0" />
                 <span>Payment references help match bank transfers to bookings</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <Trophy className="w-4 h-4 mt-0.5 text-amber-500 flex-shrink-0" />
+                <span>Apply winner's cuts after assigning prizes in the Scores tab</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <RotateCcw className="w-4 h-4 mt-0.5 text-blue-500 flex-shrink-0" />
+                <span>Year-end subscription reset also clears all handicap cuts</span>
               </div>
             </div>
           </CardContent>

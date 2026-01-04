@@ -28,6 +28,8 @@ interface Member {
   phone: string | undefined
   memberNumber: string
   handicap: number
+  handicapCut: number
+  handicapCutReason: string | null
   createdAt: Date
   subscriptionPaid: boolean
   subscriptionYear: number
@@ -51,6 +53,7 @@ interface PageProps {
     subscription?: string
     handicapMin?: string
     handicapMax?: string
+    handicapCut?: string
   }>
 }
 
@@ -70,6 +73,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
   const subscriptionFilter = resolvedSearchParams.subscription
   const handicapMin = resolvedSearchParams.handicapMin ? parseFloat(resolvedSearchParams.handicapMin) : undefined
   const handicapMax = resolvedSearchParams.handicapMax ? parseFloat(resolvedSearchParams.handicapMax) : undefined
+  const handicapCutFilter = resolvedSearchParams.handicapCut
 
   // Build where clause for search and filters
   const whereClause = {
@@ -85,11 +89,14 @@ export default async function MembersPage({ searchParams }: PageProps) {
     ...(subscriptionFilter === 'paid' && { subscriptionPaid: true }),
     ...(subscriptionFilter === 'unpaid' && { subscriptionPaid: false }),
     ...(handicapMin !== undefined && { handicap: { gte: handicapMin } }),
-    ...(handicapMax !== undefined && { 
-      handicap: { 
+    ...(handicapMax !== undefined && {
+      handicap: {
         ...(handicapMin !== undefined ? { gte: handicapMin, lte: handicapMax } : { lte: handicapMax })
-      } 
-    })
+      }
+    }),
+    // Handicap cut filter
+    ...(handicapCutFilter === 'with' && { handicapCut: { gt: 0 } }),
+    ...(handicapCutFilter === 'none' && { handicapCut: 0 })
   }
 
   // Fetch total count for pagination
@@ -181,8 +188,8 @@ export default async function MembersPage({ searchParams }: PageProps) {
       {/* Main Content */}
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
         {/* Members List with Pagination */}
-        <AdminMembersClient 
-          members={members} 
+        <AdminMembersClient
+          members={members}
           totalMembers={totalMembers}
           currentPage={currentPage}
           totalPages={totalPages}
@@ -191,6 +198,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
           subscriptionFilter={subscriptionFilter}
           handicapMin={handicapMin}
           handicapMax={handicapMax}
+          handicapCutFilter={handicapCutFilter}
         />
       </div>
     </div>

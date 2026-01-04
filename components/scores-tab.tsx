@@ -196,6 +196,16 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
   const [editedHoleScores, setEditedHoleScores] = useState<Array<{ holeNumber: number; grossScore: number | null }>>([])
   const [savingScorecard, setSavingScorecard] = useState(false)
 
+  // Handicap cut state
+  const [winnerCutInfo, setWinnerCutInfo] = useState<{
+    handicapCut: number
+    handicapCutReason: string | null
+  } | null>(null)
+  const [winnerPlayerId, setWinnerPlayerId] = useState<string | null>(null)  // User ID for handicap cut API
+  const [selectedCutStrokes, setSelectedCutStrokes] = useState<number>(1)
+  const [applyingCut, setApplyingCut] = useState(false)
+  const [cutApplied, setCutApplied] = useState(false)
+
   // Only show scores tab for golf outings
   if (eventType !== 'golf_outing') {
     return null
@@ -524,6 +534,18 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
         nearestPinId: data.currentPrizes.nearestPin?.id || null,
       })
       setEligiblePlayers(data.eligiblePlayers)
+
+      // Fetch winner's handicap cut info if winner is a member (not a guest)
+      // Use playerId (User ID) not id (Score ID) for the handicap-cut API
+      if (data.currentPrizes.winner?.playerId && !data.currentPrizes.winner?.isGuest) {
+        setWinnerPlayerId(data.currentPrizes.winner.playerId)
+        fetchWinnerCutInfo(data.currentPrizes.winner.playerId)
+        setCutApplied(false)  // Reset when winner changes
+      } else {
+        setWinnerPlayerId(null)
+        setWinnerCutInfo(null)
+        setCutApplied(false)  // Reset when no valid winner
+      }
     } catch (error) {
       toast({
         variant: 'destructive',
@@ -532,6 +554,64 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
       })
     }
   }, [outingId, toast])
+
+  // Fetch winner's current handicap cut info
+  const fetchWinnerCutInfo = async (userId: string) => {
+    try {
+      const response = await fetch(`/api/admin/members/${userId}/handicap-cut`)
+      if (response.ok) {
+        const data = await response.json()
+        setWinnerCutInfo({
+          handicapCut: data.handicapCut || 0,
+          handicapCutReason: data.handicapCutReason || null
+        })
+      }
+    } catch (error) {
+      console.error('Failed to fetch winner cut info:', error)
+    }
+  }
+
+  // Apply handicap cut to winner
+  const applyHandicapCut = async () => {
+    if (!winnerPlayerId || selectedCutStrokes < 1) return
+
+    setApplyingCut(true)
+    try {
+      const response = await fetch(`/api/admin/members/${winnerPlayerId}/handicap-cut`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          addStrokes: selectedCutStrokes,
+          outingId: outingId
+        })
+      })
+
+      if (!response.ok) throw new Error('Failed to apply handicap cut')
+
+      const data = await response.json()
+
+      toast({
+        title: 'Handicap cut applied',
+        description: `${data.member.name} now has a ${data.newCut} stroke cut`
+      })
+
+      // Update local state
+      setWinnerCutInfo({
+        handicapCut: data.newCut,
+        handicapCutReason: data.member.handicapCutReason
+      })
+      setCutApplied(true)
+
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to apply handicap cut'
+      })
+    } finally {
+      setApplyingCut(false)
+    }
+  }
 
   // Load data on mount
   useEffect(() => {
@@ -1002,7 +1082,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                           e.target.value ? parseInt(e.target.value) : null
                         )}
                         disabled={!!didNotPlay}
-                        className="w-14 h-8 py-1 text-center text-sm"
+                        className="w-16 h-8 px-2 py-1 text-center text-sm"
                         placeholder="Pts"
                       />
 
@@ -1444,6 +1524,103 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
               </CardContent>
             </Card>
           </div>
+
+          {/* Handicap Cut Section - Only show when winner is a member (has playerId) */}
+          {winnerPlayerId && winnerCutInfo !== null && (
+            <Card className="border-amber-200 bg-gradient-to-r from-amber-50 to-yellow-50">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Trophy className="w-5 h-5 text-amber-600" />
+                  Handicap Cut
+                </CardTitle>
+                <CardDescription>Apply winner's handicap cut for future outings</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Winner Info */}
+                {(() => {
+                  const winner = eligiblePlayers.all.find(p => p.id === prizeAssignments.winnerId)
+                  return winner ? (
+                    <div className="bg-white rounded-lg border border-amber-200 p-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-medium text-gray-900">{winner.name}</p>
+                          <p className="text-sm text-gray-600">{winner.totalPoints} pts</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm text-gray-500">Current cut</p>
+                          <p className="text-lg font-bold text-amber-700">
+                            {winnerCutInfo.handicapCut > 0 ? `↓${winnerCutInfo.handicapCut}` : 'None'}
+                          </p>
+                        </div>
+                      </div>
+                      {winnerCutInfo.handicapCutReason && (
+                        <p className="text-xs text-gray-500 mt-2 truncate">{winnerCutInfo.handicapCutReason}</p>
+                      )}
+                    </div>
+                  ) : null
+                })()}
+
+                {/* Cut Selection */}
+                {!cutApplied ? (
+                  <div className="space-y-3">
+                    <Label className="text-sm">Apply cut:</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {[1, 2, 3].map(strokes => (
+                        <Button
+                          key={strokes}
+                          variant={selectedCutStrokes === strokes ? 'default' : 'outline'}
+                          size="sm"
+                          onClick={() => setSelectedCutStrokes(strokes)}
+                          className={selectedCutStrokes === strokes ? 'bg-amber-600 hover:bg-amber-700' : 'border-amber-200'}
+                        >
+                          +{strokes}
+                          {strokes === 1 && <Check className="w-3 h-3 ml-1" />}
+                        </Button>
+                      ))}
+                    </div>
+
+                    <Button
+                      onClick={applyHandicapCut}
+                      disabled={applyingCut}
+                      className="w-full bg-amber-600 hover:bg-amber-700"
+                    >
+                      {applyingCut ? (
+                        <>
+                          <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                          Applying...
+                        </>
+                      ) : (
+                        <>
+                          <Trophy className="w-4 h-4 mr-2" />
+                          Apply Cut
+                        </>
+                      )}
+                    </Button>
+
+                    <div className="flex items-start gap-2 text-xs text-gray-500">
+                      <AlertTriangle className="w-3 h-3 mt-0.5 flex-shrink-0" />
+                      <span>+1 is standard for a win. Committee may apply larger cuts for repeat winners.</span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-3 flex items-center gap-2">
+                    <Check className="w-5 h-5 text-green-600" />
+                    <span className="text-green-800 font-medium">Cut applied for this outing</span>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Guest winner message - show when winner is assigned but has no playerId (guest) */}
+          {prizeAssignments.winnerId && !winnerPlayerId && (
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm text-gray-600">
+              <div className="flex items-center gap-2">
+                <Trophy className="w-4 h-4 text-gray-400" />
+                <span>Guest winners are not eligible for handicap cuts.</span>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
