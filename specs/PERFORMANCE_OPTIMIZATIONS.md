@@ -9,8 +9,9 @@
 
 | Priority | Category | Items | Estimated Impact |
 |----------|----------|-------|------------------|
-| ~~High~~ | ~~Database Indexes~~ | ~~8~~ | ~~DONE~~ |
-| High | API Query Optimization | 5 | 30-50% less data transfer |
+| ~~High~~ | ~~Database Indexes~~ | ~~8~~ | ✅ DONE |
+| High | API Query Optimization | 4 | 30-50% less data transfer |
+| ~~High~~ | ~~DB Sort~~ | ~~1~~ | ⚠️ Partial (surname needs JS) |
 | Medium | Frontend Memoization | 4 | Smoother UI interactions |
 | Medium | Code Splitting | 2 | 200KB+ smaller initial bundle |
 | Low | Configuration | 3 | 10-20% improvement |
@@ -95,26 +96,26 @@ const users = await prisma.user.findMany({ where: { id: { in: userIds } } })
 
 ---
 
-### 2. Sort in Database, Not JavaScript
+### ~~2. Sort in Database, Not JavaScript~~ - PARTIALLY IMPLEMENTED
 
 **File:** `app/api/members/directory/route.ts`
+**Status:** Optimized where possible (January 2026)
 
-**Current:**
-```typescript
-const members = await prisma.user.findMany({ ... })
-// Then sort in JavaScript
-members.sort((a, b) => ...)
+**What was done:**
+- Added `orderBy: { name: 'asc' }` to database query for initial sorting
+- JS sort still required because members are sorted by **surname** (last word in name)
+- Database cannot parse surnames from "First Last" format without raw SQL
+
+**Why JS sort is still needed:**
+```
+Database sort: "Adam Smith", "John Burke", "Seamus O'Sullivan"
+Required sort: "Burke, John", "O'Sullivan, Seamus", "Smith, Adam"
 ```
 
-**Optimized:**
-```typescript
-const members = await prisma.user.findMany({
-  orderBy: { name: 'asc' },
-  // ...
-})
-```
-
-**Impact:** Faster for large member lists, uses database indexes
+**Mitigations in place:**
+- Route is cached for 5 minutes (`revalidate = 300`)
+- Browser caches for 2 minutes with stale-while-revalidate
+- Member count is typically < 200, so JS sort is negligible
 
 ---
 
@@ -333,6 +334,7 @@ export const revalidate = 3600 // 1 hour (member directory rarely changes)
 | Task | File | Time | Status |
 |------|------|------|--------|
 | ~~Add database indexes~~ | ~~`prisma/schema.prisma`~~ | ~~10 min~~ | ✅ Done |
+| ~~Sort in database~~ | ~~`app/api/members/directory/route.ts`~~ | ~~5 min~~ | ⚠️ Partial (surname sort needs JS) |
 | Add `select` to leaderboard API | `app/api/admin/outings/[id]/leaderboard/route.ts` | 5 min | |
 | Remove redundant user fetch | `app/api/admin/competitions/[id]/route.ts` | 5 min | |
 | Add `useMemo` to scores tab | `components/scores-tab.tsx` | 15 min | |

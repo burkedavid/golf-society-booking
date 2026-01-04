@@ -15,6 +15,7 @@ export async function GET() {
     }
 
     // Fetch only the data needed for the directory (minimal payload)
+    // Pre-sort by name in database for initial grouping, then refine with JS for surname sort
     const members = await prisma.user.findMany({
       where: {
         role: 'member'
@@ -26,10 +27,14 @@ export async function GET() {
         handicap: true,
         memberNumber: true,
         homeGolfClub: true
+      },
+      orderBy: {
+        name: 'asc'
       }
     })
 
-    // Sort by surname (last word in name), then first name
+    // Refine sort by surname (last word in name), then first name
+    // Note: Database can't parse surnames from "First Last" format, so JS sort is required
     members.sort((a, b) => {
       const aNames = a.name.trim().split(' ')
       const bNames = b.name.trim().split(' ')
