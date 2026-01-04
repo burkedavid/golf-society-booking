@@ -464,6 +464,7 @@ export default function CreateOutingPage() {
                         onChange={handleInputChange}
                         required
                         className="pl-10"
+                        style={{ fontSize: '16px' }}
                       />
                     </div>
                   </div>
@@ -547,6 +548,7 @@ export default function CreateOutingPage() {
                     onChange={handleInputChange}
                     required={formData.status !== 'draft'}
                     className="mt-1"
+                    style={{ fontSize: '16px' }}
                   />
                   <p className="text-sm text-gray-500 mt-1">
                     {formData.status === 'draft'

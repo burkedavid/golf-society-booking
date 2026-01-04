@@ -109,6 +109,7 @@ export async function GET(
                 id: true,
                 name: true,
                 handicap: true,
+                handicapCut: true,
                 profileImageUrl: true,
               }
             }
@@ -139,6 +140,7 @@ export async function GET(
       name: string
       isGuest: boolean
       handicap: number | null
+      handicapCut: number | null
       profileImageUrl: string | null
       bookingId: string
       score: typeof outing.scores[0] | null
@@ -152,6 +154,7 @@ export async function GET(
         name: booking.user.name,
         isGuest: false,
         handicap: booking.user.handicap,
+        handicapCut: booking.user.handicapCut,
         profileImageUrl: booking.user.profileImageUrl,
         bookingId: booking.id,
         score: memberScore || null,
@@ -166,6 +169,7 @@ export async function GET(
           name: guest.name,
           isGuest: true,
           handicap: guest.handicap ?? null,
+          handicapCut: null,
           profileImageUrl: null,
           bookingId: booking.id,
           score: guestScore || null,

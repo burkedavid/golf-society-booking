@@ -160,6 +160,7 @@ export default function CreateCompetitionPage() {
                     value={formData.startDate}
                     onChange={(e) => setFormData(prev => ({ ...prev, startDate: e.target.value }))}
                     required
+                    style={{ fontSize: '16px' }}
                   />
                 </div>
                 <div className="space-y-2">
@@ -170,6 +171,7 @@ export default function CreateCompetitionPage() {
                     value={formData.endDate}
                     onChange={(e) => setFormData(prev => ({ ...prev, endDate: e.target.value }))}
                     min={formData.startDate}
+                    style={{ fontSize: '16px' }}
                   />
                 </div>
               </div>
@@ -186,6 +188,7 @@ export default function CreateCompetitionPage() {
                     max={formData.startDate}
                     required
                     className="flex-1"
+                    style={{ fontSize: '16px' }}
                   />
                   {formData.startDate && !formData.entryDeadline && (
                     <Button

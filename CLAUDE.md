@@ -19,6 +19,7 @@ Common mobile issues to avoid:
 - Hidden text on mobile that should be visible for consistency
 - Fixed elements not staying fixed on iOS Safari
 - Touch events passing through overlays
+- **iOS input zoom**: Inputs with font-size < 16px cause iOS Safari to zoom in when focused. ALWAYS add `style={{ fontSize: '16px' }}` to Input components, especially on mobile forms
 
 When adding new UI elements, check similar existing components for patterns.
 

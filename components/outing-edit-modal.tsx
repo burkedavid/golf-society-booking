@@ -175,6 +175,7 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
                 value={formData.date}
                 onChange={(e) => handleChange('date', e.target.value)}
                 className="mt-1"
+                style={{ fontSize: '16px' }}
                 required
               />
             </div>
@@ -287,6 +288,7 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
                 value={formData.registrationDeadline}
                 onChange={(e) => handleChange('registrationDeadline', e.target.value)}
                 className="mt-1"
+                style={{ fontSize: '16px' }}
                 required={formData.status !== 'draft'}
               />
               {formData.status === 'draft' && (
@@ -305,6 +307,7 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
                 value={formData.mealOrderingDeadline}
                 onChange={(e) => handleChange('mealOrderingDeadline', e.target.value)}
                 className="mt-1"
+                style={{ fontSize: '16px' }}
                 disabled={!formData.mealOrderingEnabled}
               />
               <p className="text-xs text-gray-500 mt-1">

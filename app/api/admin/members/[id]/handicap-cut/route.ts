@@ -102,6 +102,7 @@ export async function POST(
 /**
  * GET - Get member's current handicap cut info
  * Used by Scores Tab to show current state
+ * Query params: outingId (optional) - to check if cut already applied for this outing
  */
 export async function GET(
   request: NextRequest,
@@ -114,6 +115,10 @@ export async function GET(
     if (!session?.user || session.user.role !== 'admin') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+
+    // Check if outingId was provided to check for existing cut
+    const { searchParams } = new URL(request.url)
+    const outingId = searchParams.get('outingId')
 
     const member = await prisma.user.findUnique({
       where: { id: userId },
@@ -131,6 +136,19 @@ export async function GET(
       return NextResponse.json({ error: 'Member not found' }, { status: 404 })
     }
 
+    // Check if cut was already applied for this specific outing
+    let cutAlreadyAppliedForOuting = false
+    if (outingId && member.handicapCutReason) {
+      const outing = await prisma.outing.findUnique({
+        where: { id: outingId },
+        select: { name: true }
+      })
+      if (outing) {
+        // Check if "Won [outing name]" appears in the reason
+        cutAlreadyAppliedForOuting = member.handicapCutReason.includes(`Won ${outing.name}`)
+      }
+    }
+
     return NextResponse.json({
       id: member.id,
       name: member.name,
@@ -138,7 +156,8 @@ export async function GET(
       handicapCut: member.handicapCut,
       handicapCutReason: member.handicapCutReason,
       handicapCutAt: member.handicapCutAt,
-      effectiveHandicap: member.handicap - (member.handicapCut || 0)
+      effectiveHandicap: member.handicap - (member.handicapCut || 0),
+      cutAlreadyAppliedForOuting
     })
 
   } catch (error) {

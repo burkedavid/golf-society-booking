@@ -921,6 +921,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
                       value={editForm.startDate}
                       onChange={(e) => setEditForm(prev => ({ ...prev, startDate: e.target.value }))}
                       required
+                      style={{ fontSize: '16px' }}
                     />
                   </div>
                   <div className="space-y-2">
@@ -931,6 +932,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
                       value={editForm.endDate}
                       onChange={(e) => setEditForm(prev => ({ ...prev, endDate: e.target.value }))}
                       min={editForm.startDate}
+                      style={{ fontSize: '16px' }}
                     />
                   </div>
                 </div>
@@ -944,6 +946,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
                     onChange={(e) => setEditForm(prev => ({ ...prev, entryDeadline: e.target.value }))}
                     max={editForm.startDate}
                     required
+                    style={{ fontSize: '16px' }}
                   />
                   <p className="text-xs text-gray-500">
                     Members can enter until this date.
