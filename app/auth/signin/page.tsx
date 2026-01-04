@@ -548,7 +548,7 @@ export default function SignInPage() {
                         value={signUpHomeGolfClub}
                         onChange={(e) => setSignUpHomeGolfClub(e.target.value)}
                         className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
-                        placeholder="e.g. Royal Dublin Golf Club"
+                        placeholder="e.g. Muirfield Golf Club"
                       />
                     </div>
                   </div>

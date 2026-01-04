@@ -247,7 +247,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
                     type="text"
                     value={formData.homeGolfClub}
                     onChange={(e) => handleInputChange('homeGolfClub', e.target.value)}
-                    placeholder="e.g. Royal Dublin"
+                    placeholder="e.g. Muirfield"
                     className="pl-10"
                   />
                 </div>

@@ -300,7 +300,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 value={formData.homeGolfClub}
                 onChange={(e) => handleInputChange('homeGolfClub', e.target.value)}
                 className="w-full"
-                placeholder="e.g., Royal Dublin Golf Club"
+                placeholder="e.g., Muirfield Golf Club"
               />
               <p className="text-xs text-gray-500">
                 Displayed in the member directory so others can find members at their club
