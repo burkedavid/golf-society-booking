@@ -748,3 +748,39 @@ For corrections and adjustments outside competition context.
    - Updated UI conditions to check `winnerPlayerId` instead of `winnerId` (lines 1527, 1614)
 
 **Key Insight:** Prize assignments use **Score IDs** (for updating Score records), but handicap cuts use **User IDs** (for updating User records). The API must return both.
+
+### 2026-01-04: Handicap Cut Not Applied to Playing Handicap
+
+**Problem:** When a member with a handicap cut booked an outing or entered a scorecard, the playing handicap was calculated from their **official handicap** instead of their **cut-adjusted handicap**. A winner with a 1-stroke cut was playing off 38 instead of 37.
+
+**Root Cause:**
+- `bookings/route.ts` stored `session.user.handicap` (official) instead of cut-adjusted value
+- `scorecard/route.ts` fetched only `handicap` from the database, not `handicapCut`
+- Playing handicap calculation used official handicap directly
+
+**Fix:**
+
+1. **`app/api/bookings/route.ts` (line 148):**
+   ```typescript
+   // Before
+   memberHandicap: session.user.handicap
+
+   // After
+   memberHandicap: session.user.handicap - (session.user.handicapCut || 0)
+   ```
+
+2. **`app/api/outings/[outingId]/scorecard/route.ts`:**
+   - Added `handicapCut: true` to all user select statements (lines 145, 457, 597)
+   - Calculate cut-adjusted handicap before passing to `calculatePlayingHandicap`:
+   ```typescript
+   const memberHandicapIndex = (member?.handicap || 0) - (member?.handicapCut || 0)
+   ```
+
+3. **`app/api/admin/outings/[id]/scorecard/route.ts`:**
+   - Added `handicapCut: true` to player select statements (lines 84, 113)
+   - UI can now show correct suggested playing handicap
+
+**Key Insight:** The handicap cut must be applied at the point where the handicap index is used for calculations, not just for display. This affects:
+- Booking creation (stores the playing handicap for the day)
+- Member scorecard entry (calculates strokes received)
+- Admin scorecard data (suggests correct handicap)

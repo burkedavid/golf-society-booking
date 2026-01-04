@@ -142,11 +142,11 @@ export async function GET(
     // Get member's handicap to calculate playing handicap
     const member = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { id: true, name: true, handicap: true }
+      select: { id: true, name: true, handicap: true, handicapCut: true }
     })
 
-    // Calculate playing handicap from member's handicap index
-    const memberHandicapIndex = member?.handicap || 0
+    // Calculate playing handicap from member's handicap index (adjusted for any cut)
+    const memberHandicapIndex = (member?.handicap || 0) - (member?.handicapCut || 0)
     const calculatedPlayingHandicap = calculatePlayingHandicap(
       memberHandicapIndex,
       tee.courseRating,
@@ -454,12 +454,13 @@ export async function PUT(
           // Create member score
           const member = await tx.user.findUnique({
             where: { id: session.user.id },
-            select: { name: true, handicap: true }
+            select: { name: true, handicap: true, handicapCut: true }
           })
 
-          // Calculate playing handicap
+          // Calculate playing handicap (adjusted for any cut)
+          const memberHandicapIndex = (member?.handicap || 0) - (member?.handicapCut || 0)
           const calculatedPlayingHandicap = calculatePlayingHandicap(
-            member?.handicap || 0,
+            memberHandicapIndex,
             tee.courseRating || tee.par,
             tee.slopeRating || 113,
             tee.par
@@ -593,7 +594,7 @@ export async function POST(
     // Get current member data
     const member = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { id: true, name: true, handicap: true }
+      select: { id: true, name: true, handicap: true, handicapCut: true }
     })
 
     if (!member) {
@@ -602,8 +603,12 @@ export async function POST(
 
     const tee = outing.courseSetup.tee
 
-    // Determine the handicap to use (new value or existing)
-    const handicapToUse = newHandicap !== undefined ? newHandicap : (member.handicap || 0)
+    // Determine the handicap to use (new value or existing, adjusted for cut)
+    // If new handicap provided, use it directly (manual override)
+    // Otherwise use existing handicap minus any cut
+    const handicapToUse = newHandicap !== undefined
+      ? newHandicap
+      : (member.handicap || 0) - (member.handicapCut || 0)
 
     // Calculate playing handicap
     const calculatedPlayingHandicap = calculatePlayingHandicap(

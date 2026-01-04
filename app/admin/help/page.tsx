@@ -362,6 +362,10 @@ export default function AdminHelpPage() {
           <ul className="space-y-2 text-sm">
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Automatic</strong> - When booking or entering scores, playing handicap is calculated from the cut-adjusted handicap</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
               <span><strong>Additive</strong> - Multiple wins accumulate (e.g., win twice = 2 shot cut)</span>
             </li>
             <li className="flex items-start gap-2">
@@ -377,6 +381,21 @@ export default function AdminHelpPage() {
               <span><strong>Members Only</strong> - Guests cannot receive handicap cuts</span>
             </li>
           </ul>
+
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-blue-800 mb-2">Example: Playing Handicap Calculation</h4>
+            <p className="text-sm text-blue-700">
+              A member with handicap 18 and a 2-shot cut books an outing at a course with slope 125:
+            </p>
+            <ul className="mt-2 space-y-1 text-sm text-blue-700">
+              <li>• Official handicap: 18</li>
+              <li>• Cut-adjusted handicap: 16 (18 - 2)</li>
+              <li>• Playing handicap: 18 (16 × 125/113 = 17.7 → 18)</li>
+            </ul>
+            <p className="text-sm text-blue-700 mt-2">
+              The cut is applied <strong>before</strong> the course adjustment, ensuring winners play off their reduced handicap.
+            </p>
+          </div>
 
           <h4 className="font-semibold mt-6">Applying Cuts from Scores Tab</h4>
           <ol className="space-y-2 text-sm list-decimal list-inside">
