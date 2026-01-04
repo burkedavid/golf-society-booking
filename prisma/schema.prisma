@@ -50,6 +50,7 @@ model User {
   competitionsCreated   Competition[]      @relation("CompetitionCreator")
   // Note: Match relations removed - player IDs in matches can be User IDs or Entry IDs for placeholders
 
+  @@index([role])
   @@map("users")
 }
 
@@ -124,6 +125,9 @@ model Booking {
   outing        Outing   @relation(fields: [outingId], references: [id], onDelete: Cascade)
   scores        Score[]
 
+  @@index([userId])
+  @@index([outingId])
+  @@index([paymentStatus])
   @@map("bookings")
 }
 
@@ -312,6 +316,7 @@ model CompetitionEntry {
   user            User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([competitionId, userId]) // Prevent duplicate entries (for registered users)
+  @@index([userId])
   @@map("competition_entries")
 }
 
@@ -343,6 +348,8 @@ model Match {
   @@index([competitionId])
   @@index([player1Id])
   @@index([player2Id])
+  @@index([winnerId])
+  @@index([competitionId, status])
   @@map("matches")
 }
 
