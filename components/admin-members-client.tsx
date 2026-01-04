@@ -393,13 +393,13 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap text-right">
                         <div className="flex items-center justify-end space-x-1">
+                          <MemberEditModal member={member} />
+                          <PasswordResetButton memberId={member.id} memberName={member.name} />
                           <SubscriptionEmailButton
                             memberId={member.id}
                             memberName={member.name}
                             memberEmail={member.email}
                           />
-                          <MemberEditModal member={member} />
-                          <PasswordResetButton memberId={member.id} memberName={member.name} />
                         </div>
                       </td>
                       <td className="px-3 py-3 text-center">
