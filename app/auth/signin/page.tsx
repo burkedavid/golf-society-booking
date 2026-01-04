@@ -105,6 +105,14 @@ export default function SignInPage() {
       if (result?.error) {
         setError('Invalid email or password')
       } else {
+        // Blur active input to dismiss keyboard and reset viewport scroll on mobile
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur()
+        }
+        // Small delay to let the viewport reset after keyboard dismissal
+        await new Promise(resolve => setTimeout(resolve, 100))
+        window.scrollTo(0, 0)
+
         // Get the session to determine redirect
         const session = await getSession()
         if (session?.user.role === 'admin') {
