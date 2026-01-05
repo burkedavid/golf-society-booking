@@ -1,6 +1,6 @@
 const { PrismaClient } = require('@prisma/client')
 const bcrypt = require('bcryptjs')
-const { checkDatabaseSafety } = require('../lib/db-safety')
+const { checkDatabaseSafety } = require('../lib/db-safety.cjs')
 
 const prisma = new PrismaClient()
 

@@ -30,9 +30,10 @@ interface HandicapCutRecord {
 
 interface MemberEditModalProps {
   member: Member
+  onCutChange?: (memberId: string, newTotalCut: number) => void
 }
 
-export function MemberEditModal({ member }: MemberEditModalProps) {
+export function MemberEditModal({ member, onCutChange }: MemberEditModalProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<'details' | 'cuts'>('details')
   const [loading, setLoading] = useState(false)
@@ -62,7 +63,10 @@ export function MemberEditModal({ member }: MemberEditModalProps) {
         const data = await response.json()
         setActiveCuts(data.activeCuts || [])
         setExpiredCuts(data.expiredCuts || [])
-        setTotalCut(data.member?.totalCut || 0)
+        const newTotalCut = data.member?.totalCut || 0
+        setTotalCut(newTotalCut)
+        // Notify parent of cut change for immediate UI update
+        onCutChange?.(member.id, newTotalCut)
       }
     } catch (error) {
       console.error('Error fetching cuts:', error)

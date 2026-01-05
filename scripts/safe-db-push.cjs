@@ -1,5 +1,5 @@
 const { execSync } = require('child_process')
-const { checkDatabaseSafety } = require('../lib/db-safety')
+const { checkDatabaseSafety } = require('../lib/db-safety.cjs')
 
 /**
  * Safe wrapper for 'npx prisma db push'

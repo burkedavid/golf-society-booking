@@ -92,9 +92,17 @@ export function OutingDeleteButton({ outingId, outingName, bookingCount }: Outin
                   </ul>
                 </div>
 
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                  <p className="text-blue-800 font-medium text-sm">
+                    ℹ️ What will remain:
+                  </p>
+                  <ul className="text-blue-700 text-sm mt-1">
+                    <li>• Handicap cuts earned at this outing stay active</li>
+                  </ul>
+                </div>
+
                 <p className="text-gray-600 text-sm">
-                  This action cannot be undone. All data associated with this outing will be permanently removed.
-                </p>
+                  This action cannot be undone.</p>
               </div>
             </DialogDescription>
           </DialogHeader>

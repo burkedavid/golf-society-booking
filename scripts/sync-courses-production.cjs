@@ -339,6 +339,160 @@ const courses = [
   },
 
   {
+    name: "Cowglen Golf Club",
+    location: "Glasgow, Scotland",
+    tees: [
+      {
+        name: "White",
+        colour: "#FFFFFF",
+        gender: "mens",
+        courseRating: 70.3,
+        slopeRating: 132,
+        par: 70,
+        holes: [
+          { hole: 1, par: 4, strokeIndex: 3, yards: 420 },
+          { hole: 2, par: 4, strokeIndex: 13, yards: 325 },
+          { hole: 3, par: 4, strokeIndex: 9, yards: 354 },
+          { hole: 4, par: 4, strokeIndex: 7, yards: 344 },
+          { hole: 5, par: 3, strokeIndex: 17, yards: 142 },
+          { hole: 6, par: 4, strokeIndex: 1, yards: 447 },
+          { hole: 7, par: 4, strokeIndex: 5, yards: 392 },
+          { hole: 8, par: 5, strokeIndex: 15, yards: 508 },
+          { hole: 9, par: 3, strokeIndex: 11, yards: 145 },
+          { hole: 10, par: 4, strokeIndex: 6, yards: 344 },
+          { hole: 11, par: 4, strokeIndex: 10, yards: 368 },
+          { hole: 12, par: 3, strokeIndex: 12, yards: 194 },
+          { hole: 13, par: 4, strokeIndex: 2, yards: 360 },
+          { hole: 14, par: 5, strokeIndex: 18, yards: 494 },
+          { hole: 15, par: 4, strokeIndex: 16, yards: 298 },
+          { hole: 16, par: 3, strokeIndex: 14, yards: 168 },
+          { hole: 17, par: 4, strokeIndex: 8, yards: 394 },
+          { hole: 18, par: 4, strokeIndex: 4, yards: 408 }
+        ]
+      },
+      {
+        name: "Yellow",
+        colour: "#FFD700",
+        gender: "mens",
+        courseRating: 69.3,
+        slopeRating: 128,
+        par: 70,
+        holes: [
+          { hole: 1, par: 4, strokeIndex: 3, yards: 420 },
+          { hole: 2, par: 4, strokeIndex: 13, yards: 319 },
+          { hole: 3, par: 4, strokeIndex: 9, yards: 346 },
+          { hole: 4, par: 4, strokeIndex: 7, yards: 337 },
+          { hole: 5, par: 3, strokeIndex: 17, yards: 136 },
+          { hole: 6, par: 4, strokeIndex: 1, yards: 435 },
+          { hole: 7, par: 4, strokeIndex: 5, yards: 375 },
+          { hole: 8, par: 5, strokeIndex: 15, yards: 489 },
+          { hole: 9, par: 3, strokeIndex: 11, yards: 145 },
+          { hole: 10, par: 4, strokeIndex: 6, yards: 333 },
+          { hole: 11, par: 4, strokeIndex: 10, yards: 361 },
+          { hole: 12, par: 3, strokeIndex: 12, yards: 176 },
+          { hole: 13, par: 4, strokeIndex: 2, yards: 303 },
+          { hole: 14, par: 5, strokeIndex: 18, yards: 480 },
+          { hole: 15, par: 4, strokeIndex: 16, yards: 287 },
+          { hole: 16, par: 3, strokeIndex: 14, yards: 157 },
+          { hole: 17, par: 4, strokeIndex: 8, yards: 371 },
+          { hole: 18, par: 4, strokeIndex: 4, yards: 397 }
+        ]
+      }
+    ]
+  },
+
+  {
+    name: "The Carrick at Cameron House",
+    location: "Alexandria, Loch Lomond, Scotland",
+    tees: [
+      {
+        name: "Black",
+        colour: "#000000",
+        gender: "mens",
+        courseRating: 74.0,
+        slopeRating: 131,
+        par: 71,
+        holes: [
+          { hole: 1, par: 4, strokeIndex: 12, yards: 429 },
+          { hole: 2, par: 3, strokeIndex: 18, yards: 174 },
+          { hole: 3, par: 4, strokeIndex: 6, yards: 428 },
+          { hole: 4, par: 4, strokeIndex: 4, yards: 409 },
+          { hole: 5, par: 5, strokeIndex: 14, yards: 548 },
+          { hole: 6, par: 3, strokeIndex: 16, yards: 172 },
+          { hole: 7, par: 4, strokeIndex: 8, yards: 455 },
+          { hole: 8, par: 5, strokeIndex: 2, yards: 611 },
+          { hole: 9, par: 4, strokeIndex: 10, yards: 437 },
+          { hole: 10, par: 4, strokeIndex: 13, yards: 394 },
+          { hole: 11, par: 5, strokeIndex: 1, yards: 581 },
+          { hole: 12, par: 3, strokeIndex: 5, yards: 231 },
+          { hole: 13, par: 4, strokeIndex: 9, yards: 449 },
+          { hole: 14, par: 3, strokeIndex: 17, yards: 199 },
+          { hole: 15, par: 5, strokeIndex: 3, yards: 546 },
+          { hole: 16, par: 3, strokeIndex: 15, yards: 172 },
+          { hole: 17, par: 4, strokeIndex: 11, yards: 425 },
+          { hole: 18, par: 4, strokeIndex: 7, yards: 422 }
+        ]
+      },
+      {
+        name: "White",
+        colour: "#FFFFFF",
+        gender: "mens",
+        courseRating: 72.4,
+        slopeRating: 127,
+        par: 71,
+        holes: [
+          { hole: 1, par: 4, strokeIndex: 12, yards: 407 },
+          { hole: 2, par: 3, strokeIndex: 18, yards: 161 },
+          { hole: 3, par: 4, strokeIndex: 6, yards: 410 },
+          { hole: 4, par: 4, strokeIndex: 4, yards: 382 },
+          { hole: 5, par: 5, strokeIndex: 14, yards: 524 },
+          { hole: 6, par: 3, strokeIndex: 16, yards: 152 },
+          { hole: 7, par: 4, strokeIndex: 8, yards: 432 },
+          { hole: 8, par: 5, strokeIndex: 2, yards: 588 },
+          { hole: 9, par: 4, strokeIndex: 10, yards: 413 },
+          { hole: 10, par: 4, strokeIndex: 13, yards: 375 },
+          { hole: 11, par: 5, strokeIndex: 1, yards: 559 },
+          { hole: 12, par: 3, strokeIndex: 5, yards: 208 },
+          { hole: 13, par: 4, strokeIndex: 9, yards: 432 },
+          { hole: 14, par: 3, strokeIndex: 17, yards: 190 },
+          { hole: 15, par: 5, strokeIndex: 3, yards: 531 },
+          { hole: 16, par: 3, strokeIndex: 15, yards: 151 },
+          { hole: 17, par: 4, strokeIndex: 11, yards: 407 },
+          { hole: 18, par: 4, strokeIndex: 7, yards: 407 }
+        ]
+      },
+      {
+        name: "Yellow",
+        colour: "#FFD700",
+        gender: "mens",
+        courseRating: 70.3,
+        slopeRating: 122,
+        par: 71,
+        holes: [
+          { hole: 1, par: 4, strokeIndex: 12, yards: 378 },
+          { hole: 2, par: 3, strokeIndex: 18, yards: 138 },
+          { hole: 3, par: 4, strokeIndex: 6, yards: 383 },
+          { hole: 4, par: 4, strokeIndex: 4, yards: 352 },
+          { hole: 5, par: 5, strokeIndex: 14, yards: 498 },
+          { hole: 6, par: 3, strokeIndex: 16, yards: 142 },
+          { hole: 7, par: 4, strokeIndex: 8, yards: 398 },
+          { hole: 8, par: 5, strokeIndex: 2, yards: 557 },
+          { hole: 9, par: 4, strokeIndex: 10, yards: 383 },
+          { hole: 10, par: 4, strokeIndex: 13, yards: 350 },
+          { hole: 11, par: 5, strokeIndex: 1, yards: 531 },
+          { hole: 12, par: 3, strokeIndex: 5, yards: 175 },
+          { hole: 13, par: 4, strokeIndex: 9, yards: 406 },
+          { hole: 14, par: 3, strokeIndex: 17, yards: 184 },
+          { hole: 15, par: 5, strokeIndex: 3, yards: 498 },
+          { hole: 16, par: 3, strokeIndex: 15, yards: 132 },
+          { hole: 17, par: 4, strokeIndex: 11, yards: 381 },
+          { hole: 18, par: 4, strokeIndex: 7, yards: 379 }
+        ]
+      }
+    ]
+  },
+
+  {
     name: "The Kittocks Course",
     location: "Fairmont St Andrews, Fife, Scotland",
     tees: [

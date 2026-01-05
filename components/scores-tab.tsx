@@ -916,10 +916,18 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
               {courseSetup ? (
                 <div>
                   <p className="font-medium text-gray-900">{courseSetup.tee.course.name}</p>
-                  <p className="text-sm text-gray-600">
-                    {courseSetup.tee.name} Tees • Par {courseSetup.tee.par}
-                    {courseSetup.tee.slopeRating && ` • Slope ${courseSetup.tee.slopeRating}`}
-                  </p>
+                  <div className="flex items-center gap-2 mt-1 flex-wrap">
+                    <span className="text-sm font-medium text-gray-700">{courseSetup.tee.name} Tees</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-1.5 py-0.5 bg-gray-100 rounded text-xs text-gray-600">Par {courseSetup.tee.par}</span>
+                      {courseSetup.tee.courseRating != null && (
+                        <span className="px-1.5 py-0.5 bg-blue-50 rounded text-xs text-blue-700">CR {courseSetup.tee.courseRating}</span>
+                      )}
+                      {courseSetup.tee.slopeRating && (
+                        <span className="px-1.5 py-0.5 bg-green-50 rounded text-xs text-green-700">Slope {courseSetup.tee.slopeRating}</span>
+                      )}
+                    </div>
+                  </div>
                 </div>
               ) : (
                 <div>

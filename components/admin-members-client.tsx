@@ -116,6 +116,15 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
     handleSearch('')
   }
 
+  // Handle cut changes from the edit modal
+  const handleCutChange = (memberId: string, newTotalCut: number) => {
+    setMembers(prev => prev.map(m =>
+      m.id === memberId
+        ? { ...m, handicapCut: newTotalCut }
+        : m
+    ))
+  }
+
   const toggleSubscription = async (memberId: string, currentStatus: boolean, currentYear: number) => {
     const newStatus = !currentStatus
 
@@ -389,7 +398,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap text-right">
                         <div className="flex items-center justify-end space-x-1">
-                          <MemberEditModal member={member} />
+                          <MemberEditModal member={member} onCutChange={handleCutChange} />
                           <PasswordResetButton memberId={member.id} memberName={member.name} />
                           <SubscriptionEmailButton
                             memberId={member.id}

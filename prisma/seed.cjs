@@ -1,6 +1,5 @@
 const { PrismaClient } = require('@prisma/client')
 const bcrypt = require('bcryptjs')
-const { checkDatabaseSafety } = require('../lib/db-safety')
 
 const prisma = new PrismaClient()
 
@@ -17,6 +16,7 @@ function generateSubscriptionReference(name, memberNumber, year = 2026) {
 
 async function main() {
   // Safety check - block production, require confirmation for development
+  const { checkDatabaseSafety } = require('../lib/db-safety.cjs')
   const isSafe = await checkDatabaseSafety('npm run db:seed', {
     allowProduction: false,
     requireConfirmation: true

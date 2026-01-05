@@ -615,8 +615,7 @@ export default function SignInPage() {
 
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                     <p className="text-xs text-blue-700">
-                      <strong>Note:</strong> You can update your handicap, phone number, place of birth, home golf club, and member referral details later in your profile. 
-                      Email, password, and full name are required to get started.
+                      Add your profile photo, handicap, and other details in your profile after signing up.
                     </p>
                   </div>
 
