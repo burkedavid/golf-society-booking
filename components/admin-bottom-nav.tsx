@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { LayoutDashboard, Users, Trophy, PlusCircle, Flag, Loader2 } from 'lucide-react'
+import { LayoutDashboard, Users, Trophy, PlusCircle, Flag, Scissors, Loader2 } from 'lucide-react'
 
 export function AdminBottomNav() {
   const { data: session } = useSession()
@@ -24,6 +24,7 @@ export function AdminBottomNav() {
   const navItems = [
     { href: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { href: '/admin/members', icon: Users, label: 'Members' },
+    { href: '/admin/cuts', icon: Scissors, label: 'Cuts' },
     { href: '/admin/outings/create', icon: PlusCircle, label: 'Create' },
     { href: '/admin/competitions', icon: Trophy, label: 'Compete' },
     { href: '/admin/courses', icon: Flag, label: 'Courses' },

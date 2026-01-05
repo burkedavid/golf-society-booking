@@ -46,15 +46,33 @@ export async function GET(
     const { searchParams } = new URL(request.url)
     const scoreId = searchParams.get('scoreId')
 
-    // Get outing with course setup
+    // Get outing with course setup - only fetch needed fields for performance
     const outing = await prisma.outing.findUnique({
       where: { id: outingId },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        date: true,
+        allowMemberScoreEntry: true,
+        memberEntryDeadline: true,
         courseSetup: {
-          include: {
+          select: {
             tee: {
-              include: {
-                course: true
+              select: {
+                id: true,
+                name: true,
+                colour: true,
+                gender: true,
+                par: true,
+                courseRating: true,
+                slopeRating: true,
+                holes: true,
+                course: {
+                  select: {
+                    name: true,
+                    location: true
+                  }
+                }
               }
             }
           }
@@ -79,12 +97,13 @@ export async function GET(
       return NextResponse.json({ error: 'Score entry deadline has passed' }, { status: 400 })
     }
 
-    // Get member's booking to verify access
+    // Get member's booking to verify access - only fetch id
     const booking = await prisma.booking.findFirst({
       where: {
         outingId,
         userId: session.user.id
-      }
+      },
+      select: { id: true }
     })
 
     if (!booking) {
@@ -221,13 +240,25 @@ export async function PUT(
     const { searchParams } = new URL(request.url)
     const scoreId = searchParams.get('scoreId')
 
-    // Get outing with course setup
+    // Get outing with course setup - only fetch needed fields for performance
     const outing = await prisma.outing.findUnique({
       where: { id: outingId },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        allowMemberScoreEntry: true,
+        memberEntryDeadline: true,
         courseSetup: {
-          include: {
-            tee: true
+          select: {
+            tee: {
+              select: {
+                id: true,
+                par: true,
+                courseRating: true,
+                slopeRating: true,
+                holes: true
+              }
+            }
           }
         }
       }
@@ -250,11 +281,15 @@ export async function PUT(
       return NextResponse.json({ error: 'Score entry deadline has passed' }, { status: 400 })
     }
 
-    // Get member's booking
+    // Get member's booking - only fetch needed fields
     const booking = await prisma.booking.findFirst({
       where: {
         outingId,
         userId: session.user.id
+      },
+      select: {
+        id: true,
+        guests: true
       }
     })
 
@@ -563,13 +598,21 @@ export async function POST(
 
     const { confirmed, newHandicap } = validation.data
 
-    // Get outing with course setup
+    // Get outing with course setup - only fetch needed fields for performance
     const outing = await prisma.outing.findUnique({
       where: { id: outingId },
-      include: {
+      select: {
+        id: true,
+        allowMemberScoreEntry: true,
         courseSetup: {
-          include: {
-            tee: true
+          select: {
+            tee: {
+              select: {
+                par: true,
+                courseRating: true,
+                slopeRating: true
+              }
+            }
           }
         }
       }
@@ -587,12 +630,13 @@ export async function POST(
       return NextResponse.json({ error: 'Course setup not configured for this outing' }, { status: 400 })
     }
 
-    // Get member's booking
+    // Get member's booking - only fetch id
     const booking = await prisma.booking.findFirst({
       where: {
         outingId,
         userId: session.user.id
-      }
+      },
+      select: { id: true }
     })
 
     if (!booking) {
