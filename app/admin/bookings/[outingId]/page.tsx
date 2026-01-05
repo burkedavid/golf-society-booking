@@ -12,13 +12,21 @@ export default async function AdminBookingsPage({ params }: { params: Promise<{ 
     redirect('/auth/signin')
   }
 
-  // Fetch outing with all bookings
+  // Fetch outing with all bookings and user handicap cuts
+  const now = new Date()
   const outing = await prisma.outing.findUnique({
     where: { id: outingId },
     include: {
       bookings: {
         include: {
-          user: true
+          user: {
+            include: {
+              handicapCuts: {
+                where: { expiresAt: { gt: now } },
+                select: { amount: true }
+              }
+            }
+          }
         },
         orderBy: {
           createdAt: 'asc'
@@ -44,7 +52,11 @@ export default async function AdminBookingsPage({ params }: { params: Promise<{ 
             ...booking,
             paymentReceivedAt: booking.paymentReceivedAt?.toISOString() || null,
             createdAt: booking.createdAt.toISOString(),
-            updatedAt: booking.updatedAt.toISOString()
+            updatedAt: booking.updatedAt.toISOString(),
+            user: {
+              ...booking.user,
+              handicapCut: booking.user.handicapCuts.reduce((sum: number, cut: { amount: number }) => sum + cut.amount, 0)
+            }
           }))
         }}
       />

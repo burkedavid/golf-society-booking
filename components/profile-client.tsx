@@ -1,13 +1,22 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { User, Mail, Phone, Trophy, Save, Loader2, Lock, Key, Copy, Check, Camera, MapPin } from 'lucide-react'
+import { User, Mail, Phone, Trophy, Save, Loader2, Lock, Key, Copy, Check, Camera, MapPin, Calendar, Scissors } from 'lucide-react'
 import { ProfilePhotoUpload } from '@/components/profile-photo-upload'
+
+interface HandicapCut {
+  id: string
+  amount: number
+  reason: string | null
+  appliedAt: string
+  expiresAt: string
+  daysUntilExpiry: number
+}
 
 interface User {
   id: string
@@ -45,7 +54,29 @@ export function ProfileClient({ user }: ProfileClientProps) {
   const [isChangingPassword, setIsChangingPassword] = useState(false)
   const [passwordMessage, setPasswordMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
   const [copied, setCopied] = useState(false)
+  const [handicapCuts, setHandicapCuts] = useState<HandicapCut[]>([])
+  const [cutsLoading, setCutsLoading] = useState(true)
+  const [totalCut, setTotalCut] = useState(0)
   const router = useRouter()
+
+  // Fetch handicap cuts on mount
+  useEffect(() => {
+    const fetchCuts = async () => {
+      try {
+        const response = await fetch('/api/profile/handicap-cuts')
+        if (response.ok) {
+          const data = await response.json()
+          setHandicapCuts(data.cuts || [])
+          setTotalCut(data.totalCut || 0)
+        }
+      } catch (error) {
+        console.error('Error fetching handicap cuts:', error)
+      } finally {
+        setCutsLoading(false)
+      }
+    }
+    fetchCuts()
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -197,6 +228,78 @@ export function ProfileClient({ user }: ProfileClientProps) {
           Handicap: {currentUser.handicap}
         </div>
       </div>
+
+      {/* Handicap Cuts Section - Only show if member has cuts or loading */}
+      {(cutsLoading || totalCut > 0) && (
+        <Card className="bg-white border-amber-200">
+          <CardHeader className="p-3 sm:p-4 pb-2 bg-amber-50 rounded-t-lg">
+            <CardTitle className="text-base flex items-center text-amber-800">
+              <Scissors className="w-4 h-4 mr-2" />
+              Handicap Cuts
+              {totalCut > 0 && (
+                <span className="ml-2 bg-amber-600 text-white text-xs px-2 py-0.5 rounded-full">
+                  -{totalCut}
+                </span>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="p-3 sm:p-4 pt-2">
+            {cutsLoading ? (
+              <div className="flex items-center justify-center py-4 text-gray-500 text-sm">
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Loading cuts...
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {/* Summary */}
+                <div className="bg-amber-50 rounded-lg p-3 border border-amber-200">
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-amber-700">Base Handicap:</span>
+                    <span className="font-medium">{currentUser.handicap}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-amber-700">Total Cut:</span>
+                    <span className="font-medium text-red-600">-{totalCut}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm font-semibold border-t border-amber-200 pt-2 mt-2">
+                    <span className="text-amber-800">Playing Handicap:</span>
+                    <span className="text-emerald-700">{Math.max(0, currentUser.handicap - totalCut)}</span>
+                  </div>
+                </div>
+
+                {/* Active Cuts List */}
+                {handicapCuts.length > 0 && (
+                  <div className="space-y-2">
+                    <p className="text-xs text-gray-500 uppercase font-medium">Active Cuts</p>
+                    {handicapCuts.map(cut => (
+                      <div key={cut.id} className="flex items-center gap-2 text-sm py-1.5 border-b last:border-b-0">
+                        <span className="bg-red-100 text-red-800 px-1.5 py-0.5 rounded text-xs font-medium flex-shrink-0">
+                          -{cut.amount}
+                        </span>
+                        <span className="truncate flex-1 min-w-0">
+                          {cut.reason || 'Competition win'}
+                        </span>
+                        <span className="text-xs text-gray-400 flex-shrink-0">
+                          exp {new Date(cut.expiresAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' })}
+                        </span>
+                        {cut.daysUntilExpiry <= 90 && (
+                          <span className={`text-xs flex-shrink-0 ${cut.daysUntilExpiry <= 30 ? 'text-red-600 font-medium' : 'text-amber-600'}`}>
+                            {cut.daysUntilExpiry}d
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <p className="text-xs text-gray-500 text-center">
+                  Cuts expire 1 year after being applied
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Profile Photo - Compact */}
       <Card className="bg-white border-gray-200">

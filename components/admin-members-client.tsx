@@ -21,8 +21,7 @@ interface Member {
   phone: string | undefined
   memberNumber: string
   handicap: number
-  handicapCut: number
-  handicapCutReason: string | null
+  handicapCut: number // Calculated from active HandicapCut records
   createdAt: Date
   subscriptionPaid: boolean
   subscriptionYear: number
@@ -49,15 +48,19 @@ interface AdminMembersClientProps {
   subscriptionFilter?: string
   handicapMin?: number
   handicapMax?: number
-  handicapCutFilter?: string
 }
 
-export function AdminMembersClient({ members, totalMembers, currentPage, totalPages, pageSize, searchTerm: initialSearchTerm, subscriptionFilter, handicapMin, handicapMax, handicapCutFilter }: AdminMembersClientProps) {
+export function AdminMembersClient({ members: initialMembers, totalMembers, currentPage, totalPages, pageSize, searchTerm: initialSearchTerm, subscriptionFilter, handicapMin, handicapMax }: AdminMembersClientProps) {
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm)
-  const [updatingSubscription, setUpdatingSubscription] = useState<string | null>(null)
+  const [members, setMembers] = useState(initialMembers)
   const [showFilters, setShowFilters] = useState(false)
   const [previewMember, setPreviewMember] = useState<Member | null>(null)
   const router = useRouter()
+
+  // Sync members when props change (e.g., pagination, filters)
+  useEffect(() => {
+    setMembers(initialMembers)
+  }, [initialMembers])
 
   // Build URL params with all current filters
   const buildUrlParams = (overrides: Record<string, string | undefined> = {}) => {
@@ -67,14 +70,12 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
     const finalSubscription = overrides.subscription !== undefined ? overrides.subscription : subscriptionFilter
     const finalHandicapMin = overrides.handicapMin !== undefined ? overrides.handicapMin : handicapMin?.toString()
     const finalHandicapMax = overrides.handicapMax !== undefined ? overrides.handicapMax : handicapMax?.toString()
-    const finalHandicapCut = overrides.handicapCut !== undefined ? overrides.handicapCut : handicapCutFilter
     const finalPage = overrides.page !== undefined ? overrides.page : currentPage.toString()
 
     if (finalSearchTerm) params.set('search', finalSearchTerm)
     if (finalSubscription) params.set('subscription', finalSubscription)
     if (finalHandicapMin) params.set('handicapMin', finalHandicapMin)
     if (finalHandicapMax) params.set('handicapMax', finalHandicapMax)
-    if (finalHandicapCut) params.set('handicapCut', finalHandicapCut)
     if (finalPage !== '1') params.set('page', finalPage)
 
     return params
@@ -116,8 +117,15 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
   }
 
   const toggleSubscription = async (memberId: string, currentStatus: boolean, currentYear: number) => {
-    setUpdatingSubscription(memberId)
-    
+    const newStatus = !currentStatus
+
+    // Optimistic update - immediately update UI
+    setMembers(prev => prev.map(m =>
+      m.id === memberId
+        ? { ...m, subscriptionPaid: newStatus, subscriptionPaidDate: newStatus ? new Date() : null }
+        : m
+    ))
+
     try {
       const response = await fetch(`/api/admin/members/${memberId}/subscription`, {
         method: 'PATCH',
@@ -125,23 +133,30 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          subscriptionPaid: !currentStatus,
+          subscriptionPaid: newStatus,
           subscriptionYear: currentYear,
         }),
       })
 
-      if (response.ok) {
-        // Refresh the page to show updated data
-        window.location.reload()
-      } else {
+      if (!response.ok) {
+        // Revert on error
+        setMembers(prev => prev.map(m =>
+          m.id === memberId
+            ? { ...m, subscriptionPaid: currentStatus, subscriptionPaidDate: null }
+            : m
+        ))
         const errorData = await response.json()
         alert(errorData.error || 'Failed to update subscription status')
       }
     } catch (error) {
+      // Revert on error
+      setMembers(prev => prev.map(m =>
+        m.id === memberId
+          ? { ...m, subscriptionPaid: currentStatus, subscriptionPaidDate: null }
+          : m
+      ))
       console.error('Error updating subscription:', error)
       alert('An error occurred while updating subscription status')
-    } finally {
-      setUpdatingSubscription(null)
     }
   }
 
@@ -211,7 +226,7 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
             >
               <Filter className="w-4 h-4 mr-2" />
               Filters
-              {(subscriptionFilter || handicapMin !== undefined || handicapMax !== undefined || handicapCutFilter) && (
+              {(subscriptionFilter || handicapMin !== undefined || handicapMax !== undefined) && (
                 <span className="ml-2 bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">
                   Active
                 </span>
@@ -220,7 +235,7 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
             
             {showFilters && (
               <div className="mt-4 p-4 bg-gray-50 rounded-lg border">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Subscription</label>
                     <Select value={subscriptionFilter || 'all'} onValueChange={(value) => handleFilterChange('subscription', value === 'all' ? undefined : value)}>
@@ -231,25 +246,6 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                         <SelectItem value="all">All members</SelectItem>
                         <SelectItem value="paid">Paid only</SelectItem>
                         <SelectItem value="unpaid">Unpaid only</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Handicap Cut</label>
-                    <Select value={handicapCutFilter || 'all'} onValueChange={(value) => handleFilterChange('handicapCut', value === 'all' ? undefined : value)}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="All members" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All members</SelectItem>
-                        <SelectItem value="with">
-                          <span className="flex items-center gap-1.5">
-                            <Trophy className="w-3 h-3 text-amber-500" />
-                            With Cut
-                          </span>
-                        </SelectItem>
-                        <SelectItem value="none">No Cut</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -405,17 +401,10 @@ export function AdminMembersClient({ members, totalMembers, currentPage, totalPa
                       <td className="px-3 py-3 text-center">
                         <button
                           onClick={() => toggleSubscription(member.id, member.subscriptionPaid, member.subscriptionYear)}
-                          disabled={updatingSubscription === member.id}
-                          className={`w-8 h-8 rounded-full flex items-center justify-center transition-all ${
-                            updatingSubscription === member.id
-                              ? 'opacity-50 cursor-not-allowed'
-                              : 'hover:scale-110 cursor-pointer'
-                          }`}
+                          className="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:scale-110 cursor-pointer active:scale-95"
                           title={member.subscriptionPaid ? 'Click to mark as unpaid' : 'Click to mark as paid'}
                         >
-                          {updatingSubscription === member.id ? (
-                            <div className="w-5 h-5 border-2 border-gray-300 border-t-gray-600 rounded-full animate-spin" />
-                          ) : member.subscriptionPaid ? (
+                          {member.subscriptionPaid ? (
                             <CheckCircle className="w-6 h-6 text-green-500" />
                           ) : (
                             <XCircle className="w-6 h-6 text-red-400" />

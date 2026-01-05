@@ -11,7 +11,7 @@ import { PasswordResetButton } from '@/components/password-reset-button'
 import { AddMemberModal } from '@/components/add-member-modal'
 import { AdminMembersClient } from '@/components/admin-members-client'
 import { SubscriptionResetButton } from '@/components/subscription-reset-button'
-import { RegenerateReferencesButton } from '@/components/regenerate-references-button'
+import { ResetCurrentYearButton } from '@/components/reset-current-year-button'
 import { Home, Edit, RotateCcw, Users, Mail, Phone, Trophy, UserPlus, CalendarDays, Star, PoundSterling, UserCog, Info } from 'lucide-react'
 import {
   Tooltip,
@@ -28,8 +28,7 @@ interface Member {
   phone: string | undefined
   memberNumber: string
   handicap: number
-  handicapCut: number
-  handicapCutReason: string | null
+  handicapCut: number // Calculated from active HandicapCut records
   createdAt: Date
   subscriptionPaid: boolean
   subscriptionYear: number
@@ -53,7 +52,6 @@ interface PageProps {
     subscription?: string
     handicapMin?: string
     handicapMax?: string
-    handicapCut?: string
   }>
 }
 
@@ -73,7 +71,6 @@ export default async function MembersPage({ searchParams }: PageProps) {
   const subscriptionFilter = resolvedSearchParams.subscription
   const handicapMin = resolvedSearchParams.handicapMin ? parseFloat(resolvedSearchParams.handicapMin) : undefined
   const handicapMax = resolvedSearchParams.handicapMax ? parseFloat(resolvedSearchParams.handicapMax) : undefined
-  const handicapCutFilter = resolvedSearchParams.handicapCut
 
   // Build where clause for search and filters
   const whereClause = {
@@ -93,10 +90,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
       handicap: {
         ...(handicapMin !== undefined ? { gte: handicapMin, lte: handicapMax } : { lte: handicapMax })
       }
-    }),
-    // Handicap cut filter
-    ...(handicapCutFilter === 'with' && { handicapCut: { gt: 0 } }),
-    ...(handicapCutFilter === 'none' && { handicapCut: 0 })
+    })
   }
 
   // Fetch total count for pagination
@@ -104,7 +98,8 @@ export default async function MembersPage({ searchParams }: PageProps) {
     where: whereClause
   })
 
-  // Fetch paginated members with their booking statistics and subscription data
+  // Fetch paginated members with their booking statistics, subscription data, and active cuts
+  const now = new Date()
   const rawMembers = await prisma.user.findMany({
     where: whereClause,
     include: {
@@ -118,6 +113,14 @@ export default async function MembersPage({ searchParams }: PageProps) {
           totalCost: true,
           createdAt: true
         }
+      },
+      handicapCuts: {
+        where: {
+          expiresAt: { gt: now } // Only active cuts
+        },
+        select: {
+          amount: true
+        }
       }
     },
     orderBy: {
@@ -127,10 +130,11 @@ export default async function MembersPage({ searchParams }: PageProps) {
     take: pageSize
   })
 
-  // Transform the data to match our Member interface
+  // Transform the data to match our Member interface, calculating total cut
   const members: Member[] = rawMembers.map((member: any) => ({
     ...member,
-    phone: member.phone || undefined
+    phone: member.phone || undefined,
+    handicapCut: member.handicapCuts.reduce((sum: number, cut: { amount: number }) => sum + cut.amount, 0)
   }))
 
   const totalPages = Math.ceil(totalMembers / pageSize)
@@ -175,7 +179,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
                     </TooltipContent>
                   </Tooltip>
                 </TooltipProvider>
-                <RegenerateReferencesButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
+                <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
                 <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
               </div>
               <AddMemberModal />
@@ -198,7 +202,6 @@ export default async function MembersPage({ searchParams }: PageProps) {
           subscriptionFilter={subscriptionFilter}
           handicapMin={handicapMin}
           handicapMax={handicapMax}
-          handicapCutFilter={handicapCutFilter}
         />
       </div>
     </div>

@@ -11,6 +11,7 @@ import {
   calculateCountback,
   HoleSetup
 } from '@/lib/stableford'
+import { getEffectiveCut } from '@/lib/handicap-cuts'
 
 // Schema for hole score entry
 // grossScore: 0 = blob (picked up), 1-20 = actual score, null = not entered
@@ -142,11 +143,14 @@ export async function GET(
     // Get member's handicap to calculate playing handicap
     const member = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { id: true, name: true, handicap: true, handicapCut: true }
+      select: { id: true, name: true, handicap: true }
     })
 
+    // Get effective handicap cut from HandicapCut table
+    const effectiveCut = member ? await getEffectiveCut(member.id) : 0
+
     // Calculate playing handicap from member's handicap index (adjusted for any cut)
-    const memberHandicapIndex = (member?.handicap || 0) - (member?.handicapCut || 0)
+    const memberHandicapIndex = (member?.handicap || 0) - effectiveCut
     const calculatedPlayingHandicap = calculatePlayingHandicap(
       memberHandicapIndex,
       tee.courseRating,
@@ -180,7 +184,7 @@ export async function GET(
         id: member?.id,
         name: member?.name || 'Unknown',
         officialHandicap: member?.handicap || 0,
-        handicapCut: member?.handicapCut || 0,
+        handicapCut: effectiveCut,
         handicapIndex: memberHandicapIndex,  // Cut-adjusted (official - cut)
         playingHandicap: calculatedPlayingHandicap,
       },
@@ -188,7 +192,6 @@ export async function GET(
         id: score.id,
         playerName: score.guestName || score.player?.name || 'Unknown',
         playingHandicap: score.playingHandicap,
-        handicapConfirmedAt: score.handicapConfirmedAt,
         totalPoints: score.totalPoints,
         isVerified: score.isVerified,
         entryMethod: score.entryMethod,
@@ -364,6 +367,9 @@ export async function PUT(
     const totalPoints = calculateTotalPoints(calculatedHoles.map(h => h.points || 0))
     const countback = calculateCountback(calculatedHoles.map(h => h.points || 0))
 
+    // Get effective handicap cut from database BEFORE transaction (not from session - session may be stale)
+    const effectiveCut = await getEffectiveCut(session.user.id)
+
     // Use transaction to update score and hole scores
     const updatedScore = await prisma.$transaction(async (tx) => {
       // Update or create score record
@@ -456,11 +462,11 @@ export async function PUT(
           // Create member score
           const member = await tx.user.findUnique({
             where: { id: session.user.id },
-            select: { name: true, handicap: true, handicapCut: true }
+            select: { name: true, handicap: true }
           })
 
-          // Calculate playing handicap (adjusted for any cut)
-          const memberHandicapIndex = (member?.handicap || 0) - (member?.handicapCut || 0)
+          // Calculate playing handicap (adjusted for cuts from database)
+          const memberHandicapIndex = (member?.handicap || 0) - effectiveCut
           const calculatedPlayingHandicap = calculatePlayingHandicap(
             memberHandicapIndex,
             tee.courseRating || tee.par,
@@ -596,7 +602,7 @@ export async function POST(
     // Get current member data
     const member = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { id: true, name: true, handicap: true, handicapCut: true }
+      select: { id: true, name: true, handicap: true }
     })
 
     if (!member) {
@@ -605,12 +611,15 @@ export async function POST(
 
     const tee = outing.courseSetup.tee
 
+    // Get effective handicap cut from database (not session - session may be stale)
+    const effectiveCut = await getEffectiveCut(member.id)
+
     // Determine the handicap to use (new value or existing, adjusted for cut)
     // If new handicap provided, use it directly (manual override)
-    // Otherwise use existing handicap minus any cut
+    // Otherwise use existing handicap minus any active cuts
     const handicapToUse = newHandicap !== undefined
       ? newHandicap
-      : (member.handicap || 0) - (member.handicapCut || 0)
+      : (member.handicap || 0) - effectiveCut
 
     // Calculate playing handicap
     const calculatedPlayingHandicap = calculatePlayingHandicap(
@@ -645,7 +654,7 @@ export async function POST(
           where: { id: score.id },
           data: {
             playingHandicap: calculatedPlayingHandicap,
-            handicapConfirmedAt: confirmed ? new Date() : null,
+            handicapConfirmedAt: new Date(),
           }
         })
       } else {
@@ -657,7 +666,7 @@ export async function POST(
             bookingId: booking.id,
             isGuest: false,
             playingHandicap: calculatedPlayingHandicap,
-            handicapConfirmedAt: confirmed ? new Date() : null,
+            handicapConfirmedAt: new Date(),
             recordedById: session.user.id,
             entryMethod: 'member',
           }

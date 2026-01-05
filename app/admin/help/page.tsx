@@ -325,13 +325,13 @@ export default function AdminHelpPage() {
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span>Click <strong>Apply Cut</strong> - cuts are additive (multiple wins accumulate)</span>
+              <span>Click <strong>Apply Cut</strong> - each cut lasts 1 year from date applied</span>
             </li>
           </ul>
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mt-3">
             <p className="text-sm text-amber-700">
-              <strong>Note:</strong> Guests cannot receive handicap cuts. Only members can have cuts applied.
-              Cuts are cleared automatically when you run the year-end subscription reset.
+              <strong>Note:</strong> Guests cannot receive handicap cuts. Each cut expires automatically
+              1 year after it was applied - no manual clearing needed.
             </p>
           </div>
         </div>
@@ -366,15 +366,15 @@ export default function AdminHelpPage() {
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Additive</strong> - Multiple wins accumulate (e.g., win twice = 2 shot cut)</span>
+              <span><strong>Additive</strong> - Multiple wins accumulate (e.g., win twice = 2 shot cut total)</span>
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Maximum 10</strong> - Cuts are capped at 10 strokes total</span>
+              <span><strong>1-Year Expiry</strong> - Each cut expires exactly 1 year from when it was applied</span>
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Yearly Reset</strong> - All cuts clear when you run the year-end subscription reset</span>
+              <span><strong>Independent Expiry</strong> - Multiple cuts can have different expiry dates</span>
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
@@ -385,16 +385,31 @@ export default function AdminHelpPage() {
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
             <h4 className="font-semibold text-blue-800 mb-2">Example: Playing Handicap Calculation</h4>
             <p className="text-sm text-blue-700">
-              A member with handicap 18 and a 2-shot cut books an outing at a course with slope 125:
+              A member with handicap 18 and a 2-shot cut plays at a course with slope 125, course rating 73, par 72:
             </p>
             <ul className="mt-2 space-y-1 text-sm text-blue-700">
               <li>• Official handicap: 18</li>
               <li>• Cut-adjusted handicap: 16 (18 - 2)</li>
-              <li>• Playing handicap: 18 (16 × 125/113 = 17.7 → 18)</li>
+              <li>• Playing handicap: 19 using WHS formula:</li>
+              <li className="ml-4 text-xs">16 × (125/113) + (73-72) = 17.7 + 1 = 18.7 → 19</li>
             </ul>
             <p className="text-sm text-blue-700 mt-2">
               The cut is applied <strong>before</strong> the course adjustment, ensuring winners play off their reduced handicap.
             </p>
+          </div>
+
+          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-emerald-800 mb-2">Example: Multiple Cuts with Different Expiries</h4>
+            <p className="text-sm text-emerald-700">
+              A member wins the Spring Open (1 shot cut, applied 15 Mar 2026) and Summer Trophy (1 shot cut, applied 20 Jul 2026):
+            </p>
+            <ul className="mt-2 space-y-1 text-sm text-emerald-700">
+              <li>• Spring Open cut: expires 15 Mar 2027</li>
+              <li>• Summer Trophy cut: expires 20 Jul 2027</li>
+              <li>• From Jul 2026 to Mar 2027: plays with 2-shot cut</li>
+              <li>• From Mar 2027 to Jul 2027: plays with 1-shot cut (Spring expired)</li>
+              <li>• After Jul 2027: no cuts remain</li>
+            </ul>
           </div>
 
           <h4 className="font-semibold mt-6">Applying Cuts from Scores Tab</h4>
@@ -403,50 +418,71 @@ export default function AdminHelpPage() {
             <li>Scroll to <strong>Winner's Handicap Cut</strong> section below prizes</li>
             <li>The 1st place winner is auto-detected (if they're a member)</li>
             <li>Select cut amount: +1, +2, or +3 strokes</li>
-            <li>Click <strong>Apply Cut</strong></li>
+            <li>Click <strong>Apply Cut</strong> - cut will expire in 1 year</li>
           </ol>
 
-          <h4 className="font-semibold mt-6">Manual Cut Adjustment</h4>
+          <h4 className="font-semibold mt-6">Managing Cuts</h4>
           <p className="text-sm text-gray-600 mb-2">
-            You can also edit cuts directly from the Members page:
+            Admin can manage cuts via the Members page or API:
           </p>
-          <ol className="space-y-2 text-sm list-decimal list-inside">
-            <li>Go to <strong>Members</strong> and find the member</li>
-            <li>Click <strong>Edit</strong> on their card</li>
-            <li>Scroll to the <strong>Handicap Cut</strong> section</li>
-            <li>Set the cut amount (0-10) and reason</li>
-            <li>Use <strong>Clear Cut</strong> to remove all cuts</li>
-          </ol>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>View all active cuts for a member with their expiry dates</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Delete individual cuts if applied in error</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Expired cuts are automatically excluded from calculations</span>
+            </li>
+          </ul>
 
           <h4 className="font-semibold mt-6">Finding Members with Cuts</h4>
           <div className="grid gap-2 text-sm">
             <div className="flex items-center gap-2">
               <ChevronRight className="w-4 h-4 text-emerald-600" />
-              <span>Use the <strong>Handicap Cut</strong> filter dropdown on the Members page</span>
+              <span>Look for the amber trophy badge (e.g., "↓2") next to handicaps on the Members page</span>
             </div>
             <div className="flex items-center gap-2">
               <ChevronRight className="w-4 h-4 text-emerald-600" />
-              <span>Look for the amber trophy badge (e.g., "↓2") next to member names</span>
+              <span>Badge shows total active cuts - individual cut details visible in member profile</span>
             </div>
           </div>
 
           <h4 className="font-semibold mt-6">Member Experience</h4>
           <p className="text-sm text-gray-600 mb-2">
-            Members with cuts see a celebratory card on their dashboard:
+            Members can see their cuts and expiry dates on their profile page:
           </p>
           <div className="bg-gradient-to-r from-amber-50 to-yellow-50 border border-amber-200 rounded-lg p-3">
             <div className="flex items-start gap-3">
               <div className="p-1.5 bg-amber-100 rounded-lg flex-shrink-0">
                 <Trophy className="w-4 h-4 text-amber-600" />
               </div>
-              <div>
-                <p className="text-sm font-semibold text-amber-800">Winner's Cut Applied</p>
-                <p className="text-sm text-amber-700 mt-0.5">
-                  Playing off: <strong>16.5</strong> <span className="text-amber-600">(↓2)</span>
-                </p>
-                <p className="text-xs text-amber-600 mt-0.5">Won Spring Open, Won Summer Trophy</p>
+              <div className="space-y-1 text-sm">
+                <p className="font-semibold text-amber-800">Active Handicap Cuts</p>
+                <div className="flex items-center gap-2">
+                  <span className="bg-red-100 text-red-800 px-1.5 py-0.5 rounded text-xs font-medium">-1</span>
+                  <span className="text-amber-700">Won Spring Open</span>
+                  <span className="text-xs text-gray-500">exp 15 Mar 27</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="bg-red-100 text-red-800 px-1.5 py-0.5 rounded text-xs font-medium">-1</span>
+                  <span className="text-amber-700">Won Summer Trophy</span>
+                  <span className="text-xs text-gray-500">exp 20 Jul 27</span>
+                </div>
+                <p className="text-amber-600 text-xs mt-1">Playing handicap: 16.0 (Official: 18.0)</p>
               </div>
             </div>
+          </div>
+
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 mt-4">
+            <p className="text-sm text-gray-600">
+              <strong>Note:</strong> Year-end subscription resets do NOT affect handicap cuts.
+              Each cut manages its own 1-year expiry independently.
+            </p>
           </div>
         </div>
       )
@@ -739,7 +775,7 @@ export default function AdminHelpPage() {
             </div>
             <div className="flex items-center gap-2">
               <CreditCard className="w-4 h-4 text-green-500" />
-              <span><strong>Mark Paid/Unpaid</strong> - Toggle subscription status for current year</span>
+              <span><strong>Mark Paid/Unpaid</strong> - Click icon to toggle subscription status instantly</span>
             </div>
             <div className="flex items-center gap-2">
               <Camera className="w-4 h-4 text-purple-500" />
@@ -747,7 +783,7 @@ export default function AdminHelpPage() {
             </div>
             <div className="flex items-center gap-2">
               <Trophy className="w-4 h-4 text-amber-500" />
-              <span><strong>Handicap Cut</strong> - Edit winner's cuts (0-10) in member edit modal</span>
+              <span><strong>Handicap Cuts</strong> - View active cuts with expiry dates (applied via Scores tab)</span>
             </div>
           </div>
 
@@ -761,11 +797,15 @@ export default function AdminHelpPage() {
           <ul className="space-y-2 text-sm">
             <li className="flex items-start gap-2">
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span>Toggle individual subscriptions using the <strong>Mark Paid</strong> button</span>
+              <span>Click the paid/unpaid icon to toggle subscription status instantly</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span>Use <strong>Reset All Subscriptions</strong> at year start to mark all as unpaid</span>
+              <span>Use <strong>Start New Year</strong> to advance the year and mark all as unpaid</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Use <strong>Reset Current Year</strong> to mark all as unpaid without changing the year</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
@@ -777,8 +817,8 @@ export default function AdminHelpPage() {
             <div className="flex items-start gap-2">
               <RotateCcw className="w-4 h-4 mt-0.5 text-blue-600 flex-shrink-0" />
               <p className="text-sm text-blue-700">
-                <strong>Year Reset:</strong> When you reset subscriptions, all winner's handicap cuts are also cleared.
-                This allows members to start the new year with a clean slate.
+                <strong>Note:</strong> Subscription resets do NOT affect handicap cuts.
+                Each cut has its own 1-year expiry from when it was applied.
               </p>
             </div>
           </div>
@@ -1067,7 +1107,7 @@ export default function AdminHelpPage() {
             </li>
             <li className="flex items-start gap-2">
               <Trophy className="w-4 h-4 mt-0.5 text-amber-500" />
-              <span>See winner's handicap cuts displayed prominently (if applicable)</span>
+              <span>View active handicap cuts with expiry dates on their profile</span>
             </li>
           </ul>
 
@@ -1192,11 +1232,11 @@ export default function AdminHelpPage() {
               </div>
               <div className="flex items-start gap-2">
                 <Trophy className="w-4 h-4 mt-0.5 text-amber-500 flex-shrink-0" />
-                <span>Apply winner's cuts after assigning prizes in the Scores tab</span>
+                <span>Winner's cuts expire 1 year after being applied - no manual clearing needed</span>
               </div>
               <div className="flex items-start gap-2">
                 <RotateCcw className="w-4 h-4 mt-0.5 text-blue-500 flex-shrink-0" />
-                <span>Year-end subscription reset also clears all handicap cuts</span>
+                <span>Click paid/unpaid icons on the Members page for instant toggle</span>
               </div>
             </div>
           </CardContent>

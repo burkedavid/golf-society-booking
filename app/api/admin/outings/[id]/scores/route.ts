@@ -5,13 +5,14 @@ import { prisma } from '@/lib/db'
 import { z } from 'zod'
 
 // Schema for score validation
+// Stableford: 0-5 points per hole, typically max ~54 for 18 holes (3 pts/hole avg)
 const scoreSchema = z.object({
   id: z.string().optional(),
   playerId: z.string().nullable().optional(),
   guestName: z.string().nullable().optional(),
   isGuest: z.boolean(),
   bookingId: z.string().nullable().optional(),
-  totalPoints: z.number().min(0).max(50).nullable().optional(),
+  totalPoints: z.number().min(0).max(54).nullable().optional(),
   back9Points: z.number().min(0).max(27).nullable().optional(),
   back6Points: z.number().min(0).max(18).nullable().optional(),
   back3Points: z.number().min(0).max(9).nullable().optional(),
@@ -98,7 +99,9 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Fetch outing with bookings and scores
+    const now = new Date()
+
+    // Fetch outing with bookings, scores, and member handicap cuts
     const outing = await prisma.outing.findUnique({
       where: { id: outingId },
       include: {
@@ -109,9 +112,11 @@ export async function GET(
                 id: true,
                 name: true,
                 handicap: true,
-                handicapCut: true,
-                handicapCutReason: true,
                 profileImageUrl: true,
+                handicapCuts: {
+                  where: { expiresAt: { gt: now } },
+                  select: { amount: true, outingId: true }
+                }
               }
             }
           }
@@ -124,6 +129,15 @@ export async function GET(
                 name: true,
                 handicap: true,
                 profileImageUrl: true,
+              }
+            }
+          }
+        },
+        courseSetup: {
+          include: {
+            tee: {
+              include: {
+                course: true
               }
             }
           }
@@ -148,33 +162,50 @@ export async function GET(
       score: typeof outing.scores[0] | null
     }> = []
 
+    // Track which scores have been assigned to avoid duplicates
+    const assignedScoreIds = new Set<string>()
+
     for (const booking of outing.bookings) {
-      // Add member
+      // Add member with their active handicap cut
       const memberScore = outing.scores.find(s => s.playerId === booking.user.id)
-      // Check if their cut came from THIS outing (so it didn't affect their play)
-      const cutFromThisOuting = booking.user.handicapCutReason?.includes(`Won ${outing.name}`) || false
+      if (memberScore) assignedScoreIds.add(memberScore.id)
+
+      // Calculate total active cut and check if any cut came from THIS outing
+      const activeCuts = booking.user.handicapCuts || []
+      const totalCut = activeCuts.reduce((sum, cut) => sum + cut.amount, 0)
+      const cutFromThisOuting = activeCuts.some(cut => cut.outingId === outingId)
+
       players.push({
         id: booking.user.id,
         name: booking.user.name,
         isGuest: false,
         handicap: booking.user.handicap,
-        handicapCut: booking.user.handicapCut,
+        handicapCut: totalCut > 0 ? totalCut : null,
         cutFromThisOuting,
         profileImageUrl: booking.user.profileImageUrl,
         bookingId: booking.id,
         score: memberScore || null,
       })
 
-      // Add guests from booking
+      // Add guests from booking - match scores in order to handle duplicate names
       const guests = JSON.parse(booking.guests || '[]') as Array<{ name: string; handicap?: number }>
+      const bookingGuestScores = outing.scores.filter(s =>
+        s.isGuest && s.bookingId === booking.id && !assignedScoreIds.has(s.id)
+      )
+
       guests.forEach((guest, index) => {
-        const guestScore = outing.scores.find(s => s.guestName === guest.name && s.bookingId === booking.id)
+        // Find first unassigned score matching this guest's name
+        const guestScore = bookingGuestScores.find(s =>
+          s.guestName === guest.name && !assignedScoreIds.has(s.id)
+        )
+        if (guestScore) assignedScoreIds.add(guestScore.id)
+
         players.push({
           id: `guest-${booking.id}-${index}`,
           name: guest.name,
           isGuest: true,
           handicap: guest.handicap ?? null,
-          handicapCut: null,
+          handicapCut: null, // Guests don't have cuts
           cutFromThisOuting: false,
           profileImageUrl: null,
           bookingId: booking.id,
@@ -197,6 +228,7 @@ export async function GET(
       },
       players,
       scores: outing.scores,
+      courseSetup: outing.courseSetup,
     })
   } catch (error) {
     console.error('Error fetching scores:', error)

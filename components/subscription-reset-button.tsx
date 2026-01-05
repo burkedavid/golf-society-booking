@@ -153,10 +153,6 @@ export function SubscriptionResetButton({ currentYear, totalMembers }: Subscript
                   <span className="text-red-500 mr-2">•</span>
                   <span>Payment dates cleared</span>
                 </li>
-                <li className="flex items-start">
-                  <span className="text-red-500 mr-2">•</span>
-                  <span>References updated to SUB{String(nextYear).slice(-2)}-...</span>
-                </li>
               </ul>
 
               <div className="border-t pt-4">

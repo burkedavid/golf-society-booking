@@ -81,6 +81,8 @@ interface AdminBookingPageClientProps {
         email: string
         phone: string | null
         memberNumber: string
+        handicap: number
+        handicapCut: number
         profileImageUrl?: string | null
       }
     }[]
@@ -766,9 +768,19 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                               <h3 className="font-semibold text-gray-900 text-sm sm:text-base truncate">{booking.user.name}</h3>
                               <div className="flex items-center space-x-2 text-xs text-gray-500">
                                 <span>#{booking.user.memberNumber}</span>
-                                <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded">
-                                  H: {booking.memberHandicap}
-                                </span>
+                                {booking.user.handicapCut > 0 ? (
+                                  <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded border border-amber-200">
+                                    <span>H: {(booking.user.handicap - booking.user.handicapCut).toFixed(1)}</span>
+                                    <span className="inline-flex items-center gap-0.5 font-medium">
+                                      <Trophy className="w-3 h-3" />
+                                      <span>↓{booking.user.handicapCut}</span>
+                                    </span>
+                                  </span>
+                                ) : (
+                                  <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded">
+                                    H: {booking.user.handicap}
+                                  </span>
+                                )}
                               </div>
                             </div>
                             <div className="flex flex-col space-y-1 text-xs sm:text-sm text-gray-600 mt-1">

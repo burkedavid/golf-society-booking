@@ -21,7 +21,7 @@ export async function PATCH(
     }
 
     const body = await request.json()
-    const { name, email, phone, handicap, handicapCut, handicapCutReason } = body
+    const { name, email, phone, handicap } = body
 
     // Validate required fields
     if (!name || !email || handicap === undefined) {
@@ -31,11 +31,6 @@ export async function PATCH(
     // Validate handicap range
     if (handicap < 0 || handicap > 54) {
       return NextResponse.json({ error: 'Handicap must be between 0 and 54' }, { status: 400 })
-    }
-
-    // Validate handicap cut range (if provided)
-    if (handicapCut !== undefined && (handicapCut < 0 || handicapCut > 10)) {
-      return NextResponse.json({ error: 'Handicap cut must be between 0 and 10' }, { status: 400 })
     }
 
     // Check if email is already taken by another user
@@ -66,14 +61,7 @@ export async function PATCH(
       ? generateSubscriptionReference(name, currentMember.memberNumber, currentMember.subscriptionYear)
       : undefined
 
-    // Prepare handicap cut update data
-    const handicapCutData = handicapCut !== undefined ? {
-      handicapCut: parseInt(handicapCut),
-      handicapCutReason: handicapCutReason || null,
-      handicapCutAt: parseInt(handicapCut) > 0 ? new Date() : null
-    } : {}
-
-    // Update the member
+    // Update the member (handicap cuts are now managed via /api/admin/members/[id]/handicap-cuts)
     const updatedMember = await prisma.user.update({
       where: { id },
       data: {
@@ -81,8 +69,7 @@ export async function PATCH(
         email,
         phone: phone || null,
         handicap: parseFloat(handicap),
-        ...(newReference && { subscriptionReference: newReference }),
-        ...handicapCutData
+        ...(newReference && { subscriptionReference: newReference })
       }
     })
 
@@ -97,8 +84,6 @@ export async function PATCH(
         email: updatedMember.email,
         phone: updatedMember.phone,
         handicap: updatedMember.handicap,
-        handicapCut: updatedMember.handicapCut,
-        handicapCutReason: updatedMember.handicapCutReason,
         memberNumber: updatedMember.memberNumber,
         subscriptionReference: updatedMember.subscriptionReference
       },

@@ -366,6 +366,30 @@ interface MenuItem {
 - `scoresFinalized`: Timestamp when scores are locked
 - `guestsEligibleForPodium`: Whether guests can win 1st/2nd/3rd prizes
 
+### Stableford & Handicap Calculations (IMPORTANT)
+
+**ALWAYS use the shared functions in `lib/stableford.ts`** for golf calculations. NEVER duplicate formulas inline.
+
+**Playing Handicap Calculation**:
+```typescript
+import { calculatePlayingHandicap } from '@/lib/stableford'
+
+// Full WHS formula: Handicap Index × (Slope / 113) + (Course Rating - Par)
+const playingHandicap = calculatePlayingHandicap(
+  handicapIndex,    // Cut-adjusted handicap (official - cuts)
+  courseRating,     // e.g., 74
+  slopeRating,      // e.g., 135
+  par               // e.g., 72
+)
+```
+
+**Why this matters**: The simplified formula `handicapIndex × slope / 113` is WRONG - it ignores the `(courseRating - par)` adjustment which can be +2 or more shots.
+
+**Other shared functions**:
+- `calculateStrokesReceived(playingHandicap, strokeIndex)` - Strokes per hole
+- `calculateStablefordPoints(grossScore, par, strokesReceived)` - Points per hole
+- `calculateCountback(holeScores)` - Tiebreaker data (back9, back6, back3, lastHole)
+
 ### Matchplay Competition System
 
 **Overview**: Full knockout-style matchplay tournament system where members compete head-to-head in bracket format.

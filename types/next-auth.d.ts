@@ -9,8 +9,7 @@ declare module 'next-auth' {
       role: string
       memberNumber: string
       handicap: number
-      handicapCut: number
-      handicapCutReason: string | null
+      handicapCut: number // Calculated from HandicapCut table (sum of active cuts)
       phone: string | null
       profileImageUrl: string | null
       homeGolfClub: string | null
@@ -24,8 +23,7 @@ declare module 'next-auth' {
     role: string
     memberNumber: string
     handicap: number
-    handicapCut: number
-    handicapCutReason: string | null
+    handicapCut: number // Calculated from HandicapCut table (sum of active cuts)
     phone: string | null
     profileImageUrl: string | null
     homeGolfClub: string | null
@@ -37,8 +35,7 @@ declare module 'next-auth/jwt' {
     role: string
     memberNumber: string
     handicap: number
-    handicapCut: number
-    handicapCutReason: string | null
+    handicapCut: number // Calculated from HandicapCut table (sum of active cuts)
     phone: string | null
     profileImageUrl: string | null
     homeGolfClub: string | null

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import { calculatePlayingHandicap } from '@/lib/stableford'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -1142,23 +1143,40 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                        {/* Show handicap - only show cut if it existed BEFORE this outing */}
-                        {player.handicap != null && (
-                          <span className="text-xs text-gray-500">
-                            {player.handicapCut && !player.cutFromThisOuting ? (
-                              // Cut existed before this outing - show it as it affected their play
-                              <span title={`Official ${player.handicap} with ${player.handicapCut} cut = ${player.handicap - player.handicapCut}`}>
-                                H: <span className="text-amber-700 font-medium">{player.handicap - player.handicapCut}</span>
-                                <span className="text-amber-600 ml-0.5">↓{player.handicapCut}</span>
+                        {/* Show handicap with cut if applicable, and playing handicap if course is set up */}
+                        {player.handicap != null && (() => {
+                          // Calculate cut-adjusted handicap (cut only applies if it existed BEFORE this outing)
+                          const effectiveCut = player.handicapCut && !player.cutFromThisOuting ? player.handicapCut : 0
+                          const cutAdjustedHandicap = player.handicap - effectiveCut
+
+                          // Calculate playing handicap using shared WHS function
+                          const tee = courseSetup?.tee
+                          const playingHandicap = tee?.slopeRating && tee?.courseRating != null && tee?.par != null
+                            ? calculatePlayingHandicap(cutAdjustedHandicap, tee.courseRating, tee.slopeRating, tee.par)
+                            : null
+
+                          return (
+                            <>
+                              <span className="text-xs text-gray-500">
+                                {effectiveCut > 0 ? (
+                                  <span title={`Official ${player.handicap} with ${effectiveCut} cut = ${cutAdjustedHandicap}`}>
+                                    H: <span className="text-amber-700 font-medium">{cutAdjustedHandicap}</span>
+                                    <span className="text-amber-600 ml-0.5">↓{effectiveCut}</span>
+                                  </span>
+                                ) : (
+                                  <span title="Handicap Index">H: {player.handicap}</span>
+                                )}
                               </span>
-                            ) : (
-                              // No cut, or cut came FROM this outing - show official handicap
-                              <span title="Handicap Index">H: {player.handicap}</span>
-                            )}
-                          </span>
-                        )}
-                        {/* Show playing handicap if score exists */}
-                        {player.score?.playingHandicap != null && (
+                              {playingHandicap != null && (
+                                <span className="text-xs text-green-700" title={`Playing handicap (WHS formula)`}>
+                                  Play: <span className="font-medium">{playingHandicap}</span>
+                                </span>
+                              )}
+                            </>
+                          )
+                        })()}
+                        {/* Show stored playing handicap if no course setup but score has one */}
+                        {player.handicap != null && !courseSetup?.tee?.slopeRating && player.score?.playingHandicap != null && (
                           <span className="text-xs text-green-700" title="Playing handicap used on the day">
                             Play: <span className="font-medium">{player.score.playingHandicap}</span>
                           </span>
@@ -1202,7 +1220,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                         type="number"
                         inputMode="numeric"
                         min={0}
-                        max={50}
+                        max={54}
                         value={totalPoints ?? ''}
                         onChange={(e) => handleScoreChange(
                           player.id,
@@ -1781,7 +1799,19 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
             </DialogTitle>
             <DialogDescription asChild>
               <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                <span>H/cap: {viewingScorecard?.player.handicap ?? '-'}</span>
+                {(() => {
+                  const player = viewingScorecard?.player
+                  const effectiveCut = player?.handicapCut && !player?.cutFromThisOuting ? player.handicapCut : 0
+                  const cutAdjustedHandicap = (player?.handicap ?? 0) - effectiveCut
+                  return effectiveCut > 0 ? (
+                    <span title={`Official ${player?.handicap} with ${effectiveCut} cut`}>
+                      H/cap: <span className="text-amber-700 font-medium">{cutAdjustedHandicap}</span>
+                      <span className="text-amber-600 ml-0.5">↓{effectiveCut}</span>
+                    </span>
+                  ) : (
+                    <span>H/cap: {player?.handicap ?? '-'}</span>
+                  )
+                })()}
                 <span>Playing: {viewingScorecard?.player.score?.playingHandicap ?? '-'}</span>
                 <span className="font-medium">Total: {viewingScorecard?.player.score?.totalPoints ?? '-'} pts</span>
               </div>

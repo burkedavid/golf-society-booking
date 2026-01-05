@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
-import { generateSubscriptionReference } from '@/lib/subscription'
 
 export async function POST(request: NextRequest) {
   try {
@@ -16,62 +15,57 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Get all members to determine current year
-    const members = await prisma.user.findMany({
-      where: { role: 'member' },
-      select: {
-        id: true,
-        name: true,
-        memberNumber: true,
-        subscriptionYear: true
+    // Parse request body to check if we should increment year
+    let incrementYear = true // Default: increment year (Start New Year)
+    try {
+      const body = await request.json()
+      if (body.incrementYear === false) {
+        incrementYear = false // Reset Current Year mode
       }
+    } catch {
+      // No body or invalid JSON - use default (increment year)
+    }
+
+    // Get current year from any member
+    const firstMember = await prisma.user.findFirst({
+      where: { role: 'member' },
+      select: { subscriptionYear: true }
     })
 
-    if (members.length === 0) {
+    if (!firstMember) {
       return NextResponse.json(
         { error: 'No members found in the system' },
         { status: 404 }
       )
     }
 
-    const currentYear = members[0].subscriptionYear
-    const newYear = currentYear + 1
+    const currentYear = firstMember.subscriptionYear
+    const targetYear = incrementYear ? currentYear + 1 : currentYear
 
-    // Reset all member subscriptions and regenerate references with new year
-    // Use transaction for consistency
-    await prisma.$transaction(async (tx) => {
-      for (const member of members) {
-        // Generate new reference with updated year
-        const newReference = generateSubscriptionReference(
-          member.name,
-          member.memberNumber,
-          newYear
-        )
-
-        await tx.user.update({
-          where: { id: member.id },
-          data: {
-            subscriptionPaid: false,
-            subscriptionYear: newYear,
-            subscriptionPaidDate: null,
-            subscriptionReference: newReference,
-            // Clear handicap cuts on year reset
-            handicapCut: 0,
-            handicapCutReason: null,
-            handicapCutAt: null
-          }
-        })
+    // Reset all member subscriptions to unpaid
+    const result = await prisma.user.updateMany({
+      where: { role: 'member' },
+      data: {
+        subscriptionPaid: false,
+        subscriptionYear: targetYear,
+        subscriptionPaidDate: null
+        // Note: subscriptionReference is NOT regenerated - format is already correct
+        // Note: Handicap cuts have their own 1-year expiry in HandicapCut table
       }
     })
 
-    console.log(`Subscription reset completed: ${members.length} members updated from year ${currentYear} to ${newYear}`)
+    const action = incrementYear ? 'started new year' : 'reset current year'
+    console.log(`Subscription ${action}: ${result.count} members updated to year ${targetYear}`)
 
     return NextResponse.json({
       success: true,
-      count: members.length,
+      count: result.count,
       previousYear: currentYear,
-      newYear: newYear,
-      message: `Successfully reset ${members.length} member subscriptions to year ${newYear} with new payment references`
+      newYear: targetYear,
+      yearIncremented: incrementYear,
+      message: incrementYear
+        ? `Successfully started year ${targetYear} - ${result.count} members reset to unpaid`
+        : `Successfully reset ${result.count} members to unpaid for year ${targetYear}`
     })
 
   } catch (error) {

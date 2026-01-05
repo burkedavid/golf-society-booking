@@ -81,7 +81,6 @@ export async function GET(
             id: true,
             name: true,
             handicap: true,
-            handicapCut: true,
           }
         },
         verifiedBy: {
@@ -110,7 +109,6 @@ export async function GET(
             id: true,
             name: true,
             handicap: true,
-            handicapCut: true,
           }
         }
       }
