@@ -24,9 +24,9 @@ export function AdminBottomNav() {
   const navItems = [
     { href: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { href: '/admin/members', icon: Users, label: 'Members' },
-    { href: '/admin/cuts', icon: Scissors, label: 'Cuts' },
     { href: '/admin/outings/create', icon: PlusCircle, label: 'Create' },
     { href: '/admin/competitions', icon: Trophy, label: 'Compete' },
+    { href: '/admin/cuts', icon: Scissors, label: 'Cuts' },
     { href: '/admin/courses', icon: Flag, label: 'Courses' },
   ]
 
