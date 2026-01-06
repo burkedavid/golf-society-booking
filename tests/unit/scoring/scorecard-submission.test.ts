@@ -646,6 +646,421 @@ describe('Blob (Picked Up) Handling', () => {
   })
 })
 
+describe('Handicap Update with Playing Handicap Recalculation', () => {
+  /**
+   * This tests the FULL FLOW when a user updates their handicap:
+   * 1. User provides a new handicap value
+   * 2. Effective cut is applied to the new handicap
+   * 3. Playing handicap is calculated using tee data (course rating, slope, par)
+   *
+   * This mirrors what happens in the API at:
+   * app/api/outings/[outingId]/scorecard/route.ts lines 664-674
+   */
+
+  // Simulate the full handicap update flow
+  const calculateUpdatedPlayingHandicap = (
+    newHandicap: number | undefined,
+    memberHandicap: number,
+    effectiveCut: number,
+    tee: { courseRating: number; slopeRating: number; par: number }
+  ): number => {
+    // Step 1: Apply cut to either new or existing handicap
+    const handicapToUse = newHandicap !== undefined
+      ? newHandicap - effectiveCut
+      : memberHandicap - effectiveCut
+
+    // Step 2: Calculate playing handicap using WHS formula with tee data
+    return calculatePlayingHandicap(
+      handicapToUse,
+      tee.courseRating,
+      tee.slopeRating,
+      tee.par
+    )
+  }
+
+  // ============================================================
+  // REALISTIC SCOTTISH/IRISH COURSES - Varying difficulty levels
+  // ============================================================
+
+  // Easy course: Craigielaw (East Lothian) - Yellow Tees
+  const craigielawYellow = {
+    name: 'Craigielaw Yellow',
+    courseRating: 68.2,
+    slopeRating: 113,
+    par: 71
+  }
+
+  // Standard course: Muirfield (East Lothian) - White Tees
+  const muirfieldWhite = {
+    name: 'Muirfield White',
+    courseRating: 72.5,
+    slopeRating: 130,
+    par: 71
+  }
+
+  // Difficult course: Royal Dublin - Medal Tees
+  const royalDublinMedal = {
+    name: 'Royal Dublin Medal',
+    courseRating: 73.8,
+    slopeRating: 135,
+    par: 72
+  }
+
+  // Very Hard: Carnoustie Championship (Scotland) - Back Tees
+  const carnoustieChampionship = {
+    name: 'Carnoustie Championship',
+    courseRating: 76.2,
+    slopeRating: 144,
+    par: 72
+  }
+
+  // Short course: Gullane No.3 (par 66)
+  const gullaneNo3 = {
+    name: 'Gullane No.3',
+    courseRating: 63.5,
+    slopeRating: 108,
+    par: 66
+  }
+
+  // Ladies tees example
+  const ladiesTees = {
+    name: 'Muirfield Ladies',
+    courseRating: 74.0,
+    slopeRating: 127,
+    par: 74
+  }
+
+  // ============================================================
+  // COMPREHENSIVE HANDICAP RANGE TESTS
+  // ============================================================
+
+  describe('handicap range: plus handicaps (-5 to 0)', () => {
+    const handicaps = [-5, -4, -3, -2, -1, 0]
+
+    it.each(handicaps)('should calculate correctly for %d handicap across all courses', (handicap) => {
+      const results = [
+        { course: craigielawYellow.name, playing: calculateUpdatedPlayingHandicap(handicap, 0, 0, craigielawYellow) },
+        { course: muirfieldWhite.name, playing: calculateUpdatedPlayingHandicap(handicap, 0, 0, muirfieldWhite) },
+        { course: royalDublinMedal.name, playing: calculateUpdatedPlayingHandicap(handicap, 0, 0, royalDublinMedal) },
+        { course: carnoustieChampionship.name, playing: calculateUpdatedPlayingHandicap(handicap, 0, 0, carnoustieChampionship) },
+      ]
+
+      // Harder courses should give more strokes (less negative)
+      results.forEach(r => {
+        expect(typeof r.playing).toBe('number')
+      })
+
+      // Carnoustie should always give more strokes than Craigielaw
+      expect(results[3].playing).toBeGreaterThan(results[0].playing)
+    })
+  })
+
+  describe('handicap range: low handicaps (1 to 10)', () => {
+    const handicaps = [1, 3, 5, 7, 10]
+
+    it.each(handicaps)('should calculate correctly for %d handicap across all courses', (handicap) => {
+      const easy = calculateUpdatedPlayingHandicap(handicap, 0, 0, craigielawYellow)
+      const hard = calculateUpdatedPlayingHandicap(handicap, 0, 0, carnoustieChampionship)
+
+      // Playing handicap should be higher on harder course
+      expect(hard).toBeGreaterThan(easy)
+
+      // The difference should be meaningful (at least 3 shots between easy and hard)
+      expect(hard - easy).toBeGreaterThanOrEqual(3)
+    })
+  })
+
+  describe('handicap range: mid handicaps (11 to 20)', () => {
+    const handicaps = [11, 13, 15, 18, 20]
+
+    it.each(handicaps)('should calculate correctly for %d handicap across all courses', (handicap) => {
+      const results = {
+        craigielaw: calculateUpdatedPlayingHandicap(handicap, 0, 0, craigielawYellow),
+        muirfield: calculateUpdatedPlayingHandicap(handicap, 0, 0, muirfieldWhite),
+        royalDublin: calculateUpdatedPlayingHandicap(handicap, 0, 0, royalDublinMedal),
+        carnoustie: calculateUpdatedPlayingHandicap(handicap, 0, 0, carnoustieChampionship),
+      }
+
+      // Progressive difficulty
+      expect(results.carnoustie).toBeGreaterThan(results.royalDublin)
+      expect(results.royalDublin).toBeGreaterThan(results.muirfield)
+      expect(results.muirfield).toBeGreaterThan(results.craigielaw)
+
+      // 18 handicap mid-range test
+      if (handicap === 18) {
+        // On standard slope (113), 18 index = 18 playing (roughly)
+        // On 144 slope, 18 index = ~23 playing
+        expect(results.carnoustie).toBeGreaterThanOrEqual(results.craigielaw + 6)
+      }
+    })
+  })
+
+  describe('handicap range: high handicaps (21 to 36)', () => {
+    const handicaps = [21, 24, 28, 32, 36]
+
+    it.each(handicaps)('should calculate correctly for %d handicap across all courses', (handicap) => {
+      const easy = calculateUpdatedPlayingHandicap(handicap, 0, 0, craigielawYellow)
+      const hard = calculateUpdatedPlayingHandicap(handicap, 0, 0, carnoustieChampionship)
+
+      // Difference grows with higher handicaps
+      const difference = hard - easy
+
+      // For 36 handicap, expect significant difference
+      if (handicap === 36) {
+        expect(difference).toBeGreaterThanOrEqual(10)
+      }
+    })
+  })
+
+  describe('handicap range: very high handicaps (37 to 54)', () => {
+    const handicaps = [37, 42, 48, 54]
+
+    it.each(handicaps)('should calculate correctly for %d handicap across all courses', (handicap) => {
+      const carnoustie = calculateUpdatedPlayingHandicap(handicap, 0, 0, carnoustieChampionship)
+
+      // At 54 handicap on Carnoustie (slope 144):
+      // (54 × 144/113) + (76.2 - 72) = 68.8 + 4.2 = 73 playing handicap
+      expect(typeof carnoustie).toBe('number')
+
+      // Verify playing handicap is always calculated (no NaN or undefined)
+      expect(Number.isFinite(carnoustie)).toBe(true)
+    })
+  })
+
+  // ============================================================
+  // MATRIX TEST: All handicaps across all courses
+  // ============================================================
+
+  describe('full matrix: handicaps vs courses', () => {
+    const testHandicaps = [0, 5, 10, 15, 18, 20, 24, 28, 36, 45, 54]
+    const courses = [
+      craigielawYellow,
+      muirfieldWhite,
+      royalDublinMedal,
+      carnoustieChampionship,
+      gullaneNo3,
+      ladiesTees
+    ]
+
+    testHandicaps.forEach(handicap => {
+      it(`should produce valid playing handicaps for ${handicap} index across ${courses.length} courses`, () => {
+        const results = courses.map(course => ({
+          course: course.name,
+          handicapIndex: handicap,
+          playingHandicap: calculateUpdatedPlayingHandicap(handicap, 0, 0, course)
+        }))
+
+        // All results should be valid numbers
+        results.forEach(r => {
+          expect(Number.isFinite(r.playingHandicap)).toBe(true)
+        })
+
+        // Log for visibility in test output (optional debugging)
+        // console.log(`Handicap ${handicap}:`, results.map(r => `${r.course}: ${r.playingHandicap}`).join(', '))
+      })
+    })
+  })
+
+  // ============================================================
+  // HANDICAP UPDATE SCENARIOS WITH CUTS
+  // ============================================================
+
+  describe('handicap updates with cuts across courses', () => {
+    it('should correctly apply 1 cut across all courses', () => {
+      // User updates handicap to 20, has 1 active cut
+      // Effective: 20 - 1 = 19
+      const results = {
+        craigielaw: calculateUpdatedPlayingHandicap(20, 18, 1, craigielawYellow),
+        muirfield: calculateUpdatedPlayingHandicap(20, 18, 1, muirfieldWhite),
+        carnoustie: calculateUpdatedPlayingHandicap(20, 18, 1, carnoustieChampionship),
+      }
+
+      // Compare to same courses without cut (handicap 19)
+      const noCutResults = {
+        craigielaw: calculateUpdatedPlayingHandicap(19, 18, 0, craigielawYellow),
+        muirfield: calculateUpdatedPlayingHandicap(19, 18, 0, muirfieldWhite),
+        carnoustie: calculateUpdatedPlayingHandicap(19, 18, 0, carnoustieChampionship),
+      }
+
+      // Should be identical - proves cut is being applied
+      expect(results.craigielaw).toBe(noCutResults.craigielaw)
+      expect(results.muirfield).toBe(noCutResults.muirfield)
+      expect(results.carnoustie).toBe(noCutResults.carnoustie)
+    })
+
+    it('should correctly apply 3 cuts across all courses', () => {
+      // User updates handicap to 30, has 3 active cuts
+      // Effective: 30 - 3 = 27
+      const withCuts = calculateUpdatedPlayingHandicap(30, 25, 3, carnoustieChampionship)
+      const noCuts = calculateUpdatedPlayingHandicap(27, 25, 0, carnoustieChampionship)
+
+      expect(withCuts).toBe(noCuts)
+    })
+
+    it('should show cuts have bigger impact on harder courses', () => {
+      // 24 handicap with 2 cuts = 22 effective
+      const easyNoCut = calculateUpdatedPlayingHandicap(24, 20, 0, craigielawYellow)
+      const easyWithCut = calculateUpdatedPlayingHandicap(24, 20, 2, craigielawYellow)
+
+      const hardNoCut = calculateUpdatedPlayingHandicap(24, 20, 0, carnoustieChampionship)
+      const hardWithCut = calculateUpdatedPlayingHandicap(24, 20, 2, carnoustieChampionship)
+
+      // Both should reduce by roughly 2 strokes
+      const easyReduction = easyNoCut - easyWithCut
+      const hardReduction = hardNoCut - hardWithCut
+
+      // On harder course (higher slope), reduction is slightly more
+      expect(hardReduction).toBeGreaterThanOrEqual(easyReduction)
+    })
+  })
+
+  // ============================================================
+  // SPECIFIC EXPECTED VALUES (Manual calculations)
+  // ============================================================
+
+  describe('specific expected values', () => {
+    it('should match manual calculation for 18 handicap at Muirfield White', () => {
+      const playing = calculateUpdatedPlayingHandicap(18, 18, 0, muirfieldWhite)
+      // Formula: (18 × 130/113) + (72.5 - 71) = 20.71 + 1.5 = 22.21 -> 22
+      expect(playing).toBe(22)
+    })
+
+    it('should match manual calculation for 24 handicap at Carnoustie Championship', () => {
+      const playing = calculateUpdatedPlayingHandicap(24, 24, 0, carnoustieChampionship)
+      // Formula: (24 × 144/113) + (76.2 - 72) = 30.58 + 4.2 = 34.78 -> 35
+      expect(playing).toBe(35)
+    })
+
+    it('should match manual calculation for 36 handicap at Royal Dublin', () => {
+      const playing = calculateUpdatedPlayingHandicap(36, 36, 0, royalDublinMedal)
+      // Formula: (36 × 135/113) + (73.8 - 72) = 43.01 + 1.8 = 44.81 -> 45
+      expect(playing).toBe(45)
+    })
+
+    it('should match manual calculation for 10 handicap at Gullane No.3 (par 66)', () => {
+      const playing = calculateUpdatedPlayingHandicap(10, 10, 0, gullaneNo3)
+      // Formula: (10 × 108/113) + (63.5 - 66) = 9.56 - 2.5 = 7.06 -> 7
+      expect(playing).toBe(7)
+    })
+
+    it('should match manual calculation for 5 handicap at Craigielaw Yellow', () => {
+      const playing = calculateUpdatedPlayingHandicap(5, 5, 0, craigielawYellow)
+      // Formula: (5 × 113/113) + (68.2 - 71) = 5 - 2.8 = 2.2 -> 2
+      expect(playing).toBe(2)
+    })
+
+    it('should match manual calculation for 28 handicap with 2 cuts at Ladies tees', () => {
+      // 28 - 2 cuts = 26 effective handicap
+      const playing = calculateUpdatedPlayingHandicap(28, 20, 2, ladiesTees)
+      // Formula: (26 × 127/113) + (74 - 74) = 29.22 + 0 = 29.22 -> 29
+      expect(playing).toBe(29)
+    })
+  })
+
+  // ============================================================
+  // EDGE CASES
+  // ============================================================
+
+  describe('edge cases', () => {
+    it('should handle scratch player (0 handicap) correctly', () => {
+      const results = {
+        craigielaw: calculateUpdatedPlayingHandicap(0, 0, 0, craigielawYellow),
+        carnoustie: calculateUpdatedPlayingHandicap(0, 0, 0, carnoustieChampionship),
+      }
+
+      // Scratch on easy course: (0 × 113/113) + (68.2 - 71) = -2.8 -> -3
+      // Scratch on hard course: (0 × 144/113) + (76.2 - 72) = 4.2 -> 4
+      expect(results.craigielaw).toBe(-3)
+      expect(results.carnoustie).toBe(4)
+    })
+
+    it('should handle plus handicap (-4) correctly', () => {
+      const playing = calculateUpdatedPlayingHandicap(-4, -4, 0, carnoustieChampionship)
+      // Formula: (-4 × 144/113) + (76.2 - 72) = -5.10 + 4.2 = -0.9 -> -1
+      expect(playing).toBe(-1)
+    })
+
+    it('should handle maximum handicap (54) correctly', () => {
+      const playing = calculateUpdatedPlayingHandicap(54, 54, 0, carnoustieChampionship)
+      // Formula: (54 × 144/113) + (76.2 - 72) = 68.81 + 4.2 = 73.01 -> 73
+      expect(playing).toBe(73)
+    })
+
+    it('should handle handicap update that crosses from high to low with cuts', () => {
+      // User updates from 36 to 10 handicap (major improvement)
+      // But has 2 active cuts, so: 10 - 2 = 8 effective
+      const playing = calculateUpdatedPlayingHandicap(10, 36, 2, muirfieldWhite)
+      // Formula: (8 × 130/113) + (72.5 - 71) = 9.20 + 1.5 = 10.70 -> 11
+      expect(playing).toBe(11)
+    })
+  })
+
+  // ============================================================
+  // VERIFICATION TESTS
+  // ============================================================
+
+  describe('verification: tee data IS used in playing handicap', () => {
+    it('should produce DIFFERENT playing handicaps for same index on different tees', () => {
+      // Same 20 handicap on all courses
+      const results = [
+        calculateUpdatedPlayingHandicap(20, 18, 0, craigielawYellow),
+        calculateUpdatedPlayingHandicap(20, 18, 0, muirfieldWhite),
+        calculateUpdatedPlayingHandicap(20, 18, 0, royalDublinMedal),
+        calculateUpdatedPlayingHandicap(20, 18, 0, carnoustieChampionship),
+      ]
+
+      // All should be unique (different courses = different playing handicaps)
+      const uniqueResults = new Set(results)
+      expect(uniqueResults.size).toBe(4)
+
+      // Order should be: easiest to hardest
+      expect(results[0]).toBeLessThan(results[1])
+      expect(results[1]).toBeLessThan(results[2])
+      expect(results[2]).toBeLessThan(results[3])
+    })
+
+    it('should use course rating (CR - Par component)', () => {
+      // Same slope, different course ratings
+      const lowCR = { courseRating: 68, slopeRating: 120, par: 72 }
+      const highCR = { courseRating: 76, slopeRating: 120, par: 72 }
+
+      const lowCRPlaying = calculateUpdatedPlayingHandicap(18, 18, 0, lowCR)
+      const highCRPlaying = calculateUpdatedPlayingHandicap(18, 18, 0, highCR)
+
+      // Difference should be 8 (the CR difference)
+      expect(highCRPlaying - lowCRPlaying).toBe(8)
+    })
+
+    it('should use slope rating (Slope/113 multiplier)', () => {
+      // Same course rating, different slopes
+      const lowSlope = { courseRating: 72, slopeRating: 100, par: 72 }
+      const highSlope = { courseRating: 72, slopeRating: 140, par: 72 }
+
+      const lowSlopePlaying = calculateUpdatedPlayingHandicap(20, 20, 0, lowSlope)
+      const highSlopePlaying = calculateUpdatedPlayingHandicap(20, 20, 0, highSlope)
+
+      // Low: 20 × 100/113 = 17.70 -> 18
+      // High: 20 × 140/113 = 24.78 -> 25
+      expect(lowSlopePlaying).toBe(18)
+      expect(highSlopePlaying).toBe(25)
+    })
+
+    it('should use par in formula correctly', () => {
+      // Same CR and slope, different par
+      const par70 = { courseRating: 70, slopeRating: 113, par: 70 }
+      const par72 = { courseRating: 70, slopeRating: 113, par: 72 }
+
+      const par70Playing = calculateUpdatedPlayingHandicap(18, 18, 0, par70)
+      const par72Playing = calculateUpdatedPlayingHandicap(18, 18, 0, par72)
+
+      // Par 70: 18 + (70 - 70) = 18
+      // Par 72: 18 + (70 - 72) = 16
+      expect(par70Playing).toBe(18)
+      expect(par72Playing).toBe(16)
+    })
+  })
+})
+
 describe('Net Score Calculation', () => {
   const calculateNetScore = (
     grossScore: number | null,
