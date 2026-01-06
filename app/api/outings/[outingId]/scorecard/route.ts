@@ -659,10 +659,10 @@ export async function POST(
     const effectiveCut = await getEffectiveCut(member.id)
 
     // Determine the handicap to use (new value or existing, adjusted for cut)
-    // If new handicap provided, use it directly (manual override)
+    // If new handicap provided, update their official handicap but STILL apply cuts
     // Otherwise use existing handicap minus any active cuts
     const handicapToUse = newHandicap !== undefined
-      ? newHandicap
+      ? newHandicap - effectiveCut  // Apply cut to new handicap too!
       : (member.handicap || 0) - effectiveCut
 
     // Calculate playing handicap

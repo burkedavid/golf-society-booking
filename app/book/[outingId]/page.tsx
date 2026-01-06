@@ -777,7 +777,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
           </div>
 
           {/* Mobile-Optimized Booking Summary */}
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-1 mt-4 sm:mt-0">
             <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm sticky top-6">
               <CardHeader className="bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-t-lg p-4 sm:p-6">
                 <CardTitle className="flex items-center text-lg sm:text-xl">

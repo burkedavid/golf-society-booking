@@ -1032,7 +1032,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                 <div className="space-y-4">
                   <div>
                     <label className="text-sm font-medium text-gray-700 block mb-2">
-                      New Handicap Index
+                      New Official Handicap Index
                     </label>
                     <Input
                       type="text"
@@ -1045,9 +1045,14 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                       style={{ fontSize: '24px' }}
                       autoFocus
                     />
+                    {(data?.member.handicapCut ?? 0) > 0 && (
+                      <p className="text-sm text-amber-700 mt-2 text-center">
+                        Your winner&apos;s cut (-{data?.member.handicapCut}) will still be applied
+                      </p>
+                    )}
                   </div>
-                  <p className="text-sm text-gray-500 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                    <strong>Note:</strong> This will also update your profile for future outings.
+                  <p className="text-sm text-gray-500 bg-gray-50 border border-gray-200 rounded-lg p-3">
+                    Enter your handicap index from your golf union (e.g., England Golf, GUI, Scottish Golf). This will also update your profile.
                   </p>
                 </div>
 
