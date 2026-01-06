@@ -1,0 +1,882 @@
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { redirect } from 'next/navigation'
+
+interface Endpoint {
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+  path: string
+  description: string
+  auth: 'public' | 'authenticated' | 'admin'
+  requestBody?: string
+  responseExample?: string
+}
+
+interface ApiSection {
+  name: string
+  description: string
+  endpoints: Endpoint[]
+}
+
+const apiSections: ApiSection[] = [
+  {
+    name: 'Authentication',
+    description: 'User authentication and registration endpoints',
+    endpoints: [
+      {
+        method: 'POST',
+        path: '/api/auth/register',
+        description: 'Register a new member account',
+        auth: 'public',
+        requestBody: '{ "name": "string", "email": "string", "password": "string" }',
+      },
+      {
+        method: 'POST',
+        path: '/api/auth/forgot-password',
+        description: 'Request password reset email',
+        auth: 'public',
+        requestBody: '{ "email": "string" }',
+      },
+      {
+        method: 'GET',
+        path: '/api/auth/reset-password',
+        description: 'Validate reset token',
+        auth: 'public',
+        requestBody: 'Query: ?token=string',
+      },
+      {
+        method: 'POST',
+        path: '/api/auth/reset-password',
+        description: 'Reset password with token',
+        auth: 'public',
+        requestBody: '{ "token": "string", "password": "string" }',
+      },
+    ],
+  },
+  {
+    name: 'Profile',
+    description: 'Member profile management',
+    endpoints: [
+      {
+        method: 'PUT',
+        path: '/api/profile',
+        description: 'Update current user profile',
+        auth: 'authenticated',
+        requestBody: '{ "email": "string", "phone": "string", "homeGolfClub": "string", "handicap": "number" }',
+      },
+      {
+        method: 'POST',
+        path: '/api/profile/change-password',
+        description: 'Change user password',
+        auth: 'authenticated',
+        requestBody: '{ "currentPassword": "string", "newPassword": "string" }',
+      },
+      {
+        method: 'POST',
+        path: '/api/profile/photo',
+        description: 'Upload profile photo',
+        auth: 'authenticated',
+        requestBody: 'FormData with "photo" file',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/profile/photo',
+        description: 'Delete profile photo',
+        auth: 'authenticated',
+      },
+      {
+        method: 'GET',
+        path: '/api/profile/scores',
+        description: 'Get user score history',
+        auth: 'authenticated',
+      },
+      {
+        method: 'GET',
+        path: '/api/profile/scores/[id]',
+        description: 'Get specific score details',
+        auth: 'authenticated',
+      },
+      {
+        method: 'GET',
+        path: '/api/profile/pending-scorecards',
+        description: 'Get pending scorecards for user',
+        auth: 'authenticated',
+      },
+      {
+        method: 'GET',
+        path: '/api/profile/handicap-cuts',
+        description: 'Get user handicap cuts history',
+        auth: 'authenticated',
+      },
+    ],
+  },
+  {
+    name: 'Outings (Public)',
+    description: 'Golf outing information',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/api/outings/[outingId]',
+        description: 'Get outing details including menu',
+        auth: 'authenticated',
+        responseExample: '{ "id": "string", "title": "string", "date": "date", "menu": {...} }',
+      },
+      {
+        method: 'GET',
+        path: '/api/outings/[outingId]/scorecard',
+        description: 'Get existing scorecard for member',
+        auth: 'authenticated',
+      },
+      {
+        method: 'PUT',
+        path: '/api/outings/[outingId]/scorecard',
+        description: 'Update existing scorecard',
+        auth: 'authenticated',
+        requestBody: '{ "holes": [...], "isComplete": "boolean" }',
+      },
+      {
+        method: 'POST',
+        path: '/api/outings/[outingId]/scorecard',
+        description: 'Submit new scorecard with handicap confirmation',
+        auth: 'authenticated',
+        requestBody: '{ "handicapConfirm": { "confirmed": "boolean", "newHandicap": "number?" }, "scorecard": { "holes": [...], "isComplete": "boolean" } }',
+      },
+    ],
+  },
+  {
+    name: 'Bookings',
+    description: 'Member booking management',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/api/bookings/check',
+        description: 'Check if user has existing booking for outing',
+        auth: 'authenticated',
+        requestBody: 'Query: ?outingId=string',
+      },
+      {
+        method: 'POST',
+        path: '/api/bookings',
+        description: 'Create new booking',
+        auth: 'authenticated',
+        requestBody: '{ "outingId": "string", "guests": [...], "memberMeal": "string", "guestMeals": [...] }',
+      },
+      {
+        method: 'GET',
+        path: '/api/bookings/[id]',
+        description: 'Get booking details',
+        auth: 'authenticated',
+      },
+      {
+        method: 'PUT',
+        path: '/api/bookings/[id]',
+        description: 'Update booking',
+        auth: 'authenticated',
+        requestBody: '{ "guests": [...], "memberMeal": "string", "guestMeals": [...] }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/bookings/[id]',
+        description: 'Cancel booking',
+        auth: 'authenticated',
+      },
+      {
+        method: 'PUT',
+        path: '/api/bookings/[id]/meals',
+        description: 'Update meal selections only',
+        auth: 'authenticated',
+        requestBody: '{ "memberMeal": {...}, "guestMeals": [...], "dietaryRequirements": "string" }',
+      },
+    ],
+  },
+  {
+    name: 'Matchplay (Member)',
+    description: 'Matchplay competition member actions',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/api/matchplay',
+        description: 'List all competitions',
+        auth: 'authenticated',
+      },
+      {
+        method: 'GET',
+        path: '/api/matchplay/[id]',
+        description: 'Get competition details with bracket',
+        auth: 'authenticated',
+      },
+      {
+        method: 'POST',
+        path: '/api/matchplay/[id]/enter',
+        description: 'Enter competition',
+        auth: 'authenticated',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/matchplay/[id]/enter',
+        description: 'Withdraw from competition',
+        auth: 'authenticated',
+      },
+      {
+        method: 'PUT',
+        path: '/api/matchplay/[id]/matches/[matchId]',
+        description: 'Submit match result (participant or admin)',
+        auth: 'authenticated',
+        requestBody: '{ "winnerId": "string", "resultNotes": "string" }',
+      },
+    ],
+  },
+  {
+    name: 'Member Directory',
+    description: 'Member directory access',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/api/members/directory',
+        description: 'Get member directory (authenticated members only)',
+        auth: 'authenticated',
+        responseExample: '[{ "id": "string", "name": "string", "memberNumber": "string" }]',
+      },
+    ],
+  },
+  {
+    name: 'Admin - Members',
+    description: 'Admin member management',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/api/admin/members',
+        description: 'List all members with filters',
+        auth: 'admin',
+        requestBody: 'Query: ?search=string&role=string&subscription=string',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/members',
+        description: 'Create new member',
+        auth: 'admin',
+        requestBody: '{ "name": "string", "email": "string", "handicap": "number", "role": "string" }',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/members/search',
+        description: 'Search members by name/email',
+        auth: 'admin',
+        requestBody: 'Query: ?q=string',
+      },
+      {
+        method: 'PATCH',
+        path: '/api/admin/members/[id]',
+        description: 'Update member details',
+        auth: 'admin',
+        requestBody: '{ "name": "string", "email": "string", "handicap": "number", "role": "string", "phone": "string" }',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/members/[id]',
+        description: 'Create member with specific ID (admin registration)',
+        auth: 'admin',
+        requestBody: '{ "name": "string", "email": "string", "password": "string", "handicap": "number", "role": "string" }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/members/[id]',
+        description: 'Delete member',
+        auth: 'admin',
+      },
+      {
+        method: 'PATCH',
+        path: '/api/admin/members/[id]/subscription',
+        description: 'Update member subscription status',
+        auth: 'admin',
+        requestBody: '{ "subscriptionPaid": "boolean" }',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/members/[id]/send-subscription-email',
+        description: 'Send subscription reminder email',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/members/reset-subscriptions',
+        description: 'Reset all subscription statuses (annual reset)',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/members/[id]/handicap-cut',
+        description: 'Apply handicap cut to member (legacy)',
+        auth: 'admin',
+        requestBody: '{ "cutAmount": "number", "reason": "string" }',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/members/[id]/handicap-cuts',
+        description: 'Get member handicap cuts history',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/members/[id]/handicap-cuts',
+        description: 'Add handicap cut to member',
+        auth: 'admin',
+        requestBody: '{ "cutAmount": "number", "reason": "string", "outingId": "string" }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/members/[id]/handicap-cuts',
+        description: 'Remove handicap cut',
+        auth: 'admin',
+        requestBody: '{ "cutId": "string" }',
+      },
+    ],
+  },
+  {
+    name: 'Admin - Outings',
+    description: 'Admin outing management',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/api/admin/outings',
+        description: 'List all outings',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/outings',
+        description: 'Create new outing',
+        auth: 'admin',
+        requestBody: '{ "title": "string", "date": "date", "eventType": "string", "capacity": "number", ... }',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/outings/[id]',
+        description: 'Get outing details with bookings',
+        auth: 'admin',
+      },
+      {
+        method: 'PUT',
+        path: '/api/admin/outings/[id]',
+        description: 'Update outing',
+        auth: 'admin',
+        requestBody: '{ "title": "string", "date": "date", ... }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/outings/[id]',
+        description: 'Delete outing',
+        auth: 'admin',
+      },
+      {
+        method: 'PUT',
+        path: '/api/admin/outings/[id]/menu',
+        description: 'Update outing menu',
+        auth: 'admin',
+        requestBody: '{ "starter": [...], "mainCourse": [...], "dessert": [...] }',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/outings/[id]/course-setup',
+        description: 'Get course setup for scoring',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/outings/[id]/course-setup',
+        description: 'Set course and tees for outing',
+        auth: 'admin',
+        requestBody: '{ "courseId": "string", "teeId": "string" }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/outings/[id]/course-setup',
+        description: 'Remove course setup from outing',
+        auth: 'admin',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/outings/[id]/scores',
+        description: 'Get all scores for outing',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/outings/[id]/scores',
+        description: 'Add/update score',
+        auth: 'admin',
+        requestBody: '{ "bookingId": "string", "playerId": "string", "totalPoints": "number", "back9Points": "number", ... }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/outings/[id]/scores',
+        description: 'Delete score',
+        auth: 'admin',
+        requestBody: '{ "scoreId": "string" }',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/outings/[id]/leaderboard',
+        description: 'Get leaderboard with positions',
+        auth: 'admin',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/outings/[id]/prizes',
+        description: 'Get prize assignments',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/outings/[id]/prizes',
+        description: 'Update prize assignments',
+        auth: 'admin',
+        requestBody: '{ "firstPlaceId": "string", "secondPlaceId": "string", "thirdPlaceId": "string", ... }',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/outings/[id]/scorecard',
+        description: 'Get all scorecards for outing',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/outings/[id]/scorecard',
+        description: 'Create scorecard for booking',
+        auth: 'admin',
+        requestBody: '{ "bookingId": "string", "playerId": "string?", "guestName": "string?", "handicapIndex": "number" }',
+      },
+      {
+        method: 'PATCH',
+        path: '/api/admin/outings/[id]/scorecard',
+        description: 'Update scorecard status (verify/unverify)',
+        auth: 'admin',
+        requestBody: '{ "scoreId": "string", "isVerified": "boolean" }',
+      },
+      {
+        method: 'PUT',
+        path: '/api/admin/outings/[id]/scorecard/[scoreId]',
+        description: 'Update scorecard hole data',
+        auth: 'admin',
+        requestBody: '{ "holes": [...], "isComplete": "boolean" }',
+      },
+    ],
+  },
+  {
+    name: 'Admin - Bookings',
+    description: 'Admin booking management',
+    endpoints: [
+      {
+        method: 'PUT',
+        path: '/api/admin/bookings/[id]',
+        description: 'Update booking (admin)',
+        auth: 'admin',
+        requestBody: '{ "guests": [...], "memberMeal": {...}, "guestMeals": [...], "hasPaid": "boolean" }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/bookings/[id]',
+        description: 'Delete booking',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/bookings/[id]/send-reminder',
+        description: 'Send payment reminder email',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/bookings/create-for-member',
+        description: 'Create booking on behalf of member',
+        auth: 'admin',
+        requestBody: '{ "memberId": "string", "outingId": "string", "guests": [...] }',
+      },
+    ],
+  },
+  {
+    name: 'Admin - Competitions',
+    description: 'Admin matchplay competition management',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/api/admin/competitions',
+        description: 'List all competitions',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/competitions',
+        description: 'Create competition',
+        auth: 'admin',
+        requestBody: '{ "name": "string", "description": "string", "entryDeadline": "date", "maxEntries": "number" }',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/competitions/[id]',
+        description: 'Get competition details',
+        auth: 'admin',
+      },
+      {
+        method: 'PUT',
+        path: '/api/admin/competitions/[id]',
+        description: 'Update competition',
+        auth: 'admin',
+        requestBody: '{ "name": "string", "description": "string", ... }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/competitions/[id]',
+        description: 'Delete competition',
+        auth: 'admin',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/competitions/[id]/entries',
+        description: 'List competition entries',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/competitions/[id]/entries',
+        description: 'Add entry (admin)',
+        auth: 'admin',
+        requestBody: '{ "memberId": "string" }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/competitions/[id]/entries',
+        description: 'Remove entry',
+        auth: 'admin',
+        requestBody: '{ "entryId": "string" }',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/competitions/[id]/entries/[entryId]/link',
+        description: 'Link entry to member',
+        auth: 'admin',
+        requestBody: '{ "memberId": "string" }',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/competitions/[id]/generate-draw',
+        description: 'Generate bracket draw',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/competitions/[id]/manual-draw',
+        description: 'Create manual bracket',
+        auth: 'admin',
+        requestBody: '{ "matches": [{ "player1EntryId": "string", "player2EntryId": "string" }] }',
+      },
+      {
+        method: 'PUT',
+        path: '/api/admin/competitions/[id]/matches/[matchId]',
+        description: 'Update match result',
+        auth: 'admin',
+        requestBody: '{ "winnerId": "string", "resultNotes": "string" }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/competitions/[id]/matches/[matchId]',
+        description: 'Clear match result',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/competitions/[id]/swap-players',
+        description: 'Swap players in bracket',
+        auth: 'admin',
+        requestBody: '{ "match1Id": "string", "match2Id": "string", "player1Slot": "string", "player2Slot": "string" }',
+      },
+    ],
+  },
+  {
+    name: 'Admin - Courses',
+    description: 'Course library management',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/api/admin/courses',
+        description: 'List all courses',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/courses',
+        description: 'Create course',
+        auth: 'admin',
+        requestBody: '{ "name": "string", "location": "string", "website": "string" }',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/courses/[id]',
+        description: 'Get course with tees',
+        auth: 'admin',
+      },
+      {
+        method: 'PUT',
+        path: '/api/admin/courses/[id]',
+        description: 'Update course',
+        auth: 'admin',
+        requestBody: '{ "name": "string", "location": "string", "website": "string" }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/courses/[id]',
+        description: 'Delete course',
+        auth: 'admin',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/courses/[id]/tees',
+        description: 'List tees for course',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/courses/[id]/tees',
+        description: 'Create tee set',
+        auth: 'admin',
+        requestBody: '{ "name": "string", "colour": "string", "par": "number", "courseRating": "number", "slopeRating": "number", "holes": [...] }',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/courses/[id]/tees/[teeId]',
+        description: 'Get tee details',
+        auth: 'admin',
+      },
+      {
+        method: 'PUT',
+        path: '/api/admin/courses/[id]/tees/[teeId]',
+        description: 'Update tee set',
+        auth: 'admin',
+        requestBody: '{ "name": "string", "par": "number", "courseRating": "number", "slopeRating": "number", "holes": [...] }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/courses/[id]/tees/[teeId]',
+        description: 'Delete tee set',
+        auth: 'admin',
+      },
+    ],
+  },
+  {
+    name: 'Admin - Menu Options',
+    description: 'Global menu options library',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/api/admin/menu-options',
+        description: 'List all menu options',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/menu-options',
+        description: 'Create menu option',
+        auth: 'admin',
+        requestBody: '{ "type": "starter|mainCourse|dessert", "name": "string", "description": "string", "allergens": [...] }',
+      },
+      {
+        method: 'PUT',
+        path: '/api/admin/menu-options/[id]',
+        description: 'Update menu option',
+        auth: 'admin',
+        requestBody: '{ "name": "string", "description": "string", "allergens": [...] }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/menu-options/[id]',
+        description: 'Delete menu option',
+        auth: 'admin',
+      },
+    ],
+  },
+  {
+    name: 'Admin - Settings',
+    description: 'Admin account settings',
+    endpoints: [
+      {
+        method: 'POST',
+        path: '/api/admin/change-email',
+        description: 'Change admin email',
+        auth: 'admin',
+        requestBody: '{ "newEmail": "string", "password": "string" }',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/change-password',
+        description: 'Change admin password',
+        auth: 'admin',
+        requestBody: '{ "currentPassword": "string", "newPassword": "string" }',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/settings',
+        description: 'Get admin settings',
+        auth: 'admin',
+      },
+      {
+        method: 'PUT',
+        path: '/api/admin/settings',
+        description: 'Update admin settings',
+        auth: 'admin',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/cuts',
+        description: 'Get all active handicap cuts',
+        auth: 'admin',
+      },
+    ],
+  },
+]
+
+const MethodBadge = ({ method }: { method: string }) => {
+  const colors: Record<string, string> = {
+    GET: 'bg-blue-500',
+    POST: 'bg-green-500',
+    PUT: 'bg-yellow-500',
+    PATCH: 'bg-orange-500',
+    DELETE: 'bg-red-500',
+  }
+
+  return (
+    <span className={`${colors[method] || 'bg-gray-500'} text-white text-xs font-bold px-2 py-1 rounded min-w-[60px] inline-block text-center`}>
+      {method}
+    </span>
+  )
+}
+
+const AuthBadge = ({ auth }: { auth: string }) => {
+  const colors: Record<string, string> = {
+    public: 'bg-gray-200 text-gray-700',
+    authenticated: 'bg-blue-100 text-blue-700',
+    admin: 'bg-purple-100 text-purple-700',
+  }
+
+  return (
+    <span className={`${colors[auth] || 'bg-gray-200'} text-xs px-2 py-0.5 rounded`}>
+      {auth}
+    </span>
+  )
+}
+
+export default async function ApiDocsPage() {
+  const session = await getServerSession(authOptions)
+
+  if (!session || session.user.role !== 'admin') {
+    redirect('/auth/signin')
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-gray-900 text-white py-8">
+        <div className="max-w-6xl mx-auto px-4">
+          <h1 className="text-3xl font-bold">Golf Society API Documentation</h1>
+          <p className="mt-2 text-gray-400">REST API reference for the Irish Golf Society booking system</p>
+          <div className="mt-4 flex gap-4 text-sm">
+            <span className="bg-gray-700 px-3 py-1 rounded">Base URL: <code>/api</code></span>
+            <span className="bg-gray-700 px-3 py-1 rounded">Format: JSON</span>
+            <span className="bg-gray-700 px-3 py-1 rounded">Auth: NextAuth Session</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div className="max-w-6xl mx-auto px-4 py-4 border-b bg-white">
+        <div className="flex flex-wrap gap-4 items-center text-sm">
+          <span className="font-medium">Methods:</span>
+          <MethodBadge method="GET" />
+          <MethodBadge method="POST" />
+          <MethodBadge method="PUT" />
+          <MethodBadge method="PATCH" />
+          <MethodBadge method="DELETE" />
+          <span className="ml-4 font-medium">Auth:</span>
+          <AuthBadge auth="public" />
+          <AuthBadge auth="authenticated" />
+          <AuthBadge auth="admin" />
+        </div>
+      </div>
+
+      {/* Table of Contents */}
+      <div className="max-w-6xl mx-auto px-4 py-6 bg-white border-b">
+        <h2 className="text-lg font-semibold mb-3">Sections</h2>
+        <div className="flex flex-wrap gap-2">
+          {apiSections.map((section) => (
+            <a
+              key={section.name}
+              href={`#${section.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`}
+              className="text-sm bg-gray-100 hover:bg-gray-200 px-3 py-1 rounded transition-colors"
+            >
+              {section.name}
+            </a>
+          ))}
+        </div>
+      </div>
+
+      {/* API Sections */}
+      <div className="max-w-6xl mx-auto px-4 py-8">
+        {apiSections.map((section) => (
+          <div
+            key={section.name}
+            id={section.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}
+            className="mb-12"
+          >
+            <div className="border-b-2 border-gray-900 pb-2 mb-4">
+              <h2 className="text-2xl font-bold">{section.name}</h2>
+              <p className="text-gray-600 mt-1">{section.description}</p>
+            </div>
+
+            <div className="space-y-3">
+              {section.endpoints.map((endpoint, idx) => (
+                <details
+                  key={idx}
+                  className="bg-white border rounded-lg overflow-hidden group"
+                >
+                  <summary className="flex items-center gap-3 p-4 cursor-pointer hover:bg-gray-50 list-none">
+                    <MethodBadge method={endpoint.method} />
+                    <code className="flex-1 text-sm font-mono">{endpoint.path}</code>
+                    <AuthBadge auth={endpoint.auth} />
+                    <span className="text-gray-400 group-open:rotate-180 transition-transform">▼</span>
+                  </summary>
+                  <div className="px-4 pb-4 border-t bg-gray-50">
+                    <p className="py-3 text-gray-700">{endpoint.description}</p>
+
+                    {endpoint.requestBody && (
+                      <div className="mb-3">
+                        <span className="text-xs font-semibold text-gray-500 uppercase">Request Body</span>
+                        <pre className="mt-1 bg-gray-800 text-green-400 p-3 rounded text-sm overflow-x-auto">
+                          {endpoint.requestBody}
+                        </pre>
+                      </div>
+                    )}
+
+                    {endpoint.responseExample && (
+                      <div>
+                        <span className="text-xs font-semibold text-gray-500 uppercase">Response Example</span>
+                        <pre className="mt-1 bg-gray-800 text-blue-400 p-3 rounded text-sm overflow-x-auto">
+                          {endpoint.responseExample}
+                        </pre>
+                      </div>
+                    )}
+                  </div>
+                </details>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Footer */}
+      <div className="bg-gray-900 text-gray-400 py-8">
+        <div className="max-w-6xl mx-auto px-4 text-center text-sm">
+          <p>Irish Golf Society Booking System API</p>
+          <p className="mt-1">Admin-only documentation - Do not share externally</p>
+        </div>
+      </div>
+    </div>
+  )
+}

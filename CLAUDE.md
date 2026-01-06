@@ -101,6 +101,29 @@ NEXTAUTH_SECRET="..."               # JWT signing secret
 4. **Styling**: Use Tailwind classes, follow golf-themed green/blue color scheme
 5. **Testing**: Check both admin and member user flows
 
+### API Documentation (IMPORTANT)
+
+**Location**: `/admin/api-docs` (admin-only, no menu link)
+
+**When to Update**: You MUST update the API documentation at `app/admin/api-docs/page.tsx` whenever you:
+- Add a new API endpoint
+- Remove an API endpoint
+- Change HTTP methods on an endpoint (GET, POST, PUT, PATCH, DELETE)
+- Change request body schema
+- Change authentication requirements
+
+**How to Update**:
+1. Find the relevant `ApiSection` in the `apiSections` array
+2. Add/modify the endpoint object with accurate:
+   - `method`: GET, POST, PUT, PATCH, or DELETE
+   - `path`: Full path including parameters like `[id]`
+   - `description`: Brief description of what it does
+   - `auth`: 'public', 'authenticated', or 'admin'
+   - `requestBody`: JSON structure for POST/PUT/PATCH (optional)
+   - `responseExample`: Sample response (optional)
+
+**Verification**: After updating, visit `/admin/api-docs` to verify the documentation looks correct.
+
 ### Database Migrations & Automatic Deployment
 
 **Automatic Vercel Deployment Process:**
