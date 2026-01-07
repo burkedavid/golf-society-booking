@@ -986,9 +986,60 @@ export function CompetitionBracket({
         </div>
       </div>
 
-      {/* Desktop: Horizontal scroll bracket */}
-      <div className="hidden sm:block overflow-x-auto">
-        <div className="inline-flex p-4 items-start gap-2">
+      {/* Desktop: Round Navigation + Bracket */}
+      <div className="hidden sm:block">
+        {/* Round Navigation Bar */}
+        <div className="flex items-center justify-between bg-white border-b border-gray-200 px-4 py-2 sticky top-0 z-20">
+          <div className="flex items-center gap-1">
+            <button
+              onClick={() => {
+                const container = document.getElementById('bracket-scroll-container')
+                if (container) container.scrollBy({ left: -300, behavior: 'smooth' })
+              }}
+              className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
+              aria-label="Scroll left"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <div className="flex gap-1 mx-2">
+              {Object.keys(rounds)
+                .sort((a, b) => parseInt(a) - parseInt(b))
+                .map((roundNum) => {
+                  const stats = getRoundStats(parseInt(roundNum))
+                  return (
+                    <button
+                      key={roundNum}
+                      onClick={() => {
+                        const element = document.getElementById(`round-${roundNum}`)
+                        element?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+                      }}
+                      className="px-3 py-1.5 rounded-lg text-sm font-medium bg-purple-100 hover:bg-purple-200 text-purple-700 transition-colors whitespace-nowrap"
+                    >
+                      {getRoundName(parseInt(roundNum))}
+                      <span className="ml-1.5 text-xs text-purple-500">
+                        {stats.completed}/{stats.total}
+                      </span>
+                    </button>
+                  )
+                })}
+            </div>
+            <button
+              onClick={() => {
+                const container = document.getElementById('bracket-scroll-container')
+                if (container) container.scrollBy({ left: 300, behavior: 'smooth' })
+              }}
+              className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
+              aria-label="Scroll right"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </div>
+          <p className="text-xs text-gray-500 hidden lg:block">Click a round or use arrows to navigate</p>
+        </div>
+
+        {/* Scrollable Bracket */}
+        <div id="bracket-scroll-container" className="overflow-x-auto">
+          <div className="inline-flex p-4 items-start gap-2">
           {Object.entries(rounds)
             .sort(([a], [b]) => parseInt(a) - parseInt(b))
             .map(([roundNumber, roundMatches], roundIndex, allRounds) => {
@@ -1004,7 +1055,7 @@ export function CompetitionBracket({
               }
 
               return (
-                <div key={roundNumber} className="flex items-start">
+                <div key={roundNumber} id={`round-${roundNumber}`} className="flex items-start">
                   {/* Round column */}
                   <div className="w-64 lg:w-72 flex-shrink-0">
                     <div className="text-center mb-3 sticky top-0 bg-gradient-to-br from-green-50 via-white to-emerald-50 py-2 z-10">
@@ -1068,6 +1119,7 @@ export function CompetitionBracket({
                 </div>
               )
             })}
+          </div>
         </div>
       </div>
 
