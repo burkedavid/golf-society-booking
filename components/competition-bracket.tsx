@@ -988,7 +988,7 @@ export function CompetitionBracket({
 
       {/* Desktop: Horizontal scroll bracket */}
       <div className="hidden sm:block overflow-x-auto">
-        <div className="flex min-w-max p-4 items-start gap-2">
+        <div className="flex p-4 items-start gap-2 justify-center">
           {Object.entries(rounds)
             .sort(([a], [b]) => parseInt(a) - parseInt(b))
             .map(([roundNumber, roundMatches], roundIndex, allRounds) => {
@@ -1006,7 +1006,7 @@ export function CompetitionBracket({
               return (
                 <div key={roundNumber} className="flex items-start">
                   {/* Round column */}
-                  <div className="w-72 flex-shrink-0">
+                  <div className="w-64 lg:w-72 flex-shrink-0">
                     <div className="text-center mb-3 sticky top-0 bg-gradient-to-br from-green-50 via-white to-emerald-50 py-2 z-10">
                       <h3 className="font-semibold text-gray-700">
                         {getRoundName(roundNum)}
