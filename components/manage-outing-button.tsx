@@ -21,6 +21,7 @@ export function ManageOutingButton({ outingId }: ManageOutingButtonProps) {
   return (
     <Button
       size="sm"
+      data-testid="manage-outing-button"
       className="bg-blue-600 hover:bg-blue-700 text-white h-8 px-3"
       onClick={handleClick}
       disabled={loading}

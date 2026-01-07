@@ -120,7 +120,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="text-blue-600 border-blue-200 hover:bg-blue-50">
+        <Button variant="outline" size="sm" className="text-blue-600 border-blue-200 hover:bg-blue-50" data-testid="edit-booking-button">
           <Edit className="w-4 h-4 mr-2" />
           Edit
         </Button>

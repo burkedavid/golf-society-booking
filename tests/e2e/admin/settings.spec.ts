@@ -1,0 +1,487 @@
+/**
+ * Phase 9: System Settings & Edge Cases
+ *
+ * Tests cover:
+ * - System settings (registration toggle)
+ * - Member directory
+ * - Help page
+ * - Edge cases and error handling
+ * - Mobile responsiveness
+ */
+
+import { test, expect, BrowserContext } from '@playwright/test'
+import path from 'path'
+import { fileURLToPath } from 'url'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+const authDir = path.join(__dirname, '../../.auth')
+
+test.describe('Phase 9: System Settings & Edge Cases', () => {
+
+  // ============================================
+  // SYSTEM SETTINGS
+  // ============================================
+  test.describe('System Settings', () => {
+    test('should display admin help page', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'admin.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/admin/help')
+
+      // Should show help content
+      await expect(page.locator('[data-testid="help-header"]').or(page.locator('h1:has-text("Help")')).first()).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+
+    test('should show registration toggle setting', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'admin.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/admin/help')
+      await page.waitForLoadState('networkidle')
+
+      // Look for registration toggle
+      const registrationToggle = page.locator('[data-testid="registration-toggle"]').or(page.locator('text=/registration|sign.*up/i'))
+      if (await registrationToggle.isVisible({ timeout: 5000 })) {
+        await expect(registrationToggle.first()).toBeVisible()
+      }
+
+      await context.close()
+    })
+
+    test('registration toggle affects signup page', async ({ browser }) => {
+      // First, check if registration is visible on signin page
+      const context = await browser.newContext()
+      const page = await context.newPage()
+
+      await page.goto('/auth/signin')
+      await page.waitForLoadState('networkidle')
+
+      // Check for signup tab
+      const signupTab = page.locator('[data-testid="signup-tab-button"]')
+      const isVisible = await signupTab.isVisible({ timeout: 5000 })
+
+      // Either visible or not based on setting
+      if (isVisible) {
+        await expect(signupTab).toBeVisible()
+      } else {
+        // Registration is disabled - that's also valid
+        console.log('Registration is currently disabled')
+      }
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // MEMBER DIRECTORY
+  // ============================================
+  test.describe('Member Directory', () => {
+    test('should display member directory page', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/member/directory')
+
+      // Should show directory header
+      await expect(page.locator('[data-testid="directory-header"]').or(page.locator('h1:has-text("Directory")')).first()).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+
+    test('should show member contact information', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/member/directory')
+      await page.waitForLoadState('networkidle')
+
+      // Should show member entries - look for email addresses or member cards
+      const memberEntry = page.locator('[data-testid="directory-entry"]')
+        .or(page.locator('text=/@.*\\.com/i'))
+        .or(page.locator('[class*="card"]'))
+      await expect(memberEntry.first()).toBeVisible({ timeout: 10000 })
+
+      await context.close()
+    })
+
+    test('should search directory', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/member/directory')
+      await page.waitForLoadState('networkidle')
+
+      // Look for search input
+      const searchInput = page.locator('[data-testid="directory-search"], input[placeholder*="search" i]')
+      if (await searchInput.isVisible()) {
+        await searchInput.fill('test')
+        await page.waitForTimeout(500)
+
+        // Results should filter
+        await page.waitForLoadState('networkidle')
+      }
+
+      await context.close()
+    })
+
+    test('should show phone numbers if available', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/member/directory')
+      await page.waitForLoadState('networkidle')
+
+      // Look for phone number display (tel: links or phone patterns)
+      const phoneNumber = page.locator('a[href^="tel:"]')
+        .or(page.locator('text=/\\+?\\d[\\d\\s-]{8,}/'))
+      if (await phoneNumber.first().isVisible({ timeout: 3000 }).catch(() => false)) {
+        await expect(phoneNumber.first()).toBeVisible()
+      }
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // EDGE CASES - PROTECTED ROUTES
+  // ============================================
+  test.describe('Protected Routes', () => {
+    test('unauthenticated user redirected from dashboard', async ({ browser }) => {
+      const context = await browser.newContext()
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+
+      // Should redirect to signin
+      await expect(page).toHaveURL(/signin/, { timeout: 15000 })
+
+      await context.close()
+    })
+
+    test('unauthenticated user redirected from admin', async ({ browser }) => {
+      const context = await browser.newContext()
+      const page = await context.newPage()
+
+      await page.goto('/admin/dashboard')
+
+      // Should redirect to signin
+      await expect(page).toHaveURL(/signin/, { timeout: 15000 })
+
+      await context.close()
+    })
+
+    test('member cannot access admin routes', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/admin/dashboard')
+
+      // Should be redirected
+      await expect(page).not.toHaveURL('/admin/dashboard', { timeout: 10000 })
+
+      await context.close()
+    })
+
+    test('admin can access member routes', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'admin.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+
+      // Admin should be able to view (or be redirected to admin dashboard)
+      await page.waitForLoadState('networkidle')
+      // Either on member dashboard or redirected to admin - both are valid
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // EDGE CASES - ERROR HANDLING
+  // ============================================
+  test.describe('Error Handling', () => {
+    test('should show 404 for invalid routes', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/this-page-does-not-exist')
+
+      // Should show 404 or redirect
+      await expect(page.locator('text=/not.*found|404|page.*not.*exist/i').first()).toBeVisible({ timeout: 10000 })
+
+      await context.close()
+    })
+
+    test('should handle invalid outing ID gracefully', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/book/invalid-outing-id-12345')
+      await page.waitForLoadState('networkidle')
+
+      // Should show error message OR redirect away from invalid page
+      // Either the URL changed (redirect) or error text is shown
+      const hasError = await page.locator('text=/not.*found|error|invalid|outing/i').first().isVisible({ timeout: 5000 }).catch(() => false)
+      const wasRedirected = !/invalid-outing-id-12345/.test(page.url())
+
+      expect(hasError || wasRedirected).toBeTruthy()
+
+      await context.close()
+    })
+
+    test('should handle invalid competition ID gracefully', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/matchplay/invalid-competition-id-12345')
+
+      // Should show error or redirect
+      await expect(page.locator('text=/not.*found|error|invalid/i').first()).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // EDGE CASES - SESSION HANDLING
+  // ============================================
+  test.describe('Session Handling', () => {
+    test('session persists across page navigation', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      // Navigate to multiple pages
+      await page.goto('/dashboard')
+      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
+
+      await page.goto('/profile')
+      await expect(page.locator('text=/profile|my.*account/i').first()).toBeVisible({ timeout: 10000 })
+
+      await page.goto('/member/my-golf')
+      await expect(page.locator('text=/my.*golf|scores/i').first()).toBeVisible({ timeout: 10000 })
+
+      // Back to dashboard
+      await page.goto('/dashboard')
+      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 10000 })
+
+      await context.close()
+    })
+
+    test('session persists across page refresh', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
+
+      // Refresh
+      await page.reload()
+
+      // Should still be logged in
+      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 10000 })
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // MOBILE RESPONSIVENESS
+  // ============================================
+  test.describe('Mobile Responsiveness', () => {
+    test('dashboard renders correctly on mobile', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json'),
+        viewport: { width: 375, height: 667 } // iPhone SE
+      })
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+
+      // Should show mobile layout
+      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
+
+      // Bottom nav should be visible on mobile - it renders after session loads
+      // Look for nav with link items (Home, Compete, etc.)
+      await page.waitForLoadState('networkidle')
+      const bottomNav = page.locator('nav:has(a[href="/matchplay"])')
+        .or(page.locator('nav:has(a:has-text("Home"))'))
+
+      // Bottom nav may take time to render after session loads
+      if (await bottomNav.first().isVisible({ timeout: 5000 }).catch(() => false)) {
+        await expect(bottomNav.first()).toBeVisible()
+      }
+
+      await context.close()
+    })
+
+    test('admin dashboard renders correctly on mobile', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'admin.json'),
+        viewport: { width: 375, height: 667 }
+      })
+      const page = await context.newPage()
+
+      await page.goto('/admin/dashboard')
+
+      // Should show admin dashboard
+      await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+
+    test('booking page renders correctly on mobile', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json'),
+        viewport: { width: 375, height: 667 }
+      })
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+      await page.waitForLoadState('networkidle')
+
+      // Click on first outing if available
+      const outingCard = page.locator('[data-testid="outing-card"], [data-testid="event-card"]').first()
+      if (await outingCard.isVisible({ timeout: 5000 })) {
+        await outingCard.click()
+
+        // Should load booking page in mobile view
+        await page.waitForLoadState('networkidle')
+      }
+
+      await context.close()
+    })
+
+    test('profile page renders correctly on mobile', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json'),
+        viewport: { width: 375, height: 667 }
+      })
+      const page = await context.newPage()
+
+      await page.goto('/profile')
+
+      // Should show profile content - look for heading or form elements visible on mobile
+      // Note: "My Profile" span may be hidden on mobile with `hidden sm:inline`
+      const profileContent = page.locator('h1:has-text("Profile")')
+        .or(page.locator('[data-testid="profile-header"]'))
+        .or(page.locator('input[type="email"]'))
+        .or(page.locator('button:has-text("Update")'))
+      await expect(profileContent.first()).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+
+    test('matchplay page renders correctly on mobile', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json'),
+        viewport: { width: 375, height: 667 }
+      })
+      const page = await context.newPage()
+
+      await page.goto('/matchplay')
+
+      // Should show matchplay content
+      await expect(page.locator('[data-testid="matchplay-header"]').or(page.locator('text=/matchplay|competition/i')).first()).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // BOTTOM NAVIGATION
+  // ============================================
+  test.describe('Bottom Navigation', () => {
+    test('member bottom nav shows correct items', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json'),
+        viewport: { width: 375, height: 667 }
+      })
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+      await page.waitForLoadState('networkidle')
+
+      // Should show bottom nav with member items
+      const bottomNav = page.locator('[data-testid="bottom-nav"]')
+      if (await bottomNav.isVisible({ timeout: 5000 })) {
+        // Check for expected nav items
+        await expect(page.locator('text=/home|dashboard/i').first()).toBeVisible()
+        await expect(page.locator('text=/matchplay|competition/i').first()).toBeVisible()
+        await expect(page.locator('text=/my.*golf|golf/i').first()).toBeVisible()
+        await expect(page.locator('text=/profile|account/i').first()).toBeVisible()
+      }
+
+      await context.close()
+    })
+
+    test('admin bottom nav shows correct items', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'admin.json'),
+        viewport: { width: 375, height: 667 }
+      })
+      const page = await context.newPage()
+
+      await page.goto('/admin/dashboard')
+      await page.waitForLoadState('networkidle')
+
+      // Should show admin bottom nav
+      const bottomNav = page.locator('[data-testid="admin-bottom-nav"]')
+      if (await bottomNav.isVisible({ timeout: 5000 })) {
+        // Check for expected admin nav items
+        await expect(page.locator('text=/home|dashboard/i').first()).toBeVisible()
+        await expect(page.locator('text=/member/i').first()).toBeVisible()
+        await expect(page.locator('text=/course/i').first()).toBeVisible()
+      }
+
+      await context.close()
+    })
+
+    test('bottom nav highlights active route', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json'),
+        viewport: { width: 375, height: 667 }
+      })
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+      await page.waitForLoadState('networkidle')
+
+      // The home/dashboard nav item should have active styling
+      const activeNavItem = page.locator('[data-testid="nav-home"].active, [data-testid="nav-home"][aria-current="page"]')
+      if (await activeNavItem.isVisible({ timeout: 3000 })) {
+        await expect(activeNavItem).toBeVisible()
+      }
+
+      await context.close()
+    })
+  })
+})

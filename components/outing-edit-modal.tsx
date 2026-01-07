@@ -376,6 +376,7 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
               type="submit"
               disabled={loading}
               className="bg-green-600 hover:bg-green-700"
+              data-testid="save-outing-button"
             >
               <Save className="w-4 h-4 mr-2" />
               {loading ? 'Saving...' : 'Save Changes'}

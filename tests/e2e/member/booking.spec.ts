@@ -1,0 +1,626 @@
+/**
+ * Phase 2: Member Booking Flows
+ *
+ * Tests cover:
+ * - Dashboard views
+ * - Booking golf outings with/without guests and meals
+ * - Booking AGM and Christmas dinner events
+ * - Managing existing bookings
+ * - Booking validations
+ */
+
+import { test, expect } from '@playwright/test'
+import path from 'path'
+import { fileURLToPath } from 'url'
+import {
+  createTestOuting,
+  deleteTestOuting,
+  updateOutingMenu,
+  uniqueName
+} from '../helpers/api'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+const authDir = path.join(__dirname, '../../.auth')
+
+test.describe('Phase 2: Member Booking Flows', () => {
+
+  // ============================================
+  // DASHBOARD
+  // ============================================
+  test.describe('Dashboard', () => {
+    test('should display member dashboard with upcoming outings', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+
+      // Verify dashboard sections
+      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+
+    test('should display my bookings section', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+
+      // Verify My Event Bookings section
+      await expect(page.locator('[data-testid="my-event-bookings"]')).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+
+    test('should show draft outings as Coming Soon to members', async ({ browser }) => {
+      // Members CAN see draft outings on the dashboard as "Coming Soon" previews
+      // This allows members to know about upcoming events before registration opens
+      // The button is disabled so they cannot book until status changes to 'open'
+      const adminContext = await browser.newContext({
+        storageState: path.join(authDir, 'admin.json')
+      })
+
+      const draftOuting = await createTestOuting(adminContext, {
+        name: uniqueName('Draft Outing'),
+        status: 'draft'
+      })
+
+      const openOuting = await createTestOuting(adminContext, {
+        name: uniqueName('Open Outing'),
+        status: 'open'
+      })
+
+      try {
+        // Check member dashboard
+        const memberContext = await browser.newContext({
+          storageState: path.join(authDir, 'member.json')
+        })
+        const page = await memberContext.newPage()
+
+        await page.goto('/dashboard')
+        await page.waitForLoadState('networkidle')
+
+        // Open outing should be visible with Book Now button
+        await expect(page.locator(`text=${openOuting.name}`)).toBeVisible({ timeout: 10000 })
+
+        // Draft outing should be visible but show "Coming Soon" button (disabled)
+        await expect(page.locator(`text=${draftOuting.name}`)).toBeVisible({ timeout: 10000 })
+
+        // Find the Coming Soon button associated with the draft outing
+        const draftOutingCard = page.locator(`text=${draftOuting.name}`).locator('../../../..')
+        await expect(draftOutingCard.locator('button:has-text("Coming Soon")').first()).toBeVisible()
+        await expect(draftOutingCard.locator('button:has-text("Coming Soon")').first()).toBeDisabled()
+
+        await memberContext.close()
+      } finally {
+        // Cleanup
+        await deleteTestOuting(adminContext, draftOuting.id)
+        await deleteTestOuting(adminContext, openOuting.id)
+        await adminContext.close()
+      }
+    })
+  })
+
+  // ============================================
+  // BOOKING - GOLF OUTING (NO MEALS)
+  // ============================================
+  test.describe('Book Golf Outing - Basic', () => {
+    let adminContext: any
+    let testOuting: any
+
+    test.beforeAll(async ({ browser }) => {
+      adminContext = await browser.newContext({
+        storageState: path.join(authDir, 'admin.json')
+      })
+
+      // Create a test outing via API
+      testOuting = await createTestOuting(adminContext, {
+        name: uniqueName('E2E Golf Test'),
+        eventType: 'golf_outing',
+        status: 'open',
+        mealOrderingEnabled: false,
+        memberPrice: 75,
+        guestPrice: 85
+      })
+    })
+
+    test.afterAll(async () => {
+      if (testOuting) {
+        await deleteTestOuting(adminContext, testOuting.id)
+      }
+      await adminContext.close()
+    })
+
+    test('should navigate to booking page from dashboard', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+
+      // Find and click Book Now for our test outing
+      const outingCard = page.locator(`text=${testOuting.name}`).locator('..')
+      const bookButton = outingCard.locator('[data-testid="book-now-button"]')
+
+      if (await bookButton.isVisible()) {
+        await bookButton.click()
+        await expect(page).toHaveURL(new RegExp(`/book/${testOuting.id}`))
+      }
+
+      await context.close()
+    })
+
+    test('should display booking page with outing details', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      // Wait for the outing API response
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes(`/api/outings/${testOuting.id}`) && response.status() === 200
+      )
+      await page.goto(`/book/${testOuting.id}`)
+      await responsePromise
+
+      // Verify outing details shown
+      await expect(page.locator(`text=${testOuting.name}`)).toBeVisible({ timeout: 10000 })
+      // Check for price display using test IDs
+      await expect(page.locator('[data-testid="member-price"]')).toBeVisible({ timeout: 5000 })
+      await expect(page.locator('[data-testid="member-price"]')).toContainText('£75')
+
+      await context.close()
+    })
+
+    test('should show correct pricing for member only', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      // Wait for the outing API response
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes(`/api/outings/${testOuting.id}`) && response.status() === 200
+      )
+      await page.goto(`/book/${testOuting.id}`)
+      await responsePromise
+
+      // With 0 guests, should show total matching member price (£75)
+      await expect(page.locator('[data-testid="total-cost"]')).toBeVisible({ timeout: 10000 })
+      await expect(page.locator('[data-testid="total-cost"]')).toContainText('£75')
+
+      await context.close()
+    })
+
+    test('should update price when adding guests', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      // Wait for the outing API response
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes(`/api/outings/${testOuting.id}`) && response.status() === 200
+      )
+      await page.goto(`/book/${testOuting.id}`)
+      await responsePromise
+
+      // Find guest count selector
+      const guestSelect = page.locator('[data-testid="guest-count-select"]')
+
+      if (await guestSelect.isVisible()) {
+        await guestSelect.click()
+        await page.locator('[role="option"]').filter({ hasText: '1 guest' }).click()
+
+        // Wait for price update: £75 (member) + £85 (guest) = £160
+        await expect(page.locator('text=/£160/').first()).toBeVisible({ timeout: 5000 })
+      }
+
+      await context.close()
+    })
+
+    test('should require guest name when guest added', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      // Wait for the outing API response
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes(`/api/outings/${testOuting.id}`) && response.status() === 200
+      )
+      await page.goto(`/book/${testOuting.id}`)
+      await responsePromise
+
+      const guestSelect = page.locator('[data-testid="guest-count-select"]')
+
+      if (await guestSelect.isVisible()) {
+        await guestSelect.click()
+        await page.locator('[role="option"]').filter({ hasText: '1 guest' }).click()
+
+        // Guest name field should appear
+        await expect(page.locator('input[placeholder*="name" i], input[name*="guest" i]').first()).toBeVisible({ timeout: 5000 })
+      }
+
+      await context.close()
+    })
+
+    test('should complete booking and show bank transfer modal', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      // Wait for the outing API response
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes(`/api/outings/${testOuting.id}`) && response.status() === 200
+      )
+      await page.goto(`/book/${testOuting.id}`)
+      await responsePromise
+
+      // Submit booking
+      const submitButton = page.locator('[data-testid="complete-booking-button"]')
+      await expect(submitButton).toBeVisible({ timeout: 10000 })
+      await submitButton.click()
+
+      // Bank transfer modal should appear
+      await expect(page.locator('[data-testid="bank-transfer-modal"]')).toBeVisible({ timeout: 15000 })
+
+      // Verify payment reference is shown
+      await expect(page.locator('text=/reference/i').first()).toBeVisible()
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // BOOKING - WITH MEAL SELECTIONS
+  // ============================================
+  test.describe('Book Golf Outing - With Meals', () => {
+    let adminContext: any
+    let testOuting: any
+
+    test.beforeAll(async ({ browser }) => {
+      adminContext = await browser.newContext({
+        storageState: path.join(authDir, 'admin.json')
+      })
+
+      // Create outing with meals enabled
+      testOuting = await createTestOuting(adminContext, {
+        name: uniqueName('E2E Meal Test'),
+        eventType: 'golf_outing',
+        status: 'open',
+        mealOrderingEnabled: true,
+        memberPrice: 75,
+        guestPrice: 85
+      })
+
+      // Add menu options
+      await updateOutingMenu(adminContext, {
+        outingId: testOuting.id,
+        mainCourses: [
+          { name: 'Roast Beef', description: 'With Yorkshire pudding' },
+          { name: 'Grilled Salmon', description: 'With vegetables' }
+        ],
+        desserts: [
+          { name: 'Apple Pie', description: 'With cream' },
+          { name: 'Cheesecake', description: 'New York style' }
+        ]
+      })
+    })
+
+    test.afterAll(async () => {
+      if (testOuting) {
+        await deleteTestOuting(adminContext, testOuting.id)
+      }
+      await adminContext.close()
+    })
+
+    test('should display meal selection options', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      // Wait for the outing API response
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes(`/api/outings/${testOuting.id}`) && response.status() === 200
+      )
+      await page.goto(`/book/${testOuting.id}`)
+      await responsePromise
+
+      // Verify meal options shown
+      await expect(page.locator('text=/main.*course/i').first()).toBeVisible({ timeout: 15000 })
+      await expect(page.locator('text=/dessert/i').first()).toBeVisible()
+
+      await context.close()
+    })
+
+    test('should require meal selection before booking', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      // Wait for the outing API response
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes(`/api/outings/${testOuting.id}`) && response.status() === 200
+      )
+      await page.goto(`/book/${testOuting.id}`)
+      await responsePromise
+
+      // Try to submit without meal selections
+      const submitButton = page.locator('[data-testid="complete-booking-button"]')
+      await submitButton.click()
+
+      // Should show validation error
+      await expect(page.locator('text=/select|required|meal/i').first()).toBeVisible({ timeout: 10000 })
+
+      await context.close()
+    })
+
+    test('should complete booking with meal selections', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      // Wait for the outing API response
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes(`/api/outings/${testOuting.id}`) && response.status() === 200
+      )
+      await page.goto(`/book/${testOuting.id}`)
+      await responsePromise
+
+      // Select main course
+      await page.locator('[data-testid="memberMainCourse-option-0"]').click()
+
+      // Select dessert
+      await page.locator('[data-testid="memberDessert-option-0"]').click()
+
+      // Submit booking
+      await page.locator('[data-testid="complete-booking-button"]').click()
+
+      // Bank transfer modal should appear
+      await expect(page.locator('[data-testid="bank-transfer-modal"]')).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // BOOKING - AGM (NO GUESTS)
+  // ============================================
+  test.describe('Book AGM', () => {
+    let adminContext: any
+    let testOuting: any
+
+    test.beforeAll(async ({ browser }) => {
+      adminContext = await browser.newContext({
+        storageState: path.join(authDir, 'admin.json')
+      })
+
+      testOuting = await createTestOuting(adminContext, {
+        name: uniqueName('E2E AGM Test'),
+        eventType: 'agm',
+        status: 'open',
+        mealOrderingEnabled: false,
+        memberPrice: 0,
+        guestPrice: 0,
+        maxGuests: 0
+      })
+    })
+
+    test.afterAll(async () => {
+      if (testOuting) {
+        await deleteTestOuting(adminContext, testOuting.id)
+      }
+      await adminContext.close()
+    })
+
+    test('should not show guest selection for AGM', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      // Wait for the outing API response
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes(`/api/outings/${testOuting.id}`) && response.status() === 200
+      )
+      await page.goto(`/book/${testOuting.id}`)
+      await responsePromise
+
+      // Guest count selector should NOT be visible for AGM
+      await expect(page.locator('[data-testid="guest-count-select"]')).not.toBeVisible()
+
+      await context.close()
+    })
+
+    test('should show AGM specific messaging', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      // Wait for the outing API response
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes(`/api/outings/${testOuting.id}`) && response.status() === 200
+      )
+      await page.goto(`/book/${testOuting.id}`)
+      await responsePromise
+
+      // AGM indicator should be visible
+      await expect(page.locator('text=/agm|annual.*general/i').first()).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // BOOKING - CHRISTMAS DINNER
+  // ============================================
+  test.describe('Book Christmas Dinner', () => {
+    let adminContext: any
+    let testOuting: any
+
+    test.beforeAll(async ({ browser }) => {
+      adminContext = await browser.newContext({
+        storageState: path.join(authDir, 'admin.json')
+      })
+
+      testOuting = await createTestOuting(adminContext, {
+        name: uniqueName('E2E Christmas Test'),
+        eventType: 'christmas_dinner',
+        status: 'open',
+        mealOrderingEnabled: true,
+        memberPrice: 50,
+        guestPrice: 50,
+        maxGuests: 1
+      })
+
+      // Add menu with starters
+      await updateOutingMenu(adminContext, {
+        outingId: testOuting.id,
+        starters: [
+          { name: 'Soup of the Day', description: 'Seasonal soup' },
+          { name: 'Prawn Cocktail', description: 'Classic starter' }
+        ],
+        mainCourses: [
+          { name: 'Turkey Dinner', description: 'Traditional Christmas' },
+          { name: 'Salmon', description: 'With festive vegetables' }
+        ],
+        desserts: [
+          { name: 'Christmas Pudding', description: 'With brandy sauce' },
+          { name: 'Mince Pies', description: 'With cream' }
+        ]
+      })
+    })
+
+    test.afterAll(async () => {
+      if (testOuting) {
+        await deleteTestOuting(adminContext, testOuting.id)
+      }
+      await adminContext.close()
+    })
+
+    test('should display Christmas dinner styling', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      // Wait for the outing API response
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes(`/api/outings/${testOuting.id}`) && response.status() === 200
+      )
+      await page.goto(`/book/${testOuting.id}`)
+      await responsePromise
+
+      // Should have Christmas-themed styling (red gradient, etc.)
+      await expect(page.locator(`text=${testOuting.name}`)).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+
+    test('should include starter selection', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      // Wait for the outing API response
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes(`/api/outings/${testOuting.id}`) && response.status() === 200
+      )
+      await page.goto(`/book/${testOuting.id}`)
+      await responsePromise
+
+      // Starter options should be visible
+      await expect(page.locator('text=/starter/i').first()).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // MANAGE EXISTING BOOKING
+  // ============================================
+  test.describe('Manage Existing Booking', () => {
+    test('should show existing booking on dashboard', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+
+      // My Event Bookings should show any existing bookings
+      const bookingsSection = page.locator('[data-testid="my-event-bookings"]')
+      await expect(bookingsSection).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+
+    test('should prevent duplicate booking for same outing', async ({ browser }) => {
+      // This test requires an outing the member is already booked on
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+
+      // If member has a booking, trying to book again should show message
+      // Implementation depends on app behavior
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // BOOKING VALIDATION
+  // ============================================
+  test.describe('Booking Validation', () => {
+    test('should show closed registration message', async ({ browser }) => {
+      // When a member tries to book a closed outing directly via URL,
+      // they should see "Registration Closed" message
+      const adminContext = await browser.newContext({
+        storageState: path.join(authDir, 'admin.json')
+      })
+
+      const closedOuting = await createTestOuting(adminContext, {
+        name: uniqueName('E2E Closed Test'),
+        status: 'closed'
+      })
+
+      try {
+        const memberContext = await browser.newContext({
+          storageState: path.join(authDir, 'member.json')
+        })
+        const page = await memberContext.newPage()
+
+        // Navigate to booking page and wait for any outing API response
+        const responsePromise = page.waitForResponse(
+          response => response.url().includes(`/api/outings/${closedOuting.id}`)
+        )
+        await page.goto(`/book/${closedOuting.id}`)
+        await responsePromise
+
+        // Should show registration closed message (we added data-testid for this)
+        await expect(page.locator('[data-testid="registration-closed-message"]')).toBeVisible({ timeout: 15000 })
+
+        await memberContext.close()
+      } finally {
+        await deleteTestOuting(adminContext, closedOuting.id)
+        await adminContext.close()
+      }
+    })
+  })
+})

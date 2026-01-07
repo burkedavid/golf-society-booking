@@ -101,7 +101,7 @@ export function MealEditModal({ booking, outing }: MealEditModalProps) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" className="text-orange-600 border-orange-200 hover:bg-orange-50">
+        <Button variant="outline" size="sm" className="text-orange-600 border-orange-200 hover:bg-orange-50" data-testid="edit-meals-button">
           <Utensils className="w-4 h-4 mr-2" />
           Meals
         </Button>

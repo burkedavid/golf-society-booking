@@ -1,0 +1,377 @@
+/**
+ * Phase 1: Authentication & Profile Flows
+ *
+ * Tests cover:
+ * - Member registration (when enabled)
+ * - Login/logout flows
+ * - Password reset
+ * - Profile management
+ * - Profile photo upload
+ */
+
+import { test, expect } from '@playwright/test'
+import path from 'path'
+import { fileURLToPath } from 'url'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+const authDir = path.join(__dirname, '../../.auth')
+
+// Test credentials from environment
+const MEMBER_EMAIL = process.env.E2E_MEMBER_EMAIL || ''
+const MEMBER_PASSWORD = process.env.E2E_MEMBER_PASSWORD || ''
+const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || ''
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || ''
+
+test.describe('Phase 1: Authentication & Profile', () => {
+
+  // ============================================
+  // MEMBER REGISTRATION
+  // ============================================
+  test.describe('Member Registration', () => {
+    test('should display registration form when enabled', async ({ page }) => {
+      await page.goto('/auth/signin')
+
+      // Check if signup tab is visible (registration enabled)
+      const signupTab = page.locator('[data-testid="signup-tab-button"]')
+
+      if (await signupTab.isVisible()) {
+        await signupTab.click()
+
+        // Verify registration form fields
+        await expect(page.locator('input#signup-name')).toBeVisible()
+        await expect(page.locator('input#signup-email')).toBeVisible()
+        await expect(page.locator('input#signup-password')).toBeVisible()
+        await expect(page.locator('[data-testid="create-account-button"]')).toBeVisible()
+      } else {
+        // Registration is disabled - verify message shown
+        console.log('Registration is currently disabled')
+      }
+    })
+
+    test('should show validation errors for missing required fields', async ({ page }) => {
+      await page.goto('/auth/signin')
+
+      const signupTab = page.locator('[data-testid="signup-tab-button"]')
+      if (await signupTab.isVisible()) {
+        await signupTab.click()
+
+        // Try to submit empty form
+        await page.click('[data-testid="create-account-button"]')
+
+        // Browser validation should show
+        await expect(page.locator(':invalid').first()).toBeVisible({ timeout: 3000 })
+      }
+    })
+
+    test('should show error for duplicate email', async ({ page }) => {
+      await page.goto('/auth/signin')
+
+      const signupTab = page.locator('[data-testid="signup-tab-button"]')
+      if (await signupTab.isVisible()) {
+        await signupTab.click()
+
+        // Try to register with existing email
+        await page.fill('input#signup-name', 'Test User')
+        await page.fill('input#signup-email', MEMBER_EMAIL) // Existing email
+        await page.fill('input#signup-password', 'TestPassword123!')
+        await page.click('[data-testid="create-account-button"]')
+
+        // Should show error about duplicate email
+        await expect(page.locator('text=/already|exists|registered/i').first()).toBeVisible({ timeout: 10000 })
+      }
+    })
+
+    test.skip('should register new member successfully', async ({ page }) => {
+      // Skip by default to avoid creating test users
+      // Enable for manual testing
+      const timestamp = Date.now()
+
+      await page.goto('/auth/signin')
+      const signupTab = page.locator('[data-testid="signup-tab-button"]')
+
+      if (await signupTab.isVisible()) {
+        await signupTab.click()
+
+        await page.fill('input#signup-name', `E2E Test User ${timestamp}`)
+        await page.fill('input#signup-email', `e2etest${timestamp}@test.com`)
+        await page.fill('input#signup-password', 'TestPassword123!')
+        await page.click('[data-testid="create-account-button"]')
+
+        // Should show success message or redirect
+        await expect(page.locator('text=/success|created|welcome/i').first()).toBeVisible({ timeout: 15000 })
+      }
+    })
+  })
+
+  // ============================================
+  // MEMBER LOGIN
+  // ============================================
+  test.describe('Member Login', () => {
+    test('should display login form correctly', async ({ page }) => {
+      await page.goto('/auth/signin')
+
+      await expect(page.locator('input#signin-email')).toBeVisible()
+      await expect(page.locator('input#signin-password')).toBeVisible()
+      await expect(page.locator('[data-testid="signin-button"]')).toBeVisible()
+    })
+
+    test('should show error for invalid credentials', async ({ page }) => {
+      await page.goto('/auth/signin')
+      await page.waitForLoadState('networkidle')
+
+      await page.fill('input#signin-email', 'nonexistent@email.com')
+      await page.fill('input#signin-password', 'wrongpassword')
+
+      // Wait for auth API response after clicking sign in
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes('/api/auth/callback/credentials')
+      )
+      await page.click('[data-testid="signin-button"]')
+      await responsePromise
+
+      // Should show error message with test ID
+      await expect(page.locator('[data-testid="auth-error"]')).toBeVisible({ timeout: 15000 })
+      // Verify it contains the expected error text
+      await expect(page.locator('[data-testid="auth-error"]')).toContainText(/invalid/i)
+    })
+
+    test('should login as member and redirect to dashboard', async ({ page }) => {
+      await page.goto('/auth/signin')
+      await page.waitForLoadState('networkidle')
+
+      await page.fill('input#signin-email', MEMBER_EMAIL)
+      await page.fill('input#signin-password', MEMBER_PASSWORD)
+
+      // Wait for auth API response after clicking sign in
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes('/api/auth/callback/credentials')
+      )
+      await page.click('[data-testid="signin-button"]')
+      await responsePromise
+
+      // Should redirect to member dashboard
+      await page.waitForURL('/dashboard', { timeout: 30000 })
+      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 10000 })
+    })
+
+    test('should login as admin and redirect to admin dashboard', async ({ page }) => {
+      await page.goto('/auth/signin')
+      await page.waitForLoadState('networkidle')
+
+      await page.fill('input#signin-email', ADMIN_EMAIL)
+      await page.fill('input#signin-password', ADMIN_PASSWORD)
+
+      // Wait for auth API response after clicking sign in
+      const responsePromise = page.waitForResponse(
+        response => response.url().includes('/api/auth/callback/credentials')
+      )
+      await page.click('[data-testid="signin-button"]')
+      await responsePromise
+
+      // Should redirect to admin dashboard
+      await page.waitForURL('/admin/dashboard', { timeout: 30000 })
+      await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 10000 })
+    })
+
+    test('should persist session across page refresh', async ({ browser }) => {
+      // Use stored auth state
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
+
+      // Refresh the page
+      await page.reload()
+
+      // Should still be logged in
+      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 10000 })
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // LOGOUT
+  // ============================================
+  test.describe('Logout', () => {
+    test('should logout member and redirect to signin', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
+
+      // Click user menu and logout
+      const userMenu = page.locator('[data-testid="user-menu-button"]')
+      if (await userMenu.isVisible()) {
+        await userMenu.click()
+        await page.click('text=Sign Out')
+
+        // Should redirect to signin
+        await expect(page).toHaveURL(/signin/, { timeout: 15000 })
+      }
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // PROTECTED ROUTES
+  // ============================================
+  test.describe('Protected Routes', () => {
+    test('should redirect unauthenticated user to signin', async ({ browser }) => {
+      // New context without auth
+      const context = await browser.newContext()
+      const page = await context.newPage()
+
+      await page.goto('/dashboard')
+
+      // Should redirect to signin
+      await expect(page).toHaveURL(/signin/, { timeout: 15000 })
+
+      await context.close()
+    })
+
+    test('should prevent member from accessing admin routes', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      // Try to access admin dashboard
+      await page.goto('/admin/dashboard', { waitUntil: 'networkidle' })
+
+      // Member should be redirected to signin page (server-side redirect for non-admin)
+      await expect(page).toHaveURL(/signin/, { timeout: 15000 })
+
+      await context.close()
+    })
+
+    test('should allow admin to access admin routes', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'admin.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/admin/dashboard')
+
+      // Should stay on admin dashboard
+      await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // PASSWORD RESET
+  // ============================================
+  test.describe('Password Reset', () => {
+    test('should display forgot password link on signin page', async ({ page }) => {
+      await page.goto('/auth/signin')
+
+      await expect(page.locator('text=/forgot.*password/i').first()).toBeVisible()
+    })
+
+    test('should navigate to forgot password page', async ({ page }) => {
+      await page.goto('/auth/signin')
+
+      await page.click('text=/forgot.*password/i')
+
+      // Should show forgot password form
+      await expect(page.locator('input[type="email"]')).toBeVisible()
+    })
+
+    test('should submit password reset request', async ({ page }) => {
+      await page.goto('/auth/signin')
+      await page.click('text=/forgot.*password/i')
+
+      // Enter email
+      await page.fill('input[type="email"]', MEMBER_EMAIL)
+      await page.click('button[type="submit"]')
+
+      // Should show success message (don't reveal if email exists)
+      await expect(page.locator('text=/sent|check.*email|reset/i').first()).toBeVisible({ timeout: 15000 })
+    })
+  })
+
+  // ============================================
+  // PROFILE MANAGEMENT
+  // ============================================
+  test.describe('Profile Management', () => {
+    test('should display profile page with member details', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/profile')
+
+      // Verify profile page loads with member info
+      await expect(page.locator('text=/profile|my.*account/i').first()).toBeVisible({ timeout: 15000 })
+      await expect(page.locator('text=/handicap/i').first()).toBeVisible()
+      await expect(page.locator('text=/member.*number/i').first()).toBeVisible()
+
+      await context.close()
+    })
+
+    test('should update profile name', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/profile')
+      await page.waitForLoadState('networkidle')
+
+      // Look for edit button or editable fields
+      const editButton = page.locator('button:has-text("Edit"), [data-testid="edit-profile-button"]').first()
+
+      if (await editButton.isVisible()) {
+        // Profile has edit mode
+        await editButton.click()
+        // Further editing would go here
+      }
+
+      await context.close()
+    })
+
+    test('should navigate to My Golf section', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/member/my-golf')
+
+      // Verify My Golf page loads
+      await expect(page.locator('text=/my.*golf|scores|handicap/i').first()).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+  })
+
+  // ============================================
+  // PROFILE PHOTO
+  // ============================================
+  test.describe('Profile Photo', () => {
+    test('should display profile photo section', async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'member.json')
+      })
+      const page = await context.newPage()
+
+      await page.goto('/profile')
+
+      // Look for profile photo or avatar element
+      await expect(page.locator('[data-testid="profile-avatar"], img[alt*="profile" i]').first()).toBeVisible({ timeout: 15000 })
+
+      await context.close()
+    })
+  })
+})

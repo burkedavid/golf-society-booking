@@ -243,6 +243,7 @@ export function MenuManagementModal({ outingId, outingName, currentMenu }: MenuM
           variant="outline"
           size="sm"
           className="bg-white/10 border-white/20 text-white hover:bg-white/20"
+          data-testid="manage-menu-button"
         >
           <ChefHat className="w-4 h-4 sm:mr-2" />
           <span className="hidden sm:inline ml-2">Manage Menu</span>

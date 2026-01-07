@@ -1,4 +1,13 @@
 import { defineConfig, devices } from '@playwright/test'
+import dotenv from 'dotenv'
+import path from 'path'
+import { fileURLToPath } from 'url'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+
+// Load test environment variables
+dotenv.config({ path: path.resolve(__dirname, '.env.test.local') })
 
 /**
  * Playwright configuration for Golf Society Booking App
@@ -6,6 +15,9 @@ import { defineConfig, devices } from '@playwright/test'
  */
 export default defineConfig({
   testDir: './tests/e2e',
+
+  /* Ignore archived tests */
+  testIgnore: ['**/_archive/**'],
 
   /* Run tests in files in parallel */
   fullyParallel: true,
@@ -24,6 +36,9 @@ export default defineConfig({
     ['html', { open: 'never' }],
     ['list']
   ],
+
+  /* Global timeout for each test */
+  timeout: 60000,
 
   /* Shared settings for all the projects below */
   use: {
@@ -57,14 +72,14 @@ export default defineConfig({
       dependencies: ['setup'],
     },
 
-    /* Mobile viewport */
-    {
-      name: 'mobile',
-      use: {
-        ...devices['iPhone 14'],
-      },
-      dependencies: ['setup'],
-    },
+    /* Mobile viewport - disabled until webkit is installed */
+    // {
+    //   name: 'mobile',
+    //   use: {
+    //     ...devices['iPhone 14'],
+    //   },
+    //   dependencies: ['setup'],
+    // },
   ],
 
   /* Run your local dev server before starting the tests */

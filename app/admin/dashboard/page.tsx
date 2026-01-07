@@ -177,7 +177,7 @@ export default async function AdminDashboard() {
               />
               <div>
                 <h1 className="text-lg sm:text-xl font-bold text-white">Irish Golf Society Scotland</h1>
-                <p className="text-green-200 text-xs sm:text-sm">Admin Dashboard</p>
+                <p data-testid="admin-dashboard-header" className="text-green-200 text-xs sm:text-sm">Admin Dashboard</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -205,7 +205,7 @@ export default async function AdminDashboard() {
                   Cuts
                 </Button>
               </Link>
-              <Link href="/admin/outings/create" className="hidden sm:block">
+              <Link href="/admin/outings/create" className="hidden sm:block" data-testid="create-outing-link">
                 <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white h-9">
                   <Plus className="w-4 h-4 mr-1" />
                   New Outing
@@ -405,7 +405,7 @@ export default async function AdminDashboard() {
           <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-4 sm:p-6">
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-2 sm:space-y-0">
               <div>
-                <CardTitle className="text-xl sm:text-2xl flex items-center">
+                <CardTitle data-testid="upcoming-outings-header" className="text-xl sm:text-2xl flex items-center">
                   <CalendarDays className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
                   Upcoming Outings
                 </CardTitle>

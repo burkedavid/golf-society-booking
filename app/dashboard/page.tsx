@@ -288,7 +288,7 @@ export default async function Dashboard() {
         {/* Available Outings - Compact Mobile Layout */}
         <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm mb-6">
           <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-3 sm:p-6">
-            <CardTitle className="text-lg sm:text-2xl flex items-center">
+            <CardTitle data-testid="upcoming-events-header" className="text-lg sm:text-2xl flex items-center">
               <CalendarDays className="w-4 h-4 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
               Upcoming Society Events
             </CardTitle>
@@ -430,7 +430,7 @@ export default async function Dashboard() {
                       <div className="flex-shrink-0 lg:ml-8">
                         <div className="text-center lg:text-right">
                           {outing.status === 'open' && registrationOpen ? (
-                            <Link href={`/book/${outing.id}`}>
+                            <Link href={`/book/${outing.id}`} data-testid="book-now-button">
                               <Button
                                 className={`w-full lg:w-auto ${outing.eventType === 'christmas_dinner' ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'} text-white font-semibold px-4 sm:px-8 py-2 sm:py-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 text-sm sm:text-lg min-w-[120px] sm:min-w-[140px]`}
                               >
@@ -458,7 +458,7 @@ export default async function Dashboard() {
         </Card>
 
         {/* Compact My Bookings */}
-        <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
+        <Card data-testid="my-event-bookings" className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
           <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-3 sm:p-6">
             <CardTitle className="text-lg sm:text-2xl flex items-center">
               <Users className="w-4 h-4 sm:w-6 sm:h-6 mr-2 sm:mr-3" />

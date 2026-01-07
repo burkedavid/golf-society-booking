@@ -57,6 +57,7 @@ export function OutingDeleteButton({ outingId, outingName, bookingCount }: Outin
         size="sm"
         onClick={() => setShowDialog(true)}
         className="bg-red-600 hover:bg-red-700 text-white"
+        data-testid="delete-outing-button"
       >
         <Trash2 className="w-4 h-4 sm:mr-2" />
         <span className="hidden sm:inline ml-2">Delete Outing</span>
@@ -115,11 +116,12 @@ export function OutingDeleteButton({ outingId, outingName, bookingCount }: Outin
             >
               Cancel
             </Button>
-            <Button 
-              variant="destructive" 
+            <Button
+              variant="destructive"
               onClick={handleDelete}
               disabled={isDeleting}
               className="w-full sm:w-auto bg-red-600 hover:bg-red-700"
+              data-testid="confirm-delete-button"
             >
               {isDeleting ? (
                 <>

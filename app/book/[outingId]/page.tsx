@@ -36,6 +36,7 @@ interface Outing {
   capacity: number
   registrationDeadline: string
   eventType: string
+  status: string
   mealOrderingEnabled: boolean
   mealOrderingDeadline?: string
   guestsEnabled: boolean
@@ -287,6 +288,27 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
       <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Outing Not Found</h1>
+          <Link href="/dashboard">
+            <Button className="bg-green-600 hover:bg-green-700">Back to Dashboard</Button>
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  // Check if registration is closed for this outing
+  if (outing.status === 'closed' || outing.status === 'draft') {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center">
+        <div className="text-center max-w-md mx-auto px-4">
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 mb-6">
+            <h1 data-testid="registration-closed-message" className="text-2xl font-bold text-gray-900 mb-4">Registration Closed</h1>
+            <p className="text-gray-600 mb-4">
+              Registration for this event is not currently available.
+              {outing.status === 'draft' && ' This event is still being planned.'}
+              {outing.status === 'closed' && ' The registration deadline has passed.'}
+            </p>
+          </div>
           <Link href="/dashboard">
             <Button className="bg-green-600 hover:bg-green-700">Back to Dashboard</Button>
           </Link>
@@ -556,7 +578,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                       <Label htmlFor="guestCount" className="text-base sm:text-lg font-semibold text-gray-800">Number of Guests</Label>
                       {outing.guestsEnabled ? (
                         <Select value={guestCount.toString()} onValueChange={(value: string) => handleGuestCountChange(parseInt(value))}>
-                          <SelectTrigger className="mt-2 h-12 text-base">
+                          <SelectTrigger data-testid="guest-count-select" className="mt-2 h-12 text-base">
                             <SelectValue placeholder="Select number of guests" />
                           </SelectTrigger>
                           <SelectContent>
@@ -764,6 +786,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                     <Button
                       type="submit"
                       disabled={submitting}
+                      data-testid="complete-booking-button"
                       className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3.5 px-6 text-base sm:text-lg h-auto rounded-lg touch-manipulation"
                     >
                       {submitting ? 'Processing...' : `Complete Booking - £${calculateTotal().toFixed(2)}`}
@@ -787,19 +810,19 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
               </CardHeader>
               <CardContent className="p-4 sm:p-6">
                 <div className="space-y-4">
-                  <div className="flex justify-between items-center py-2 border-b">
+                  <div className="flex justify-between items-center py-2 border-b" data-testid="member-price-row">
                     <span className="text-gray-600 text-sm sm:text-base">Member</span>
-                    <span className="font-semibold text-sm sm:text-base">£{outing.memberPrice.toFixed(2)}</span>
+                    <span data-testid="member-price" className="font-semibold text-sm sm:text-base">£{outing.memberPrice.toFixed(2)}</span>
                   </div>
                   {outing.eventType !== 'agm' && guestCount > 0 && (
-                    <div className="flex justify-between items-center py-2 border-b">
+                    <div className="flex justify-between items-center py-2 border-b" data-testid="guest-price-row">
                       <span className="text-gray-600 text-sm sm:text-base">{guestCount} Guest{guestCount > 1 ? 's' : ''}</span>
-                      <span className="font-semibold text-sm sm:text-base">£{(guestCount * outing.guestPrice).toFixed(2)}</span>
+                      <span data-testid="guest-price" className="font-semibold text-sm sm:text-base">£{(guestCount * outing.guestPrice).toFixed(2)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between items-center py-3 border-t-2 border-green-200">
+                  <div className="flex justify-between items-center py-3 border-t-2 border-green-200" data-testid="total-cost-row">
                     <span className="text-lg font-bold text-gray-800">Total</span>
-                    <span className="text-xl font-bold text-green-600">£{calculateTotal().toFixed(2)}</span>
+                    <span data-testid="total-cost" className="text-xl font-bold text-green-600">£{calculateTotal().toFixed(2)}</span>
                   </div>
                   
                   <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 sm:p-4 mt-4">

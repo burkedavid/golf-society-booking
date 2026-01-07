@@ -63,6 +63,7 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
       {/* Modal - Bottom Sheet on Mobile, Centered on Desktop */}
       <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none">
         <Card
+          data-testid="bank-transfer-modal"
           className="w-full max-w-lg shadow-2xl bg-white max-h-[95vh] overflow-y-auto rounded-t-2xl sm:rounded-lg animate-slide-up sm:animate-none pointer-events-auto"
           onClick={(e) => e.stopPropagation()}
           onTouchEnd={(e) => e.stopPropagation()}

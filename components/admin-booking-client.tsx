@@ -56,6 +56,7 @@ export function AdminBookingClient({ outing, bookingCount, menu }: AdminBookingC
           size="sm"
           className="bg-white/10 border-white/20 text-white hover:bg-white/20"
           onClick={() => setShowEditModal(true)}
+          data-testid="edit-outing-button"
         >
           <Edit className="w-4 h-4 sm:mr-2" />
           <span className="hidden sm:inline ml-2">Edit Outing</span>

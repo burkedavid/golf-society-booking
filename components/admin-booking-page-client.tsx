@@ -329,6 +329,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
               variant={activeTab === 'scores' ? 'default' : 'outline'}
               onClick={() => setActiveTab('scores')}
               className={activeTab === 'scores' ? 'bg-green-600 hover:bg-green-700' : ''}
+              data-testid="scores-tab"
             >
               <Trophy className="w-4 h-4 mr-2" />
               Scores
@@ -640,7 +641,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
         )}
 
         {/* Bookings List with Filters - Mobile Optimized */}
-        <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
+        <Card data-testid="bookings-list" className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
           <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-4 sm:p-6">
             <div className="flex flex-col space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -752,7 +753,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                   const hasDetails = ((outing.eventType !== 'agm' && guests.length > 0) || memberMeals.mainCourse || memberMeals.dessert)
 
                   return (
-                    <div key={booking.id} className={`border border-gray-200 rounded-lg hover:shadow-md transition-all duration-200 bg-white ${
+                    <div key={booking.id} data-testid="booking-card" className={`border border-gray-200 rounded-lg hover:shadow-md transition-all duration-200 bg-white ${
                       isExpanded ? 'p-3 sm:p-4' : 'p-2 sm:p-3'
                     }`}>
                       {/* Mobile-First Layout */}
@@ -844,6 +845,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                 disabled={updatingPayment === booking.id}
                                 className="h-6 w-6 p-0 flex-shrink-0 hover:bg-gray-100 touch-manipulation"
                                 title={booking.paymentStatus === 'paid' ? 'Mark as Pending' : 'Mark as Paid'}
+                                data-testid="payment-toggle-button"
                               >
                                 {updatingPayment === booking.id ? (
                                   <div className="w-3 h-3 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" />
@@ -889,6 +891,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                 disabled={sendingReminder === booking.id}
                                 className="text-amber-700 border-amber-300 hover:bg-amber-50"
                                 title="Send payment reminder email"
+                                data-testid="send-reminder-button"
                               >
                                 {sendingReminder === booking.id ? (
                                   <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-amber-700" />

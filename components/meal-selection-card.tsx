@@ -67,9 +67,11 @@ export function MealSelectionCard({
                 onChange={(e) => onChange(e.target.value)}
                 required={required}
                 className="peer sr-only"
+                data-testid={`${name}-radio-${index}`}
               />
               <label
                 htmlFor={`${name}-${index}`}
+                data-testid={`${name}-option-${index}`}
                 className={`
                   block rounded-lg border-2 p-4 sm:p-4 cursor-pointer transition-all active-press
                   ${isSelected

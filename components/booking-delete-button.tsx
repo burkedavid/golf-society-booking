@@ -57,6 +57,7 @@ export function BookingDeleteButton({ bookingId, memberName, outingName }: Booki
           size="sm"
           className="text-red-600 border-red-200 hover:bg-red-50"
           disabled={isDeleting}
+          data-testid="delete-booking-button"
         >
           {isDeleting ? (
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -94,6 +95,7 @@ export function BookingDeleteButton({ bookingId, memberName, outingName }: Booki
             onClick={handleDelete}
             className="bg-red-600 hover:bg-red-700 text-white"
             disabled={isDeleting}
+            data-testid="confirm-delete-booking-button"
           >
             {isDeleting ? (
               <>

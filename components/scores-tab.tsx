@@ -1133,6 +1133,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
               return (
                 <div
                   key={player.id}
+                  data-testid="player-score-card"
                   className={`border rounded-lg p-3 transition-all ${
                     hasEdits ? 'border-yellow-400 bg-yellow-50' : 'border-gray-200 bg-white'
                   }`}
