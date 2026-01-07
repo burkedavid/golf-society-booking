@@ -625,6 +625,9 @@ export function CompetitionBracket({
     const isBye = match.status === 'bye' || (!match.player2Id && match.player1Id && match.winnerId === match.player1Id)
     const isRound1 = match.roundNumber === 1
 
+    // Test ID for this match (round-matchNumber format for easy targeting)
+    const matchTestId = `match-r${match.roundNumber}-m${match.matchNumber}`
+
     // Get feeder matches for TBD slots
     const player1FeederMatch = !match.player1Id ? getFeederMatch(match, 'player1') : null
     const player2FeederMatch = !match.player2Id && !isBye ? getFeederMatch(match, 'player2') : null
@@ -709,6 +712,9 @@ export function CompetitionBracket({
 
     return (
       <div
+        data-testid={matchTestId}
+        data-match-id={match.id}
+        data-match-status={match.winnerId ? 'completed' : 'pending'}
         className={`bg-white rounded-lg shadow-sm border p-2 mb-2 ${
           isClickable
             ? 'cursor-pointer hover:shadow-md hover:border-purple-300 transition-all'
@@ -759,7 +765,10 @@ export function CompetitionBracket({
           </div>
         )}
         {isClickable && !swapMode && (
-          <div className="mt-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium py-3 sm:py-2 px-3 rounded-md flex items-center justify-center transition-colors min-h-[44px]">
+          <div
+            data-testid={`${matchTestId}-report-btn`}
+            className="mt-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium py-3 sm:py-2 px-3 rounded-md flex items-center justify-center transition-colors min-h-[44px]"
+          >
             <Flag className="w-4 h-4 mr-2" />
             <span>Report Result</span>
           </div>
@@ -768,6 +777,7 @@ export function CompetitionBracket({
         {isAdmin && match.winnerId && !swapMode && (
           <div className="flex items-center justify-end mt-1">
             <Button
+              data-testid={`${matchTestId}-edit-btn`}
               variant="ghost"
               size="sm"
               className="h-6 px-2 text-xs text-gray-500 hover:text-purple-600"
@@ -1009,6 +1019,7 @@ export function CompetitionBracket({
                   return (
                     <button
                       key={roundNum}
+                      data-testid={`round-nav-${roundNum}`}
                       onClick={() => {
                         const element = document.getElementById(`round-${roundNum}`)
                         element?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
@@ -1125,7 +1136,7 @@ export function CompetitionBracket({
 
       {/* Result Dialog */}
       <Dialog open={resultDialogOpen} onOpenChange={setResultDialogOpen}>
-        <DialogContent onOpenAutoFocus={(e) => e.preventDefault()}>
+        <DialogContent data-testid="report-result-dialog" onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Report Match Result</DialogTitle>
             <DialogDescription>
@@ -1140,6 +1151,8 @@ export function CompetitionBracket({
                 <div className="space-y-2">
                   {selectedMatch.player1 && (
                     <div
+                      data-testid="winner-option-player1"
+                      data-player-id={selectedMatch.player1.id}
                       className={`p-3 border rounded-lg cursor-pointer transition-all ${
                         selectedWinner === selectedMatch.player1.id
                           ? 'border-purple-500 bg-purple-50'
@@ -1166,6 +1179,8 @@ export function CompetitionBracket({
                   )}
                   {selectedMatch.player2 && (
                     <div
+                      data-testid="winner-option-player2"
+                      data-player-id={selectedMatch.player2.id}
                       className={`p-3 border rounded-lg cursor-pointer transition-all ${
                         selectedWinner === selectedMatch.player2.id
                           ? 'border-purple-500 bg-purple-50'
@@ -1197,6 +1212,7 @@ export function CompetitionBracket({
                 <Label htmlFor="resultNotes">Result Notes (optional)</Label>
                 <Textarea
                   id="resultNotes"
+                  data-testid="result-notes-input"
                   value={resultNotes}
                   onChange={(e) => setResultNotes(e.target.value)}
                   placeholder="e.g., 3&2, 19th hole, walkover..."
@@ -1211,6 +1227,7 @@ export function CompetitionBracket({
 
           <DialogFooter>
             <Button
+              data-testid="cancel-result-btn"
               variant="outline"
               onClick={() => setResultDialogOpen(false)}
               disabled={isSubmitting}
@@ -1218,6 +1235,7 @@ export function CompetitionBracket({
               Cancel
             </Button>
             <Button
+              data-testid="submit-result-btn"
               onClick={handleSubmitResult}
               disabled={!selectedWinner || isSubmitting}
               className="bg-purple-600 hover:bg-purple-700"
@@ -1240,7 +1258,7 @@ export function CompetitionBracket({
 
       {/* Admin Edit Result Dialog */}
       <Dialog open={editResultDialogOpen} onOpenChange={setEditResultDialogOpen}>
-        <DialogContent onOpenAutoFocus={(e) => e.preventDefault()}>
+        <DialogContent data-testid="edit-result-dialog" onOpenAutoFocus={(e) => e.preventDefault()}>
           <DialogHeader>
             <DialogTitle>Edit Match Result</DialogTitle>
             <DialogDescription>
@@ -1255,6 +1273,8 @@ export function CompetitionBracket({
                 <div className="space-y-2">
                   {selectedMatch.player1 && (
                     <div
+                      data-testid="edit-winner-option-player1"
+                      data-player-id={selectedMatch.player1.id}
                       className={`p-3 border rounded-lg cursor-pointer transition-all ${
                         selectedWinner === selectedMatch.player1.id
                           ? 'border-purple-500 bg-purple-50'
@@ -1281,6 +1301,8 @@ export function CompetitionBracket({
                   )}
                   {selectedMatch.player2 && (
                     <div
+                      data-testid="edit-winner-option-player2"
+                      data-player-id={selectedMatch.player2.id}
                       className={`p-3 border rounded-lg cursor-pointer transition-all ${
                         selectedWinner === selectedMatch.player2.id
                           ? 'border-purple-500 bg-purple-50'
@@ -1312,6 +1334,7 @@ export function CompetitionBracket({
                 <Label htmlFor="editResultNotes">Result Notes (optional)</Label>
                 <Textarea
                   id="editResultNotes"
+                  data-testid="edit-result-notes-input"
                   value={resultNotes}
                   onChange={(e) => setResultNotes(e.target.value)}
                   placeholder="e.g., 3&2, 19th hole, walkover..."
@@ -1323,6 +1346,7 @@ export function CompetitionBracket({
 
           <DialogFooter className="flex-col sm:flex-row gap-2">
             <Button
+              data-testid="reset-result-btn"
               variant="outline"
               className="text-red-600 hover:text-red-700 hover:bg-red-50"
               onClick={() => setResetConfirmOpen(true)}
@@ -1333,6 +1357,7 @@ export function CompetitionBracket({
             </Button>
             <div className="flex gap-2 ml-auto">
               <Button
+                data-testid="cancel-edit-btn"
                 variant="outline"
                 onClick={() => setEditResultDialogOpen(false)}
                 disabled={isSubmitting}
@@ -1340,6 +1365,7 @@ export function CompetitionBracket({
                 Cancel
               </Button>
               <Button
+                data-testid="save-edit-btn"
                 onClick={handleCorrectResult}
                 disabled={!selectedWinner || isSubmitting}
                 className="bg-purple-600 hover:bg-purple-700"
@@ -1363,7 +1389,7 @@ export function CompetitionBracket({
 
       {/* Reset Confirmation Dialog */}
       <AlertDialog open={resetConfirmOpen} onOpenChange={setResetConfirmOpen}>
-        <AlertDialogContent>
+        <AlertDialogContent data-testid="reset-confirm-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle>Reset Match Result?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -1377,8 +1403,9 @@ export function CompetitionBracket({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isResetting}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel data-testid="cancel-reset-btn" disabled={isResetting}>Cancel</AlertDialogCancel>
             <AlertDialogAction
+              data-testid="confirm-reset-btn"
               onClick={handleResetResult}
               disabled={isResetting}
               className="bg-red-600 hover:bg-red-700"
