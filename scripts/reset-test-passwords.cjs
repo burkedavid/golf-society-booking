@@ -1,8 +1,8 @@
 /**
- * Reset Test Member Passwords
+ * Create/Reset Test Member Accounts
  *
- * This script resets passwords for test members (testmember1, testmember2, etc.)
- * to a common password for E2E testing.
+ * This script creates Test Member 1 through Test Member 30 if they don't exist,
+ * and resets all test member passwords to a common password for E2E testing.
  *
  * Usage: node scripts/reset-test-passwords.cjs
  */
@@ -15,59 +15,89 @@ const prisma = new PrismaClient()
 // The password all test members will be set to
 const TEST_PASSWORD = 'TestPassword123'
 
-async function main() {
-  console.log('🔑 Resetting test member passwords...\n')
+// Number of test members to create
+const NUM_TEST_MEMBERS = 30
 
-  // Hash the new password
+async function main() {
+  console.log('🔑 Creating/Resetting test member accounts...\n')
+
+  // Hash the password
   const hashedPassword = await bcrypt.hash(TEST_PASSWORD, 12)
 
-  // Find all users with "testmember" in their email or name (case insensitive)
-  const testUsers = await prisma.user.findMany({
-    where: {
-      OR: [
-        { email: { contains: 'testmember', mode: 'insensitive' } },
-        { name: { contains: 'testmember', mode: 'insensitive' } },
-        { email: { contains: 'e2etest', mode: 'insensitive' } },
-        { name: { contains: 'E2E Test', mode: 'insensitive' } }
-      ]
-    },
-    select: {
-      id: true,
-      email: true,
-      name: true,
-      memberNumber: true
-    }
+  // Get the highest existing member number to continue from
+  const existingMembers = await prisma.user.findMany({
+    select: { memberNumber: true },
+    orderBy: { memberNumber: 'desc' }
   })
 
-  if (testUsers.length === 0) {
-    console.log('No test members found matching patterns:')
-    console.log('  - email contains "testmember"')
-    console.log('  - name contains "testmember"')
-    console.log('  - email contains "e2etest"')
-    console.log('  - name contains "E2E Test"')
-    console.log('\nTo create test members, run: npm run db:seed')
-    return
+  // Find highest IGS number
+  let highestNum = 5 // Start after IGS005 (the seeded members)
+  for (const member of existingMembers) {
+    if (member.memberNumber) {
+      const match = member.memberNumber.match(/IGS(\d+)/)
+      if (match) {
+        const num = parseInt(match[1])
+        if (num > highestNum) highestNum = num
+      }
+    }
   }
 
-  console.log(`Found ${testUsers.length} test member(s):\n`)
+  let created = 0
+  let updated = 0
 
-  // Update each user's password
-  for (const user of testUsers) {
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { passwordHash: hashedPassword }
+  // Create or update Test Member 1 through Test Member 30
+  for (let i = 1; i <= NUM_TEST_MEMBERS; i++) {
+    const email = `testmember${i}@test.com`
+    const name = `Test Member ${i}`
+
+    // Check if user exists
+    const existing = await prisma.user.findUnique({
+      where: { email }
     })
 
-    console.log(`  ✅ ${user.name} (${user.email}) - password reset`)
+    if (existing) {
+      // Update password
+      await prisma.user.update({
+        where: { email },
+        data: { passwordHash: hashedPassword }
+      })
+      console.log(`  ✅ ${name} - password reset`)
+      updated++
+    } else {
+      // Create new test member
+      highestNum++
+      const memberNumber = `IGS${String(highestNum).padStart(3, '0')}`
+
+      // Random handicap between 5 and 28
+      const handicap = Math.floor(Math.random() * 24) + 5
+
+      await prisma.user.create({
+        data: {
+          email,
+          name,
+          passwordHash: hashedPassword,
+          memberNumber,
+          handicap,
+          role: 'member'
+        }
+      })
+      console.log(`  ✨ ${name} (${memberNumber}) - CREATED with handicap ${handicap}`)
+      created++
+    }
   }
 
-  console.log(`\n✨ All ${testUsers.length} test member passwords reset to: "${TEST_PASSWORD}"`)
-  console.log('\nYou can now use these credentials for E2E testing.')
+  console.log('\n' + '='.repeat(50))
+  console.log(`📊 Summary:`)
+  console.log(`   Created: ${created} new test members`)
+  console.log(`   Updated: ${updated} existing test members`)
+  console.log(`   Password: "${TEST_PASSWORD}"`)
+  console.log('='.repeat(50))
+  console.log('\n✨ Test members ready for E2E testing!')
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Error resetting passwords:', e)
+    console.error('❌ Error:', e)
     process.exit(1)
   })
   .finally(async () => {

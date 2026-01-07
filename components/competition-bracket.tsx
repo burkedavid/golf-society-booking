@@ -988,7 +988,7 @@ export function CompetitionBracket({
 
       {/* Desktop: Horizontal scroll bracket */}
       <div className="hidden sm:block overflow-x-auto">
-        <div className="flex p-4 items-start gap-2 justify-center">
+        <div className="inline-flex p-4 items-start gap-2">
           {Object.entries(rounds)
             .sort(([a], [b]) => parseInt(a) - parseInt(b))
             .map(([roundNumber, roundMatches], roundIndex, allRounds) => {

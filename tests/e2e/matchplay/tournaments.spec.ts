@@ -224,7 +224,6 @@ test.describe('Matchplay Full Tournament Tests', () => {
     })
 
     test('should complete a 4-player tournament from start to finish', async () => {
-      test.skip(availableTestMembers.length < 4, 'Need at least 4 test members')
 
       const members = availableTestMembers.slice(0, 4)
 
@@ -308,7 +307,6 @@ test.describe('Matchplay Full Tournament Tests', () => {
     })
 
     test('should complete an 8-player tournament with all rounds', async () => {
-      test.skip(availableTestMembers.length < 8, 'Need at least 8 test members')
 
       const members = availableTestMembers.slice(0, 8)
 
@@ -380,8 +378,6 @@ test.describe('Matchplay Full Tournament Tests', () => {
     })
 
     test('should handle BYE correctly in 7-player bracket', async () => {
-      test.skip(availableTestMembers.length < 7, 'Need at least 7 test members')
-
       const members = availableTestMembers.slice(0, 7)
 
       // 1. Create competition
@@ -450,8 +446,6 @@ test.describe('Matchplay Full Tournament Tests', () => {
     })
 
     test('should handle multiple BYEs correctly', async () => {
-      test.skip(availableTestMembers.length < 5, 'Need at least 5 test members')
-
       const members = availableTestMembers.slice(0, 5)
       competition = await createCompetition(api, uniqueName('5-Player Multiple BYEs'))
 
@@ -504,8 +498,6 @@ test.describe('Matchplay Full Tournament Tests', () => {
     })
 
     test('should complete a full 16-player tournament', async () => {
-      test.skip(availableTestMembers.length < 16, 'Need at least 16 test members')
-
       const members = availableTestMembers.slice(0, 16)
       competition = await createCompetition(api, uniqueName('16-Player Tournament'))
 
@@ -555,8 +547,6 @@ test.describe('Matchplay Full Tournament Tests', () => {
     })
 
     test('should correctly place winners in next round slots', async () => {
-      test.skip(availableTestMembers.length < 8, 'Need at least 8 test members')
-
       const members = availableTestMembers.slice(0, 8)
       competition = await createCompetition(api, uniqueName('Advancement Test'))
 
@@ -619,8 +609,6 @@ test.describe('Matchplay Full Tournament Tests', () => {
     })
 
     test('should handle 2-player tournament (just a final)', async () => {
-      test.skip(availableTestMembers.length < 2, 'Need at least 2 test members')
-
       const members = availableTestMembers.slice(0, 2)
       competition = await createCompetition(api, uniqueName('2-Player Final'))
 
@@ -659,8 +647,6 @@ test.describe('Matchplay Full Tournament Tests', () => {
     })
 
     test('should correctly advance player2 winners', async () => {
-      test.skip(availableTestMembers.length < 8, 'Need at least 8 test members')
-
       const members = availableTestMembers.slice(0, 8)
       competition = await createCompetition(api, uniqueName('Player2 Wins Test'))
 
