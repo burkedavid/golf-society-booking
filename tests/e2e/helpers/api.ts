@@ -469,7 +469,7 @@ export async function createTestMember(
   const memberData = {
     name: options.name || `Test User ${timestamp}`,
     email: options.email || `testuser${timestamp}@test.com`,
-    password: options.password || 'Test123!@#',
+    password: options.password || process.env.E2E_TEST_PASSWORD || process.env.E2E_MEMBER_PASSWORD,
     handicap: options.handicap ?? 18
   }
 

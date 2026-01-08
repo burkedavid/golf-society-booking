@@ -9,11 +9,16 @@
 
 const { PrismaClient } = require('@prisma/client')
 const bcrypt = require('bcryptjs')
+require('dotenv').config({ path: '.env.test.local' })
 
 const prisma = new PrismaClient()
 
-// The password all test members will be set to
-const TEST_PASSWORD = 'TestPassword123'
+// The password all test members will be set to (from environment variable)
+const TEST_PASSWORD = process.env.E2E_TEST_PASSWORD || process.env.E2E_MEMBER_PASSWORD
+if (!TEST_PASSWORD) {
+  console.error('❌ Error: E2E_TEST_PASSWORD or E2E_MEMBER_PASSWORD must be set in .env.test.local')
+  process.exit(1)
+}
 
 // Number of test members to create
 const NUM_TEST_MEMBERS = 30
@@ -90,7 +95,7 @@ async function main() {
   console.log(`📊 Summary:`)
   console.log(`   Created: ${created} new test members`)
   console.log(`   Updated: ${updated} existing test members`)
-  console.log(`   Password: "${TEST_PASSWORD}"`)
+  console.log(`   Password: (from E2E_TEST_PASSWORD env var)`)
   console.log('='.repeat(50))
   console.log('\n✨ Test members ready for E2E testing!')
 }

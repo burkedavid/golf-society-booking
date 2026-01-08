@@ -25,6 +25,9 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const authDir = path.join(__dirname, '../../.auth')
 
+// Test password from environment
+const TEST_PASSWORD = process.env.E2E_TEST_PASSWORD || process.env.E2E_MEMBER_PASSWORD || ''
+
 test.describe('Phase 7: Admin Member Management', () => {
   let adminContext: BrowserContext
 
@@ -235,7 +238,7 @@ test.describe('Phase 7: Admin Member Management', () => {
         // Set password (required)
         const passwordInput = page.getByLabel(/^password/i)
         if (await passwordInput.isVisible({ timeout: 2000 }).catch(() => false)) {
-          await passwordInput.fill('TestPassword123!')
+          await passwordInput.fill(TEST_PASSWORD)
         }
 
         // Submit - click "Create Member" button in dialog

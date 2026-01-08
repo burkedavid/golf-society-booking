@@ -22,6 +22,7 @@ const MEMBER_EMAIL = process.env.E2E_MEMBER_EMAIL || ''
 const MEMBER_PASSWORD = process.env.E2E_MEMBER_PASSWORD || ''
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || ''
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || ''
+const TEST_PASSWORD = process.env.E2E_TEST_PASSWORD || process.env.E2E_MEMBER_PASSWORD || ''
 
 test.describe('Phase 1: Authentication & Profile', () => {
 
@@ -74,7 +75,7 @@ test.describe('Phase 1: Authentication & Profile', () => {
         // Try to register with existing email
         await page.fill('input#signup-name', 'Test User')
         await page.fill('input#signup-email', MEMBER_EMAIL) // Existing email
-        await page.fill('input#signup-password', 'TestPassword123!')
+        await page.fill('input#signup-password', TEST_PASSWORD)
         await page.click('[data-testid="create-account-button"]')
 
         // Should show error about duplicate email
@@ -95,7 +96,7 @@ test.describe('Phase 1: Authentication & Profile', () => {
 
         await page.fill('input#signup-name', `E2E Test User ${timestamp}`)
         await page.fill('input#signup-email', `e2etest${timestamp}@test.com`)
-        await page.fill('input#signup-password', 'TestPassword123!')
+        await page.fill('input#signup-password', TEST_PASSWORD)
         await page.click('[data-testid="create-account-button"]')
 
         // Should show success message or redirect

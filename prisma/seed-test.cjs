@@ -7,8 +7,21 @@
 
 const { PrismaClient } = require('@prisma/client')
 const bcrypt = require('bcryptjs')
+require('dotenv').config({ path: '.env.test.local' })
+require('dotenv').config({ path: '.env.docker' })
 
 const prisma = new PrismaClient()
+
+// Get passwords from environment variables
+const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD
+const TEST_PASSWORD = process.env.E2E_TEST_PASSWORD || process.env.E2E_MEMBER_PASSWORD
+const MEMBER_PASSWORD = process.env.E2E_MEMBER_PASSWORD || 'member123'
+
+if (!ADMIN_PASSWORD || !TEST_PASSWORD) {
+  console.error('❌ Error: E2E_ADMIN_PASSWORD and E2E_TEST_PASSWORD (or E2E_MEMBER_PASSWORD) must be set')
+  console.error('   Set these in .env.test.local or .env.docker')
+  process.exit(1)
+}
 
 // Generate subscription reference - Format: SUB26-BURKE-001
 function generateSubscriptionReference(name, memberNumber, year = 2026) {
@@ -24,10 +37,10 @@ function generateSubscriptionReference(name, memberNumber, year = 2026) {
 async function main() {
   console.log('🌱 Seeding test database...\n')
 
-  // Hash passwords
-  const adminPassword = await bcrypt.hash('xaxvac-xAdwym-nowze3', 12)
-  const testPassword = await bcrypt.hash('TestPassword123', 12)
-  const memberPassword = await bcrypt.hash('member123', 12)
+  // Hash passwords from environment variables
+  const adminPassword = await bcrypt.hash(ADMIN_PASSWORD, 12)
+  const testPassword = await bcrypt.hash(TEST_PASSWORD, 12)
+  const memberPassword = await bcrypt.hash(MEMBER_PASSWORD, 12)
 
   // Create admin user (E2E admin)
   const adminName = 'IGSS Administrator'
@@ -67,7 +80,7 @@ async function main() {
     })
     testMembers.push(member)
   }
-  console.log('✅ 30 test members created (testmember1-30@test.com / TestPassword123)')
+  console.log('✅ 30 test members created (testmember1-30@test.com)')
 
   // Create demo member (Seamus)
   const seamusName = "Seamus O'Connor"
@@ -145,12 +158,12 @@ async function main() {
   console.log('🎉 Test database seeded successfully!')
   console.log('========================================\n')
   console.log('👤 Admin User:')
-  console.log('   admin@irishgolfsocietyscotland.com / xaxvac-xAdwym-nowze3\n')
+  console.log('   admin@irishgolfsocietyscotland.com (password from E2E_ADMIN_PASSWORD)\n')
   console.log('👥 Test Members (30):')
   console.log('   testmember1@test.com through testmember30@test.com')
-  console.log('   Password: TestPassword123\n')
+  console.log('   Password from E2E_TEST_PASSWORD env var\n')
   console.log('👤 Demo Member:')
-  console.log('   seamus@email.com / member123\n')
+  console.log('   seamus@email.com (password from E2E_MEMBER_PASSWORD)\n')
   console.log('🍽️  Menu Options: 4 starters, 5 mains, 4 desserts\n')
 }
 

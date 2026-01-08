@@ -327,13 +327,13 @@ npm run dev:local
 
 ### Test Users (After Seeding)
 
-Both databases use the same test credentials:
+Both databases use the same test credentials (set in `.env.test.local`):
 
-| User | Email | Password |
+| User | Email | Password (env var) |
 |------|-------|----------|
-| Admin | `admin@irishgolfsocietyscotland.com` | `xaxvac-xAdwym-nowze3` |
-| Test Members (30) | `testmember1@test.com` - `testmember30@test.com` | `TestPassword123` |
-| Demo Member | `seamus@email.com` | `member123` |
+| Admin | `admin@irishgolfsocietyscotland.com` | `E2E_ADMIN_PASSWORD` |
+| Test Members (30) | `testmember1@test.com` - `testmember30@test.com` | `E2E_TEST_PASSWORD` |
+| Demo Member | `seamus@email.com` | `E2E_MEMBER_PASSWORD` |
 
 ### Workflow Examples
 

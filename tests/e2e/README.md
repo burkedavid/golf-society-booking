@@ -94,7 +94,10 @@ E2E_MEMBER_EMAIL=<member-test-email>
 E2E_MEMBER_PASSWORD=<member-test-password>
 E2E_ADMIN_EMAIL=<admin-test-email>
 E2E_ADMIN_PASSWORD=<admin-test-password>
+E2E_TEST_PASSWORD=<password-for-test-members>
 ```
+
+**Note:** `E2E_TEST_PASSWORD` is used by `reset-test-passwords.cjs` and for dynamically created test members. If not set, falls back to `E2E_MEMBER_PASSWORD`.
 
 ### Reset Test Passwords
 

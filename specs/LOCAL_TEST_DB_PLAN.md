@@ -72,11 +72,12 @@ DATABASE_URL="postgresql://postgres:postgres@localhost:5434/golf_society_test"
 NEXTAUTH_URL="http://localhost:3000"
 NEXTAUTH_SECRET="test-secret-for-e2e-tests"
 
-# Same credentials as Neon
+# Test credentials (set your own secure passwords)
 E2E_MEMBER_EMAIL=testmember1@test.com
-E2E_MEMBER_PASSWORD=TestPassword123
+E2E_MEMBER_PASSWORD=<your-test-password>
+E2E_TEST_PASSWORD=<your-test-password>
 E2E_ADMIN_EMAIL=admin@irishgolfsocietyscotland.com
-E2E_ADMIN_PASSWORD=xaxvac-xAdwym-nowze3
+E2E_ADMIN_PASSWORD=<your-admin-password>
 ```
 
 **`.env.test.neon`** (backup for switching):
@@ -136,9 +137,9 @@ export async function createTestScorecard(context: BrowserContext, config: {
 ## Part 5: Seed Script
 
 **`prisma/seed-test.cjs`** creates:
-- Admin user (same password as Neon)
-- 30 Test Members (testmember1-30@test.com / TestPassword123)
-- Seamus demo member (seamus@email.com / member123)
+- Admin user (password from E2E_ADMIN_PASSWORD env var)
+- 30 Test Members (testmember1-30@test.com, password from E2E_TEST_PASSWORD)
+- Seamus demo member (seamus@email.com, password from E2E_MEMBER_PASSWORD)
 - Common menu options
 
 **Note**: Seed only creates users. Tests create their own outings/courses/bookings via API.
