@@ -91,7 +91,7 @@ test.describe('Console Error Detection', () => {
     await page.goto(`/admin/bookings/${testOuting!.id}`)
     await page.waitForLoadState('networkidle')
     // Wait for page to be fully hydrated by checking for main content
-    await expect(page.locator('h1, [data-testid="booking-card"], text=/booking/i').first()).toBeVisible({ timeout: 10000 })
+    await expect(page.locator('h1').or(page.locator('[data-testid="booking-card"]')).or(page.getByText(/booking/i)).first()).toBeVisible({ timeout: 10000 })
 
     // Log any errors found for debugging
     if (consoleErrors.length > 0) {

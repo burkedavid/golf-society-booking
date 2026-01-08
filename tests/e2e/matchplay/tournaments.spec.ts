@@ -188,6 +188,8 @@ test.describe('Matchplay Full Tournament Tests', () => {
   let availableTestMembers: Member[] = []
 
   test.beforeAll(async ({ browser }) => {
+    test.setTimeout(180000) // 3 minutes for setup
+
     adminContext = await browser.newContext({
       storageState: path.join(authDir, 'admin.json')
     })

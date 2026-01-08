@@ -161,6 +161,8 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
   let testMembers: Member[] = []
 
   test.beforeAll(async ({ browser }) => {
+    test.setTimeout(120000) // 2 minutes for complex setup
+
     adminContext = await browser.newContext({
       storageState: path.join(authDir, 'admin.json')
     })
