@@ -15,6 +15,7 @@ import { fileURLToPath } from 'url'
 import {
   createTestCompetition,
   deleteTestCompetition,
+  cleanupOrphanedTestCompetitions,
   TestCompetition,
   uniqueName
 } from '../helpers/api'
@@ -38,6 +39,9 @@ test.describe('Phase 6: Matchplay Competitions', () => {
     memberContext = await browser.newContext({
       storageState: path.join(authDir, 'member.json')
     })
+
+    // Note: Do NOT run cleanup here in beforeAll as it can delete data from parallel test workers.
+    // Cleanup is handled by afterAll (for this test's data) and global teardown (for orphaned data).
 
     // Create a test competition
     // Entry deadline must be BEFORE start date
@@ -306,13 +310,15 @@ test.describe('Phase 6: Matchplay Competitions', () => {
       const addButton = page.locator('[data-testid="add-entry-button"], button:has-text("Add Entry")')
       if (await addButton.isVisible()) {
         await addButton.click()
-        await page.waitForTimeout(500)
+        // Wait for modal or search input to appear
+        await expect(page.locator('[role="dialog"], [data-testid="member-search"], input[placeholder*="search" i]').first()).toBeVisible({ timeout: 5000 })
 
         // Search for member
         const searchInput = page.locator('[data-testid="member-search"], input[placeholder*="search" i]')
         if (await searchInput.isVisible()) {
           await searchInput.fill('test')
-          await page.waitForTimeout(500)
+          // Wait for search results or network to settle
+          await page.waitForLoadState('networkidle')
         }
       }
 

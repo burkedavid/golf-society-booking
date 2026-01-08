@@ -17,7 +17,14 @@ import {
   createTestOuting,
   deleteTestOuting,
   createTestBooking,
-  TestOuting
+  createTestCourse,
+  createTestTee,
+  setupOutingCourse,
+  deleteTestCourse,
+  cleanupOrphanedTestOutings,
+  cleanupOrphanedTestCourses,
+  TestOuting,
+  TestCourse
 } from '../helpers/api'
 
 const __filename = fileURLToPath(import.meta.url)
@@ -25,11 +32,17 @@ const __dirname = path.dirname(__filename)
 const authDir = path.join(__dirname, '../../.auth')
 
 test.describe('Scorecard Entry', () => {
+  // Tests share state (testOuting, testCourse) and must run serially
+  test.describe.configure({ mode: 'serial' })
+
   let memberContext: BrowserContext
   let adminContext: BrowserContext
   let testOuting: TestOuting | null = null
+  let testCourse: TestCourse | null = null
 
+  // Increase beforeAll timeout for complex setup (creating course, tee, outing, and booking)
   test.beforeAll(async ({ browser }) => {
+    test.setTimeout(120000) // 2 minutes for setup
     // Create admin context for setting up data
     adminContext = await browser.newContext({
       storageState: path.join(authDir, 'admin.json')
@@ -38,6 +51,25 @@ test.describe('Scorecard Entry', () => {
     // Create member context for tests
     memberContext = await browser.newContext({
       storageState: path.join(authDir, 'member.json')
+    })
+
+    // Note: Do NOT run cleanup here in beforeAll as it can delete data from parallel test workers.
+    // Cleanup is handled by afterAll (for this test's data) and global teardown (for orphaned data).
+
+    // Create a test course with a tee for the scorecard to use
+    // Use random suffix to avoid conflicts with parallel test workers
+    const randomSuffix = Math.random().toString(36).substring(2, 8)
+    testCourse = await createTestCourse(adminContext, {
+      name: `E2E Scorecard Course ${Date.now()}-${randomSuffix}`,
+      location: 'Test Location'
+    })
+
+    // Create a tee for the course
+    const testTee = await createTestTee(adminContext, testCourse.id, {
+      name: 'White',
+      par: 72,
+      courseRating: 72.0,
+      slopeRating: 125
     })
 
     // Create a past outing with member scorecard entry enabled
@@ -53,6 +85,9 @@ test.describe('Scorecard Entry', () => {
       allowMemberScoreEntry: true
     })
 
+    // Set up the course/tee for the outing
+    await setupOutingCourse(adminContext, testOuting.id, testTee.id)
+
     // Create a booking for the test member
     await createTestBooking(memberContext, {
       outingId: testOuting.id
@@ -63,6 +98,10 @@ test.describe('Scorecard Entry', () => {
     // Clean up test outing (cascades to bookings)
     if (testOuting) {
       await deleteTestOuting(adminContext, testOuting.id)
+    }
+    // Clean up test course
+    if (testCourse) {
+      await deleteTestCourse(adminContext, testCourse.id)
     }
     await memberContext.close()
     await adminContext.close()
@@ -204,18 +243,23 @@ test.describe('Scorecard Entry', () => {
         await page.goto(`/member/scorecard/${testOuting.id}`)
         await page.waitForLoadState('networkidle')
 
-        // Handle handicap confirmation
+        // Handle handicap confirmation and wait for modal to close
         const confirmButton = page.locator('button:has-text("Yes, Continue")')
         if (await confirmButton.isVisible({ timeout: 3000 }).catch(() => false)) {
           await confirmButton.click()
+          // Wait for modal to close
+          await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 })
         }
 
+        // Wait for scorecard to load (look for Par text which indicates holes are displayed)
+        await expect(page.getByText(/Par \d/i).first()).toBeVisible({ timeout: 10000 })
+
         // Look for score input field
-        const scoreInput = page.locator('input[type="number"], input[inputmode="numeric"]').first()
-        if (await scoreInput.isVisible({ timeout: 5000 }).catch(() => false)) {
-          await scoreInput.fill('4')
-          await expect(scoreInput).toHaveValue('4')
-        }
+        const scoreInput = page.locator('input[inputmode="numeric"]').first()
+        await expect(scoreInput).toBeVisible({ timeout: 5000 })
+        await scoreInput.click()
+        await scoreInput.pressSequentially('4')
+        await expect(scoreInput).toHaveValue('4')
       }
 
       await context.close()

@@ -16,6 +16,9 @@ dotenv.config({ path: path.resolve(__dirname, '.env.test.local') })
 export default defineConfig({
   testDir: './tests/e2e',
 
+  /* Global teardown - cleans up orphaned test data after all tests */
+  globalTeardown: './tests/e2e/global-teardown.ts',
+
   /* Ignore archived tests */
   testIgnore: ['**/_archive/**'],
 

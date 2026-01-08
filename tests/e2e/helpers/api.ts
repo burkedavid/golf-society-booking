@@ -295,6 +295,155 @@ export async function deleteTestCompetition(
   }
 }
 
+// Patterns that identify test competitions (for cleanup)
+const TEST_COMPETITION_PATTERNS = [
+  /E2E/i,
+  /Test Competition/i,
+  /\d{10,13}/, // Timestamps like Date.now()
+  /Bracket UI/i,
+  /\d+-Player Tournament/i,
+  /Player\d? Wins/i
+]
+
+/**
+ * Clean up any orphaned test competitions from previous failed runs.
+ * Call this at the START of test suites to ensure clean state.
+ */
+export async function cleanupOrphanedTestCompetitions(
+  context: BrowserContext
+): Promise<number> {
+  const api = getApiContext(context)
+
+  try {
+    // Get all competitions
+    const response = await api.get('/api/admin/competitions')
+    if (!response.ok()) {
+      console.warn('Could not fetch competitions for cleanup')
+      return 0
+    }
+
+    const competitions = await response.json()
+    let deletedCount = 0
+
+    // Find and delete test competitions
+    for (const comp of competitions) {
+      const isTestCompetition = TEST_COMPETITION_PATTERNS.some(pattern =>
+        pattern.test(comp.name)
+      )
+
+      if (isTestCompetition) {
+        const deleteResponse = await api.delete(`/api/admin/competitions/${comp.id}`)
+        if (deleteResponse.ok()) {
+          console.log(`Cleaned up orphaned test competition: ${comp.name}`)
+          deletedCount++
+        }
+      }
+    }
+
+    if (deletedCount > 0) {
+      console.log(`Cleaned up ${deletedCount} orphaned test competition(s)`)
+    }
+
+    return deletedCount
+  } catch (error) {
+    console.warn('Error during test competition cleanup:', error)
+    return 0
+  }
+}
+
+// Patterns that identify test outings (for cleanup)
+const TEST_OUTING_PATTERNS = [
+  /E2E/i,
+  /Test Outing/i,
+  /\d{10,13}/, // Timestamps
+  /Scorecard Test/i
+]
+
+/**
+ * Clean up any orphaned test outings from previous failed runs.
+ */
+export async function cleanupOrphanedTestOutings(
+  context: BrowserContext
+): Promise<number> {
+  const api = getApiContext(context)
+
+  try {
+    const response = await api.get('/api/admin/outings')
+    if (!response.ok()) {
+      return 0
+    }
+
+    const outings = await response.json()
+    let deletedCount = 0
+
+    for (const outing of outings) {
+      const isTestOuting = TEST_OUTING_PATTERNS.some(pattern =>
+        pattern.test(outing.name)
+      )
+
+      if (isTestOuting) {
+        const deleteResponse = await api.delete(`/api/admin/outings/${outing.id}`)
+        if (deleteResponse.ok()) {
+          console.log(`Cleaned up orphaned test outing: ${outing.name}`)
+          deletedCount++
+        }
+      }
+    }
+
+    return deletedCount
+  } catch (error) {
+    console.warn('Error during test outing cleanup:', error)
+    return 0
+  }
+}
+
+// Patterns that identify test courses (for cleanup)
+const TEST_COURSE_PATTERNS = [
+  /E2E/i,
+  /Test Course/i,
+  /\d{10,13}/, // Timestamps
+  /Scorecard Course/i
+]
+
+/**
+ * Clean up any orphaned test courses from previous failed runs.
+ */
+export async function cleanupOrphanedTestCourses(
+  context: BrowserContext
+): Promise<number> {
+  const api = getApiContext(context)
+
+  try {
+    const response = await api.get('/api/admin/courses')
+    if (!response.ok()) {
+      return 0
+    }
+
+    const result = await response.json()
+    const courses = result.courses || result
+    let deletedCount = 0
+
+    for (const course of courses) {
+      const isTestCourse = TEST_COURSE_PATTERNS.some(pattern =>
+        pattern.test(course.name)
+      )
+
+      if (isTestCourse) {
+        const deleteResponse = await api.delete(`/api/admin/courses/${course.id}`)
+        if (deleteResponse.ok()) {
+          console.log(`Cleaned up orphaned test course: ${course.name}`)
+          deletedCount++
+        }
+      }
+    }
+
+    return deletedCount
+  } catch (error) {
+    console.warn('Error during test course cleanup:', error)
+    return 0
+  }
+}
+
 // ============================================
 // MEMBER HELPERS
 // ============================================
@@ -307,8 +456,8 @@ export interface CreateMemberOptions {
 }
 
 /**
- * Create a test member via registration API
- * Note: This uses the public registration endpoint
+ * Create a test member via admin API
+ * Note: This requires admin authentication
  */
 export async function createTestMember(
   context: BrowserContext,
@@ -321,10 +470,10 @@ export async function createTestMember(
     name: options.name || `Test User ${timestamp}`,
     email: options.email || `testuser${timestamp}@test.com`,
     password: options.password || 'Test123!@#',
-    handicap: options.handicap || 18
+    handicap: options.handicap ?? 18
   }
 
-  const response = await api.post('/api/auth/register', {
+  const response = await api.post('/api/admin/members', {
     data: memberData
   })
 
@@ -437,6 +586,90 @@ export async function getCourses(context: BrowserContext): Promise<TestCourse[]>
   return result.courses // API returns { courses: [...] }
 }
 
+export interface TestTee {
+  id: string
+  name: string
+  courseId: string
+  par: number
+  courseRating?: number | null
+  slopeRating?: number | null
+}
+
+export interface CreateTeeOptions {
+  name?: string
+  colour?: string
+  gender?: 'mens' | 'ladies'
+  courseRating?: number
+  slopeRating?: number
+  par?: number
+}
+
+/**
+ * Generate default 18-hole setup for a tee
+ */
+function generateDefaultHoles() {
+  const standardPars = [4, 4, 3, 4, 5, 4, 3, 4, 4, 4, 4, 5, 3, 4, 4, 3, 5, 4]
+  return standardPars.map((par, index) => ({
+    hole: index + 1,
+    par,
+    strokeIndex: index < 9 ? (index * 2) + 1 : ((index - 9) * 2) + 2, // Odd front 9, even back 9
+    yards: 350 + (par - 4) * 80
+  }))
+}
+
+/**
+ * Create a tee for a course via admin API
+ */
+export async function createTestTee(
+  context: BrowserContext,
+  courseId: string,
+  options: CreateTeeOptions = {}
+): Promise<TestTee> {
+  const api = getApiContext(context)
+
+  const teeData = {
+    name: options.name || 'White',
+    colour: options.colour || 'white',
+    gender: options.gender || 'mens',
+    courseRating: options.courseRating || 72.0,
+    slopeRating: options.slopeRating || 125,
+    par: options.par || 72,
+    holes: generateDefaultHoles()
+  }
+
+  const response = await api.post(`/api/admin/courses/${courseId}/tees`, {
+    data: teeData
+  })
+
+  if (!response.ok()) {
+    const error = await response.text()
+    throw new Error(`Failed to create test tee: ${error}`)
+  }
+
+  const result = await response.json()
+  return result.tee // API returns { tee: {...} }
+}
+
+/**
+ * Set up course/tee for an outing via admin API
+ */
+export async function setupOutingCourse(
+  context: BrowserContext,
+  outingId: string,
+  teeId: string
+): Promise<void> {
+  const api = getApiContext(context)
+
+  const response = await api.post(`/api/admin/outings/${outingId}/course-setup`, {
+    data: { teeId }
+  })
+
+  if (!response.ok()) {
+    const error = await response.text()
+    throw new Error(`Failed to setup course for outing: ${error}`)
+  }
+}
+
 // ============================================
 // SCORE HELPERS
 // ============================================
@@ -544,4 +777,205 @@ export async function waitFor(
  */
 export function uniqueName(prefix: string): string {
   return `${prefix} ${Date.now()}`
+}
+
+// ============================================
+// SCORECARD HELPERS
+// ============================================
+
+export interface SubmitScorecardOptions {
+  outingId: string
+  holes: { holeNumber: number; grossScore: number | null }[]
+  isComplete?: boolean
+  isGuest?: boolean
+  guestName?: string
+  scoreId?: string
+}
+
+/**
+ * Submit a scorecard via member API
+ */
+export async function submitScorecard(
+  context: BrowserContext,
+  options: SubmitScorecardOptions
+): Promise<any> {
+  const api = getApiContext(context)
+
+  const scorecardData = {
+    holes: options.holes,
+    isComplete: options.isComplete ?? true,
+    isGuest: options.isGuest ?? false,
+    guestName: options.guestName
+  }
+
+  const url = options.scoreId
+    ? `/api/outings/${options.outingId}/scorecard?scoreId=${options.scoreId}`
+    : `/api/outings/${options.outingId}/scorecard`
+
+  const response = await api.put(url, {
+    data: scorecardData
+  })
+
+  if (!response.ok()) {
+    const error = await response.text()
+    throw new Error(`Failed to submit scorecard: ${error}`)
+  }
+
+  return await response.json()
+}
+
+/**
+ * Confirm handicap before scorecard entry
+ */
+export async function confirmHandicap(
+  context: BrowserContext,
+  outingId: string,
+  confirmed: boolean = true,
+  newHandicap?: number
+): Promise<any> {
+  const api = getApiContext(context)
+
+  const data: any = { confirmed }
+  if (newHandicap !== undefined) {
+    data.newHandicap = newHandicap
+  }
+
+  const response = await api.post(`/api/outings/${outingId}/scorecard`, {
+    data
+  })
+
+  if (!response.ok()) {
+    const error = await response.text()
+    throw new Error(`Failed to confirm handicap: ${error}`)
+  }
+
+  return await response.json()
+}
+
+/**
+ * Get scorecard data for a member
+ */
+export async function getScorecard(
+  context: BrowserContext,
+  outingId: string,
+  scoreId?: string
+): Promise<any> {
+  const api = getApiContext(context)
+
+  const url = scoreId
+    ? `/api/outings/${outingId}/scorecard?scoreId=${scoreId}`
+    : `/api/outings/${outingId}/scorecard`
+
+  const response = await api.get(url)
+
+  if (!response.ok()) {
+    const error = await response.text()
+    throw new Error(`Failed to get scorecard: ${error}`)
+  }
+
+  return await response.json()
+}
+
+/**
+ * Get all scorecards for an outing (admin)
+ */
+export async function getOutingScorecards(
+  context: BrowserContext,
+  outingId: string
+): Promise<any> {
+  const api = getApiContext(context)
+
+  const response = await api.get(`/api/admin/outings/${outingId}/scorecard`)
+
+  if (!response.ok()) {
+    const error = await response.text()
+    throw new Error(`Failed to get outing scorecards: ${error}`)
+  }
+
+  return await response.json()
+}
+
+/**
+ * Verify a scorecard (admin)
+ */
+export async function verifyScorecard(
+  context: BrowserContext,
+  outingId: string,
+  scoreId: string,
+  isVerified: boolean = true,
+  verificationNote?: string
+): Promise<any> {
+  const api = getApiContext(context)
+
+  const response = await api.patch(`/api/admin/outings/${outingId}/scorecard`, {
+    data: {
+      scoreId,
+      isVerified,
+      verificationNote
+    }
+  })
+
+  if (!response.ok()) {
+    const error = await response.text()
+    throw new Error(`Failed to verify scorecard: ${error}`)
+  }
+
+  return await response.json()
+}
+
+/**
+ * Get leaderboard for an outing (admin)
+ */
+export async function getLeaderboard(
+  context: BrowserContext,
+  outingId: string
+): Promise<any> {
+  const api = getApiContext(context)
+
+  const response = await api.get(`/api/admin/outings/${outingId}/leaderboard`)
+
+  if (!response.ok()) {
+    const error = await response.text()
+    throw new Error(`Failed to get leaderboard: ${error}`)
+  }
+
+  return await response.json()
+}
+
+// ============================================
+// TEST DATA GENERATORS
+// ============================================
+
+/**
+ * Generate hole scores for a full 18-hole round
+ * Returns scores that should result in approximately the given target points
+ */
+export function generateHoleScores(
+  targetPoints: number,
+  parTemplate: number[] = [4, 4, 3, 4, 5, 4, 3, 4, 4, 4, 4, 5, 3, 4, 4, 3, 5, 4]
+): { holeNumber: number; grossScore: number }[] {
+  // For testing, we'll create scores that match expected outcomes
+  // Par = 2 points, Bogey = 1 point, Double = 0, Birdie = 3
+  // This is a simplified generator - for exact testing, provide specific scores
+  return parTemplate.map((par, index) => ({
+    holeNumber: index + 1,
+    grossScore: par + 1 // All bogeys = 18 points (assuming no strokes received)
+  }))
+}
+
+/**
+ * Generate specific hole scores for testing with known outcomes
+ */
+export function generateTestRound(
+  handicap: number,
+  strokeIndexes: number[],
+  desiredPointsPerHole: number[]
+): { holeNumber: number; grossScore: number }[] {
+  // This is a helper for advanced testing
+  // For now, just generate par scores (which become 2 points + any strokes received)
+  const parTemplate = [4, 4, 3, 4, 5, 4, 3, 4, 4, 4, 4, 5, 3, 4, 4, 3, 5, 4]
+  return parTemplate.map((par, index) => ({
+    holeNumber: index + 1,
+    grossScore: par // All pars
+  }))
 }

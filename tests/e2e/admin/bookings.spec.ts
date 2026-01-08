@@ -252,15 +252,16 @@ test.describe('Phase 4: Admin Booking Management', () => {
 
       if (await addButton.isVisible()) {
         await addButton.click()
-        await page.waitForTimeout(500)
+
+        // Wait for modal to open
+        await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 5000 })
 
         // Search for a member
         const searchInput = page.locator('[data-testid="member-search"], input[placeholder*="search" i]')
         if (await searchInput.isVisible()) {
           await searchInput.fill('test')
-          await page.waitForTimeout(500)
 
-          // Should show search results
+          // Wait for search results to appear
           const results = page.locator('[data-testid="member-result"], [role="option"]')
           await expect(results.first()).toBeVisible({ timeout: 5000 })
         }
@@ -314,7 +315,9 @@ test.describe('Phase 4: Admin Booking Management', () => {
 
       if (await editButton.isVisible()) {
         await editButton.click()
-        await page.waitForTimeout(500)
+
+        // Wait for edit modal to open
+        await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 5000 })
 
         // Look for notes field
         const notesInput = page.locator('[data-testid="booking-notes"], textarea[name*="notes" i]')

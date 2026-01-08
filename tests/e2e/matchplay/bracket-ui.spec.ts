@@ -15,7 +15,7 @@
 import { test, expect, BrowserContext } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { uniqueName } from '../helpers/api'
+import { uniqueName, cleanupOrphanedTestCompetitions } from '../helpers/api'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -124,8 +124,27 @@ async function deleteCompetition(api: BrowserContext['request'], competitionId: 
 async function goToBracket(page: any, competitionId: string) {
   await page.goto(`/admin/competitions/${competitionId}#bracket`)
   await page.waitForLoadState('networkidle')
-  await page.locator('button:has-text("Bracket")').click()
-  await page.waitForTimeout(500)
+  const bracketTab = page.locator('button:has-text("Bracket")')
+  await bracketTab.click()
+  // Wait for bracket content to load
+  await expect(page.locator('#bracket-scroll-container, [data-testid*="bracket"]').first()).toBeVisible({ timeout: 10000 })
+}
+
+// Helper to get desktop bracket container (avoids mobile/desktop duplicate testids)
+// The bracket component renders both mobile and desktop views in DOM simultaneously
+// Desktop view contains #bracket-scroll-container, mobile view does not
+function desktopBracket(page: any) {
+  return page.locator('#bracket-scroll-container')
+}
+
+// Helper to get match locator scoped to desktop view
+function matchLocator(page: any, roundNum: number, matchNum: number) {
+  return desktopBracket(page).locator(`[data-testid="match-r${roundNum}-m${matchNum}"]`)
+}
+
+// Helper to get match button locator scoped to desktop view
+function matchButtonLocator(page: any, roundNum: number, matchNum: number, buttonType: 'report' | 'edit') {
+  return desktopBracket(page).locator(`[data-testid="match-r${roundNum}-m${matchNum}-${buttonType}-btn"]`)
 }
 
 // ============================================================================
@@ -133,6 +152,8 @@ async function goToBracket(page: any, competitionId: string) {
 // ============================================================================
 
 test.describe('Bracket UI - Comprehensive Tests', () => {
+  // Tests must run in order - later tests depend on matches completed in earlier tests
+  test.describe.configure({ mode: 'serial' })
   test.setTimeout(120000) // 2 minutes per test
 
   let adminContext: BrowserContext
@@ -143,6 +164,9 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
     adminContext = await browser.newContext({
       storageState: path.join(authDir, 'admin.json')
     })
+
+    // Note: Do NOT run cleanup here in beforeAll as it can delete data from parallel test workers.
+    // Cleanup is handled by afterAll (for this test's data) and global teardown (for orphaned data).
 
     const api = adminContext.request
 
@@ -179,15 +203,15 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       const page = await adminContext.newPage()
       await goToBracket(page, competition.id)
 
-      // Should have 3 round columns
-      await expect(page.locator('#round-1')).toBeVisible({ timeout: 10000 })
-      await expect(page.locator('#round-2')).toBeVisible()
-      await expect(page.locator('#round-3')).toBeVisible()
+      // Should have 3 round columns (scoped to desktop view)
+      await expect(desktopBracket(page).locator('#round-1')).toBeVisible({ timeout: 10000 })
+      await expect(desktopBracket(page).locator('#round-2')).toBeVisible()
+      await expect(desktopBracket(page).locator('#round-3')).toBeVisible()
 
-      // Should show correct round names
-      await expect(page.locator('text=Quarter-Finals')).toBeVisible()
-      await expect(page.locator('text=Semi-Finals')).toBeVisible()
-      await expect(page.locator('text=Final')).toBeVisible()
+      // Should show correct round names (scoped to desktop view)
+      await expect(desktopBracket(page).locator('text=Quarter-Finals').first()).toBeVisible()
+      await expect(desktopBracket(page).locator('text=Semi-Finals').first()).toBeVisible()
+      await expect(desktopBracket(page).locator('text=Final').first()).toBeVisible()
 
       await page.close()
     })
@@ -196,11 +220,11 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       const page = await adminContext.newPage()
       await goToBracket(page, competition.id)
 
-      // Round 1 should have 4 match cards
-      await expect(page.locator('[data-testid="match-r1-m1"]')).toBeVisible({ timeout: 10000 })
-      await expect(page.locator('[data-testid="match-r1-m2"]')).toBeVisible()
-      await expect(page.locator('[data-testid="match-r1-m3"]')).toBeVisible()
-      await expect(page.locator('[data-testid="match-r1-m4"]')).toBeVisible()
+      // Round 1 should have 4 match cards (scoped to desktop view)
+      await expect(matchLocator(page, 1, 1)).toBeVisible({ timeout: 10000 })
+      await expect(matchLocator(page, 1, 2)).toBeVisible()
+      await expect(matchLocator(page, 1, 3)).toBeVisible()
+      await expect(matchLocator(page, 1, 4)).toBeVisible()
 
       await page.close()
     })
@@ -209,8 +233,8 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       const page = await adminContext.newPage()
       await goToBracket(page, competition.id)
 
-      await expect(page.locator('[data-testid="match-r2-m1"]')).toBeVisible({ timeout: 10000 })
-      await expect(page.locator('[data-testid="match-r2-m2"]')).toBeVisible()
+      await expect(matchLocator(page, 2, 1)).toBeVisible({ timeout: 10000 })
+      await expect(matchLocator(page, 2, 2)).toBeVisible()
 
       await page.close()
     })
@@ -219,7 +243,7 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       const page = await adminContext.newPage()
       await goToBracket(page, competition.id)
 
-      await expect(page.locator('[data-testid="match-r3-m1"]')).toBeVisible({ timeout: 10000 })
+      await expect(matchLocator(page, 3, 1)).toBeVisible({ timeout: 10000 })
 
       await page.close()
     })
@@ -228,8 +252,8 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       const page = await adminContext.newPage()
       await goToBracket(page, competition.id)
 
-      // One of the Round 1 matches should show "Bye" and be completed
-      const byeText = page.locator('#round-1 >> text=BYE')
+      // One of the Round 1 matches should show "Bye" and be completed (scoped to desktop)
+      const byeText = desktopBracket(page).locator('#round-1 >> text=BYE')
       await expect(byeText.first()).toBeVisible({ timeout: 10000 })
 
       // That match should have Edit button (completed) not Report button
@@ -240,7 +264,7 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       )
 
       if (byeMatch) {
-        await expect(page.locator(`[data-testid="match-r1-m${byeMatch.matchNumber}-edit-btn"]`)).toBeVisible()
+        await expect(matchButtonLocator(page, 1, byeMatch.matchNumber, 'edit')).toBeVisible()
       }
 
       await page.close()
@@ -279,7 +303,7 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       )
 
       if (readyMatch) {
-        await page.locator(`[data-testid="match-r1-m${readyMatch.matchNumber}"]`).click()
+        await matchLocator(page, 1, readyMatch.matchNumber).click()
 
         // Dialog should open
         await expect(page.locator('[data-testid="report-result-dialog"]')).toBeVisible({ timeout: 5000 })
@@ -304,7 +328,7 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       )
 
       if (readyMatch) {
-        await page.locator(`[data-testid="match-r1-m${readyMatch.matchNumber}"]`).click()
+        await matchLocator(page, 1, readyMatch.matchNumber).click()
         await expect(page.locator('[data-testid="report-result-dialog"]')).toBeVisible({ timeout: 5000 })
 
         // Select Player 1
@@ -318,8 +342,9 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
 
         // Verify match now shows Edit button
         await page.locator('button:has-text("Bracket")').click()
-        await page.waitForTimeout(500)
-        await expect(page.locator(`[data-testid="match-r1-m${readyMatch.matchNumber}-edit-btn"]`)).toBeVisible({ timeout: 10000 })
+        // Wait for bracket tab content to load
+        await expect(page.locator('#bracket-scroll-container').first()).toBeVisible({ timeout: 10000 })
+        await expect(matchButtonLocator(page, 1, readyMatch.matchNumber, 'edit')).toBeVisible({ timeout: 10000 })
       }
 
       await page.close()
@@ -336,7 +361,7 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       )
 
       if (readyMatch) {
-        await page.locator(`[data-testid="match-r1-m${readyMatch.matchNumber}"]`).click()
+        await matchLocator(page, 1, readyMatch.matchNumber).click()
         await expect(page.locator('[data-testid="report-result-dialog"]')).toBeVisible({ timeout: 5000 })
 
         // Select Player 2 this time
@@ -363,7 +388,7 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
 
         if (readyMatch) {
           await goToBracket(page, competition.id)
-          await page.locator(`[data-testid="match-r1-m${readyMatch.matchNumber}"]`).click()
+          await matchLocator(page, 1, readyMatch.matchNumber).click()
 
           const dialog = page.locator('[data-testid="report-result-dialog"]')
           if (await dialog.isVisible({ timeout: 3000 })) {
@@ -392,9 +417,9 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       const page = await adminContext.newPage()
       await goToBracket(page, competition.id)
 
-      // Semi-final matches should now have Report buttons
-      const r2m1Report = page.locator('[data-testid="match-r2-m1-report-btn"]')
-      const r2m2Report = page.locator('[data-testid="match-r2-m2-report-btn"]')
+      // Semi-final matches should now have Report buttons (scoped to desktop)
+      const r2m1Report = matchButtonLocator(page, 2, 1, 'report')
+      const r2m2Report = matchButtonLocator(page, 2, 2, 'report')
 
       // At least one should be visible (might have BYE advancement)
       const r2m1Visible = await r2m1Report.isVisible({ timeout: 5000 }).catch(() => false)
@@ -408,16 +433,20 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
     test('should complete Semi-Final matches', async () => {
       const page = await adminContext.newPage()
 
-      // Complete R2 matches
+      // Complete R2 matches - check for both 'ready' and 'pending' status
+      // (pending means players are determined but match not yet played)
       for (let matchNum = 1; matchNum <= 2; matchNum++) {
         const comp = await getCompetition(adminContext.request, competition.id)
         const match = comp.matches.find((m: Match) =>
-          m.roundNumber === 2 && m.matchNumber === matchNum && m.status === 'ready'
+          m.roundNumber === 2 &&
+          m.matchNumber === matchNum &&
+          (m.status === 'ready' || m.status === 'pending') &&
+          m.player1Id && m.player2Id // Both players must be determined
         )
 
         if (match) {
           await goToBracket(page, competition.id)
-          await page.locator(`[data-testid="match-r2-m${matchNum}"]`).click()
+          await matchLocator(page, 2, matchNum).click()
 
           const dialog = page.locator('[data-testid="report-result-dialog"]')
           if (await dialog.isVisible({ timeout: 3000 })) {
@@ -440,8 +469,8 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       const page = await adminContext.newPage()
       await goToBracket(page, competition.id)
 
-      // Final should have Report button
-      await expect(page.locator('[data-testid="match-r3-m1-report-btn"]')).toBeVisible({ timeout: 10000 })
+      // Final should have Report button (scoped to desktop)
+      await expect(matchButtonLocator(page, 3, 1, 'report')).toBeVisible({ timeout: 10000 })
 
       await page.close()
     })
@@ -455,8 +484,8 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       const page = await adminContext.newPage()
       await goToBracket(page, competition.id)
 
-      // Click edit on a completed R1 match
-      await page.locator('[data-testid="match-r1-m1-edit-btn"]').click()
+      // Click edit on a completed R1 match (scoped to desktop)
+      await matchButtonLocator(page, 1, 1, 'edit').click()
 
       await expect(page.locator('[data-testid="edit-result-dialog"]')).toBeVisible({ timeout: 5000 })
       await expect(page.locator('[data-testid="edit-winner-option-player1"]')).toBeVisible()
@@ -476,8 +505,8 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       const page = await adminContext.newPage()
       await goToBracket(page, competition.id)
 
-      // Open edit dialog
-      await page.locator('[data-testid="match-r1-m1-edit-btn"]').click()
+      // Open edit dialog (scoped to desktop)
+      await matchButtonLocator(page, 1, 1, 'edit').click()
       await expect(page.locator('[data-testid="edit-result-dialog"]')).toBeVisible({ timeout: 5000 })
 
       // Click reset
@@ -498,8 +527,8 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       const page = await adminContext.newPage()
       await goToBracket(page, competition.id)
 
-      // Open edit dialog
-      await page.locator('[data-testid="match-r2-m1-edit-btn"]').click()
+      // Open edit dialog (scoped to desktop)
+      await matchButtonLocator(page, 2, 1, 'edit').click()
       await expect(page.locator('[data-testid="edit-result-dialog"]')).toBeVisible({ timeout: 5000 })
 
       // Update notes
@@ -522,10 +551,9 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
 
       // Click Final nav
       await page.locator('[data-testid="round-nav-3"]').click()
-      await page.waitForTimeout(500)
 
-      // Final round should be in viewport
-      await expect(page.locator('#round-3')).toBeInViewport()
+      // Final round should be in viewport - this assertion also serves as the wait
+      await expect(page.locator('#round-3')).toBeInViewport({ timeout: 5000 })
 
       await page.close()
     })
@@ -536,13 +564,13 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
 
       // First scroll to final
       await page.locator('[data-testid="round-nav-3"]').click()
-      await page.waitForTimeout(500)
+      // Wait for scroll to complete
+      await expect(page.locator('#round-3')).toBeInViewport({ timeout: 5000 })
 
       // Then back to QF
       await page.locator('[data-testid="round-nav-1"]').click()
-      await page.waitForTimeout(500)
-
-      await expect(page.locator('#round-1')).toBeInViewport()
+      // Wait for scroll to complete - this assertion serves as the wait
+      await expect(page.locator('#round-1')).toBeInViewport({ timeout: 5000 })
 
       await page.close()
     })
@@ -556,8 +584,8 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       const page = await adminContext.newPage()
       await goToBracket(page, competition.id)
 
-      // Submit final result
-      const finalReport = page.locator('[data-testid="match-r3-m1-report-btn"]')
+      // Submit final result (scoped to desktop)
+      const finalReport = matchButtonLocator(page, 3, 1, 'report')
       if (await finalReport.isVisible({ timeout: 5000 })) {
         await finalReport.click()
         await expect(page.locator('[data-testid="report-result-dialog"]')).toBeVisible({ timeout: 5000 })
@@ -597,7 +625,8 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       const page = await adminContext.newPage()
       await goToBracket(page, competition.id)
 
-      await expect(page.locator('[data-testid="match-r3-m1-edit-btn"]')).toBeVisible({ timeout: 10000 })
+      // Scoped to desktop view
+      await expect(matchButtonLocator(page, 3, 1, 'edit')).toBeVisible({ timeout: 10000 })
 
       await page.close()
     })

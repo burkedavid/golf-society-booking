@@ -11,7 +11,7 @@
 import { test, expect, BrowserContext, APIRequestContext } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { uniqueName } from '../helpers/api'
+import { uniqueName, cleanupOrphanedTestCompetitions } from '../helpers/api'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -192,6 +192,9 @@ test.describe('Matchplay Full Tournament Tests', () => {
       storageState: path.join(authDir, 'admin.json')
     })
     api = adminContext.request
+
+    // Note: Do NOT run cleanup here in beforeAll as it can delete data from parallel test workers.
+    // Cleanup is handled by afterAll (for this test's data) and global teardown (for orphaned data).
 
     // Pre-fetch all test members to verify they exist
     try {

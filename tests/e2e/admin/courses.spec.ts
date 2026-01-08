@@ -22,6 +22,16 @@ import {
   TestCourse
 } from '../helpers/api'
 
+/**
+ * Helper to expand accordion and wait for content to be visible
+ */
+async function expandAccordionAndWait(page: import('@playwright/test').Page) {
+  const accordionTrigger = page.locator('[data-state="closed"]').first()
+  await accordionTrigger.click()
+  // Wait for accordion to expand - content becomes visible
+  await expect(page.locator('[data-state="open"]').first()).toBeVisible({ timeout: 5000 })
+}
+
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const authDir = path.join(__dirname, '../../.auth')
@@ -108,9 +118,8 @@ test.describe('Phase 8: Admin Course Library', () => {
       if (await searchInput.isVisible()) {
         // Search for our test course
         await searchInput.fill('Test Golf Club')
-        await page.waitForTimeout(500)
 
-        // Should still see the test course
+        // Wait for search results to update - should still see the test course
         await expect(page.locator('text=/Test Golf Club/i').first()).toBeVisible({ timeout: 5000 })
       }
 
@@ -190,7 +199,9 @@ test.describe('Phase 8: Admin Course Library', () => {
       const addButton = page.locator('[data-testid="add-course-button"], button:has-text("Add Course")')
       if (await addButton.isVisible()) {
         await addButton.click()
-        await page.waitForTimeout(500)
+
+        // Wait for modal to open
+        await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 5000 })
 
         // Fill required fields - use getByLabel for proper accessibility
         const courseName = uniqueName('E2E Created Course')
@@ -233,8 +244,12 @@ test.describe('Phase 8: Admin Course Library', () => {
       await page.goto('/admin/courses')
       await page.waitForLoadState('networkidle')
 
-      // Look for edit button
-      const editButton = page.locator('[data-testid="edit-course-button"], button:has-text("Edit")').first()
+      // First expand the accordion by clicking on a course name
+      // The Edit/Delete buttons are inside AccordionContent which is collapsed by default
+      await expandAccordionAndWait(page)
+
+      // Look for edit button (now visible inside expanded accordion)
+      const editButton = page.locator('[data-testid="edit-course-button"], button:has-text("Edit Course")').first()
       await expect(editButton).toBeVisible({ timeout: 10000 })
 
       await context.close()
@@ -249,13 +264,14 @@ test.describe('Phase 8: Admin Course Library', () => {
       await page.goto('/admin/courses')
       await page.waitForLoadState('networkidle')
 
-      const editButton = page.locator('[data-testid="edit-course-button"], button:has-text("Edit")').first()
-      if (await editButton.isVisible()) {
-        await editButton.click()
+      // Expand accordion first
+      await expandAccordionAndWait(page)
 
-        // Should show edit form
-        await expect(page.locator('input[name="name"], [data-testid="course-name-input"]')).toBeVisible({ timeout: 5000 })
-      }
+      const editButton = page.locator('[data-testid="edit-course-button"], button:has-text("Edit Course")').first()
+      await editButton.click()
+
+      // Should show edit form - input has id="courseName"
+      await expect(page.locator('#courseName, input[name="name"], [data-testid="course-name-input"]')).toBeVisible({ timeout: 5000 })
 
       await context.close()
     })
@@ -269,26 +285,27 @@ test.describe('Phase 8: Admin Course Library', () => {
       await page.goto('/admin/courses')
       await page.waitForLoadState('networkidle')
 
-      const editButton = page.locator('[data-testid="edit-course-button"], button:has-text("Edit")').first()
-      if (await editButton.isVisible()) {
-        await editButton.click()
-        await page.waitForTimeout(500)
+      // Expand accordion first
+      await expandAccordionAndWait(page)
 
-        // Update name
-        const nameInput = page.locator('input[name="name"], [data-testid="course-name-input"]')
-        if (await nameInput.isVisible()) {
-          const currentValue = await nameInput.inputValue()
-          await nameInput.clear()
-          await nameInput.fill(currentValue + ' Updated')
+      const editButton = page.locator('[data-testid="edit-course-button"], button:has-text("Edit Course")').first()
+      await editButton.click()
 
-          // Save
-          const saveButton = page.locator('button[type="submit"], button:has-text("Save")')
-          await saveButton.click()
+      // Wait for edit form to appear
+      const nameInput = page.locator('#courseName, input[name="name"], [data-testid="course-name-input"]')
+      await expect(nameInput).toBeVisible({ timeout: 5000 })
 
-          // Should show success
-          await expect(page.locator('text=/updated|saved|success/i').first()).toBeVisible({ timeout: 5000 })
-        }
-      }
+      // Update name - input has id="courseName"
+      const currentValue = await nameInput.inputValue()
+      await nameInput.clear()
+      await nameInput.fill(currentValue + ' Updated')
+
+      // Save
+      const saveButton = page.locator('button[type="submit"], button:has-text("Save")')
+      await saveButton.click()
+
+      // Should show success
+      await expect(page.locator('text=/updated|saved|success/i').first()).toBeVisible({ timeout: 5000 })
 
       await context.close()
     })
@@ -307,7 +324,11 @@ test.describe('Phase 8: Admin Course Library', () => {
       await page.goto('/admin/courses')
       await page.waitForLoadState('networkidle')
 
-      // Look for delete button
+      // First expand the accordion by clicking on a course name
+      // The Edit/Delete buttons are inside AccordionContent which is collapsed by default
+      await expandAccordionAndWait(page)
+
+      // Look for delete button (now visible inside expanded accordion)
       const deleteButton = page.locator('[data-testid="delete-course-button"], button:has-text("Delete")').first()
       await expect(deleteButton).toBeVisible({ timeout: 10000 })
 
@@ -323,18 +344,19 @@ test.describe('Phase 8: Admin Course Library', () => {
       await page.goto('/admin/courses')
       await page.waitForLoadState('networkidle')
 
+      // Expand accordion first
+      await expandAccordionAndWait(page)
+
       const deleteButton = page.locator('[data-testid="delete-course-button"], button:has-text("Delete")').first()
-      if (await deleteButton.isVisible()) {
-        await deleteButton.click()
+      await deleteButton.click()
 
-        // Should show confirmation
-        await expect(page.locator('text=/confirm|are you sure/i').first()).toBeVisible({ timeout: 5000 })
+      // Should show confirmation
+      await expect(page.locator('text=/confirm|are you sure/i').first()).toBeVisible({ timeout: 5000 })
 
-        // Cancel
-        const cancelButton = page.locator('button:has-text("Cancel"), button:has-text("No")')
-        if (await cancelButton.isVisible()) {
-          await cancelButton.click()
-        }
+      // Cancel
+      const cancelButton = page.locator('button:has-text("Cancel"), button:has-text("No")')
+      if (await cancelButton.isVisible()) {
+        await cancelButton.click()
       }
 
       await context.close()
@@ -379,7 +401,9 @@ test.describe('Phase 8: Admin Course Library', () => {
       const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"], .course-item').first()
       if (await courseCard.isVisible()) {
         await courseCard.click()
-        await page.waitForTimeout(500)
+        
+        // Wait for course details to expand
+        await expect(page.locator('[data-state="open"]').first()).toBeVisible({ timeout: 5000 })
 
         // Look for add tee button
         const addTeeButton = page.locator('[data-testid="add-tee-button"], button:has-text("Add Tee")')
@@ -402,12 +426,16 @@ test.describe('Phase 8: Admin Course Library', () => {
       const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"], .course-item').first()
       if (await courseCard.isVisible()) {
         await courseCard.click()
-        await page.waitForTimeout(500)
+
+        // Wait for course details to expand
+        await expect(page.locator('[data-state="open"]').first()).toBeVisible({ timeout: 5000 })
 
         const addTeeButton = page.locator('[data-testid="add-tee-button"], button:has-text("Add Tee")')
         if (await addTeeButton.isVisible()) {
           await addTeeButton.click()
-          await page.waitForTimeout(500)
+
+          // Wait for add tee form/modal to appear
+          await expect(page.locator('input[name="name"], [data-testid="tee-name-input"]').first()).toBeVisible({ timeout: 5000 })
 
           // Fill tee form
           const teeNameInput = page.locator('input[name="name"], [data-testid="tee-name-input"]')
@@ -451,7 +479,9 @@ test.describe('Phase 8: Admin Course Library', () => {
       const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"], .course-item').first()
       if (await courseCard.isVisible()) {
         await courseCard.click()
-        await page.waitForTimeout(500)
+
+        // Wait for course details to expand
+        await expect(page.locator('[data-state="open"]').first()).toBeVisible({ timeout: 5000 })
 
         // Look for hole data section
         const holeData = page.locator('[data-testid="hole-data"]').or(page.locator('text=/hole.*1|par.*si|stroke.*index/i'))
@@ -476,7 +506,9 @@ test.describe('Phase 8: Admin Course Library', () => {
       const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"], .course-item').first()
       if (await courseCard.isVisible()) {
         await courseCard.click()
-        await page.waitForTimeout(500)
+
+        // Wait for course details to expand
+        await expect(page.locator('[data-state="open"]').first()).toBeVisible({ timeout: 5000 })
 
         // Look for edit tee button
         const editTeeButton = page.locator('[data-testid="edit-tee-button"], button:has-text("Edit Tee")').first()
@@ -501,7 +533,9 @@ test.describe('Phase 8: Admin Course Library', () => {
       const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"], .course-item').first()
       if (await courseCard.isVisible()) {
         await courseCard.click()
-        await page.waitForTimeout(500)
+
+        // Wait for course details to expand
+        await expect(page.locator('[data-state="open"]').first()).toBeVisible({ timeout: 5000 })
 
         // Look for delete tee button
         const deleteTeeButton = page.locator('[data-testid="delete-tee-button"], button:has-text("Delete Tee")').first()

@@ -168,9 +168,7 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       if (await searchInput.isVisible({ timeout: 5000 }).catch(() => false)) {
         // Search for our test member
         await searchInput.fill('E2E Directory')
-        await page.waitForTimeout(500)
-
-        // Should find the test member
+        // Wait for search results to appear
         await expect(page.locator('text=/E2E Directory/i').first()).toBeVisible({ timeout: 5000 })
       }
 

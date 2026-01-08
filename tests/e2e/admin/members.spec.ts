@@ -87,9 +87,8 @@ test.describe('Phase 7: Admin Member Management', () => {
 
       // Search for a name
       await searchInput.fill('test')
-      await page.waitForTimeout(500)
 
-      // Results should filter
+      // Results should filter - wait for network to settle
       await page.waitForLoadState('networkidle')
 
       await context.close()
@@ -107,7 +106,8 @@ test.describe('Phase 7: Admin Member Management', () => {
       const searchInput = page.locator('[data-testid="member-search"], input[placeholder*="search" i]')
       if (await searchInput.isVisible()) {
         await searchInput.fill('@email')
-        await page.waitForTimeout(500)
+        // Wait for search results to update
+        await page.waitForLoadState('networkidle')
       }
 
       await context.close()
@@ -125,9 +125,8 @@ test.describe('Phase 7: Admin Member Management', () => {
       const searchInput = page.locator('[data-testid="member-search"], input[placeholder*="search" i]')
       if (await searchInput.isVisible()) {
         await searchInput.fill('IGS')
-        await page.waitForTimeout(500)
 
-        // Should show results with member numbers
+        // Should show results with member numbers - this also serves as the wait
         await expect(page.locator('text=/IGS\\d+/').first()).toBeVisible({ timeout: 5000 })
       }
 
@@ -219,7 +218,9 @@ test.describe('Phase 7: Admin Member Management', () => {
       const addButton = page.locator('[data-testid="add-member-button"], button:has-text("Add Member")')
       if (await addButton.isVisible()) {
         await addButton.click()
-        await page.waitForTimeout(500)
+
+        // Wait for add member modal/form to open
+        await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 5000 })
 
         const timestamp = Date.now()
 
@@ -319,7 +320,9 @@ test.describe('Phase 7: Admin Member Management', () => {
       const editButton = page.locator('[data-testid="edit-member-button"], button:has-text("Edit")').first()
       if (await editButton.isVisible()) {
         await editButton.click()
-        await page.waitForTimeout(500)
+
+        // Wait for edit modal to open
+        await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 5000 })
 
         // Update handicap
         const handicapInput = page.locator('input[name="handicap"], [data-testid="member-handicap-input"]')
@@ -351,7 +354,9 @@ test.describe('Phase 7: Admin Member Management', () => {
       const editButton = page.locator('[data-testid="edit-member-button"], button:has-text("Edit")').first()
       if (await editButton.isVisible()) {
         await editButton.click()
-        await page.waitForTimeout(500)
+
+        // Wait for edit modal to open
+        await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 5000 })
 
         // Look for role selector
         const roleSelect = page.locator('select[name="role"], [data-testid="member-role-select"]')
@@ -504,7 +509,9 @@ test.describe('Phase 7: Admin Member Management', () => {
       const editButton = page.locator('[data-testid="edit-member-button"], button:has-text("Edit")').first()
       if (await editButton.isVisible()) {
         await editButton.click()
-        await page.waitForTimeout(500)
+
+        // Wait for edit modal to open
+        await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 5000 })
 
         // Look for handicap cut section
         const handicapCutSection = page.locator('[data-testid="handicap-cuts"]').or(page.locator('text=/handicap.*cut|active.*cut/i'))
@@ -528,7 +535,9 @@ test.describe('Phase 7: Admin Member Management', () => {
       const editButton = page.locator('[data-testid="edit-member-button"], button:has-text("Edit")').first()
       if (await editButton.isVisible()) {
         await editButton.click()
-        await page.waitForTimeout(500)
+
+        // Wait for edit modal to open
+        await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 5000 })
 
         // Look for apply cut button
         const applyCutButton = page.locator('[data-testid="apply-cut-button"], button:has-text("Apply Cut")')
@@ -552,7 +561,9 @@ test.describe('Phase 7: Admin Member Management', () => {
       const editButton = page.locator('[data-testid="edit-member-button"], button:has-text("Edit")').first()
       if (await editButton.isVisible()) {
         await editButton.click()
-        await page.waitForTimeout(500)
+
+        // Wait for edit modal to open
+        await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 5000 })
 
         // Look for cut history
         const cutHistory = page.locator('[data-testid="cut-history"]').or(page.locator('text=/history|previous.*cut/i'))
