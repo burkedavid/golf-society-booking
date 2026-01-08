@@ -7,27 +7,56 @@
  * - Edit course details
  * - Delete course
  * - Manage tee sets
+ *
+ * NOTE: Tests create their own data via API and clean up after themselves.
+ * They do NOT rely on seeded/existing data.
  */
 
 import { test, expect, BrowserContext } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { uniqueName } from '../helpers/api'
+import {
+  createTestCourse,
+  deleteTestCourse,
+  uniqueName,
+  TestCourse
+} from '../helpers/api'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const authDir = path.join(__dirname, '../../.auth')
 
 test.describe('Phase 8: Admin Course Library', () => {
+  // Track courses created by tests for cleanup
+  let testCourses: TestCourse[] = []
   let adminContext: BrowserContext
 
   test.beforeAll(async ({ browser }) => {
+    // Create shared admin context for API calls
     adminContext = await browser.newContext({
       storageState: path.join(authDir, 'admin.json')
     })
+
+    // Create test courses that tests can use
+    const course1 = await createTestCourse(adminContext, {
+      name: uniqueName('Test Golf Club'),
+      location: 'Edinburgh, Scotland'
+    })
+    testCourses.push(course1)
+
+    const course2 = await createTestCourse(adminContext, {
+      name: uniqueName('Links Course'),
+      location: 'St Andrews, Scotland'
+    })
+    testCourses.push(course2)
   })
 
   test.afterAll(async () => {
+    // Clean up all created test courses
+    for (const course of testCourses) {
+      await deleteTestCourse(adminContext, course.id)
+    }
+    testCourses = []
     await adminContext.close()
   })
 
@@ -49,7 +78,7 @@ test.describe('Phase 8: Admin Course Library', () => {
       await context.close()
     })
 
-    test('should display course cards or list', async ({ browser }) => {
+    test('should display test course cards', async ({ browser }) => {
       const context = await browser.newContext({
         storageState: path.join(authDir, 'admin.json')
       })
@@ -58,11 +87,9 @@ test.describe('Phase 8: Admin Course Library', () => {
       await page.goto('/admin/courses')
       await page.waitForLoadState('networkidle')
 
-      // Should show course entries
-      const courseEntry = page.locator('[data-testid="course-card"], [data-testid="course-row"], .course-item')
-      if (await courseEntry.first().isVisible({ timeout: 5000 })) {
-        await expect(courseEntry.first()).toBeVisible()
-      }
+      // Should see our created test courses
+      // Look for part of the course name we created
+      await expect(page.locator(`text=/Test Golf Club|Links Course/i`).first()).toBeVisible({ timeout: 10000 })
 
       await context.close()
     })
@@ -79,8 +106,12 @@ test.describe('Phase 8: Admin Course Library', () => {
       // Look for search input
       const searchInput = page.locator('[data-testid="course-search"], input[placeholder*="search" i]')
       if (await searchInput.isVisible()) {
-        await searchInput.fill('golf')
+        // Search for our test course
+        await searchInput.fill('Test Golf Club')
         await page.waitForTimeout(500)
+
+        // Should still see the test course
+        await expect(page.locator('text=/Test Golf Club/i').first()).toBeVisible({ timeout: 5000 })
       }
 
       await context.close()
@@ -162,8 +193,9 @@ test.describe('Phase 8: Admin Course Library', () => {
         await page.waitForTimeout(500)
 
         // Fill required fields - use getByLabel for proper accessibility
+        const courseName = uniqueName('E2E Created Course')
         const nameInput = page.getByLabel(/course name/i)
-        await nameInput.fill(uniqueName('E2E Test Course'))
+        await nameInput.fill(courseName)
 
         // Location if required
         const locationInput = page.getByLabel(/location/i)
@@ -181,7 +213,7 @@ test.describe('Phase 8: Admin Course Library', () => {
         await submitButton.first().click()
 
         // Should show success or the new course in the list
-        await expect(page.locator('text=/created|success|added|E2E Test Course/i').first()).toBeVisible({ timeout: 10000 })
+        await expect(page.locator(`text=/created|success|added|${courseName.split(' ')[0]}/i`).first()).toBeVisible({ timeout: 10000 })
       }
 
       await context.close()
@@ -203,9 +235,7 @@ test.describe('Phase 8: Admin Course Library', () => {
 
       // Look for edit button
       const editButton = page.locator('[data-testid="edit-course-button"], button:has-text("Edit")').first()
-      if (await editButton.isVisible({ timeout: 5000 })) {
-        await expect(editButton).toBeVisible()
-      }
+      await expect(editButton).toBeVisible({ timeout: 10000 })
 
       await context.close()
     })
@@ -279,9 +309,7 @@ test.describe('Phase 8: Admin Course Library', () => {
 
       // Look for delete button
       const deleteButton = page.locator('[data-testid="delete-course-button"], button:has-text("Delete")').first()
-      if (await deleteButton.isVisible({ timeout: 5000 })) {
-        await expect(deleteButton).toBeVisible()
-      }
+      await expect(deleteButton).toBeVisible({ timeout: 10000 })
 
       await context.close()
     })
@@ -326,13 +354,13 @@ test.describe('Phase 8: Admin Course Library', () => {
       await page.goto('/admin/courses')
       await page.waitForLoadState('networkidle')
 
-      // Click on a course to see tees
-      const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"]').first()
+      // Click on a course to see tees (use our test course)
+      const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"], .course-item').first()
       if (await courseCard.isVisible()) {
         await courseCard.click()
 
-        // Should show tee sets section
-        await expect(page.locator('text=/tee|white|yellow|red/i').first()).toBeVisible({ timeout: 5000 })
+        // Should show tee sets section or tee-related elements
+        await expect(page.locator('text=/tee|white|yellow|red|add tee/i').first()).toBeVisible({ timeout: 5000 })
       }
 
       await context.close()
@@ -348,16 +376,14 @@ test.describe('Phase 8: Admin Course Library', () => {
       await page.waitForLoadState('networkidle')
 
       // Click on a course
-      const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"]').first()
+      const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"], .course-item').first()
       if (await courseCard.isVisible()) {
         await courseCard.click()
         await page.waitForTimeout(500)
 
         // Look for add tee button
         const addTeeButton = page.locator('[data-testid="add-tee-button"], button:has-text("Add Tee")')
-        if (await addTeeButton.isVisible({ timeout: 5000 })) {
-          await expect(addTeeButton).toBeVisible()
-        }
+        await expect(addTeeButton).toBeVisible({ timeout: 5000 })
       }
 
       await context.close()
@@ -373,7 +399,7 @@ test.describe('Phase 8: Admin Course Library', () => {
       await page.waitForLoadState('networkidle')
 
       // Click on a course
-      const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"]').first()
+      const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"], .course-item').first()
       if (await courseCard.isVisible()) {
         await courseCard.click()
         await page.waitForTimeout(500)
@@ -422,14 +448,14 @@ test.describe('Phase 8: Admin Course Library', () => {
       await page.waitForLoadState('networkidle')
 
       // Click on a course
-      const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"]').first()
+      const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"], .course-item').first()
       if (await courseCard.isVisible()) {
         await courseCard.click()
         await page.waitForTimeout(500)
 
         // Look for hole data section
         const holeData = page.locator('[data-testid="hole-data"]').or(page.locator('text=/hole.*1|par.*si|stroke.*index/i'))
-        if (await holeData.isVisible({ timeout: 5000 })) {
+        if (await holeData.isVisible({ timeout: 5000 }).catch(() => false)) {
           await expect(holeData.first()).toBeVisible()
         }
       }
@@ -447,14 +473,14 @@ test.describe('Phase 8: Admin Course Library', () => {
       await page.waitForLoadState('networkidle')
 
       // Click on a course
-      const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"]').first()
+      const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"], .course-item').first()
       if (await courseCard.isVisible()) {
         await courseCard.click()
         await page.waitForTimeout(500)
 
         // Look for edit tee button
         const editTeeButton = page.locator('[data-testid="edit-tee-button"], button:has-text("Edit Tee")').first()
-        if (await editTeeButton.isVisible({ timeout: 5000 })) {
+        if (await editTeeButton.isVisible({ timeout: 5000 }).catch(() => false)) {
           await expect(editTeeButton).toBeVisible()
         }
       }
@@ -472,14 +498,14 @@ test.describe('Phase 8: Admin Course Library', () => {
       await page.waitForLoadState('networkidle')
 
       // Click on a course
-      const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"]').first()
+      const courseCard = page.locator('[data-testid="course-card"], [data-testid="course-row"], .course-item').first()
       if (await courseCard.isVisible()) {
         await courseCard.click()
         await page.waitForTimeout(500)
 
         // Look for delete tee button
         const deleteTeeButton = page.locator('[data-testid="delete-tee-button"], button:has-text("Delete Tee")').first()
-        if (await deleteTeeButton.isVisible({ timeout: 5000 })) {
+        if (await deleteTeeButton.isVisible({ timeout: 5000 }).catch(() => false)) {
           await deleteTeeButton.click()
 
           // Should show confirmation

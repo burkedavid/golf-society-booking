@@ -240,26 +240,125 @@ Below is a list of critical and high-value recommendations for improving the sec
 
 ```bash
 # Development
-npm run dev          # Start development server
+npm run dev          # Start development server (uses Neon test DB)
+npm run dev:local    # Start with local Docker PostgreSQL
 npm run build        # Build for production (includes DB setup and seeding)
 npm run start        # Start production server
 
-# Database
+# Database (Neon - default)
 npm run db:push      # Update database schema
 npm run db:seed      # Seed database with sample data and menu options
+npm run db:seed:test # Seed with E2E test users (30 test members)
 npm run db:studio    # Open Prisma Studio (database GUI)
+npm run db:migrate   # Deploy migrations
+
+# Database (Local Docker)
+npm run db:push:local    # Update schema on local Docker DB
+npm run db:seed:local    # Seed local Docker DB with test data
+npm run db:studio:local  # Open Prisma Studio for local DB
+npm run db:migrate:local # Deploy migrations to local DB
+npm run db:setup:local   # Full setup: start Docker + push schema + seed
+
+# Docker Management
+npm run docker:up    # Start local PostgreSQL container
+npm run docker:down  # Stop local PostgreSQL container
+npm run docker:reset # Reset Docker (removes all data)
 
 # Code Quality
 npm run lint         # Run ESLint
 npm run type-check   # Run TypeScript checks
 
 # E2E Testing (Playwright)
-npm run test:e2e          # Run all E2E tests headlessly
+npm run test:e2e          # Run tests against Neon test DB
+npm run test:e2e:local    # Run tests against local Docker DB
 npm run test:e2e:ui       # Open Playwright UI for interactive testing
 npm run test:e2e:headed   # Run tests with visible browser
 npm run test:e2e:debug    # Debug mode with step-through
 npm run test:e2e:mobile   # Run mobile viewport tests only
 npm run test:e2e:report   # View HTML test report
+```
+
+## 🐳 Local Docker Database
+
+For faster development and testing, you can run a local PostgreSQL database instead of using Neon.
+
+### Prerequisites
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running
+
+### Quick Start (Local Docker)
+
+```bash
+# 1. Install dotenv-cli (first time only)
+npm install
+
+# 2. Start Docker and set up local database
+npm run db:setup:local
+
+# 3. Start development server with local DB
+npm run dev:local
+```
+
+### Switching Between Databases
+
+| Task | Neon (Test DB) | Local Docker |
+|------|----------------|--------------|
+| Start dev server | `npm run dev` | `npm run dev:local` |
+| Push schema | `npm run db:push` | `npm run db:push:local` |
+| Run migrations | `npm run db:migrate` | `npm run db:migrate:local` |
+| Seed database | `npm run db:seed:test` | `npm run db:seed:local` |
+| Open Prisma Studio | `npm run db:studio` | `npm run db:studio:local` |
+| Run E2E tests | `npm run test:e2e` | `npm run test:e2e:local` |
+
+### Environment Files
+
+| File | Purpose | Committed? |
+|------|---------|------------|
+| `.env.local` | Neon test database (your dev DB) | No (gitignored) |
+| `.env.docker` | Local Docker PostgreSQL | Yes (safe - localhost only) |
+| `.env.example` | Template for new developers | Yes |
+
+### Docker Database Details
+
+- **Container**: `golf-society-test-db`
+- **Port**: 5434 (avoids conflict with local PostgreSQL on 5432)
+- **Database**: `golf_society_test`
+- **User/Password**: `postgres/postgres`
+- **Data**: Persisted in Docker volume `golf_test_data`
+
+### Test Users (After Seeding)
+
+Both databases use the same test credentials:
+
+| User | Email | Password |
+|------|-------|----------|
+| Admin | `admin@irishgolfsocietyscotland.com` | `xaxvac-xAdwym-nowze3` |
+| Test Members (30) | `testmember1@test.com` - `testmember30@test.com` | `TestPassword123` |
+| Demo Member | `seamus@email.com` | `member123` |
+
+### Workflow Examples
+
+**Daily Development (Neon)**:
+```bash
+npm run dev              # Uses your Neon test DB
+```
+
+**Fast Local Testing**:
+```bash
+npm run docker:up        # Start PostgreSQL container
+npm run dev:local        # Use local DB (faster, offline capable)
+```
+
+**Running E2E Tests Locally**:
+```bash
+npm run docker:up                    # Ensure Docker is running
+npm run db:setup:local               # Fresh database with test data
+npm run test:e2e:local               # Run all E2E tests
+```
+
+**Reset Local Database**:
+```bash
+npm run docker:reset                 # Wipe and restart container
+npm run db:push:local && npm run db:seed:local  # Re-setup
 ```
 
 ## 🎭 E2E Testing with Playwright

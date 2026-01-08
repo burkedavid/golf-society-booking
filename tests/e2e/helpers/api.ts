@@ -34,6 +34,13 @@ export interface TestMember {
   memberNumber: string
 }
 
+export interface TestCourse {
+  id: string
+  name: string
+  location?: string | null
+  tees?: any[]
+}
+
 /**
  * Get authenticated API request context from browser context
  */
@@ -360,6 +367,74 @@ export async function searchMembers(
   }
 
   return await response.json()
+}
+
+// ============================================
+// COURSE HELPERS
+// ============================================
+
+export interface CreateCourseOptions {
+  name?: string
+  location?: string
+}
+
+/**
+ * Create a test course via admin API
+ */
+export async function createTestCourse(
+  context: BrowserContext,
+  options: CreateCourseOptions = {}
+): Promise<TestCourse> {
+  const api = getApiContext(context)
+  const timestamp = Date.now()
+
+  const courseData = {
+    name: options.name || `E2E Test Course ${timestamp}`,
+    location: options.location || 'Test Location, Scotland'
+  }
+
+  const response = await api.post('/api/admin/courses', {
+    data: courseData
+  })
+
+  if (!response.ok()) {
+    const error = await response.text()
+    throw new Error(`Failed to create test course: ${error}`)
+  }
+
+  const result = await response.json()
+  return result.course // API returns { course: {...} }
+}
+
+/**
+ * Delete a test course via admin API
+ */
+export async function deleteTestCourse(
+  context: BrowserContext,
+  courseId: string
+): Promise<void> {
+  const api = getApiContext(context)
+
+  const response = await api.delete(`/api/admin/courses/${courseId}`)
+
+  if (!response.ok()) {
+    console.warn(`Failed to delete course ${courseId}: ${await response.text()}`)
+  }
+}
+
+/**
+ * Get all courses via admin API
+ */
+export async function getCourses(context: BrowserContext): Promise<TestCourse[]> {
+  const api = getApiContext(context)
+  const response = await api.get('/api/admin/courses')
+
+  if (!response.ok()) {
+    throw new Error(`Failed to get courses: ${await response.text()}`)
+  }
+
+  const result = await response.json()
+  return result.courses // API returns { courses: [...] }
 }
 
 // ============================================

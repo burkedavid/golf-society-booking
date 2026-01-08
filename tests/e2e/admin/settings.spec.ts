@@ -7,17 +7,55 @@
  * - Help page
  * - Edge cases and error handling
  * - Mobile responsiveness
+ *
+ * NOTE: Tests create their own data via API and clean up after themselves.
+ * They do NOT rely on seeded/existing data.
  */
 
 import { test, expect, BrowserContext } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { createTestMember, deleteTestMember, TestMember } from '../helpers/api'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const authDir = path.join(__dirname, '../../.auth')
 
 test.describe('Phase 9: System Settings & Edge Cases', () => {
+  // Test members created for directory tests
+  let testMembers: TestMember[] = []
+  let adminContext: BrowserContext
+
+  test.beforeAll(async ({ browser }) => {
+    // Create admin context for API calls
+    adminContext = await browser.newContext({
+      storageState: path.join(authDir, 'admin.json')
+    })
+
+    // Create test members for directory tests
+    const member1 = await createTestMember(adminContext, {
+      name: 'E2E Directory Test User',
+      email: `e2e-directory-${Date.now()}@test.com`,
+      handicap: 15
+    })
+    testMembers.push(member1)
+
+    const member2 = await createTestMember(adminContext, {
+      name: 'E2E Search Test Member',
+      email: `e2e-search-${Date.now()}@test.com`,
+      handicap: 18
+    })
+    testMembers.push(member2)
+  })
+
+  test.afterAll(async () => {
+    // Clean up test members
+    for (const member of testMembers) {
+      await deleteTestMember(adminContext, member.id)
+    }
+    testMembers = []
+    await adminContext.close()
+  })
 
   // ============================================
   // SYSTEM SETTINGS
@@ -48,7 +86,7 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
 
       // Look for registration toggle
       const registrationToggle = page.locator('[data-testid="registration-toggle"]').or(page.locator('text=/registration|sign.*up/i'))
-      if (await registrationToggle.isVisible({ timeout: 5000 })) {
+      if (await registrationToggle.isVisible({ timeout: 5000 }).catch(() => false)) {
         await expect(registrationToggle.first()).toBeVisible()
       }
 
@@ -65,7 +103,7 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
 
       // Check for signup tab
       const signupTab = page.locator('[data-testid="signup-tab-button"]')
-      const isVisible = await signupTab.isVisible({ timeout: 5000 })
+      const isVisible = await signupTab.isVisible({ timeout: 5000 }).catch(() => false)
 
       // Either visible or not based on setting
       if (isVisible) {
@@ -97,7 +135,7 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       await context.close()
     })
 
-    test('should show member contact information', async ({ browser }) => {
+    test('should show member entries in directory', async ({ browser }) => {
       const context = await browser.newContext({
         storageState: path.join(authDir, 'member.json')
       })
@@ -106,8 +144,9 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       await page.goto('/member/directory')
       await page.waitForLoadState('networkidle')
 
-      // Should show member entries - look for email addresses or member cards
+      // Should show member entries - look for our test member or any member cards
       const memberEntry = page.locator('[data-testid="directory-entry"]')
+        .or(page.locator('text=/E2E Directory/i'))
         .or(page.locator('text=/@.*\\.com/i'))
         .or(page.locator('[class*="card"]'))
       await expect(memberEntry.first()).toBeVisible({ timeout: 10000 })
@@ -115,7 +154,7 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       await context.close()
     })
 
-    test('should search directory', async ({ browser }) => {
+    test('should search directory for test member', async ({ browser }) => {
       const context = await browser.newContext({
         storageState: path.join(authDir, 'member.json')
       })
@@ -126,12 +165,13 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
 
       // Look for search input
       const searchInput = page.locator('[data-testid="directory-search"], input[placeholder*="search" i]')
-      if (await searchInput.isVisible()) {
-        await searchInput.fill('test')
+      if (await searchInput.isVisible({ timeout: 5000 }).catch(() => false)) {
+        // Search for our test member
+        await searchInput.fill('E2E Directory')
         await page.waitForTimeout(500)
 
-        // Results should filter
-        await page.waitForLoadState('networkidle')
+        // Should find the test member
+        await expect(page.locator('text=/E2E Directory/i').first()).toBeVisible({ timeout: 5000 })
       }
 
       await context.close()
@@ -370,7 +410,7 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
 
       // Click on first outing if available
       const outingCard = page.locator('[data-testid="outing-card"], [data-testid="event-card"]').first()
-      if (await outingCard.isVisible({ timeout: 5000 })) {
+      if (await outingCard.isVisible({ timeout: 5000 }).catch(() => false)) {
         await outingCard.click()
 
         // Should load booking page in mobile view
@@ -432,7 +472,7 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
 
       // Should show bottom nav with member items
       const bottomNav = page.locator('[data-testid="bottom-nav"]')
-      if (await bottomNav.isVisible({ timeout: 5000 })) {
+      if (await bottomNav.isVisible({ timeout: 5000 }).catch(() => false)) {
         // Check for expected nav items
         await expect(page.locator('text=/home|dashboard/i').first()).toBeVisible()
         await expect(page.locator('text=/matchplay|competition/i').first()).toBeVisible()
@@ -455,7 +495,7 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
 
       // Should show admin bottom nav
       const bottomNav = page.locator('[data-testid="admin-bottom-nav"]')
-      if (await bottomNav.isVisible({ timeout: 5000 })) {
+      if (await bottomNav.isVisible({ timeout: 5000 }).catch(() => false)) {
         // Check for expected admin nav items
         await expect(page.locator('text=/home|dashboard/i').first()).toBeVisible()
         await expect(page.locator('text=/member/i').first()).toBeVisible()
@@ -477,7 +517,7 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
 
       // The home/dashboard nav item should have active styling
       const activeNavItem = page.locator('[data-testid="nav-home"].active, [data-testid="nav-home"][aria-current="page"]')
-      if (await activeNavItem.isVisible({ timeout: 3000 })) {
+      if (await activeNavItem.isVisible({ timeout: 3000 }).catch(() => false)) {
         await expect(activeNavItem).toBeVisible()
       }
 

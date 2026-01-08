@@ -69,6 +69,7 @@ export function ProfileAvatar({ user, size = 'md', className, onClick }: Profile
   if (user.profileImageUrl) {
     return (
       <div
+        data-testid="profile-avatar"
         className={cn(
           'relative rounded-full overflow-hidden flex-shrink-0',
           sizeClasses[size],
@@ -91,12 +92,14 @@ export function ProfileAvatar({ user, size = 'md', className, onClick }: Profile
 
   // Fallback to initials with gradient
   return (
-    <div className={cn(
-      'rounded-full flex items-center justify-center font-bold text-white flex-shrink-0',
-      `bg-gradient-to-br ${gradient}`,
-      sizeClasses[size],
-      className
-    )}>
+    <div
+      data-testid="profile-avatar"
+      className={cn(
+        'rounded-full flex items-center justify-center font-bold text-white flex-shrink-0',
+        `bg-gradient-to-br ${gradient}`,
+        sizeClasses[size],
+        className
+      )}>
       {initials}
     </div>
   )
