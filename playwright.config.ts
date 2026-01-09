@@ -6,8 +6,10 @@ import { fileURLToPath } from 'url'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-// Load test environment variables (try .env.test.local first, then .env.docker as fallback)
-// Note: when running with with-docker-env.cjs, env vars are already in process.env
+// Load test environment variables
+// .env.test.local contains Docker DATABASE_URL and test credentials
+// .env.docker is fallback with same values
+// NEXTAUTH_SECRET must match across all envs for auth state to work
 dotenv.config({ path: path.resolve(__dirname, '.env.test.local') })
 dotenv.config({ path: path.resolve(__dirname, '.env.docker') })
 
@@ -88,10 +90,14 @@ export default defineConfig({
   ],
 
   /* Run your local dev server before starting the tests */
+  /* Webserver uses DATABASE_URL from .env.test.local (loaded above) */
   webServer: {
     command: 'npm run dev',
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,
+    env: {
+      ...process.env,
+    },
   },
 })

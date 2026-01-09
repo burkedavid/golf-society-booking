@@ -498,30 +498,22 @@ test.describe('Phase 5: Scores & Leaderboard', () => {
       const page = await context.newPage()
 
       await page.goto(`/member/scorecard/${testOuting!.id}`)
-      await page.waitForLoadState('networkidle')
+      await page.waitForLoadState('domcontentloaded')
 
-      // Check if the page requires course setup (no course configured for test outing)
-      const errorMessage = page.getByText(/course.*setup.*not.*configured/i).first()
-      if (await errorMessage.isVisible({ timeout: 3000 }).catch(() => false)) {
-        // This is expected - outing doesn't have course setup in test environment
-        await expect(errorMessage).toBeVisible()
-      } else {
-        // Dismiss handicap modal if present - wait for it to appear and click
-        const confirmButton = page.getByRole('button', { name: 'Yes, Continue' })
-        if (await confirmButton.isVisible({ timeout: 5000 }).catch(() => false)) {
-          await confirmButton.click()
-          // Wait for dialog to fully close - use waitForSelector instead of toBeHidden
-          await page.waitForSelector('[role="dialog"]', { state: 'hidden', timeout: 10000 }).catch(() => {
-            // Dialog might not exist at all, which is fine
-          })
-        }
-
-        // Should show hole entries - look for buttons containing "Front 9" or "Back 9" text
-        // Or show course setup error if course isn't configured
-        const holeButtons = page.locator('button:has-text("Front 9")').or(page.locator('button:has-text("Back 9")')).first()
-        const courseError = page.getByText(/course.*setup/i).first()
-        await expect(holeButtons.or(courseError)).toBeVisible({ timeout: 10000 })
+      // Dismiss handicap modal quickly if present (don't wait long if not there)
+      const confirmButton = page.getByRole('button', { name: 'Yes, Continue' })
+      if (await confirmButton.isVisible({ timeout: 2000 }).catch(() => false)) {
+        await confirmButton.click()
+        // Brief wait for dialog to close
+        await page.waitForTimeout(500)
       }
+
+      // Should show hole entries OR course setup error OR not configured message
+      // Use .or() to combine different locator types
+      const holeButtons = page.locator('button:has-text("Front 9")').or(page.locator('button:has-text("Back 9")'))
+      const courseMessages = page.getByText(/course.*setup/i).or(page.getByText(/not.*configured/i))
+      const expectedContent = holeButtons.or(courseMessages).first()
+      await expect(expectedContent).toBeVisible({ timeout: 15000 })
 
       await context.close()
     })

@@ -51,11 +51,11 @@ test.describe('Phase 3: Admin Outing Management', () => {
       await page.goto('/admin/dashboard')
       await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 15000 })
 
-      // Click create outing link and wait for navigation
-      await Promise.all([
-        page.waitForURL(/\/admin\/outings\/create/, { timeout: 10000 }),
-        page.locator('[data-testid="create-outing-link"]').click()
-      ])
+      // Click create outing link
+      await page.locator('[data-testid="create-outing-link"]').click()
+
+      // Wait for URL to change (Next.js client-side navigation)
+      await expect(page).toHaveURL(/\/admin\/outings\/create/, { timeout: 15000 })
 
       await context.close()
     })

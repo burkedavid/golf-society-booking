@@ -5,14 +5,8 @@ End-to-end tests using Playwright for the Golf Society Booking application.
 ## Quick Start
 
 ```bash
-# Run all tests
+# Run ALL E2E tests
 npx playwright test
-
-# Run specific folder
-npx playwright test tests/e2e/auth/
-npx playwright test tests/e2e/admin/
-npx playwright test tests/e2e/member/
-npx playwright test tests/e2e/scores/
 
 # Run specific test file
 npx playwright test tests/e2e/scores/scorecard-flow.spec.ts
@@ -28,6 +22,43 @@ npx playwright test --reporter=list
 
 # View test report
 npx playwright show-report
+```
+
+## Database Configuration
+
+Tests use the `DATABASE_URL` from `.env.test.local`. The webserver runs normally with `npm run dev`.
+
+### Setup
+
+1. **Playwright loads** `.env.test.local` at startup
+2. **Webserver starts** with those environment variables
+3. **Tests run** against whichever database is configured
+
+### Switching Between Docker and Neon
+
+Edit `.env.test.local` to point to the database you want:
+
+```env
+# For Docker (local development)
+DATABASE_URL="postgresql://postgres:postgres@localhost:5434/golf_society_test"
+
+# For Neon (cloud)
+DATABASE_URL="postgresql://user:pass@host.neon.tech/dbname"
+```
+
+**Important:** All env files must use the **same NEXTAUTH_SECRET** for auth state to work:
+```
+NEXTAUTH_SECRET="REDACTED"
+```
+
+### After Switching Databases
+
+```bash
+# Clear auth state (different databases have different users)
+rm -rf tests/.auth/*.json
+
+# Run tests
+npx playwright test
 ```
 
 ## Folder Structure
@@ -320,6 +351,19 @@ If you see errors like "Outing not found" or "Course not found" during parallel 
 1. Remove `cleanupOrphaned*` calls from `beforeAll` hooks
 2. Only clean up your own test data in `afterAll`
 3. Use unique names with timestamps: `uniqueName('E2E Test')`
+
+### Flaky tests under parallel execution
+Some tests pass individually but fail when run in parallel due to resource contention:
+```bash
+# Run with retries for flaky tests
+npx playwright test --retries=1
+
+# Run single worker to avoid parallel conflicts
+npx playwright test --workers=1
+
+# Run specific flaky test file in isolation
+npx playwright test tests/e2e/scores/leaderboard.spec.ts
+```
 
 ### beforeAll timeout exceeded
 Add `test.setTimeout()` at the start of `beforeAll`:

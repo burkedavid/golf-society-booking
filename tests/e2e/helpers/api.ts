@@ -473,16 +473,46 @@ export async function createTestMember(
     handicap: options.handicap ?? 18
   }
 
-  const response = await api.post('/api/admin/members', {
-    data: memberData
-  })
+  // Retry logic for transient failures (race conditions, etc.)
+  const MAX_RETRIES = 3
+  let lastError: Error | null = null
 
-  if (!response.ok()) {
-    const error = await response.text()
-    throw new Error(`Failed to create test member: ${error}`)
+  for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
+    try {
+      const response = await api.post('/api/admin/members', {
+        data: memberData
+      })
+
+      if (response.ok()) {
+        return await response.json()
+      }
+
+      const errorText = await response.text()
+
+      // If it's a unique constraint violation on email, use a different email
+      if (response.status() === 400 && errorText.includes('Email already exists')) {
+        memberData.email = `testuser${timestamp}-${attempt + 1}@test.com`
+        continue
+      }
+
+      // For 500 errors, retry after a short delay
+      if (response.status() === 500 && attempt < MAX_RETRIES - 1) {
+        console.log(`createTestMember attempt ${attempt + 1} failed with 500, retrying...`)
+        await new Promise(r => setTimeout(r, 500 * (attempt + 1)))
+        continue
+      }
+
+      throw new Error(`Failed to create test member: ${errorText}`)
+    } catch (error) {
+      lastError = error as Error
+      if (attempt < MAX_RETRIES - 1) {
+        await new Promise(r => setTimeout(r, 500 * (attempt + 1)))
+        continue
+      }
+    }
   }
 
-  return await response.json()
+  throw lastError || new Error('Failed to create test member after retries')
 }
 
 /**

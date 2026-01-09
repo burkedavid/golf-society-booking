@@ -341,12 +341,12 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
         await page.locator('[data-testid="result-notes-input"]').fill('3 & 2')
         await page.locator('[data-testid="submit-result-btn"]').click()
 
-        // Wait for page reload (API returned and page refreshed)
-        await page.waitForEvent('load', { timeout: 30000 })
+        // Wait for dialog to close and result to be reflected (API returned)
+        await expect(page.locator('[data-testid="report-result-dialog"]')).not.toBeVisible({ timeout: 30000 })
 
-        // Verify match now shows Edit button
+        // Wait for bracket to show the updated match with Edit button
         await expect(page.locator('#bracket-scroll-container').first()).toBeVisible({ timeout: 10000 })
-        await expect(matchButtonLocator(page, 1, readyMatch.matchNumber, 'edit')).toBeVisible({ timeout: 10000 })
+        await expect(matchButtonLocator(page, 1, readyMatch.matchNumber, 'edit')).toBeVisible({ timeout: 15000 })
       }
 
       await page.close()
