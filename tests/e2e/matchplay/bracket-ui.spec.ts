@@ -390,13 +390,19 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
 
         if (readyMatch) {
           await goToBracket(page, competition.id)
-          await matchLocator(page, 1, readyMatch.matchNumber).click()
+          await page.waitForLoadState('networkidle')
+
+          const matchEl = matchLocator(page, 1, readyMatch.matchNumber)
+          await expect(matchEl).toBeVisible({ timeout: 5000 })
+          await matchEl.click()
 
           const dialog = page.locator('[data-testid="report-result-dialog"]')
           if (await dialog.isVisible({ timeout: 3000 })) {
             await page.locator('[data-testid="winner-option-player1"]').click()
             await page.locator('[data-testid="submit-result-btn"]').click()
             await page.waitForURL(/.*#bracket/, { timeout: 15000 })
+            // Wait for page to stabilize after result submission
+            await page.waitForLoadState('networkidle')
           }
         } else {
           hasReadyMatches = false

@@ -51,10 +51,11 @@ test.describe('Phase 3: Admin Outing Management', () => {
       await page.goto('/admin/dashboard')
       await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 15000 })
 
-      // Click create outing link
-      await page.click('[data-testid="create-outing-link"]')
-
-      await expect(page).toHaveURL(/\/admin\/outings\/create/)
+      // Click create outing link and wait for navigation
+      await Promise.all([
+        page.waitForURL(/\/admin\/outings\/create/, { timeout: 10000 }),
+        page.locator('[data-testid="create-outing-link"]').click()
+      ])
 
       await context.close()
     })
@@ -394,12 +395,15 @@ test.describe('Phase 3: Admin Outing Management', () => {
 
       await page.click('[data-testid="delete-outing-button"]')
 
-      // Confirm deletion
+      // Wait for confirm dialog to appear
       const confirmButton = page.locator('[data-testid="confirm-delete-button"]')
-      await confirmButton.click()
+      await expect(confirmButton).toBeVisible({ timeout: 5000 })
 
-      // Should redirect to dashboard (may include ?deleted=true query param)
-      await page.waitForURL(/\/admin\/dashboard/, { timeout: 15000 })
+      // Click confirm and wait for redirect
+      await Promise.all([
+        page.waitForURL(/\/admin\/dashboard/, { timeout: 15000 }),
+        confirmButton.click()
+      ])
 
       // Outing should not appear on dashboard
       await expect(page.locator(`text=${testOuting.name}`)).not.toBeVisible()

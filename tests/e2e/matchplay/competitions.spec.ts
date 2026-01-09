@@ -495,9 +495,11 @@ test.describe('Phase 6: Matchplay Competitions', () => {
       const enterButton = page.locator('[data-testid="enter-competition"], button:has-text("Enter")').first()
       if (await enterButton.isVisible()) {
         await enterButton.click()
+        await page.waitForLoadState('networkidle')
 
-        // Should show confirmation or update entry status
-        await expect(page.locator('text=/entered|withdraw|confirmed/i').first()).toBeVisible({ timeout: 10000 })
+        // Should show confirmation or update entry status (Entered text or Withdraw button)
+        const enteredIndicator = page.getByText(/entered|withdraw|confirmed/i).first()
+        await expect(enteredIndicator).toBeVisible({ timeout: 10000 })
       }
 
       await context.close()

@@ -503,6 +503,7 @@ test.describe('Matchplay Full Tournament Tests', () => {
     })
 
     test('should complete a full 16-player tournament', async () => {
+      test.setTimeout(300000) // 5 minutes for complex tournament
       const members = availableTestMembers.slice(0, 16)
       competition = await createCompetition(api, uniqueName('16-Player Tournament'))
 
