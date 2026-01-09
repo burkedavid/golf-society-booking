@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
+import { parseDeadlineDate } from '@/lib/utils'
 
 export async function PUT(
   request: NextRequest,
@@ -100,12 +101,12 @@ export async function PUT(
         capacity: parseInt(capacity),
         memberPrice: memberPrice !== undefined && memberPrice !== null && memberPrice !== '' ? parseFloat(memberPrice) : null,
         guestPrice: guestPrice !== undefined && guestPrice !== null && guestPrice !== '' ? parseFloat(guestPrice) : null,
-        registrationDeadline: registrationDeadline ? new Date(registrationDeadline) : null,
+        registrationDeadline: parseDeadlineDate(registrationDeadline),
         mealOrderingEnabled: mealOrderingEnabled !== undefined ? mealOrderingEnabled : existingOuting.mealOrderingEnabled,
-        mealOrderingDeadline: mealOrderingDeadline ? new Date(mealOrderingDeadline) : null,
+        mealOrderingDeadline: parseDeadlineDate(mealOrderingDeadline),
         guestsEnabled: guestsEnabled !== undefined ? guestsEnabled : existingOuting.guestsEnabled,
         allowMemberScoreEntry: allowMemberScoreEntry !== undefined ? allowMemberScoreEntry : existingOuting.allowMemberScoreEntry,
-        memberEntryDeadline: memberEntryDeadline ? new Date(memberEntryDeadline) : existingOuting.memberEntryDeadline
+        memberEntryDeadline: parseDeadlineDate(memberEntryDeadline) || existingOuting.memberEntryDeadline
       }
     })
 

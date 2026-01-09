@@ -123,9 +123,15 @@ export default async function Dashboard() {
 
   // Separate upcoming and past outings, excluding ones the user has already booked
   // Also hide cancelled events from members
+  // Compare dates only (ignore time) to include today's events
+  const todayStart = new Date(now)
+  todayStart.setHours(0, 0, 0, 0)
+
   const upcomingOutings = allOutings
     .filter(outing => {
-      const isUpcoming = new Date(outing.date) >= now
+      const outingDate = new Date(outing.date)
+      outingDate.setHours(0, 0, 0, 0)
+      const isUpcoming = outingDate >= todayStart // Today's events are still "upcoming"
       const notBooked = !bookedOutingIds.has(outing.id)
       const notCancelled = outing.status !== 'cancelled'
 
@@ -149,7 +155,12 @@ export default async function Dashboard() {
   const availableOutings = upcomingOutings.filter(outing => outing.status === 'open')
   const comingSoonOutings = upcomingOutings.filter(outing => outing.status === 'draft')
 
-  const pastOutings = allOutings.filter(outing => new Date(outing.date) < now).slice(0, 5) // Limit to last 5 past events
+  // Past outings are ones before today (date comparison only)
+  const pastOutings = allOutings.filter(outing => {
+    const outingDate = new Date(outing.date)
+    outingDate.setHours(0, 0, 0, 0)
+    return outingDate < todayStart
+  }).slice(0, 5) // Limit to last 5 past events
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">

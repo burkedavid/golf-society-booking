@@ -42,6 +42,28 @@ export function safeJsonParse<T>(jsonString: string | null | undefined, fallback
   }
 }
 
+/**
+ * Parse deadline date strings and ensure they include end of day (23:59:59)
+ * This allows bookings/entries until 11:59:59 PM on the deadline day
+ *
+ * @param dateString - ISO date string or date-only string (e.g., "2026-01-09")
+ * @returns Date object set to end of day, or null if invalid
+ */
+export function parseDeadlineDate(dateString: string | null | undefined): Date | null {
+  if (!dateString) return null
+
+  const date = new Date(dateString)
+  if (isNaN(date.getTime())) return null
+
+  // If the time is exactly midnight (00:00:00), set it to end of day
+  // This handles date-only strings like "2026-01-09"
+  if (date.getHours() === 0 && date.getMinutes() === 0 && date.getSeconds() === 0) {
+    date.setHours(23, 59, 59, 999)
+  }
+
+  return date
+}
+
 // Generic error handler for API responses
 export function handleApiError(error: unknown): { message: string; status: number } {
   if (error instanceof Error) {

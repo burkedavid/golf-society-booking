@@ -169,11 +169,12 @@ export async function GET(
     const effectiveCut = member ? await getEffectiveCut(member.id) : 0
 
     // Calculate playing handicap from member's handicap index (adjusted for any cut)
+    // Use consistent fallback logic with PUT/POST endpoints for null courseRating/slopeRating
     const memberHandicapIndex = (member?.handicap || 0) - effectiveCut
     const calculatedPlayingHandicap = calculatePlayingHandicap(
       memberHandicapIndex,
-      tee.courseRating,
-      tee.slopeRating,
+      tee.courseRating || tee.par,
+      tee.slopeRating || 113,
       tee.par
     )
 

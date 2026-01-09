@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
+import { parseDeadlineDate } from '@/lib/utils'
 import { z } from 'zod'
 
 const menuOptionSchema = z.object({
@@ -28,6 +29,7 @@ const createOutingSchema = z.object({
   mealOrderingEnabled: z.boolean().optional().default(false),
   mealOrderingDeadline: z.string().optional(),
   allowMemberScoreEntry: z.boolean().optional().default(false),
+  memberEntryDeadline: z.string().optional(),
   starterOptions: z.array(menuOptionSchema).optional(),
   mainCourseOptions: z.array(menuOptionSchema).optional(),
   dessertOptions: z.array(menuOptionSchema).optional()
@@ -62,10 +64,11 @@ export async function POST(request: NextRequest) {
           maxGuests: validatedData.maxGuests,
           guestsEnabled: validatedData.guestsEnabled ?? true,
           guestLabel: validatedData.guestLabel,
-          registrationDeadline: validatedData.registrationDeadline ? new Date(validatedData.registrationDeadline) : null,
+          registrationDeadline: parseDeadlineDate(validatedData.registrationDeadline),
           mealOrderingEnabled: validatedData.mealOrderingEnabled || false,
-          mealOrderingDeadline: validatedData.mealOrderingDeadline ? new Date(validatedData.mealOrderingDeadline) : null,
-          allowMemberScoreEntry: validatedData.allowMemberScoreEntry || false
+          mealOrderingDeadline: parseDeadlineDate(validatedData.mealOrderingDeadline),
+          allowMemberScoreEntry: validatedData.allowMemberScoreEntry || false,
+          memberEntryDeadline: parseDeadlineDate(validatedData.memberEntryDeadline)
         }
       })
 

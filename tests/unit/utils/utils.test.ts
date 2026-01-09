@@ -4,6 +4,7 @@ import {
   formatDateUK,
   safeJsonParse,
   handleApiError,
+  parseDeadlineDate,
 } from '@/lib/utils'
 
 // ============================================
@@ -344,6 +345,109 @@ describe('handleApiError', () => {
         message: 'Internal server error',
         status: 500
       })
+    })
+  })
+})
+
+// ============================================
+// parseDeadlineDate() - Deadline Date Parsing
+// ============================================
+
+describe('parseDeadlineDate', () => {
+  describe('null/undefined handling', () => {
+    it('returns null for null input', () => {
+      expect(parseDeadlineDate(null)).toBeNull()
+    })
+
+    it('returns null for undefined input', () => {
+      expect(parseDeadlineDate(undefined)).toBeNull()
+    })
+
+    it('returns null for empty string', () => {
+      expect(parseDeadlineDate('')).toBeNull()
+    })
+  })
+
+  describe('date-only strings (end of day conversion)', () => {
+    it('converts date-only string to end of day (23:59:59)', () => {
+      const result = parseDeadlineDate('2026-01-09')
+      expect(result).not.toBeNull()
+      expect(result!.getHours()).toBe(23)
+      expect(result!.getMinutes()).toBe(59)
+      expect(result!.getSeconds()).toBe(59)
+    })
+
+    it('preserves the correct date', () => {
+      const result = parseDeadlineDate('2026-01-09')
+      expect(result!.getFullYear()).toBe(2026)
+      expect(result!.getMonth()).toBe(0) // January is 0
+      expect(result!.getDate()).toBe(9)
+    })
+
+    it('handles different date formats', () => {
+      // ISO format YYYY-MM-DD
+      const result = parseDeadlineDate('2025-12-25')
+      expect(result!.getDate()).toBe(25)
+      expect(result!.getMonth()).toBe(11) // December
+      expect(result!.getHours()).toBe(23)
+    })
+  })
+
+  describe('datetime strings (preserve time)', () => {
+    it('preserves existing time if not midnight', () => {
+      const result = parseDeadlineDate('2026-01-09T14:30:00')
+      expect(result!.getHours()).toBe(14)
+      expect(result!.getMinutes()).toBe(30)
+    })
+
+    it('preserves 23:59:59 time', () => {
+      const result = parseDeadlineDate('2026-01-09T23:59:59')
+      expect(result!.getHours()).toBe(23)
+      expect(result!.getMinutes()).toBe(59)
+      expect(result!.getSeconds()).toBe(59)
+    })
+
+    it('converts midnight datetime to end of day', () => {
+      // T00:00:00 is midnight - should be converted to end of day
+      const result = parseDeadlineDate('2026-01-09T00:00:00')
+      expect(result!.getHours()).toBe(23)
+      expect(result!.getMinutes()).toBe(59)
+    })
+  })
+
+  describe('invalid dates', () => {
+    it('returns null for invalid date string', () => {
+      expect(parseDeadlineDate('not-a-date')).toBeNull()
+    })
+
+    it('returns null for malformed date', () => {
+      expect(parseDeadlineDate('2026-13-45')).toBeNull() // Invalid month/day
+    })
+  })
+
+  describe('real-world deadline scenarios', () => {
+    it('deadline on Jan 9th allows bookings until 11:59 PM that day', () => {
+      const deadline = parseDeadlineDate('2026-01-09')
+      const bookingTime = new Date('2026-01-09T23:30:00') // 11:30 PM on Jan 9th
+
+      // Booking should be allowed (bookingTime <= deadline)
+      expect(bookingTime <= deadline!).toBe(true)
+    })
+
+    it('deadline on Jan 9th blocks bookings after midnight', () => {
+      const deadline = parseDeadlineDate('2026-01-09')
+      const bookingTime = new Date('2026-01-10T00:01:00') // 12:01 AM on Jan 10th
+
+      // Booking should be blocked (bookingTime > deadline)
+      expect(bookingTime > deadline!).toBe(true)
+    })
+
+    it('deadline at specific time blocks bookings after that time', () => {
+      // If admin sets deadline to specific time, respect it
+      const deadline = parseDeadlineDate('2026-01-09T18:00:00') // 6 PM
+      const bookingAt7PM = new Date('2026-01-09T19:00:00')
+
+      expect(bookingAt7PM > deadline!).toBe(true)
     })
   })
 })

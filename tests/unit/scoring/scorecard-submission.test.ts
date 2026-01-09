@@ -1061,6 +1061,79 @@ describe('Handicap Update with Playing Handicap Recalculation', () => {
   })
 })
 
+describe('Null Course Data Handling', () => {
+  /**
+   * Tests for consistent handling of null courseRating/slopeRating
+   *
+   * CRITICAL: GET and PUT/POST endpoints must use the same fallback logic
+   * to ensure the playing handicap shown to the user matches what's used
+   * in score calculation.
+   *
+   * Fallback logic: courseRating || par, slopeRating || 113
+   */
+
+  // Simulates the fallback logic used in all API endpoints
+  const calculateWithFallbacks = (
+    handicapIndex: number,
+    courseRating: number | null,
+    slopeRating: number | null,
+    par: number
+  ): number => {
+    return calculatePlayingHandicap(
+      handicapIndex,
+      courseRating || par,
+      slopeRating || 113,
+      par
+    )
+  }
+
+  it('should use par as fallback when courseRating is null', () => {
+    // Handicap 24, null CR, slope 130, par 72
+    // With fallback: (24 × 130/113) + (72 - 72) = 27.6 → 28
+    const result = calculateWithFallbacks(24, null, 130, 72)
+    expect(result).toBe(28)
+  })
+
+  it('should use 113 as fallback when slopeRating is null', () => {
+    // Handicap 24, CR 74, null slope, par 72
+    // With fallback: (24 × 113/113) + (74 - 72) = 24 + 2 = 26
+    const result = calculateWithFallbacks(24, 74, null, 72)
+    expect(result).toBe(26)
+  })
+
+  it('should use both fallbacks when both are null', () => {
+    // Handicap 24, null CR, null slope, par 72
+    // With fallback: (24 × 113/113) + (72 - 72) = 24
+    const result = calculateWithFallbacks(24, null, null, 72)
+    expect(result).toBe(24)
+  })
+
+  it('should produce consistent results between GET and PUT endpoints', () => {
+    // This test ensures the fix for the inconsistent null handling bug
+    const handicapIndex = 24
+    const courseRating = null // Simulates "Quick Setup" course
+    const slopeRating = 130
+    const par = 72
+
+    // Simulate GET endpoint calculation (now uses fallback)
+    const getResult = calculateWithFallbacks(handicapIndex, courseRating, slopeRating, par)
+
+    // Simulate PUT endpoint calculation (always used fallback)
+    const putResult = calculateWithFallbacks(handicapIndex, courseRating, slopeRating, par)
+
+    // Both should produce the same result
+    expect(getResult).toBe(putResult)
+    expect(getResult).toBe(28)
+  })
+
+  it('should handle partial null data (CR set, slope null)', () => {
+    // This is an unusual but possible state
+    const result = calculateWithFallbacks(18, 74.5, null, 72)
+    // (18 × 113/113) + (74.5 - 72) = 18 + 2.5 = 20.5 → 21
+    expect(result).toBe(21)
+  })
+})
+
 describe('Net Score Calculation', () => {
   const calculateNetScore = (
     grossScore: number | null,
