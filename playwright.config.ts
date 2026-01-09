@@ -90,14 +90,11 @@ export default defineConfig({
   ],
 
   /* Run your local dev server before starting the tests */
-  /* Webserver uses DATABASE_URL from .env.test.local (loaded above) */
+  /* Webserver inherits env vars from process.env (loaded via dotenv above) */
   webServer: {
     command: 'npm run dev',
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,
-    env: {
-      ...process.env,
-    },
   },
 })
