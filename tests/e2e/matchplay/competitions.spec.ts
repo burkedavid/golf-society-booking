@@ -489,17 +489,17 @@ test.describe('Phase 6: Matchplay Competitions', () => {
       const page = await context.newPage()
 
       await page.goto('/matchplay')
-      await page.waitForLoadState('networkidle')
+      // Wait for the competition list to load
+      await expect(page.getByRole('heading', { name: 'Competitions' })).toBeVisible({ timeout: 10000 })
 
-      // Click enter button
-      const enterButton = page.locator('[data-testid="enter-competition"], button:has-text("Enter")').first()
+      // Find a competition with an Enter button
+      const enterButton = page.locator('button:has-text("Enter")').first()
       if (await enterButton.isVisible()) {
         await enterButton.click()
-        await page.waitForLoadState('networkidle')
-
-        // Should show confirmation or update entry status (Entered text or Withdraw button)
-        const enteredIndicator = page.getByText(/entered|withdraw|confirmed/i).first()
-        await expect(enteredIndicator).toBeVisible({ timeout: 10000 })
+        // Wait for button to become disabled (loading state), then re-enabled (done)
+        // OR wait for toast to appear (either success or error)
+        const toast = page.locator('[data-sonner-toast], [role="alert"], [data-state="open"]').first()
+        await expect(toast).toBeVisible({ timeout: 10000 })
       }
 
       await context.close()

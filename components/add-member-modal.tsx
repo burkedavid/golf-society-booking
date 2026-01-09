@@ -15,6 +15,7 @@ import {
   DialogTrigger 
 } from '@/components/ui/dialog'
 import { UserPlus, Loader2, Mail, Phone, Trophy, Lock, User, Key, Copy, Check, MapPin, Building, Users } from 'lucide-react'
+import { useToast } from '@/components/ui/use-toast'
 
 interface AddMemberModalProps {
   onMemberAdded?: () => void
@@ -26,6 +27,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
   const router = useRouter()
+  const { toast } = useToast()
 
   const getInitialFormData = () => ({
     name: '',
@@ -61,12 +63,18 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
       })
 
       if (response.ok) {
+        const memberName = formData.name
         setIsOpen(false)
         setFormData(getInitialFormData())
-        
+
+        toast({
+          title: 'Member created',
+          description: `${memberName} has been added successfully.`
+        })
+
         // Refresh the page to show the new member
         router.refresh()
-        
+
         if (onMemberAdded) {
           onMemberAdded()
         }

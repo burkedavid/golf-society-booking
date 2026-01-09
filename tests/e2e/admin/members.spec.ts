@@ -246,8 +246,10 @@ test.describe('Phase 7: Admin Member Management', () => {
           .or(dialog.locator('button[type="submit"]'))
         await submitButton.first().click()
 
-        // Should show success or member in list
-        await expect(page.locator(`text=/created|success|E2E Test Member ${timestamp}/i`).first()).toBeVisible({ timeout: 10000 })
+        // Wait for success toast (confirms API returned) - Radix toast has data-state="open"
+        const toast = page.locator('[data-state="open"][data-swipe-direction]').first()
+        await expect(toast).toBeVisible({ timeout: 10000 })
+        await expect(toast).toContainText(/created/i)
       }
 
       await context.close()

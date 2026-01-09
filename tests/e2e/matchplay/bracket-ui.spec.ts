@@ -123,8 +123,9 @@ async function deleteCompetition(api: BrowserContext['request'], competitionId: 
 // Helper to navigate to bracket tab
 async function goToBracket(page: any, competitionId: string) {
   await page.goto(`/admin/competitions/${competitionId}#bracket`)
-  await page.waitForLoadState('networkidle')
+  // Wait for the page to load by checking for bracket tab
   const bracketTab = page.locator('button:has-text("Bracket")')
+  await expect(bracketTab).toBeVisible({ timeout: 10000 })
   await bracketTab.click()
   // Wait for bracket content to load
   await expect(page.locator('#bracket-scroll-container, [data-testid*="bracket"]').first()).toBeVisible({ timeout: 10000 })
@@ -333,18 +334,17 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
         await matchLocator(page, 1, readyMatch.matchNumber).click()
         await expect(page.locator('[data-testid="report-result-dialog"]')).toBeVisible({ timeout: 5000 })
 
-        // Select Player 1
+        // Select Player 1 and wait for button to become enabled (confirms state updated)
         await page.locator('[data-testid="winner-option-player1"]').click()
+        await expect(page.locator('[data-testid="submit-result-btn"]')).toBeEnabled({ timeout: 5000 })
+
         await page.locator('[data-testid="result-notes-input"]').fill('3 & 2')
         await page.locator('[data-testid="submit-result-btn"]').click()
 
-        // Wait for reload
-        await page.waitForURL(/.*#bracket/, { timeout: 15000 })
-        await page.waitForLoadState('networkidle')
+        // Wait for page reload (API returned and page refreshed)
+        await page.waitForEvent('load', { timeout: 30000 })
 
         // Verify match now shows Edit button
-        await page.locator('button:has-text("Bracket")').click()
-        // Wait for bracket tab content to load
         await expect(page.locator('#bracket-scroll-container').first()).toBeVisible({ timeout: 10000 })
         await expect(matchButtonLocator(page, 1, readyMatch.matchNumber, 'edit')).toBeVisible({ timeout: 10000 })
       }
@@ -366,12 +366,15 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
         await matchLocator(page, 1, readyMatch.matchNumber).click()
         await expect(page.locator('[data-testid="report-result-dialog"]')).toBeVisible({ timeout: 5000 })
 
-        // Select Player 2 this time
+        // Select Player 2 this time and wait for button to be enabled
         await page.locator('[data-testid="winner-option-player2"]').click()
+        await expect(page.locator('[data-testid="submit-result-btn"]')).toBeEnabled({ timeout: 5000 })
+
         await page.locator('[data-testid="result-notes-input"]').fill('1 up')
         await page.locator('[data-testid="submit-result-btn"]').click()
 
-        await page.waitForURL(/.*#bracket/, { timeout: 15000 })
+        // Wait for page reload
+        await page.waitForEvent('load', { timeout: 30000 })
       }
 
       await page.close()
@@ -379,6 +382,9 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
 
     test('should complete remaining Quarter-Final matches', async () => {
       const page = await adminContext.newPage()
+
+      // Navigate to bracket once at start
+      await goToBracket(page, competition.id)
 
       // Complete any remaining R1 matches
       let hasReadyMatches = true
@@ -389,28 +395,37 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
         )
 
         if (readyMatch) {
-          await goToBracket(page, competition.id)
-          await page.waitForLoadState('networkidle')
+          // Wait for bracket content to be fully loaded before proceeding
+          await expect(page.locator('#bracket-scroll-container').first()).toBeVisible({ timeout: 10000 })
 
           const matchEl = matchLocator(page, 1, readyMatch.matchNumber)
           await expect(matchEl).toBeVisible({ timeout: 5000 })
           await matchEl.click()
 
           const dialog = page.locator('[data-testid="report-result-dialog"]')
-          if (await dialog.isVisible({ timeout: 3000 })) {
-            await page.locator('[data-testid="winner-option-player1"]').click()
-            await page.locator('[data-testid="submit-result-btn"]').click()
-            await page.waitForURL(/.*#bracket/, { timeout: 15000 })
-            // Wait for page to stabilize after result submission
-            await page.waitForLoadState('networkidle')
-          }
+          await expect(dialog).toBeVisible({ timeout: 5000 })
+
+          // Wait for winner option to be visible and stable before clicking
+          const winnerOption = page.locator('[data-testid="winner-option-player1"]')
+          await expect(winnerOption).toBeVisible({ timeout: 5000 })
+          await winnerOption.click()
+
+          // Wait for button to be enabled (confirms winner selected)
+          await expect(page.locator('[data-testid="submit-result-btn"]')).toBeEnabled({ timeout: 5000 })
+          await page.locator('[data-testid="submit-result-btn"]').click()
+
+          // Wait for the full page reload to complete
+          // The component triggers window.location.reload() after 500ms
+          await page.waitForEvent('load', { timeout: 30000 })
+
+          // After reload, wait for bracket content to be visible
+          await expect(page.locator('#bracket-scroll-container').first()).toBeVisible({ timeout: 10000 })
         } else {
           hasReadyMatches = false
         }
       }
 
       // Verify all R1 matches complete
-      await goToBracket(page, competition.id)
       await expect(page.locator('[data-testid="round-nav-1"]')).toContainText('4/4', { timeout: 10000 })
 
       await page.close()
@@ -441,6 +456,9 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
     test('should complete Semi-Final matches', async () => {
       const page = await adminContext.newPage()
 
+      // Navigate to bracket once at start
+      await goToBracket(page, competition.id)
+
       // Complete R2 matches - check for both 'ready' and 'pending' status
       // (pending means players are determined but match not yet played)
       for (let matchNum = 1; matchNum <= 2; matchNum++) {
@@ -453,21 +471,32 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
         )
 
         if (match) {
-          await goToBracket(page, competition.id)
+          // Wait for bracket content to be fully loaded before proceeding
+          await expect(page.locator('#bracket-scroll-container').first()).toBeVisible({ timeout: 10000 })
+
           await matchLocator(page, 2, matchNum).click()
 
           const dialog = page.locator('[data-testid="report-result-dialog"]')
-          if (await dialog.isVisible({ timeout: 3000 })) {
-            await page.locator('[data-testid="winner-option-player1"]').click()
-            await page.locator('[data-testid="result-notes-input"]').fill(`SF Match ${matchNum}`)
-            await page.locator('[data-testid="submit-result-btn"]').click()
-            await page.waitForURL(/.*#bracket/, { timeout: 15000 })
-          }
+          await expect(dialog).toBeVisible({ timeout: 5000 })
+
+          // Wait for winner option to be visible before clicking
+          const winnerOption = page.locator('[data-testid="winner-option-player1"]')
+          await expect(winnerOption).toBeVisible({ timeout: 5000 })
+          await winnerOption.click()
+
+          await expect(page.locator('[data-testid="submit-result-btn"]')).toBeEnabled({ timeout: 5000 })
+          await page.locator('[data-testid="result-notes-input"]').fill(`SF Match ${matchNum}`)
+          await page.locator('[data-testid="submit-result-btn"]').click()
+
+          // Wait for the full page reload to complete
+          await page.waitForEvent('load', { timeout: 30000 })
+
+          // After reload, wait for bracket content to be visible
+          await expect(page.locator('#bracket-scroll-container').first()).toBeVisible({ timeout: 10000 })
         }
       }
 
       // Verify R2 complete
-      await goToBracket(page, competition.id)
       await expect(page.locator('[data-testid="round-nav-2"]')).toContainText('2/2', { timeout: 10000 })
 
       await page.close()
@@ -492,8 +521,9 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       const page = await adminContext.newPage()
       await goToBracket(page, competition.id)
 
-      // Click edit on a completed R1 match (scoped to desktop)
-      await matchButtonLocator(page, 1, 1, 'edit').click()
+      // Click edit on a completed R1 match with two players (not a BYE match)
+      // Match 1 is the BYE match, so use match 2 which has two real players
+      await matchButtonLocator(page, 1, 2, 'edit').click()
 
       await expect(page.locator('[data-testid="edit-result-dialog"]')).toBeVisible({ timeout: 5000 })
       await expect(page.locator('[data-testid="edit-winner-option-player1"]')).toBeVisible()
@@ -513,8 +543,8 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       const page = await adminContext.newPage()
       await goToBracket(page, competition.id)
 
-      // Open edit dialog (scoped to desktop)
-      await matchButtonLocator(page, 1, 1, 'edit').click()
+      // Open edit dialog for match 2 (not the BYE match)
+      await matchButtonLocator(page, 1, 2, 'edit').click()
       await expect(page.locator('[data-testid="edit-result-dialog"]')).toBeVisible({ timeout: 5000 })
 
       // Click reset
@@ -543,7 +573,8 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
       await page.locator('[data-testid="edit-result-notes-input"]').fill('Updated: 2 & 1')
       await page.locator('[data-testid="save-edit-btn"]').click()
 
-      await page.waitForURL(/.*#bracket/, { timeout: 15000 })
+      // Wait for page reload after save
+      await page.waitForEvent('load', { timeout: 30000 })
 
       await page.close()
     })
@@ -598,11 +629,17 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
         await finalReport.click()
         await expect(page.locator('[data-testid="report-result-dialog"]')).toBeVisible({ timeout: 5000 })
 
-        await page.locator('[data-testid="winner-option-player1"]').click()
+        // Wait for winner option to be visible before clicking
+        const winnerOption = page.locator('[data-testid="winner-option-player1"]')
+        await expect(winnerOption).toBeVisible({ timeout: 5000 })
+        await winnerOption.click()
+
+        await expect(page.locator('[data-testid="submit-result-btn"]')).toBeEnabled({ timeout: 5000 })
         await page.locator('[data-testid="result-notes-input"]').fill('Championship Final - 3 & 2')
         await page.locator('[data-testid="submit-result-btn"]').click()
 
-        await page.waitForURL(/.*#bracket/, { timeout: 15000 })
+        // Wait for page reload after API returns
+        await page.waitForEvent('load', { timeout: 30000 })
       }
 
       await page.close()
@@ -622,8 +659,7 @@ test.describe('Bracket UI - Comprehensive Tests', () => {
     test('should show competition status as completed', async () => {
       const page = await adminContext.newPage()
       await page.goto(`/admin/competitions/${competition.id}`)
-      await page.waitForLoadState('networkidle')
-
+      // Wait for actual content instead of networkidle
       await expect(page.locator('text=/completed/i').first()).toBeVisible({ timeout: 10000 })
 
       await page.close()
