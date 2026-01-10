@@ -503,6 +503,9 @@ test.describe('Matchplay Full Tournament Tests', () => {
     })
 
     test('should complete a full 16-player tournament', async () => {
+      // 16-player tournament needs more time: 16 entries + draw generation + 15 matches
+      test.setTimeout(300000) // 5 minutes
+
       const members = availableTestMembers.slice(0, 16)
       competition = await createCompetition(api, uniqueName('16-Player Tournament'))
 

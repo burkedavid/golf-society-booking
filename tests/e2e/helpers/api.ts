@@ -1009,3 +1009,57 @@ export function generateTestRound(
     grossScore: par // All pars
   }))
 }
+
+// ============================================
+// SYSTEM SETTINGS HELPERS
+// ============================================
+
+export interface SystemSettings {
+  registrationEnabled: boolean
+  maintenanceMode: boolean
+}
+
+/**
+ * Get current system settings
+ */
+export async function getSystemSettings(
+  context: BrowserContext
+): Promise<SystemSettings> {
+  const api = getApiContext(context)
+  const response = await api.get('/api/admin/settings')
+
+  if (!response.ok()) {
+    throw new Error(`Failed to get settings: ${await response.text()}`)
+  }
+
+  return await response.json()
+}
+
+/**
+ * Update system settings (admin only)
+ */
+export async function updateSystemSettings(
+  context: BrowserContext,
+  settings: Partial<SystemSettings>
+): Promise<SystemSettings> {
+  const api = getApiContext(context)
+  const response = await api.put('/api/admin/settings', {
+    data: settings
+  })
+
+  if (!response.ok()) {
+    throw new Error(`Failed to update settings: ${await response.text()}`)
+  }
+
+  return await response.json()
+}
+
+/**
+ * Enable or disable member registration
+ */
+export async function setRegistrationEnabled(
+  context: BrowserContext,
+  enabled: boolean
+): Promise<void> {
+  await updateSystemSettings(context, { registrationEnabled: enabled })
+}

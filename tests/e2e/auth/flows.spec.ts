@@ -9,9 +9,10 @@
  * - Profile photo upload
  */
 
-import { test, expect } from '@playwright/test'
+import { test, expect, BrowserContext } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { setRegistrationEnabled, deleteTestMember } from '../helpers/api'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -30,77 +31,113 @@ test.describe('Phase 1: Authentication & Profile', () => {
   // MEMBER REGISTRATION
   // ============================================
   test.describe('Member Registration', () => {
+    let adminContext: BrowserContext
+
+    test.beforeAll(async ({ browser }) => {
+      // Create admin context for settings management
+      adminContext = await browser.newContext({
+        storageState: path.join(authDir, 'admin.json')
+      })
+
+      // Ensure registration is enabled for these tests
+      await setRegistrationEnabled(adminContext, true)
+    })
+
+    test.afterAll(async () => {
+      // Always re-enable registration after tests (per user requirement)
+      await setRegistrationEnabled(adminContext, true)
+      await adminContext.close()
+    })
+
     test('should display registration form when enabled', async ({ page }) => {
       await page.goto('/auth/signin')
 
-      // Check if signup tab is visible (registration enabled)
+      // Registration should be enabled, so signup tab must be visible
       const signupTab = page.locator('[data-testid="signup-tab-button"]')
+      await expect(signupTab).toBeVisible({ timeout: 10000 })
 
-      if (await signupTab.isVisible()) {
-        await signupTab.click()
+      await signupTab.click()
 
-        // Verify registration form fields
-        await expect(page.locator('input#signup-name')).toBeVisible()
-        await expect(page.locator('input#signup-email')).toBeVisible()
-        await expect(page.locator('input#signup-password')).toBeVisible()
-        await expect(page.locator('[data-testid="create-account-button"]')).toBeVisible()
-      } else {
-        // Registration is disabled - verify message shown
-        console.log('Registration is currently disabled')
-      }
+      // Verify registration form fields
+      await expect(page.locator('input#signup-name')).toBeVisible()
+      await expect(page.locator('input#signup-email')).toBeVisible()
+      await expect(page.locator('input#signup-password')).toBeVisible()
+      await expect(page.locator('[data-testid="create-account-button"]')).toBeVisible()
     })
 
     test('should show validation errors for missing required fields', async ({ page }) => {
       await page.goto('/auth/signin')
 
       const signupTab = page.locator('[data-testid="signup-tab-button"]')
-      if (await signupTab.isVisible()) {
-        await signupTab.click()
+      await expect(signupTab).toBeVisible({ timeout: 10000 })
+      await signupTab.click()
 
-        // Try to submit empty form
-        await page.click('[data-testid="create-account-button"]')
+      // Try to submit empty form
+      await page.click('[data-testid="create-account-button"]')
 
-        // Browser validation should show
-        await expect(page.locator(':invalid').first()).toBeVisible({ timeout: 3000 })
-      }
+      // Browser validation should show
+      await expect(page.locator(':invalid').first()).toBeVisible({ timeout: 3000 })
     })
 
     test('should show error for duplicate email', async ({ page }) => {
       await page.goto('/auth/signin')
 
       const signupTab = page.locator('[data-testid="signup-tab-button"]')
-      if (await signupTab.isVisible()) {
-        await signupTab.click()
+      await expect(signupTab).toBeVisible({ timeout: 10000 })
+      await signupTab.click()
 
-        // Try to register with existing email
-        await page.fill('input#signup-name', 'Test User')
-        await page.fill('input#signup-email', MEMBER_EMAIL) // Existing email
-        await page.fill('input#signup-password', TEST_PASSWORD)
-        await page.click('[data-testid="create-account-button"]')
+      // Try to register with existing email
+      await page.fill('input#signup-name', 'Test User')
+      await page.fill('input#signup-email', MEMBER_EMAIL) // Existing email
+      await page.fill('input#signup-password', TEST_PASSWORD)
+      await page.click('[data-testid="create-account-button"]')
 
-        // Should show error about duplicate email
-        await expect(page.locator('text=/already|exists|registered/i').first()).toBeVisible({ timeout: 10000 })
-      }
+      // Should show error about duplicate email
+      await expect(page.locator('text=/already|exists|registered/i').first()).toBeVisible({ timeout: 10000 })
     })
 
-    test.skip('should register new member successfully', async ({ page }) => {
-      // Skip by default to avoid creating test users
-      // Enable for manual testing
+    test('should register new member successfully', async ({ page }) => {
       const timestamp = Date.now()
+      const testEmail = `e2etest${timestamp}@test.com`
 
       await page.goto('/auth/signin')
+
       const signupTab = page.locator('[data-testid="signup-tab-button"]')
+      await expect(signupTab).toBeVisible({ timeout: 10000 })
+      await signupTab.click()
 
-      if (await signupTab.isVisible()) {
-        await signupTab.click()
+      await page.fill('input#signup-name', `E2E Test User ${timestamp}`)
+      await page.fill('input#signup-email', testEmail)
+      await page.fill('input#signup-password', TEST_PASSWORD)
+      await page.click('[data-testid="create-account-button"]')
 
-        await page.fill('input#signup-name', `E2E Test User ${timestamp}`)
-        await page.fill('input#signup-email', `e2etest${timestamp}@test.com`)
-        await page.fill('input#signup-password', TEST_PASSWORD)
-        await page.click('[data-testid="create-account-button"]')
+      // Should show success message or redirect to dashboard
+      const successIndicator = page.locator('text=/success|created|welcome|dashboard/i')
+        .or(page.locator('[data-testid="upcoming-events-header"]')) // Dashboard header
+      await expect(successIndicator.first()).toBeVisible({ timeout: 15000 })
 
-        // Should show success message or redirect
-        await expect(page.locator('text=/success|created|welcome/i').first()).toBeVisible({ timeout: 15000 })
+      console.log(`Successfully registered new member: ${testEmail}`)
+    })
+
+    test('should hide registration form when disabled', async ({ browser }) => {
+      // Temporarily disable registration
+      await setRegistrationEnabled(adminContext, false)
+
+      // Use fresh context (no auth)
+      const page = await browser.newPage()
+      try {
+        await page.goto('/auth/signin')
+        await page.waitForLoadState('networkidle')
+
+        // Signup tab should NOT be visible when registration is disabled
+        const signupTab = page.locator('[data-testid="signup-tab-button"]')
+        await expect(signupTab).not.toBeVisible({ timeout: 5000 })
+
+        console.log('Verified: Registration form is hidden when disabled')
+      } finally {
+        await page.close()
+        // Re-enable registration
+        await setRegistrationEnabled(adminContext, true)
       }
     })
   })

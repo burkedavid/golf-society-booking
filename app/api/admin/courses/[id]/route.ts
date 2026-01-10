@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
+import { parseJsonBody, isErrorResponse } from '@/lib/api-utils'
 import { z } from 'zod'
 
 // Schema for course update
@@ -56,7 +57,9 @@ export async function PUT(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const body = await request.json()
+    const body = await parseJsonBody(request)
+    if (isErrorResponse(body)) return body
+
     const validation = updateCourseSchema.safeParse(body)
 
     if (!validation.success) {

@@ -14,12 +14,27 @@ const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || ''
 
 setup('authenticate as member', async ({ page }) => {
   await page.goto('/auth/signin')
+  await page.waitForLoadState('networkidle')
 
   await page.fill('input#signin-email', MEMBER_EMAIL)
   await page.fill('input#signin-password', MEMBER_PASSWORD)
-  await page.click('button:has-text("Sign In")')
 
-  await page.waitForURL('/dashboard')
+  // Set up response listener BEFORE triggering the click
+  const authResponsePromise = page.waitForResponse(
+    resp => resp.url().includes('/api/auth/callback/credentials'),
+    { timeout: 30000 }
+  )
+
+  // Use data-testid to click the correct submit button (not the tab button)
+  await page.click('[data-testid="signin-button"]')
+
+  // Wait for auth callback to complete
+  const authResponse = await authResponsePromise
+  expect(authResponse.status()).toBeLessThan(400)
+
+  await page.waitForURL('/dashboard', { timeout: 30000 })
+  // Wait for all dashboard API calls to complete
+  await page.waitForLoadState('networkidle')
   // Just verify we're on the dashboard - the page loaded successfully
   await expect(page.locator('h3:has-text("Upcoming Society Events")')).toBeVisible({ timeout: 30000 })
 
@@ -28,12 +43,27 @@ setup('authenticate as member', async ({ page }) => {
 
 setup('authenticate as admin', async ({ page }) => {
   await page.goto('/auth/signin')
+  await page.waitForLoadState('networkidle')
 
   await page.fill('input#signin-email', ADMIN_EMAIL)
   await page.fill('input#signin-password', ADMIN_PASSWORD)
-  await page.click('button:has-text("Sign In")')
 
-  await page.waitForURL('/admin/dashboard')
+  // Set up response listener BEFORE triggering the click
+  const authResponsePromise = page.waitForResponse(
+    resp => resp.url().includes('/api/auth/callback/credentials'),
+    { timeout: 30000 }
+  )
+
+  // Use data-testid to click the correct submit button (not the tab button)
+  await page.click('[data-testid="signin-button"]')
+
+  // Wait for auth callback to complete
+  const authResponse = await authResponsePromise
+  expect(authResponse.status()).toBeLessThan(400)
+
+  await page.waitForURL('/admin/dashboard', { timeout: 30000 })
+  // Wait for all dashboard API calls to complete
+  await page.waitForLoadState('networkidle')
   // Just verify we're on the admin dashboard (text is in a <p> tag)
   await expect(page.locator('p:has-text("Admin Dashboard")')).toBeVisible({ timeout: 30000 })
 

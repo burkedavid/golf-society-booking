@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
+import { parseJsonBody, isErrorResponse } from '@/lib/api-utils'
 import { z } from 'zod'
 
 const createCompetitionSchema = z.object({
@@ -22,7 +23,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const body = await request.json()
+    const body = await parseJsonBody(request)
+    if (isErrorResponse(body)) return body
+
     const validatedData = createCompetitionSchema.parse(body)
 
     const startDate = new Date(validatedData.startDate)

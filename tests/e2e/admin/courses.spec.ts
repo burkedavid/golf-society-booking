@@ -174,15 +174,18 @@ test.describe('Phase 8: Admin Course Library', () => {
       await page.goto('/admin/courses')
       await page.waitForLoadState('networkidle')
 
-      const addButton = page.locator('[data-testid="add-course-button"], button:has-text("Add Course")')
-      if (await addButton.isVisible()) {
-        await addButton.click()
+      // Wait for the page content to be rendered
+      await expect(page.locator('h1').first()).toBeVisible({ timeout: 10000 })
 
-        // Should show form - look for Course Name input by label or placeholder
-        const nameInput = page.getByLabel(/course name/i)
-          .or(page.getByPlaceholder(/st andrews/i))
-        await expect(nameInput.first()).toBeVisible({ timeout: 5000 })
-      }
+      const addButton = page.locator('[data-testid="add-course-button"], button:has-text("Add Course")')
+      // The add button should always be visible on the courses page for admin
+      await expect(addButton).toBeVisible({ timeout: 10000 })
+      await addButton.click()
+
+      // Should show form - look for Course Name input by label or placeholder
+      const nameInput = page.getByLabel(/course name/i)
+        .or(page.getByPlaceholder(/st andrews/i))
+      await expect(nameInput.first()).toBeVisible({ timeout: 5000 })
 
       await context.close()
     })

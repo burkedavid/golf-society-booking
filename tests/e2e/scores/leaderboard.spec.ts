@@ -498,22 +498,31 @@ test.describe('Phase 5: Scores & Leaderboard', () => {
       const page = await context.newPage()
 
       await page.goto(`/member/scorecard/${testOuting!.id}`)
-      await page.waitForLoadState('domcontentloaded')
+      // Use networkidle to ensure the page fully loads including API data
+      await page.waitForLoadState('networkidle')
 
-      // Dismiss handicap modal quickly if present (don't wait long if not there)
+      // Wait for either the handicap modal or the scorecard content to appear
+      // This handles both cases: fresh scorecard (modal shown) or returning user (content shown)
+      const handicapModal = page.locator('[role="dialog"]').filter({ hasText: /handicap/i })
+      const scorecardContent = page.locator('button').filter({ hasText: /Front 9|Back 9/i })
+      const courseError = page.getByText(/course.*setup/i).or(page.getByText(/not.*configured/i))
+      const loadingComplete = handicapModal.or(scorecardContent.first()).or(courseError.first())
+
+      await expect(loadingComplete.first()).toBeVisible({ timeout: 15000 })
+
+      // Dismiss handicap modal if it appeared
       const confirmButton = page.getByRole('button', { name: 'Yes, Continue' })
       if (await confirmButton.isVisible({ timeout: 2000 }).catch(() => false)) {
         await confirmButton.click()
-        // Brief wait for dialog to close
-        await page.waitForTimeout(500)
+        // Wait for dialog to close and content to render
+        await page.waitForTimeout(1000)
       }
 
-      // Should show hole entries OR course setup error OR not configured message
-      // Use .or() to combine different locator types
-      const holeButtons = page.locator('button:has-text("Front 9")').or(page.locator('button:has-text("Back 9")'))
+      // Now verify scorecard content is visible (or error message if course not configured)
+      const holeButtons = page.locator('button').filter({ hasText: /Front 9|Back 9/i })
       const courseMessages = page.getByText(/course.*setup/i).or(page.getByText(/not.*configured/i))
-      const expectedContent = holeButtons.or(courseMessages).first()
-      await expect(expectedContent).toBeVisible({ timeout: 15000 })
+      const expectedContent = holeButtons.first().or(courseMessages.first())
+      await expect(expectedContent).toBeVisible({ timeout: 10000 })
 
       await context.close()
     })

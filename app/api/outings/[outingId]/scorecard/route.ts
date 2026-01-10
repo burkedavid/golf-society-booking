@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
+import { parseJsonBody, isErrorResponse } from '@/lib/api-utils'
 import { z } from 'zod'
 import {
   calculateStrokesReceived,
@@ -587,7 +588,9 @@ export async function POST(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const body = await request.json()
+    const body = await parseJsonBody(request)
+    if (isErrorResponse(body)) return body
+
     const validation = handicapConfirmSchema.safeParse(body)
 
     if (!validation.success) {
