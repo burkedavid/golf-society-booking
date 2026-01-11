@@ -1262,26 +1262,29 @@ function HoleRow({
 
       {/* Quick Score Buttons - neutral colors, result card shows the Stableford color */}
       {!disabled && grossScore === null && (
-        <div className="flex gap-1.5 mt-2 justify-center">
-          {quickScores.map(score => (
+        <div className="mt-2">
+          <div className="flex gap-1.5 justify-center">
+            {quickScores.map(score => (
+              <button
+                key={score}
+                type="button"
+                onClick={() => handleQuickScore(score)}
+                className="w-10 h-9 rounded-md text-sm font-medium border transition-colors bg-white border-gray-300 text-gray-800 hover:bg-gray-100 active:bg-gray-200"
+              >
+                {score}
+              </button>
+            ))}
+            {/* Blob button - picked up / no score */}
             <button
-              key={score}
               type="button"
-              onClick={() => handleQuickScore(score)}
-              className="w-10 h-9 rounded-md text-sm font-medium border transition-colors bg-white border-gray-300 text-gray-800 hover:bg-gray-100 active:bg-gray-200"
+              onClick={handleBlob}
+              className="w-10 h-9 rounded-md text-sm font-medium border transition-colors bg-slate-100 border-slate-300 text-slate-500 hover:bg-slate-200 active:bg-slate-300"
+              title="Blob - picked up"
             >
-              {score}
+              ✕
             </button>
-          ))}
-          {/* Blob button - picked up / no score */}
-          <button
-            type="button"
-            onClick={handleBlob}
-            className="w-10 h-9 rounded-md text-sm font-medium border transition-colors bg-slate-100 border-slate-300 text-slate-500 hover:bg-slate-200 active:bg-slate-300"
-            title="Blob - picked up"
-          >
-            ✕
-          </button>
+          </div>
+          <p className="text-[10px] text-gray-400 text-center mt-1">or tap score above to type</p>
         </div>
       )}
     </div>
