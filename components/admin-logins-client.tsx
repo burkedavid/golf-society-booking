@@ -74,6 +74,8 @@ export function AdminLoginsClient() {
   const [showPurgeDialog, setShowPurgeDialog] = useState(false)
   const [purgeDays, setPurgeDays] = useState('90')
   const [purging, setPurging] = useState(false)
+  const [showResultDialog, setShowResultDialog] = useState(false)
+  const [resultMessage, setResultMessage] = useState({ count: 0, success: true })
 
   const fetchEvents = useCallback(async () => {
     setLoading(true)
@@ -121,12 +123,15 @@ export function AdminLoginsClient() {
       if (!response.ok) throw new Error('Failed to purge')
 
       const data = await response.json()
-      alert(`Deleted ${data.deletedCount} login events`)
       setShowPurgeDialog(false)
+      setResultMessage({ count: data.deletedCount, success: true })
+      setShowResultDialog(true)
       fetchEvents()
     } catch (error) {
       console.error('Error purging events:', error)
-      alert('Failed to purge events')
+      setShowPurgeDialog(false)
+      setResultMessage({ count: 0, success: false })
+      setShowResultDialog(true)
     } finally {
       setPurging(false)
     }
@@ -439,6 +444,47 @@ export function AdminLoginsClient() {
               className="bg-red-600 hover:bg-red-700"
             >
               {purging ? 'Deleting...' : 'Delete Old Events'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Result Dialog */}
+      <AlertDialog open={showResultDialog} onOpenChange={setShowResultDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              {resultMessage.success ? (
+                <>
+                  <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center">
+                    <Check className="w-5 h-5 text-green-600" />
+                  </div>
+                  Purge Complete
+                </>
+              ) : (
+                <>
+                  <div className="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center">
+                    <X className="w-5 h-5 text-red-600" />
+                  </div>
+                  Purge Failed
+                </>
+              )}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="pt-2">
+              {resultMessage.success ? (
+                resultMessage.count > 0 ? (
+                  <span>Successfully deleted <strong>{resultMessage.count}</strong> login event{resultMessage.count !== 1 ? 's' : ''}.</span>
+                ) : (
+                  <span>No login events found older than {purgeDays} days. Nothing was deleted.</span>
+                )
+              ) : (
+                <span>There was an error deleting the login events. Please try again.</span>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction className={resultMessage.success ? 'bg-green-600 hover:bg-green-700' : ''}>
+              OK
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
