@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { User, LogOut, ChevronDown, Settings, Trophy, HelpCircle, Users, Menu, TrendingUp } from 'lucide-react'
+import { User, LogOut, ChevronDown, Settings, Trophy, HelpCircle, Users, Menu, TrendingUp, Activity } from 'lucide-react'
 import { ProfileAvatar } from '@/components/profile-avatar'
 
 interface UserMenuProps {
@@ -61,6 +61,11 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
   const handleHelp = () => {
     setIsOpen(false)
     router.push('/admin/help')
+  }
+
+  const handleActivity = () => {
+    setIsOpen(false)
+    router.push('/admin/logins')
   }
 
   const handleDirectory = () => {
@@ -200,6 +205,10 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
                 <Button onClick={handleHelp} variant="outline" size="sm" className="w-full mt-3 text-emerald-600 border-emerald-200 hover:bg-emerald-50">
                   <HelpCircle className="w-4 h-4 mr-2" />
                   Help Guide
+                </Button>
+                <Button onClick={handleActivity} variant="outline" size="sm" className="w-full mt-2 text-purple-600 border-purple-200 hover:bg-purple-50">
+                  <Activity className="w-4 h-4 mr-2" />
+                  Login Activity
                 </Button>
                 <Button onClick={handleSettings} variant="outline" size="sm" className="w-full mt-2 text-blue-600 border-blue-200 hover:bg-blue-50">
                   <Settings className="w-4 h-4 mr-2" />

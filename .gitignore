@@ -108,3 +108,6 @@ tests/.auth/
 playwright-report/
 test-results/
 blob-report/
+
+# Competitive analysis
+specs/COMPETITIVE_ANALYSIS.md
