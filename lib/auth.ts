@@ -3,7 +3,7 @@ import CredentialsProvider from 'next-auth/providers/credentials'
 import bcrypt from 'bcryptjs'
 import { prisma } from './db'
 import { getEffectiveCut } from './handicap-cuts'
-import { logLoginEvent, updateUserLoginStats, extractIpAddress, detectPwa } from './login-tracking'
+import { logLoginEvent, updateUserLoginStats, extractIpAddress } from './login-tracking'
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -11,7 +11,9 @@ export const authOptions: NextAuthOptions = {
       name: 'credentials',
       credentials: {
         email: { label: 'Email', type: 'email' },
-        password: { label: 'Password', type: 'password' }
+        password: { label: 'Password', type: 'password' },
+        // PWA status passed from signin page for login tracking analytics
+        isPwa: { label: 'Is PWA', type: 'text' }
       },
       async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) {
@@ -22,7 +24,8 @@ export const authOptions: NextAuthOptions = {
         const headers = req?.headers as Record<string, string | undefined> || {}
         const userAgent = headers['user-agent']
         const ipAddress = extractIpAddress(headers)
-        const isPwa = detectPwa(headers)
+        // PWA status is passed from the signin page (more reliable than header detection)
+        const isPwa = credentials.isPwa === 'true'
 
         const user = await prisma.user.findUnique({
           where: {

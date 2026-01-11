@@ -73,6 +73,19 @@ export default function SignInPage() {
     return () => clearTimeout(timer)
   }, [activeTab]) // Re-run when switching tabs
 
+  // PWA detection - tracks if user is using the installed app vs browser
+  // This is sent to the server during login for analytics in /admin/logins
+  const [isPwa, setIsPwa] = useState(false)
+
+  // Detect PWA standalone mode on mount
+  // - display-mode: standalone = Android/Desktop PWA
+  // - navigator.standalone = iOS Safari "Add to Home Screen"
+  useEffect(() => {
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+      || (window.navigator as any).standalone === true
+    setIsPwa(isStandalone)
+  }, [])
+
   // Sign In Form State
   const [signInEmail, setSignInEmail] = useState('')
   const [signInPassword, setSignInPassword] = useState('')
@@ -99,6 +112,8 @@ export default function SignInPage() {
       const result = await signIn('credentials', {
         email: signInEmail,
         password: signInPassword,
+        // Pass PWA status for login tracking analytics (/admin/logins)
+        isPwa: isPwa ? 'true' : 'false',
         redirect: false,
       })
 

@@ -208,7 +208,7 @@ export default async function AdminDashboard() {
               <Link href="/admin/logins" className="hidden lg:block">
                 <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
                   <Activity className="w-4 h-4 mr-1" />
-                  Logins
+                  Activity
                 </Button>
               </Link>
               <Link href="/admin/outings/create" className="hidden sm:block" data-testid="create-outing-link">
