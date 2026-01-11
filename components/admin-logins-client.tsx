@@ -173,31 +173,31 @@ export function AdminLoginsClient() {
     <div className="space-y-6">
       {/* Summary Stats */}
       {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Today</CardDescription>
-              <CardTitle className="text-2xl">{stats.loginsToday}</CardTitle>
+        <div className="grid grid-cols-4 gap-2 sm:gap-4">
+          <Card className="p-2 sm:p-0">
+            <CardHeader className="p-2 sm:p-4 pb-1 sm:pb-2">
+              <CardDescription className="text-[10px] sm:text-sm">Today</CardDescription>
+              <CardTitle className="text-lg sm:text-2xl">{stats.loginsToday}</CardTitle>
             </CardHeader>
           </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>This Week</CardDescription>
-              <CardTitle className="text-2xl">{stats.loginsThisWeek}</CardTitle>
+          <Card className="p-2 sm:p-0">
+            <CardHeader className="p-2 sm:p-4 pb-1 sm:pb-2">
+              <CardDescription className="text-[10px] sm:text-sm">Week</CardDescription>
+              <CardTitle className="text-lg sm:text-2xl">{stats.loginsThisWeek}</CardTitle>
             </CardHeader>
           </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Failed Attempts</CardDescription>
-              <CardTitle className="text-2xl text-red-600">{stats.failedAttempts}</CardTitle>
+          <Card className="p-2 sm:p-0">
+            <CardHeader className="p-2 sm:p-4 pb-1 sm:pb-2">
+              <CardDescription className="text-[10px] sm:text-sm">Failed</CardDescription>
+              <CardTitle className="text-lg sm:text-2xl text-red-600">{stats.failedAttempts}</CardTitle>
             </CardHeader>
           </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Device Breakdown</CardDescription>
-              <div className="flex gap-2 text-sm mt-1">
+          <Card className="p-2 sm:p-0">
+            <CardHeader className="p-2 sm:p-4 pb-1 sm:pb-2">
+              <CardDescription className="text-[10px] sm:text-sm">Devices</CardDescription>
+              <div className="flex flex-wrap gap-1 sm:gap-2 text-xs sm:text-sm mt-1">
                 {Object.entries(stats.deviceBreakdown).map(([device, count]) => (
-                  <span key={device} className="flex items-center gap-1">
+                  <span key={device} className="flex items-center gap-0.5 sm:gap-1">
                     {getDeviceIcon(device)} {count}
                   </span>
                 ))}
@@ -209,10 +209,10 @@ export function AdminLoginsClient() {
 
       {/* Filters */}
       <Card>
-        <CardContent className="pt-6">
-          <form onSubmit={handleSearch} className="flex flex-wrap gap-4 items-end">
-            <div className="flex-1 min-w-[200px]">
-              <label className="text-sm font-medium mb-1 block">Search Email</label>
+        <CardContent className="pt-4 sm:pt-6">
+          <form onSubmit={handleSearch} className="space-y-3 sm:space-y-0 sm:flex sm:flex-wrap sm:gap-4 sm:items-end">
+            <div className="w-full sm:flex-1 sm:min-w-[200px]">
+              <label className="text-sm font-medium mb-1 block">Search</label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                 <Input
@@ -225,84 +225,132 @@ export function AdminLoginsClient() {
               </div>
             </div>
 
-            <div className="w-32">
-              <label className="text-sm font-medium mb-1 block">Status</label>
-              <Select value={successFilter || 'all'} onValueChange={(v) => { setSuccessFilter(v === 'all' ? '' : v); setPage(1) }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All</SelectItem>
-                  <SelectItem value="true">Success</SelectItem>
-                  <SelectItem value="false">Failed</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-4">
+              <div className="sm:w-28">
+                <label className="text-xs sm:text-sm font-medium mb-1 block">Status</label>
+                <Select value={successFilter || 'all'} onValueChange={(v) => { setSuccessFilter(v === 'all' ? '' : v); setPage(1) }}>
+                  <SelectTrigger className="h-9 sm:h-10">
+                    <SelectValue placeholder="All" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All</SelectItem>
+                    <SelectItem value="true">Success</SelectItem>
+                    <SelectItem value="false">Failed</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="sm:w-28">
+                <label className="text-xs sm:text-sm font-medium mb-1 block">Device</label>
+                <Select value={deviceFilter || 'all'} onValueChange={(v) => { setDeviceFilter(v === 'all' ? '' : v); setPage(1) }}>
+                  <SelectTrigger className="h-9 sm:h-10">
+                    <SelectValue placeholder="All" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All</SelectItem>
+                    <SelectItem value="desktop">Desktop</SelectItem>
+                    <SelectItem value="mobile">Mobile</SelectItem>
+                    <SelectItem value="tablet">Tablet</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="sm:w-32">
+                <label className="text-xs sm:text-sm font-medium mb-1 block">Range</label>
+                <Select value={days} onValueChange={(v) => { setDays(v); setPage(1) }}>
+                  <SelectTrigger className="h-9 sm:h-10">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="7">7 days</SelectItem>
+                    <SelectItem value="30">30 days</SelectItem>
+                    <SelectItem value="90">90 days</SelectItem>
+                    <SelectItem value="365">1 year</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
-            <div className="w-32">
-              <label className="text-sm font-medium mb-1 block">Device</label>
-              <Select value={deviceFilter || 'all'} onValueChange={(v) => { setDeviceFilter(v === 'all' ? '' : v); setPage(1) }}>
-                <SelectTrigger>
-                  <SelectValue placeholder="All" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All</SelectItem>
-                  <SelectItem value="desktop">Desktop</SelectItem>
-                  <SelectItem value="mobile">Mobile</SelectItem>
-                  <SelectItem value="tablet">Tablet</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="w-32">
-              <label className="text-sm font-medium mb-1 block">Time Range</label>
-              <Select value={days} onValueChange={(v) => { setDays(v); setPage(1) }}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="7">Last 7 days</SelectItem>
-                  <SelectItem value="30">Last 30 days</SelectItem>
-                  <SelectItem value="90">Last 90 days</SelectItem>
-                  <SelectItem value="365">Last year</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex gap-2">
-              <Button type="submit" variant="secondary">
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Refresh
+            <div className="flex gap-2 pt-1 sm:pt-0">
+              <Button type="submit" variant="secondary" size="sm" className="flex-1 sm:flex-none h-9 sm:h-10">
+                <RefreshCw className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Refresh</span>
               </Button>
               <Button
                 type="button"
                 variant="destructive"
+                size="sm"
+                className="flex-1 sm:flex-none h-9 sm:h-10"
                 onClick={() => setShowPurgeDialog(true)}
               >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Purge Old
+                <Trash2 className="w-4 h-4 sm:mr-2" />
+                <span className="hidden sm:inline">Purge Old</span>
               </Button>
             </div>
           </form>
         </CardContent>
       </Card>
 
-      {/* Events Table */}
+      {/* Events */}
       <Card>
-        <CardHeader>
-          <CardTitle>Login Events</CardTitle>
+        <CardHeader className="pb-2 sm:pb-4">
+          <CardTitle className="text-lg sm:text-xl">Login Events</CardTitle>
           <CardDescription>
             Showing {events.length} of {total} events
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-3 sm:px-6">
           {loading ? (
             <div className="flex justify-center py-8">
               <RefreshCw className="w-6 h-6 animate-spin" />
             </div>
+          ) : events.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              No login events found
+            </div>
           ) : (
             <>
-              <div className="overflow-x-auto">
+              {/* Mobile Card View */}
+              <div className="sm:hidden space-y-2">
+                {events.map((event) => (
+                  <div key={event.id} className={`p-3 rounded-lg border-2 ${event.success ? 'bg-white border-gray-100' : 'bg-red-50 border-red-200'}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-medium text-sm truncate">
+                          {event.user?.name || 'Unknown'}
+                        </div>
+                        <div className="text-xs text-gray-500 truncate">{event.email}</div>
+                      </div>
+                      {event.success ? (
+                        <Badge className="bg-green-100 text-green-800 border-green-200 text-xs flex-shrink-0">
+                          <Check className="w-3 h-3" />
+                        </Badge>
+                      ) : (
+                        <Badge variant="destructive" className="text-xs flex-shrink-0">
+                          <X className="w-3 h-3" />
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
+                      <span className="flex items-center gap-1">
+                        {getDeviceIcon(event.deviceType)}
+                        <span className="capitalize">{event.deviceType || '?'}</span>
+                        {event.isPwa && (
+                          <Badge variant="secondary" className="text-[10px] px-1 py-0">PWA</Badge>
+                        )}
+                      </span>
+                      <span>•</span>
+                      <span>{formatDate(event.createdAt)}</span>
+                    </div>
+                    {!event.success && event.failureReason && (
+                      <div className="text-xs text-red-600 mt-1">{event.failureReason}</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table View */}
+              <div className="hidden sm:block overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -315,74 +363,66 @@ export function AdminLoginsClient() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {events.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={6} className="text-center py-8 text-gray-500">
-                          No login events found
+                    {events.map((event) => (
+                      <TableRow key={event.id}>
+                        <TableCell>
+                          {event.user ? (
+                            <div>
+                              <div className="font-medium">{event.user.name}</div>
+                              <div className="text-xs text-gray-500">{event.user.memberNumber}</div>
+                            </div>
+                          ) : (
+                            <span className="text-gray-400">Unknown</span>
+                          )}
                         </TableCell>
-                      </TableRow>
-                    ) : (
-                      events.map((event) => (
-                        <TableRow key={event.id}>
-                          <TableCell>
-                            {event.user ? (
-                              <div>
-                                <div className="font-medium">{event.user.name}</div>
-                                <div className="text-xs text-gray-500">{event.user.memberNumber}</div>
-                              </div>
-                            ) : (
-                              <span className="text-gray-400">Unknown</span>
+                        <TableCell className="text-sm">{event.email}</TableCell>
+                        <TableCell className="text-sm text-gray-500">
+                          {formatDate(event.createdAt)}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            {getDeviceIcon(event.deviceType)}
+                            <span className="text-sm capitalize">{event.deviceType || 'unknown'}</span>
+                            {event.isPwa && (
+                              <Badge variant="secondary" className="text-xs">PWA</Badge>
                             )}
-                          </TableCell>
-                          <TableCell className="text-sm">{event.email}</TableCell>
-                          <TableCell className="text-sm text-gray-500">
-                            {formatDate(event.createdAt)}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              {getDeviceIcon(event.deviceType)}
-                              <span className="text-sm capitalize">{event.deviceType || 'unknown'}</span>
-                              {event.isPwa && (
-                                <Badge variant="secondary" className="text-xs">PWA</Badge>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            <div>{event.browser || '-'}</div>
+                            <div className="text-xs text-gray-500">{event.os || '-'}</div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {event.success ? (
+                            <Badge className="bg-green-100 text-green-800 border-green-200">
+                              <Check className="w-3 h-3 mr-1" />
+                              Success
+                            </Badge>
+                          ) : (
+                            <div>
+                              <Badge variant="destructive">
+                                <X className="w-3 h-3 mr-1" />
+                                Failed
+                              </Badge>
+                              {event.failureReason && (
+                                <div className="text-xs text-red-600 mt-1">{event.failureReason}</div>
                               )}
                             </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="text-sm">
-                              <div>{event.browser || '-'}</div>
-                              <div className="text-xs text-gray-500">{event.os || '-'}</div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            {event.success ? (
-                              <Badge className="bg-green-100 text-green-800 border-green-200">
-                                <Check className="w-3 h-3 mr-1" />
-                                Success
-                              </Badge>
-                            ) : (
-                              <div>
-                                <Badge variant="destructive">
-                                  <X className="w-3 h-3 mr-1" />
-                                  Failed
-                                </Badge>
-                                {event.failureReason && (
-                                  <div className="text-xs text-red-600 mt-1">{event.failureReason}</div>
-                                )}
-                              </div>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    )}
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))}
                   </TableBody>
                 </Table>
               </div>
 
               {/* Pagination */}
               {totalPages > 1 && (
-                <div className="flex justify-between items-center mt-4">
-                  <div className="text-sm text-gray-500">
-                    Page {page} of {totalPages}
+                <div className="flex justify-between items-center mt-4 pt-3 border-t">
+                  <div className="text-xs sm:text-sm text-gray-500">
+                    Page {page}/{totalPages}
                   </div>
                   <div className="flex gap-2">
                     <Button
@@ -390,17 +430,19 @@ export function AdminLoginsClient() {
                       size="sm"
                       onClick={() => setPage(p => Math.max(1, p - 1))}
                       disabled={page === 1}
+                      className="h-8 sm:h-9"
                     >
                       <ChevronLeft className="w-4 h-4" />
-                      Previous
+                      <span className="hidden sm:inline ml-1">Previous</span>
                     </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => setPage(p => Math.min(totalPages, p + 1))}
                       disabled={page === totalPages}
+                      className="h-8 sm:h-9"
                     >
-                      Next
+                      <span className="hidden sm:inline mr-1">Next</span>
                       <ChevronRight className="w-4 h-4" />
                     </Button>
                   </div>
