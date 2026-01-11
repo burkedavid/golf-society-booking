@@ -37,7 +37,8 @@ import {
   Smartphone,
   ClipboardCheck,
   TrendingDown,
-  RotateCcw
+  RotateCcw,
+  Activity
 } from 'lucide-react'
 
 interface HelpSection {
@@ -1032,6 +1033,96 @@ export default function AdminHelpPage() {
             <li className="flex items-start gap-2">
               <Trophy className="w-4 h-4 mt-0.5 text-amber-600" />
               <span><strong>Pending Matches</strong> - Matchplay matches awaiting results</span>
+            </li>
+          </ul>
+        </div>
+      )
+    },
+    {
+      id: 'activity',
+      title: 'Login Activity',
+      icon: <Activity className="w-5 h-5" />,
+      description: 'Track member login patterns and app usage',
+      content: (
+        <div className="space-y-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <p className="text-sm text-blue-700">
+              The <strong>Activity</strong> page shows login events for all members, helping you understand
+              engagement patterns and troubleshoot access issues.
+            </p>
+          </div>
+
+          <h4 className="font-semibold">Accessing Login Activity</h4>
+          <p className="text-sm text-gray-600">
+            Click the <strong>Activity</strong> button in the admin header (on larger screens) or find it in the user menu.
+          </p>
+
+          <h4 className="font-semibold mt-6">What You Can See</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Member</strong> - Who logged in (name and email)</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Device</strong> - Mobile, tablet, or desktop</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Browser</strong> - Chrome, Safari, Firefox, etc.</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>PWA Badge</strong> - Shows if they used the installed app vs browser</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Status</strong> - Success or failed (with reason)</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Timestamp</strong> - When the login occurred</span>
+            </li>
+          </ul>
+
+          <h4 className="font-semibold mt-6">Why This Is Useful</h4>
+          <div className="grid gap-3">
+            <div className="flex items-start gap-3 p-3 bg-emerald-50 rounded-lg border border-emerald-200">
+              <Users className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+              <div>
+                <strong className="text-emerald-800">Member Engagement</strong>
+                <p className="text-sm text-emerald-700">See how often members are using the system and identify inactive members.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3 bg-purple-50 rounded-lg border border-purple-200">
+              <Smartphone className="w-5 h-5 text-purple-600 flex-shrink-0" />
+              <div>
+                <strong className="text-purple-800">PWA Adoption</strong>
+                <p className="text-sm text-purple-700">Track how many members have installed the app vs using the browser.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3 bg-amber-50 rounded-lg border border-amber-200">
+              <Lock className="w-5 h-5 text-amber-600 flex-shrink-0" />
+              <div>
+                <strong className="text-amber-800">Troubleshooting</strong>
+                <p className="text-sm text-amber-700">Failed logins help identify password issues or potential security concerns.</p>
+              </div>
+            </div>
+          </div>
+
+          <h4 className="font-semibold mt-6">Filtering & Search</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Search by member name or email</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Filter by success/failed status</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Filter by device type (mobile, desktop, tablet)</span>
             </li>
           </ul>
         </div>

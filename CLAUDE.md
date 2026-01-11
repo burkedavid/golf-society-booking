@@ -481,7 +481,45 @@ All status badges use consistent styling with `whitespace-nowrap` to prevent tex
 </span>
 ```
 
+### Login Activity Tracking
+
+**Admin Page**: `/admin/logins` (accessed via "Activity" button on admin dashboard)
+
+**Why It's Useful**:
+- See which members are actively using the system
+- Identify if members prefer the installed PWA vs browser
+- Detect failed login attempts (wrong password, unknown email)
+- Understand device usage patterns (mobile vs desktop)
+- Support troubleshooting when members report login issues
+
+**What's Tracked**:
+| Field | Description | Example |
+|-------|-------------|---------|
+| Member | Who logged in | John Smith (IGS042) |
+| Email | Email used | john@example.com |
+| Device | Mobile/Desktop/Tablet | mobile |
+| Browser | Browser and version | Chrome 120 |
+| OS | Operating system | iOS 17, Windows 11 |
+| PWA | Installed app vs browser | Yes/No badge |
+| Status | Success or failure | Failed: Invalid password |
+| Time | When it happened | 2 hours ago |
+
+**PWA Detection**:
+- Detects if member used the installed "Add to Home Screen" app
+- Works on iOS Safari (`navigator.standalone`) and Android/Desktop (`display-mode: standalone`)
+- Passed from signin page as credential field for reliability
+
+**Key Files**:
+- `lib/login-tracking.ts` - Helper functions for logging events
+- `lib/auth.ts` - Calls logging in NextAuth authorize callback
+- `app/api/admin/login-events/route.ts` - GET list, DELETE purge old events
+- `app/admin/logins/page.tsx` - Admin page
+- `components/admin-logins-client.tsx` - Filters, table, stats, purge dialog
+
+**Data Purge**: Admin can delete old events via "Purge Old" button (keeps database lean on Neon free tier)
+
 ### Recent Updates (2025)
+- **Login Activity Tracking**: Track member logins with device type, browser, OS, and PWA detection (see below)
 - **Matchplay Competitions**: Full knockout tournament system with brackets, seeding, and result tracking
 - **Scores Tracking**: Full Stableford scoring with leaderboard and prize management for golf outings
 - **Payment Reference System**: Bank transfer references with member name, event type, and date
