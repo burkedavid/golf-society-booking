@@ -3,6 +3,7 @@ import CredentialsProvider from 'next-auth/providers/credentials'
 import bcrypt from 'bcryptjs'
 import { prisma } from './db'
 import { getEffectiveCut } from './handicap-cuts'
+import { logLoginEvent, updateUserLoginStats, extractIpAddress, detectPwa } from './login-tracking'
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -12,10 +13,16 @@ export const authOptions: NextAuthOptions = {
         email: { label: 'Email', type: 'email' },
         password: { label: 'Password', type: 'password' }
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) {
           return null
         }
+
+        // Extract headers for login tracking
+        const headers = req?.headers as Record<string, string | undefined> || {}
+        const userAgent = headers['user-agent']
+        const ipAddress = extractIpAddress(headers)
+        const isPwa = detectPwa(headers)
 
         const user = await prisma.user.findUnique({
           where: {
@@ -24,6 +31,19 @@ export const authOptions: NextAuthOptions = {
         })
 
         if (!user) {
+          // Log failed login - user not found (wrapped to never break auth)
+          try {
+            logLoginEvent({
+              email: credentials.email,
+              success: false,
+              failureReason: 'User not found',
+              userAgent,
+              ipAddress,
+              isPwa
+            })
+          } catch (err) {
+            console.error('Login tracking error (non-blocking):', err)
+          }
           return null
         }
 
@@ -33,7 +53,36 @@ export const authOptions: NextAuthOptions = {
         )
 
         if (!isPasswordValid) {
+          // Log failed login - invalid password (wrapped to never break auth)
+          try {
+            logLoginEvent({
+              userId: user.id,
+              email: credentials.email,
+              success: false,
+              failureReason: 'Invalid password',
+              userAgent,
+              ipAddress,
+              isPwa
+            })
+          } catch (err) {
+            console.error('Login tracking error (non-blocking):', err)
+          }
           return null
+        }
+
+        // Log successful login (wrapped in try-catch to never break auth)
+        try {
+          logLoginEvent({
+            userId: user.id,
+            email: user.email,
+            success: true,
+            userAgent,
+            ipAddress,
+            isPwa
+          })
+          updateUserLoginStats(user.id)
+        } catch (err) {
+          console.error('Login tracking error (non-blocking):', err)
         }
 
         // Calculate effective cut from new HandicapCut table

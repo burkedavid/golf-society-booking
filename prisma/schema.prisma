@@ -32,6 +32,9 @@ model User {
   profileImageUrl String?   // Vercel Blob URL
   profileImageKey String?   // Blob key for deletion
   lastPhotoUpload DateTime? // Rate limiting
+  // Login tracking (quick access fields)
+  lastLoginAt     DateTime? // Last successful login
+  loginCount      Int       @default(0) // Total successful logins
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   bookings        Booking[] @relation("UserBookings")
@@ -47,6 +50,8 @@ model User {
   // Note: Match relations removed - player IDs in matches can be User IDs or Entry IDs for placeholders
   // Handicap cuts (individual expiry system)
   handicapCuts          HandicapCut[]
+  // Login events
+  loginEvents           LoginEvent[]
 
   @@index([role])
   @@map("users")
@@ -436,4 +441,39 @@ model HandicapCut {
 
   @@index([userId, expiresAt]) // Compound index for efficient active cuts queries
   @@map("handicap_cuts")
+}
+
+// ============================================
+// LOGIN TRACKING (Analytics & Security)
+// ============================================
+
+model LoginEvent {
+  id            String   @id @default(cuid())
+  userId        String?  // Null for failed logins where user not found
+  email         String   // Email attempted (for tracking failed logins)
+  success       Boolean  @default(true)
+  failureReason String?  // "Invalid password", "User not found", etc.
+
+  // Device/Browser info (parsed from user agent)
+  userAgent     String?  // Raw user agent string
+  deviceType    String?  // "mobile", "desktop", "tablet"
+  browser       String?  // "Chrome 120", "Safari 17", "Firefox 121"
+  os            String?  // "iOS 17", "Windows 11", "macOS 14"
+
+  // PWA detection
+  isPwa         Boolean  @default(false) // True if using installed PWA
+
+  // Network
+  ipAddress     String?  // Client IP address
+
+  createdAt     DateTime @default(now())
+
+  // Relation (cascade delete when user is deleted)
+  user          User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+  @@index([email])
+  @@index([success])
+  @@map("login_events")
 }

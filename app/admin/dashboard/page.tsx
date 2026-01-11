@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
 import { ScrollToTop } from '@/components/scroll-to-top'
-import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock, Scissors } from 'lucide-react'
+import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock, Scissors, Activity } from 'lucide-react'
 import { ManageOutingButton } from '@/components/manage-outing-button'
 import { formatDateUK } from '@/lib/utils'
 
@@ -203,6 +203,12 @@ export default async function AdminDashboard() {
                 <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
                   <Scissors className="w-4 h-4 mr-1" />
                   Cuts
+                </Button>
+              </Link>
+              <Link href="/admin/logins" className="hidden lg:block">
+                <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
+                  <Activity className="w-4 h-4 mr-1" />
+                  Logins
                 </Button>
               </Link>
               <Link href="/admin/outings/create" className="hidden sm:block" data-testid="create-outing-link">
