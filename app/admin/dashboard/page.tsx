@@ -328,15 +328,15 @@ export default async function AdminDashboard() {
 
         {/* Competitions Quick Card */}
         {activeCompetitions.length > 0 && (
-          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm mb-8 border-2 border-amber-200">
-            <CardHeader className="bg-gradient-to-r from-amber-600 to-orange-600 text-white rounded-t-lg p-4 sm:p-6">
+          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm mb-8 border-2 border-emerald-200">
+            <CardHeader className="bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-t-lg p-4 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-2 sm:space-y-0">
                 <div>
                   <CardTitle className="text-xl sm:text-2xl flex items-center">
                     <Trophy className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
                     Active Competitions
                   </CardTitle>
-                  <CardDescription className="text-amber-100 text-sm sm:text-base">
+                  <CardDescription className="text-emerald-100 text-sm sm:text-base">
                     Matchplay tournaments in progress
                   </CardDescription>
                 </div>
@@ -347,8 +347,8 @@ export default async function AdminDashboard() {
                 </Link>
               </div>
             </CardHeader>
-            <CardContent className="p-4 sm:p-6">
-              <div className="space-y-3">
+            <CardContent className="p-3 sm:p-6">
+              <div className="space-y-2 sm:space-y-3">
                 {activeCompetitions.map((comp: any, index: number) => {
                   // Alternate colors for visual distinction
                   const cardColors = [
@@ -359,30 +359,30 @@ export default async function AdminDashboard() {
                   const colors = cardColors[index % cardColors.length]
 
                   return (
-                    <Link key={comp.id} href={`/admin/competitions/${comp.id}`}>
-                      <div className={`p-3 sm:p-4 ${colors.bg} border-2 ${colors.border} rounded-lg hover:shadow-md transition-all cursor-pointer`}>
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-                            <div className={`p-1.5 sm:p-2 ${colors.icon} rounded-lg flex-shrink-0`}>
-                              <Trophy className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-600" />
+                    <Link key={comp.id} href={`/admin/competitions/${comp.id}`} className="block">
+                      <div className={`p-3 sm:p-4 ${colors.bg} border-2 ${colors.border} rounded-xl hover:shadow-lg transition-all cursor-pointer`}>
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3 min-w-0 flex-1">
+                            <div className={`p-2 sm:p-2.5 ${colors.icon} rounded-xl flex-shrink-0`}>
+                              <Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-yellow-600" />
                             </div>
                             <div className="min-w-0 flex-1">
-                              <h4 className="font-semibold text-gray-800 text-sm sm:text-base truncate">{comp.name}</h4>
-                              <div className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm text-gray-600 mt-0.5">
+                              <h4 className="font-bold text-gray-800 text-sm sm:text-base truncate">{comp.name}</h4>
+                              <div className="flex items-center gap-3 text-xs sm:text-sm text-gray-600 mt-1">
                                 <span className="flex items-center whitespace-nowrap">
-                                  <Users className="w-3 h-3 mr-0.5 sm:mr-1 flex-shrink-0" />
-                                  <span>{comp._count.entries}</span>
+                                  <Users className="w-3.5 h-3.5 mr-1 flex-shrink-0 text-gray-500" />
+                                  <span>{comp._count.entries} entries</span>
                                 </span>
                                 {comp._count.matches > 0 && (
                                   <span className="flex items-center whitespace-nowrap">
-                                    <Swords className="w-3 h-3 mr-0.5 sm:mr-1 flex-shrink-0" />
-                                    <span>{comp._count.matches}</span>
+                                    <Swords className="w-3.5 h-3.5 mr-1 flex-shrink-0 text-gray-500" />
+                                    <span>{comp._count.matches} matches</span>
                                   </span>
                                 )}
                               </div>
                             </div>
                           </div>
-                          <span className={`text-xs px-2 py-1 rounded-full font-medium whitespace-nowrap flex-shrink-0 ${
+                          <span className={`text-xs px-2.5 py-1.5 rounded-full font-semibold whitespace-nowrap flex-shrink-0 ${
                             comp.status === 'open' ? 'bg-green-100 text-green-700 border border-green-200' :
                             comp.status === 'draw_made' ? 'bg-blue-100 text-blue-700 border border-blue-200' :
                             'bg-amber-100 text-amber-700 border border-amber-200'
