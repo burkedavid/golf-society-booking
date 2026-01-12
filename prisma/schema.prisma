@@ -52,6 +52,8 @@ model User {
   handicapCuts          HandicapCut[]
   // Login events
   loginEvents           LoginEvent[]
+  // Subscription email tracking
+  subscriptionEmailLogs SubscriptionEmailLog[]
 
   @@index([role])
   @@map("users")
@@ -476,4 +478,25 @@ model LoginEvent {
   @@index([email])
   @@index([success])
   @@map("login_events")
+}
+
+// ============================================
+// SUBSCRIPTION EMAIL TRACKING
+// ============================================
+
+model SubscriptionEmailLog {
+  id               String   @id @default(cuid())
+  userId           String
+  emailType        String   // "welcome" | "reminder" | "final"
+  subscriptionYear Int      // Year this email pertains to (e.g., 2026)
+  sentAt           DateTime @default(now())
+  sentByAdminId    String?  // Admin who triggered the send
+  batchId          String?  // Groups emails sent together in bulk
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([userId, emailType, subscriptionYear])
+  @@index([batchId])
+  @@map("subscription_email_logs")
 }

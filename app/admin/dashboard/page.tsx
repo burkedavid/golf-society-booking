@@ -400,18 +400,18 @@ export default async function AdminDashboard() {
           </CardHeader>
           <CardContent className="p-3 sm:p-8">
             {upcomingOutings.length === 0 ? (
-              <div className="text-center py-8 sm:py-16">
-                <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-full w-16 h-16 sm:w-24 sm:h-24 flex items-center justify-center mx-auto mb-3 sm:mb-6">
-                  <CalendarDays className="h-10 w-10 sm:h-12 sm:w-12 text-gray-400" />
+              <div className="text-center py-4 sm:py-12">
+                <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-full w-12 h-12 sm:w-20 sm:h-20 flex items-center justify-center mx-auto mb-2 sm:mb-4">
+                  <CalendarDays className="h-6 w-6 sm:h-10 sm:w-10 text-gray-400" />
                 </div>
-                <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">No upcoming outings</h3>
-                <p className="text-gray-600 mb-4 sm:mb-6 max-w-md mx-auto text-sm sm:text-base">
-                  Create your first golf outing to start managing bookings and events.
+                <h3 className="text-base sm:text-xl font-semibold text-gray-900 mb-1 sm:mb-2">No upcoming outings</h3>
+                <p className="text-gray-600 mb-3 sm:mb-6 max-w-md mx-auto text-xs sm:text-base">
+                  Schedule a new outing to open bookings for members.
                 </p>
                 <Link href="/admin/outings/create">
-                  <Button className="bg-blue-600 hover:bg-blue-700 text-white px-6 sm:px-8 py-3 rounded-lg shadow-lg">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Create First Outing
+                  <Button className="bg-blue-600 hover:bg-blue-700 text-white px-4 sm:px-8 py-2 sm:py-3 rounded-lg shadow-lg text-sm sm:text-base">
+                    <Plus className="w-4 h-4 mr-1 sm:mr-2" />
+                    Create Outing
                   </Button>
                 </Link>
               </div>

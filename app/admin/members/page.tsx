@@ -12,6 +12,7 @@ import { AddMemberModal } from '@/components/add-member-modal'
 import { AdminMembersClient } from '@/components/admin-members-client'
 import { SubscriptionResetButton } from '@/components/subscription-reset-button'
 import { ResetCurrentYearButton } from '@/components/reset-current-year-button'
+import { BulkSubscriptionEmailButton } from '@/components/bulk-subscription-email-button'
 import { Home, Edit, RotateCcw, Users, Mail, Phone, Trophy, UserPlus, CalendarDays, Star, PoundSterling, UserCog, Info } from 'lucide-react'
 import {
   Tooltip,
@@ -146,6 +147,11 @@ export default async function MembersPage({ searchParams }: PageProps) {
   })
   const currentSubscriptionYear = sampleMember?.subscriptionYear || 2025
 
+  // Get unpaid count for bulk email button
+  const unpaidCount = await prisma.user.count({
+    where: { role: 'member', subscriptionPaid: false }
+  })
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       
@@ -181,6 +187,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
                 </TooltipProvider>
                 <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
                 <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
+                <BulkSubscriptionEmailButton unpaidCount={unpaidCount} />
               </div>
               <AddMemberModal />
               <ClientUserMenu variant="header" />
