@@ -87,7 +87,7 @@ export function ResetCurrentYearButton({ currentYear, totalMembers }: ResetCurre
             <AlertDialogTrigger asChild>
               <Button
                 variant="outline"
-                className="w-full sm:w-auto border-gray-300 text-gray-700 hover:bg-gray-100 hover:border-gray-400 transition-all duration-200"
+                className="w-full sm:w-auto bg-gradient-to-r from-amber-500 to-orange-500 border-amber-600 text-white hover:from-amber-600 hover:to-orange-600 shadow-lg hover:shadow-xl transition-all duration-200 font-semibold"
               >
                 <RotateCcw className="w-4 h-4 mr-2" />
                 <span className="hidden sm:inline">Reset {currentYear}</span>

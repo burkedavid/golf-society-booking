@@ -187,8 +187,8 @@ export default async function MembersPage({ searchParams }: PageProps) {
                 </TooltipProvider>
                 <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
                 <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
-                <BulkSubscriptionEmailButton unpaidCount={unpaidCount} />
               </div>
+              <BulkSubscriptionEmailButton unpaidCount={unpaidCount} />
               <AddMemberModal />
               <ClientUserMenu variant="header" />
             </div>
