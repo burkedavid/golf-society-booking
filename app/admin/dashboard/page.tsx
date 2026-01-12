@@ -577,8 +577,6 @@ export default async function AdminDashboard() {
                     }, 0)
                     const totalRevenue = outing.bookings.reduce((sum: number, booking: any) => sum + booking.totalCost, 0)
                     const unpaidCount = outing.bookings.filter((b: any) => b.paymentStatus === 'pending').length
-                    const eventConfig = getEventConfig(outing.eventType)
-                    const EventIcon = eventConfig.icon
 
                     return (
                       <PastOutingCardLink
@@ -589,7 +587,7 @@ export default async function AdminDashboard() {
                         totalPeople={totalPeople}
                         totalRevenue={totalRevenue}
                         unpaidCount={unpaidCount}
-                        EventIcon={EventIcon}
+                        eventType={outing.eventType}
                       />
                     )
                   })}

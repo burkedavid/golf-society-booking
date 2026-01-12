@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronRight, Loader2, LucideIcon } from 'lucide-react'
+import { ChevronRight, Loader2, Trophy, TreePine, UserCheck } from 'lucide-react'
 
 interface PastOutingCardLinkProps {
   id: string
@@ -11,7 +11,19 @@ interface PastOutingCardLinkProps {
   totalPeople: number
   totalRevenue: number
   unpaidCount: number
-  EventIcon: LucideIcon
+  eventType: string // 'golf_outing' | 'agm' | 'christmas_dinner'
+}
+
+// Get the appropriate icon for the event type
+function getEventIcon(eventType: string) {
+  switch (eventType) {
+    case 'agm':
+      return UserCheck
+    case 'christmas_dinner':
+      return TreePine
+    default:
+      return Trophy
+  }
 }
 
 export function PastOutingCardLink({
@@ -21,10 +33,12 @@ export function PastOutingCardLink({
   totalPeople,
   totalRevenue,
   unpaidCount,
-  EventIcon
+  eventType
 }: PastOutingCardLinkProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
+
+  const EventIcon = getEventIcon(eventType)
 
   const handleClick = () => {
     setIsLoading(true)
