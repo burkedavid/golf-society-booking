@@ -445,68 +445,73 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
-      {/* Header */}
+      {/* Header - Single row on mobile */}
       <div className="bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
-          {/* Mobile: Two rows / Desktop: Single row */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            {/* Row 1: Back button + Title + Status */}
-            <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-4">
+          <div className="flex items-center justify-between gap-2">
+            {/* Left: Back + Title + Status */}
+            <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
               <Link href="/admin/competitions" className="flex-shrink-0">
                 <Button variant="ghost" size="icon" className="w-8 h-8 text-white hover:bg-green-700">
                   <Home className="w-4 h-4" />
                 </Button>
               </Link>
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <Trophy className="w-5 h-5 text-yellow-400 flex-shrink-0" />
-                <h1 className="text-base sm:text-xl font-bold text-white truncate">
-                  {competition.name}
-                </h1>
-                <div className="flex-shrink-0">
-                  {getStatusBadge(competition.status)}
-                </div>
+              <Trophy className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-400 flex-shrink-0 hidden sm:block" />
+              <h1 className="text-sm sm:text-xl font-bold text-white truncate">
+                {competition.name}
+              </h1>
+              <div className="flex-shrink-0 hidden sm:block">
+                {getStatusBadge(competition.status)}
               </div>
             </div>
 
-            {/* Row 2 Mobile / Right side Desktop: Entry count + Edit + Menu */}
-            <div className="flex items-center justify-between sm:justify-end gap-2 pl-10 sm:pl-0">
-              <p className="text-green-100 text-xs sm:text-sm">
+            {/* Right: Entry count (desktop) + Edit + Menu */}
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+              <p className="text-green-100 text-xs hidden sm:block">
                 {competition.entries.length} entries{competition.maxEntries && ` / ${competition.maxEntries}`}
               </p>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setEditOpen(true)}
-                  className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-8 px-2 sm:px-3"
-                >
-                  <Edit className="w-4 h-4 sm:mr-1" />
-                  <span className="hidden sm:inline">Edit</span>
-                </Button>
-                <ClientUserMenu variant="header" />
-              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setEditOpen(true)}
+                className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-8 px-2 sm:px-3"
+              >
+                <Edit className="w-4 h-4 sm:mr-1" />
+                <span className="hidden sm:inline">Edit</span>
+              </Button>
+              <ClientUserMenu variant="header" />
             </div>
           </div>
         </div>
       </div>
 
-      {/* Stats Bar */}
+      {/* Stats Bar - Compact on mobile */}
       <div className="bg-white border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-          <div className="flex flex-wrap gap-4 text-sm">
-            <div className="flex items-center">
-              <Calendar className="w-4 h-4 mr-2 text-gray-400" />
-              <span>Starts: {formatDateUK(new Date(competition.startDate))}</span>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs sm:text-sm">
+            {/* Mobile: Show status badge inline */}
+            <div className="sm:hidden flex-shrink-0">
+              {getStatusBadge(competition.status)}
+            </div>
+            <div className="flex items-center sm:hidden">
+              <Users className="w-3.5 h-3.5 mr-1 text-gray-400" />
+              <span>{competition.entries.length}{competition.maxEntries && `/${competition.maxEntries}`}</span>
             </div>
             <div className="flex items-center">
-              <Clock className="w-4 h-4 mr-2 text-gray-400" />
-              <span>Entry deadline: {formatDateUK(new Date(competition.entryDeadline))}</span>
-              {isDeadlinePassed && <Badge variant="secondary" className="ml-2">Passed</Badge>}
+              <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-gray-400" />
+              <span className="sm:hidden">{new Date(competition.startDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+              <span className="hidden sm:inline">Starts: {formatDateUK(new Date(competition.startDate))}</span>
+            </div>
+            <div className="flex items-center">
+              <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-gray-400" />
+              <span className="sm:hidden">Deadline: {new Date(competition.entryDeadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+              <span className="hidden sm:inline">Entry deadline: {formatDateUK(new Date(competition.entryDeadline))}</span>
+              {isDeadlinePassed && <Badge variant="secondary" className="ml-1 sm:ml-2 text-[10px] sm:text-xs">Passed</Badge>}
             </div>
             {competition.drawGeneratedAt && (
               <div className="flex items-center text-green-600">
-                <GitBranch className="w-4 h-4 mr-2" />
-                <span>Draw generated</span>
+                <GitBranch className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+                <span>Draw</span>
               </div>
             )}
           </div>

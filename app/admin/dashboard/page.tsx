@@ -10,6 +10,7 @@ import { ClientUserMenu } from '@/components/client-user-menu'
 import { ScrollToTop } from '@/components/scroll-to-top'
 import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock, Scissors } from 'lucide-react'
 import { ManageOutingButton } from '@/components/manage-outing-button'
+import { CompetitionCardLink } from '@/components/competition-card-link'
 import { formatDateUK } from '@/lib/utils'
 
 // Helper function to get event-specific styling and icons
@@ -219,109 +220,109 @@ export default async function AdminDashboard() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
-        {/* Mobile-Optimized Admin Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-4 gap-3 sm:gap-3 lg:gap-4 mb-8 sm:mb-8 lg:mb-12">
-          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
-              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
-                <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                Open
+        {/* Mobile-Optimized Admin Stats Cards - 4 cols on all screens */}
+        <div className="grid grid-cols-4 gap-1.5 sm:gap-3 lg:gap-4 mb-6 sm:mb-8 lg:mb-12">
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+            <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
+              <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
+                <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
+                <span className="hidden sm:inline">Open</span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{openOutings.length}</div>
-              <p className="text-xs sm:text-sm text-gray-600">Bookable</p>
+            <CardContent className="p-1.5 sm:p-4 lg:p-6 text-center">
+              <div className="text-sm sm:text-2xl lg:text-3xl font-bold text-gray-900">{openOutings.length}</div>
+              <p className="text-[9px] sm:text-sm text-gray-600 truncate">Open</p>
             </CardContent>
           </Card>
 
-          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
-              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
-                <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                Draft
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+            <CardHeader className="bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
+              <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
+                <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
+                <span className="hidden sm:inline">Draft</span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{draftOutings.length}</div>
-              <p className="text-xs sm:text-sm text-gray-600">Coming soon</p>
+            <CardContent className="p-1.5 sm:p-4 lg:p-6 text-center">
+              <div className="text-sm sm:text-2xl lg:text-3xl font-bold text-gray-900">{draftOutings.length}</div>
+              <p className="text-[9px] sm:text-sm text-gray-600 truncate">Draft</p>
             </CardContent>
           </Card>
 
-          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
-              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
-                <Users className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                Members
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+            <CardHeader className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
+              <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
+                <Users className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
+                <span className="hidden sm:inline">Members</span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{totalMembers}</div>
-              <p className="text-xs sm:text-sm text-gray-600">Registered</p>
+            <CardContent className="p-1.5 sm:p-4 lg:p-6 text-center">
+              <div className="text-sm sm:text-2xl lg:text-3xl font-bold text-gray-900">{totalMembers}</div>
+              <p className="text-[9px] sm:text-sm text-gray-600 truncate">Members</p>
             </CardContent>
           </Card>
 
-          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
-              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
-                <Swords className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                Matches
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+            <CardHeader className="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
+              <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
+                <Swords className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
+                <span className="hidden sm:inline">Matches</span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{pendingMatches}</div>
-              <p className="text-xs sm:text-sm text-gray-600">Pending</p>
+            <CardContent className="p-1.5 sm:p-4 lg:p-6 text-center">
+              <div className="text-sm sm:text-2xl lg:text-3xl font-bold text-gray-900">{pendingMatches}</div>
+              <p className="text-[9px] sm:text-sm text-gray-600 truncate">Matches</p>
             </CardContent>
           </Card>
 
-          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-red-600 to-rose-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
-              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
-                <PoundSterling className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                Owed
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+            <CardHeader className="bg-gradient-to-r from-red-600 to-rose-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
+              <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
+                <PoundSterling className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
+                <span className="hidden sm:inline">Owed</span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">£{totalOwed._sum.totalCost?.toFixed(0) || '0'}</div>
-              <p className="text-xs sm:text-sm text-gray-600">Unpaid</p>
+            <CardContent className="p-1.5 sm:p-4 lg:p-6 text-center">
+              <div className="text-sm sm:text-2xl lg:text-3xl font-bold text-gray-900">£{totalOwed._sum.totalCost?.toFixed(0) || '0'}</div>
+              <p className="text-[9px] sm:text-sm text-gray-600 truncate">Owed</p>
             </CardContent>
           </Card>
 
-          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
-              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
-                <CreditCard className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                Subs Paid
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+            <CardHeader className="bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
+              <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
+                <CreditCard className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
+                <span className="hidden sm:inline">Subs Paid</span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{paidMembers}/{totalMembers}</div>
-              <p className="text-xs sm:text-sm text-gray-600">{Math.round((paidMembers / totalMembers) * 100)}% paid</p>
+            <CardContent className="p-1.5 sm:p-4 lg:p-6 text-center">
+              <div className="text-sm sm:text-2xl lg:text-3xl font-bold text-gray-900">{paidMembers}<span className="text-[10px] sm:text-base text-gray-500">/{totalMembers}</span></div>
+              <p className="text-[9px] sm:text-sm text-gray-600 truncate">Subs</p>
             </CardContent>
           </Card>
 
-          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-rose-500 to-pink-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
-              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
-                <ClipboardCheck className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                Approval
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+            <CardHeader className="bg-gradient-to-r from-rose-500 to-pink-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
+              <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
+                <ClipboardCheck className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
+                <span className="hidden sm:inline">Approval</span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{pendingApproval}</div>
-              <p className="text-xs sm:text-sm text-gray-600">Scores pending</p>
+            <CardContent className="p-1.5 sm:p-4 lg:p-6 text-center">
+              <div className="text-sm sm:text-2xl lg:text-3xl font-bold text-gray-900">{pendingApproval}</div>
+              <p className="text-[9px] sm:text-sm text-gray-600 truncate">Approval</p>
             </CardContent>
           </Card>
 
-          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm hover:shadow-2xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-slate-500 to-slate-600 text-white rounded-t-lg p-2 sm:p-3 lg:p-4">
-              <CardTitle className="text-xs sm:text-sm font-medium flex items-center justify-center lg:justify-start">
-                <ClipboardList className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                Scores
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+            <CardHeader className="bg-gradient-to-r from-slate-500 to-slate-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
+              <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
+                <ClipboardList className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
+                <span className="hidden sm:inline">Scores</span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-3 sm:p-4 lg:p-6 text-center lg:text-left">
-              <div className="text-lg sm:text-2xl lg:text-3xl font-bold text-gray-900">{outingsNeedingScores}</div>
-              <p className="text-xs sm:text-sm text-gray-600">Outings need entry</p>
+            <CardContent className="p-1.5 sm:p-4 lg:p-6 text-center">
+              <div className="text-sm sm:text-2xl lg:text-3xl font-bold text-gray-900">{outingsNeedingScores}</div>
+              <p className="text-[9px] sm:text-sm text-gray-600 truncate">Scores</p>
             </CardContent>
           </Card>
         </div>
@@ -359,40 +360,15 @@ export default async function AdminDashboard() {
                   const colors = cardColors[index % cardColors.length]
 
                   return (
-                    <Link key={comp.id} href={`/admin/competitions/${comp.id}`} className="block">
-                      <div className={`p-3 sm:p-4 ${colors.bg} border-2 ${colors.border} rounded-xl hover:shadow-lg transition-all cursor-pointer`}>
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3 min-w-0 flex-1">
-                            <div className={`p-2 sm:p-2.5 ${colors.icon} rounded-xl flex-shrink-0`}>
-                              <Trophy className="w-5 h-5 sm:w-6 sm:h-6 text-yellow-600" />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <h4 className="font-bold text-gray-800 text-sm sm:text-base truncate">{comp.name}</h4>
-                              <div className="flex items-center gap-3 text-xs sm:text-sm text-gray-600 mt-1">
-                                <span className="flex items-center whitespace-nowrap">
-                                  <Users className="w-3.5 h-3.5 mr-1 flex-shrink-0 text-gray-500" />
-                                  <span>{comp._count.entries} entries</span>
-                                </span>
-                                {comp._count.matches > 0 && (
-                                  <span className="flex items-center whitespace-nowrap">
-                                    <Swords className="w-3.5 h-3.5 mr-1 flex-shrink-0 text-gray-500" />
-                                    <span>{comp._count.matches} matches</span>
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                          <span className={`text-xs px-2.5 py-1.5 rounded-full font-semibold whitespace-nowrap flex-shrink-0 ${
-                            comp.status === 'open' ? 'bg-green-100 text-green-700 border border-green-200' :
-                            comp.status === 'draw_made' ? 'bg-blue-100 text-blue-700 border border-blue-200' :
-                            'bg-amber-100 text-amber-700 border border-amber-200'
-                          }`}>
-                            {comp.status === 'open' ? 'Open' :
-                             comp.status === 'draw_made' ? 'Draw' : 'Active'}
-                          </span>
-                        </div>
-                      </div>
-                    </Link>
+                    <CompetitionCardLink
+                      key={comp.id}
+                      id={comp.id}
+                      name={comp.name}
+                      status={comp.status}
+                      entriesCount={comp._count.entries}
+                      matchesCount={comp._count.matches}
+                      colors={colors}
+                    />
                   )
                 })}
               </div>
