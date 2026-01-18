@@ -716,7 +716,7 @@ export default function SignInPage() {
 
                   <Button
                     type="submit"
-                    disabled={loading || (turnstileSiteKey && !signUpCaptchaToken)}
+                    disabled={loading || (!!turnstileSiteKey && !signUpCaptchaToken)}
                     data-testid="create-account-button"
                     className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold py-3 px-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5 text-base"
                   >
