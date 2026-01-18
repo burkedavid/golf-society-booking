@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
@@ -138,6 +138,15 @@ export default function SignInPage() {
   // Sign Up CAPTCHA state (shown after user tries to submit)
   const [signUpCaptchaToken, setSignUpCaptchaToken] = useState<string | null>(null)
   const [showSignUpCaptcha, setShowSignUpCaptcha] = useState(false)
+  const signUpFormRef = useRef<HTMLFormElement>(null)
+
+  // Auto-submit sign-up form when CAPTCHA is verified
+  useEffect(() => {
+    if (signUpCaptchaToken && showSignUpCaptcha && signUpFormRef.current) {
+      // CAPTCHA just verified - auto-submit the form
+      signUpFormRef.current.requestSubmit()
+    }
+  }, [signUpCaptchaToken, showSignUpCaptcha])
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -228,8 +237,8 @@ export default function SignInPage() {
     // Show CAPTCHA widget if not yet completed
     if (!signUpCaptchaToken && turnstileSiteKey) {
       setShowSignUpCaptcha(true)
-      setError('Please complete the security check to verify you are human')
       setLoading(false)
+      // Don't show error - just show the widget, it will auto-submit when verified
       return
     }
 
@@ -497,7 +506,7 @@ export default function SignInPage() {
 
               {/* Sign Up Form */}
               {activeTab === 'signup' && registrationEnabled && (
-                <form onSubmit={handleSignUp} className="space-y-4">
+                <form ref={signUpFormRef} onSubmit={handleSignUp} className="space-y-4">
                   <div>
                     <label htmlFor="signup-email" className="block text-sm font-semibold text-gray-700 mb-2">
                       Email Address *
@@ -703,21 +712,18 @@ export default function SignInPage() {
                     </p>
                   </div>
 
-                  {/* CAPTCHA - Shown after user tries to submit */}
+                  {/* CAPTCHA - Shown after user tries to submit, auto-submits when verified */}
                   {turnstileSiteKey && showSignUpCaptcha && (
                     <div className="flex flex-col items-center bg-amber-50 border border-amber-200 rounded-lg p-4">
                       <div className="flex items-center gap-2 mb-2 text-sm text-amber-800 font-medium">
                         <Shield className="w-4 h-4" />
-                        <span>Please verify you are human</span>
+                        <span>Security verification</span>
                       </div>
                       <TurnstileWidget
                         siteKey={turnstileSiteKey}
                         onVerify={setSignUpCaptchaToken}
                         onExpire={() => setSignUpCaptchaToken(null)}
                       />
-                      {signUpCaptchaToken && (
-                        <p className="text-green-600 text-sm mt-2 font-medium">✓ Verified - click Create Account</p>
-                      )}
                     </div>
                   )}
 
