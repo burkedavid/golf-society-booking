@@ -178,15 +178,18 @@ export default function AdminSettingsPage() {
   }
 
   // Handle system settings save
-  async function handleSettingsSave() {
+  async function handleSettingsSave(newRegistrationEnabled?: boolean) {
     setIsSavingSettings(true)
+
+    // Use passed value or current state
+    const valueToSave = newRegistrationEnabled !== undefined ? newRegistrationEnabled : registrationEnabled
 
     try {
       const response = await fetch('/api/admin/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          registrationEnabled
+          registrationEnabled: valueToSave
         })
       })
 
@@ -410,21 +413,17 @@ export default function AdminSettingsPage() {
                 <Button
                   id="registration-toggle"
                   variant={registrationEnabled ? 'default' : 'outline'}
-                  onClick={() => setRegistrationEnabled(!registrationEnabled)}
-                  disabled={isLoadingSettings}
+                  onClick={() => {
+                    const newValue = !registrationEnabled
+                    setRegistrationEnabled(newValue)
+                    handleSettingsSave(newValue)
+                  }}
+                  disabled={isLoadingSettings || isSavingSettings}
                   className={registrationEnabled ? 'bg-green-600 hover:bg-green-700' : ''}
                 >
-                  {registrationEnabled ? 'Enabled' : 'Disabled'}
+                  {isSavingSettings ? 'Saving...' : (registrationEnabled ? 'Enabled' : 'Disabled')}
                 </Button>
               </div>
-
-              <Button
-                onClick={handleSettingsSave}
-                disabled={isSavingSettings || isLoadingSettings}
-                className="w-full bg-blue-600 hover:bg-blue-700"
-              >
-                {isSavingSettings ? 'Saving Settings...' : 'Save System Settings'}
-              </Button>
             </div>
           </CardContent>
         </Card>
