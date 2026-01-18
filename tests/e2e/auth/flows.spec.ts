@@ -207,8 +207,13 @@ test.describe('Phase 1: Authentication & Profile', () => {
       await page.click('[data-testid="signin-button"]')
       await responsePromise
 
-      // Should redirect to admin dashboard
-      await page.waitForURL('/admin/dashboard', { timeout: 30000 })
+      // Admins now land on member dashboard first (UX improvement)
+      await page.waitForURL('/dashboard', { timeout: 30000 })
+      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 10000 })
+
+      // Admin can then navigate to admin dashboard via Admin button
+      await page.goto('/admin/dashboard')
+      await page.waitForLoadState('networkidle')
       await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 10000 })
     })
 
