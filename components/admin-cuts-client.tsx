@@ -125,30 +125,6 @@ export function AdminCutsClient() {
 
   return (
     <div className="space-y-4">
-      {/* Compact Stats Row */}
-      <div className="flex flex-wrap gap-2 sm:gap-3">
-        <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-green-50 border border-green-200 rounded-lg">
-          <CheckCircle className="w-4 h-4 text-green-600" />
-          <span className="text-sm font-semibold text-green-700">{stats.active}</span>
-          <span className="text-xs text-green-600">active</span>
-        </div>
-        <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-amber-50 border border-amber-200 rounded-lg">
-          <AlertTriangle className="w-4 h-4 text-amber-600" />
-          <span className="text-sm font-semibold text-amber-700">{stats.expiringSoon}</span>
-          <span className="text-xs text-amber-600">expiring</span>
-        </div>
-        <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-lg">
-          <XCircle className="w-4 h-4 text-gray-500" />
-          <span className="text-sm font-semibold text-gray-600">{stats.expired}</span>
-          <span className="text-xs text-gray-500">expired</span>
-        </div>
-        <div className="flex items-center gap-1.5 px-2.5 py-1.5 bg-blue-50 border border-blue-200 rounded-lg">
-          <Scissors className="w-4 h-4 text-blue-600" />
-          <span className="text-sm font-semibold text-blue-700">{stats.total}</span>
-          <span className="text-xs text-blue-600">total</span>
-        </div>
-      </div>
-
       {/* Filter & Search Row */}
       <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
         <div className="flex gap-1 flex-wrap">

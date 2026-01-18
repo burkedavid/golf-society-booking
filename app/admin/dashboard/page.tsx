@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
 import { ScrollToTop } from '@/components/scroll-to-top'
-import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock, Scissors } from 'lucide-react'
+import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock, Scissors, Home } from 'lucide-react'
 import { ManageOutingButton } from '@/components/manage-outing-button'
 import { CompetitionCardLink } from '@/components/competition-card-link'
 import { PastOutingCardLink } from '@/components/past-outing-card-link'
@@ -183,10 +183,10 @@ export default async function AdminDashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Link href="/dashboard" className="hidden sm:block">
-                <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
-                  <CalendarDays className="w-4 h-4 sm:mr-1" />
-                  <span className="hidden sm:inline">Member View</span>
+              <Link href="/dashboard">
+                <Button size="sm" className="bg-white text-green-800 hover:bg-green-50 border-2 border-white shadow-lg h-9 px-2 sm:px-3 font-semibold">
+                  <Home className="w-4 h-4 mr-1" />
+                  <span className="text-xs sm:text-sm">Member</span>
                 </Button>
               </Link>
               <Link href="/admin/members" className="hidden sm:block">
