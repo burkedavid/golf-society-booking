@@ -58,8 +58,13 @@ export async function GET(request: NextRequest) {
       prisma.loginEvent.count({ where })
     ])
 
+    // Rate limit window (must match lib/rate-limit.ts)
+    const RATE_LIMIT_WINDOW_MINUTES = 15
+    const RATE_LIMIT_MAX_ATTEMPTS = 5
+    const rateLimitWindow = new Date(Date.now() - RATE_LIMIT_WINDOW_MINUTES * 60 * 1000)
+
     // Calculate summary stats
-    const [totalToday, totalThisWeek, failedCount, deviceStats] = await Promise.all([
+    const [totalToday, totalThisWeek, failedCount, deviceStats, suspiciousIpData] = await Promise.all([
       prisma.loginEvent.count({
         where: {
           success: true,
@@ -85,8 +90,32 @@ export async function GET(request: NextRequest) {
           createdAt: { gte: dateThreshold }
         },
         _count: true
+      }),
+      // Find IPs with multiple failed attempts in rate limit window
+      prisma.loginEvent.groupBy({
+        by: ['ipAddress'],
+        where: {
+          success: false,
+          createdAt: { gte: rateLimitWindow },
+          ipAddress: { not: 'unknown' }
+        },
+        _count: true,
+        having: {
+          ipAddress: { _count: { gte: 3 } } // Show IPs with 3+ failures
+        },
+        orderBy: { _count: { ipAddress: 'desc' } }
       })
     ])
+
+    // Format suspicious IPs and count blocked ones
+    const suspiciousIps = suspiciousIpData
+      .filter(item => item.ipAddress) // Filter out nulls
+      .map(item => ({
+        ip: item.ipAddress as string,
+        attempts: item._count
+      }))
+
+    const blockedIps = suspiciousIps.filter(ip => ip.attempts >= RATE_LIMIT_MAX_ATTEMPTS).length
 
     const stats = {
       loginsToday: totalToday,
@@ -95,7 +124,9 @@ export async function GET(request: NextRequest) {
       deviceBreakdown: deviceStats.reduce((acc: Record<string, number>, item) => {
         acc[item.deviceType || 'unknown'] = item._count
         return acc
-      }, {})
+      }, {}),
+      suspiciousIps,
+      blockedIps
     }
 
     return NextResponse.json({

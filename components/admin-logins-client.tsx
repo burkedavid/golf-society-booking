@@ -24,7 +24,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
-import { Search, Trash2, Monitor, Smartphone, Tablet, Check, X, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Search, Trash2, Monitor, Smartphone, Tablet, Check, X, RefreshCw, ChevronLeft, ChevronRight, Shield, AlertTriangle } from 'lucide-react'
 
 interface LoginEvent {
   id: string
@@ -50,6 +50,8 @@ interface Stats {
   loginsThisWeek: number
   failedAttempts: number
   deviceBreakdown: Record<string, number>
+  suspiciousIps?: { ip: string; attempts: number }[]
+  blockedIps?: number
 }
 
 interface ApiResponse {
@@ -171,6 +173,41 @@ export function AdminLoginsClient() {
 
   return (
     <div className="space-y-6">
+      {/* Security Alert Banner */}
+      {stats && stats.suspiciousIps && stats.suspiciousIps.length > 0 && (
+        <Card className="border-orange-200 bg-orange-50">
+          <CardContent className="py-3 px-4">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="w-5 h-5 text-orange-600 flex-shrink-0 mt-0.5" />
+              <div className="flex-1 min-w-0">
+                <div className="font-medium text-orange-800 text-sm sm:text-base">
+                  {stats.blockedIps && stats.blockedIps > 0 ? (
+                    <>
+                      <Shield className="w-4 h-4 inline mr-1" />
+                      {stats.blockedIps} IP{stats.blockedIps !== 1 ? 's' : ''} currently blocked
+                    </>
+                  ) : (
+                    <>Suspicious activity detected</>
+                  )}
+                </div>
+                <div className="text-xs sm:text-sm text-orange-700 mt-1">
+                  {stats.suspiciousIps.slice(0, 3).map((ip, i) => (
+                    <span key={ip.ip} className="font-mono">
+                      {i > 0 && ', '}
+                      {ip.ip} ({ip.attempts} attempts)
+                    </span>
+                  ))}
+                  {stats.suspiciousIps.length > 3 && ` +${stats.suspiciousIps.length - 3} more`}
+                </div>
+                <div className="text-xs text-orange-600 mt-1">
+                  IPs with 5+ failed attempts in 15min are automatically blocked
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Summary Stats */}
       {stats && (
         <div className="grid grid-cols-4 gap-2 sm:gap-4">
@@ -342,8 +379,14 @@ export function AdminLoginsClient() {
                       <span>•</span>
                       <span>{formatDate(event.createdAt)}</span>
                     </div>
+                    {event.ipAddress && event.ipAddress !== 'unknown' && (
+                      <div className="text-xs text-gray-400 mt-1 font-mono">{event.ipAddress}</div>
+                    )}
                     {!event.success && event.failureReason && (
-                      <div className="text-xs text-red-600 mt-1">{event.failureReason}</div>
+                      <div className={`text-xs mt-1 ${event.failureReason === 'Rate limited' ? 'text-orange-600 font-medium' : 'text-red-600'}`}>
+                        {event.failureReason === 'Rate limited' && <Shield className="w-3 h-3 inline mr-1" />}
+                        {event.failureReason}
+                      </div>
                     )}
                   </div>
                 ))}
@@ -356,9 +399,9 @@ export function AdminLoginsClient() {
                     <TableRow>
                       <TableHead>Member</TableHead>
                       <TableHead>Email</TableHead>
+                      <TableHead>IP Address</TableHead>
                       <TableHead>Time</TableHead>
                       <TableHead>Device</TableHead>
-                      <TableHead>Browser</TableHead>
                       <TableHead>Status</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -376,6 +419,9 @@ export function AdminLoginsClient() {
                           )}
                         </TableCell>
                         <TableCell className="text-sm">{event.email}</TableCell>
+                        <TableCell className="text-sm font-mono text-gray-500">
+                          {event.ipAddress && event.ipAddress !== 'unknown' ? event.ipAddress : '-'}
+                        </TableCell>
                         <TableCell className="text-sm text-gray-500">
                           {formatDate(event.createdAt)}
                         </TableCell>
@@ -389,17 +435,19 @@ export function AdminLoginsClient() {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="text-sm">
-                            <div>{event.browser || '-'}</div>
-                            <div className="text-xs text-gray-500">{event.os || '-'}</div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
                           {event.success ? (
                             <Badge className="bg-green-100 text-green-800 border-green-200">
                               <Check className="w-3 h-3 mr-1" />
                               Success
                             </Badge>
+                          ) : event.failureReason === 'Rate limited' ? (
+                            <div>
+                              <Badge className="bg-orange-100 text-orange-800 border-orange-200">
+                                <Shield className="w-3 h-3 mr-1" />
+                                Blocked
+                              </Badge>
+                              <div className="text-xs text-orange-600 mt-1">Rate limited</div>
+                            </div>
                           ) : (
                             <div>
                               <Badge variant="destructive">

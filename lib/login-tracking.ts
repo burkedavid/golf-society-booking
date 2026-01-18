@@ -110,18 +110,28 @@ export async function updateUserLoginStats(userId: string): Promise<void> {
 
 /**
  * Extract IP address from various header formats
+ * Handles both plain objects and Headers API objects
  */
-export function extractIpAddress(headers: Record<string, string | undefined>): string {
-  // Vercel/Cloudflare typically use x-forwarded-for
-  const forwarded = headers['x-forwarded-for']
+export function extractIpAddress(headers: Record<string, string | undefined> | Headers): string {
+  // Helper to get header value regardless of object type
+  const getHeader = (name: string): string | null | undefined => {
+    if (headers instanceof Headers) {
+      return headers.get(name)
+    }
+    return (headers as Record<string, string | undefined>)[name]
+  }
+
+  // Vercel uses x-forwarded-for
+  const forwarded = getHeader('x-forwarded-for')
   if (forwarded) {
     // Take the first IP in the chain (original client)
     return forwarded.split(',')[0].trim()
   }
 
   // Some proxies use x-real-ip
-  if (headers['x-real-ip']) {
-    return headers['x-real-ip']
+  const realIp = getHeader('x-real-ip')
+  if (realIp) {
+    return realIp
   }
 
   return 'unknown'
