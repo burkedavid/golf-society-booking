@@ -40,9 +40,9 @@ export async function POST(request: NextRequest) {
     if (validatedData.captchaToken) {
       const captchaResult = await verifyTurnstileToken(validatedData.captchaToken, ipAddress)
       if (!captchaResult.success) {
-        console.log('Registration CAPTCHA verification failed:', captchaResult.errorCodes)
+        console.log('Registration CAPTCHA verification failed:', captchaResult.error)
         return NextResponse.json(
-          { error: 'Security verification failed. Please try again.' },
+          { error: captchaResult.error || 'Security verification failed. Please try again.' },
           { status: 400 }
         )
       }
