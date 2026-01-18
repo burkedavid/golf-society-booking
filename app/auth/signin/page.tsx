@@ -201,52 +201,10 @@ export default function SignInPage() {
       } else {
         // Success - clear failed attempts
         localStorage.removeItem('loginFailedAttempts')
-        setFailedAttempts(0)
-        setCaptchaRequired(false)
-        // Blur active input to dismiss keyboard on mobile
-        if (document.activeElement instanceof HTMLElement) {
-          document.activeElement.blur()
-        }
 
-        // Wait for visual viewport to stabilize (keyboard fully dismissed)
-        // This is more reliable than a fixed timeout
-        await new Promise<void>(resolve => {
-          const startHeight = window.visualViewport?.height ?? window.innerHeight
-          let stableCount = 0
-
-          const checkViewport = () => {
-            const currentHeight = window.visualViewport?.height ?? window.innerHeight
-            // Viewport is stable when height stops changing (keyboard gone)
-            if (currentHeight >= startHeight) {
-              stableCount++
-              if (stableCount >= 2) {
-                resolve()
-                return
-              }
-            } else {
-              stableCount = 0
-            }
-            // Keep checking, but timeout after 500ms max
-            if (stableCount < 2) {
-              setTimeout(checkViewport, 100)
-            }
-          }
-
-          // Start checking after initial delay for keyboard to begin closing
-          setTimeout(checkViewport, 100)
-
-          // Fallback timeout in case viewport API isn't working
-          setTimeout(resolve, 500)
-        })
-
-        // Force scroll to top before navigation
-        window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
-        document.documentElement.scrollTop = 0
-        document.body.scrollTop = 0
-
-        // All users go to member dashboard - admins can access admin panel from there
-        router.push('/dashboard')
-        router.refresh()
+        // Hard navigation guarantees scroll reset on all devices including iOS PWA
+        // Client-side navigation (router.push) retains scroll state from autofill
+        window.location.href = '/dashboard'
       }
     } catch (error) {
       setError('An error occurred. Please try again.')
