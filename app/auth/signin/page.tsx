@@ -143,7 +143,8 @@ export default function SignInPage() {
   // Auto-submit sign-up form when CAPTCHA is verified
   useEffect(() => {
     if (signUpCaptchaToken && showSignUpCaptcha && signUpFormRef.current) {
-      // CAPTCHA just verified - auto-submit the form
+      // CAPTCHA just verified - show loading and auto-submit the form
+      setLoading(true)
       signUpFormRef.current.requestSubmit()
     }
   }, [signUpCaptchaToken, showSignUpCaptcha])
@@ -278,7 +279,7 @@ export default function SignInPage() {
           setError(data.error || 'Registration failed')
         }
       } else {
-        setSuccess(data.message)
+        setSuccess('Account created successfully! Redirecting to sign in...')
         // Clear form
         setSignUpEmail('')
         setSignUpPassword('')
