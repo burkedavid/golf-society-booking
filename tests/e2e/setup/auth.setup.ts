@@ -61,8 +61,12 @@ setup('authenticate as admin', async ({ page }) => {
   const authResponse = await authResponsePromise
   expect(authResponse.status()).toBeLessThan(400)
 
-  await page.waitForURL('/admin/dashboard', { timeout: 30000 })
-  // Wait for all dashboard API calls to complete
+  // Admins now land on member dashboard first, then can navigate to admin
+  await page.waitForURL('/dashboard', { timeout: 30000 })
+  await page.waitForLoadState('networkidle')
+
+  // Navigate to admin dashboard to verify admin access works
+  await page.goto('/admin/dashboard')
   await page.waitForLoadState('networkidle')
   // Just verify we're on the admin dashboard (text is in a <p> tag)
   await expect(page.locator('p:has-text("Admin Dashboard")')).toBeVisible({ timeout: 30000 })

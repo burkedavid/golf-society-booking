@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
 import { ScrollToTop } from '@/components/scroll-to-top'
-import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock, Scissors, Home } from 'lucide-react'
+import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock, Scissors, Home, Shield } from 'lucide-react'
 import { ManageOutingButton } from '@/components/manage-outing-button'
 import { CompetitionCardLink } from '@/components/competition-card-link'
 import { PastOutingCardLink } from '@/components/past-outing-card-link'
@@ -178,7 +178,8 @@ export default async function AdminDashboard() {
                 className="sm:w-[50px] sm:h-[69px] rounded-lg shadow-md"
               />
               <div>
-                <h1 className="text-lg sm:text-xl font-bold text-white">
+                <h1 className="text-lg sm:text-xl font-bold text-white flex items-center">
+                  <Shield className="w-4 h-4 mr-1.5 sm:hidden text-white/80" />
                   <span className="sm:hidden">IGSS</span>
                   <span className="hidden sm:inline">Irish Golf Society Scotland</span>
                 </h1>
