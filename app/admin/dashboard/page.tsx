@@ -178,7 +178,10 @@ export default async function AdminDashboard() {
                 className="sm:w-[50px] sm:h-[69px] rounded-lg shadow-md"
               />
               <div>
-                <h1 className="text-lg sm:text-xl font-bold text-white">Irish Golf Society Scotland</h1>
+                <h1 className="text-lg sm:text-xl font-bold text-white">
+                  <span className="sm:hidden">IGSS</span>
+                  <span className="hidden sm:inline">Irish Golf Society Scotland</span>
+                </h1>
                 <p data-testid="admin-dashboard-header" className="text-green-200 text-xs sm:text-sm">Admin Dashboard</p>
               </div>
             </div>
