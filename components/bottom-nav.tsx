@@ -16,8 +16,9 @@ export function BottomNav() {
     setLoadingHref(null)
   }, [pathname])
 
-  // Only show for logged-in non-admin users
-  if (!session || session.user.role === 'admin') {
+  // Show for members, OR for admins when on member pages (not /admin/*)
+  const isOnAdminPages = pathname.startsWith('/admin')
+  if (!session || (session.user.role === 'admin' && isOnAdminPages)) {
     return null
   }
 

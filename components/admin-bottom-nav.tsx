@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { LayoutDashboard, Users, Trophy, PlusCircle, Flag, Scissors, Loader2, Home } from 'lucide-react'
+import { LayoutDashboard, Users, Trophy, PlusCircle, Flag, Scissors, Loader2 } from 'lucide-react'
 
 export function AdminBottomNav() {
   const { data: session } = useSession()
@@ -16,18 +16,19 @@ export function AdminBottomNav() {
     setLoadingHref(null)
   }, [pathname])
 
-  // Only show for logged-in admin users
-  if (!session || session.user.role !== 'admin') {
+  // Only show for admins when on admin pages (/admin/*)
+  const isOnAdminPages = pathname.startsWith('/admin')
+  if (!session || session.user.role !== 'admin' || !isOnAdminPages) {
     return null
   }
 
   const navItems = [
-    { href: '/dashboard', icon: Home, label: 'Member' },
-    { href: '/admin/dashboard', icon: LayoutDashboard, label: 'Admin' },
+    { href: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
     { href: '/admin/members', icon: Users, label: 'Members' },
     { href: '/admin/outings/create', icon: PlusCircle, label: 'Create' },
     { href: '/admin/competitions', icon: Trophy, label: 'Compete' },
     { href: '/admin/cuts', icon: Scissors, label: 'Cuts' },
+    { href: '/admin/courses', icon: Flag, label: 'Courses' },
   ]
 
   const handleNavClick = (href: string, isActive: boolean) => {
@@ -46,7 +47,7 @@ export function AdminBottomNav() {
       <div className="flex justify-around items-center h-16">
         {navItems.map((item) => {
           const isActive = pathname === item.href ||
-            (item.href !== '/admin/dashboard' && item.href !== '/dashboard' && pathname.startsWith(item.href))
+            (item.href !== '/admin/dashboard' && pathname.startsWith(item.href))
           const Icon = item.icon
           const isLoading = loadingHref === item.href
 
