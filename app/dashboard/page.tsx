@@ -191,11 +191,10 @@ export default async function Dashboard() {
               </div>
             </div>
             <div className="flex items-center space-x-2 sm:space-x-6">
-              <div className="text-right text-xs text-green-100 bg-green-900/30 rounded-lg p-1 sm:p-2 backdrop-blur-sm">
+              <div className="hidden sm:block text-right text-xs text-green-100 bg-green-900/30 rounded-lg p-2 backdrop-blur-sm">
                 <div className="flex items-center">
                   <Star className="w-3 h-3 mr-1 text-yellow-400" />
-                  <span className="hidden sm:inline">Member #{session.user.memberNumber} • HC: {session.user.handicap}</span>
-                  <span className="sm:hidden">#{session.user.memberNumber}</span>
+                  <span>Member #{session.user.memberNumber} • HC: {session.user.handicap}</span>
                 </div>
               </div>
               {session.user.role === 'admin' && (
