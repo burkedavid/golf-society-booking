@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useCallback } from 'react'
+import { useEffect, useRef } from 'react'
 import Script from 'next/script'
 
 interface TurnstileWidgetProps {
@@ -34,29 +34,44 @@ export function TurnstileWidget({
   const containerRef = useRef<HTMLDivElement>(null)
   const widgetIdRef = useRef<string | null>(null)
   const scriptLoadedRef = useRef(false)
+  const renderedRef = useRef(false)
 
-  const renderWidget = useCallback(() => {
-    if (!containerRef.current || !window.turnstile || widgetIdRef.current) {
+  // Use refs to store callbacks so widget doesn't re-render when they change
+  const onVerifyRef = useRef(onVerify)
+  const onExpireRef = useRef(onExpire)
+  const onErrorRef = useRef(onError)
+
+  // Update refs when callbacks change (without triggering re-render)
+  useEffect(() => {
+    onVerifyRef.current = onVerify
+    onExpireRef.current = onExpire
+    onErrorRef.current = onError
+  }, [onVerify, onExpire, onError])
+
+  const renderWidget = () => {
+    if (!containerRef.current || !window.turnstile || widgetIdRef.current || renderedRef.current) {
       return
     }
 
     try {
+      renderedRef.current = true
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey,
-        callback: onVerify,
-        'expired-callback': onExpire,
-        'error-callback': onError,
+        callback: (token: string) => onVerifyRef.current(token),
+        'expired-callback': () => onExpireRef.current?.(),
+        'error-callback': (error: string) => onErrorRef.current?.(error),
         theme,
         size,
       })
     } catch (error) {
       console.error('Failed to render Turnstile widget:', error)
+      renderedRef.current = false
     }
-  }, [siteKey, onVerify, onExpire, onError, theme, size])
+  }
 
   useEffect(() => {
     // If script already loaded, render immediately
-    if (window.turnstile && scriptLoadedRef.current) {
+    if (window.turnstile && scriptLoadedRef.current && !renderedRef.current) {
       renderWidget()
     }
 
@@ -69,9 +84,10 @@ export function TurnstileWidget({
           // Widget might already be removed
         }
         widgetIdRef.current = null
+        renderedRef.current = false
       }
     }
-  }, [renderWidget])
+  }, [siteKey, theme, size]) // Only re-render if these change, not callbacks
 
   const handleScriptLoad = () => {
     scriptLoadedRef.current = true
