@@ -183,6 +183,12 @@ export default async function AdminDashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2">
+              <Link href="/dashboard" className="hidden sm:block">
+                <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
+                  <CalendarDays className="w-4 h-4 sm:mr-1" />
+                  <span className="hidden sm:inline">Member View</span>
+                </Button>
+              </Link>
               <Link href="/admin/members" className="hidden sm:block">
                 <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
                   <UserCog className="w-4 h-4 mr-1" />

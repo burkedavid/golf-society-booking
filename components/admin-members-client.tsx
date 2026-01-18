@@ -11,7 +11,8 @@ import { PasswordResetButton } from '@/components/password-reset-button'
 import { SubscriptionEmailButton } from '@/components/subscription-email-button'
 import { ProfileAvatar } from '@/components/profile-avatar'
 import { ProfilePhotoDialog } from '@/components/profile-photo-dialog'
-import { Users, Mail, Phone, Trophy, Search, X, CreditCard, CheckCircle, XCircle, ChevronLeft, ChevronRight, List, Filter, RotateCcw } from 'lucide-react'
+import { Users, Mail, Phone, Trophy, Search, X, CreditCard, CheckCircle, XCircle, ChevronLeft, ChevronRight, List, Filter, RotateCcw, Shield } from 'lucide-react'
+import { PromoteAdminButton } from '@/components/promote-admin-button'
 import { formatDateUK } from '@/lib/utils'
 
 interface Member {
@@ -29,6 +30,7 @@ interface Member {
   profileImageUrl?: string | null
   homeGolfClub?: string | null
   placeOfBirth?: string | null
+  role: string
   _count: {
     bookings: number
   }
@@ -354,7 +356,15 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                             onClick={member.profileImageUrl ? () => setPreviewMember(member) : undefined}
                           />
                           <div className="ml-2 min-w-0 flex-1">
-                            <div className="text-sm font-medium text-gray-900 truncate">{member.name}</div>
+                            <div className="text-sm font-medium text-gray-900 truncate flex items-center gap-1.5">
+                              {member.name}
+                              {member.role === 'admin' && (
+                                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-700 border border-purple-200">
+                                  <Shield className="w-3 h-3" />
+                                  Admin
+                                </span>
+                              )}
+                            </div>
                             <div className="text-xs text-gray-500">#{member.memberNumber}</div>
                           </div>
                         </div>
@@ -399,7 +409,12 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                       <td className="px-3 py-3 whitespace-nowrap text-right">
                         <div className="flex items-center justify-end space-x-1">
                           <MemberEditModal member={member} onCutChange={handleCutChange} />
-                          <PasswordResetButton memberId={member.id} memberName={member.name} />
+                          {member.role !== 'admin' && (
+                            <>
+                              <PasswordResetButton memberId={member.id} memberName={member.name} />
+                              <PromoteAdminButton memberId={member.id} memberName={member.name} />
+                            </>
+                          )}
                           <SubscriptionEmailButton
                             memberId={member.id}
                             memberName={member.name}

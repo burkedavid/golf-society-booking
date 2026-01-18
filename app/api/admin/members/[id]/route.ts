@@ -115,11 +115,19 @@ export async function POST(
       // Fetch user info first to get email for notification
       const user = await prisma.user.findUnique({
         where: { id },
-        select: { name: true, email: true, memberNumber: true }
+        select: { name: true, email: true, memberNumber: true, role: true }
       })
 
       if (!user) {
         return NextResponse.json({ error: 'User not found' }, { status: 404 })
+      }
+
+      // Security: Prevent resetting admin passwords
+      if (user.role === 'admin') {
+        return NextResponse.json(
+          { error: 'Cannot reset password for admin accounts. Admins must change their own password via Profile.' },
+          { status: 403 }
+        )
       }
 
       // Generate a secure temporary password
@@ -152,6 +160,31 @@ export async function POST(
           email: user.email,
           memberNumber: user.memberNumber
         }
+      })
+    }
+
+    if (action === 'promote-to-admin') {
+      const user = await prisma.user.findUnique({
+        where: { id },
+        select: { name: true, email: true, role: true }
+      })
+
+      if (!user) {
+        return NextResponse.json({ error: 'User not found' }, { status: 404 })
+      }
+
+      if (user.role === 'admin') {
+        return NextResponse.json({ error: 'User is already an admin' }, { status: 400 })
+      }
+
+      await prisma.user.update({
+        where: { id },
+        data: { role: 'admin' }
+      })
+
+      return NextResponse.json({
+        success: true,
+        message: `${user.name} has been promoted to admin`
       })
     }
 

@@ -37,6 +37,7 @@ interface Member {
   profileImageUrl?: string | null
   homeGolfClub?: string | null
   placeOfBirth?: string | null
+  role: string
   _count: {
     bookings: number
   }
@@ -74,8 +75,8 @@ export default async function MembersPage({ searchParams }: PageProps) {
   const handicapMax = resolvedSearchParams.handicapMax ? parseFloat(resolvedSearchParams.handicapMax) : undefined
 
   // Build where clause for search and filters
+  // Include all users (members and admins) so admins are visible in the list
   const whereClause = {
-    role: 'member' as const,
     ...(searchTerm && {
       OR: [
         { name: { contains: searchTerm, mode: 'insensitive' as const } },

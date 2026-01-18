@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
 import { ScrollToTop } from '@/components/scroll-to-top'
-import { CalendarDays, Users, Clock, MapPin, Trophy, Star, TrendingUp, PoundSterling, TreePine, UserCheck, History, ChevronDown, Settings } from 'lucide-react'
+import { CalendarDays, Users, Clock, MapPin, Trophy, Star, TrendingUp, PoundSterling, TreePine, UserCheck, History, ChevronDown, Settings, Shield } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 
 // Force dynamic rendering to prevent caching issues with booking state
@@ -198,6 +198,14 @@ export default async function Dashboard() {
                   <span className="sm:hidden">#{session.user.memberNumber}</span>
                 </div>
               </div>
+              {session.user.role === 'admin' && (
+                <Link href="/admin/dashboard">
+                  <Button className="bg-white text-green-800 hover:bg-green-50 border-2 border-white shadow-lg h-9 px-2 sm:px-3 font-semibold">
+                    <Shield className="w-4 h-4 mr-1" />
+                    <span className="text-xs sm:text-sm">Admin</span>
+                  </Button>
+                </Link>
+              )}
               <ClientUserMenu variant="header" />
             </div>
           </div>

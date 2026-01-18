@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { signIn, getSession } from 'next-auth/react'
+import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
@@ -185,15 +185,9 @@ export default function SignInPage() {
         document.documentElement.scrollTop = 0
         document.body.scrollTop = 0
 
-        // Get the session to determine redirect
-        const session = await getSession()
-        if (session?.user.role === 'admin') {
-          router.push('/admin/dashboard')
-          router.refresh()
-        } else {
-          router.push('/dashboard')
-          router.refresh()
-        }
+        // All users go to member dashboard - admins can access admin panel from there
+        router.push('/dashboard')
+        router.refresh()
       }
     } catch (error) {
       setError('An error occurred. Please try again.')
