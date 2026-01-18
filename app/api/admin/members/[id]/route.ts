@@ -21,7 +21,7 @@ export async function PATCH(
     }
 
     const body = await request.json()
-    const { name, email, phone, handicap } = body
+    const { name, email, phone, handicap, homeGolfClub } = body
 
     // Validate required fields
     if (!name || !email || handicap === undefined) {
@@ -69,6 +69,7 @@ export async function PATCH(
         email,
         phone: phone || null,
         handicap: parseFloat(handicap),
+        homeGolfClub: homeGolfClub || null,
         ...(newReference && { subscriptionReference: newReference })
       }
     })

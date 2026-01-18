@@ -87,11 +87,14 @@ export async function POST(request: NextRequest) {
 
     // Check if email already exists
     const existingUser = await prisma.user.findUnique({
-      where: { email: validatedData.email }
+      where: { email: validatedData.email },
+      select: { name: true, memberNumber: true }
     })
 
     if (existingUser) {
-      return NextResponse.json({ error: 'Email already exists' }, { status: 400 })
+      return NextResponse.json({
+        error: `A member with this email already exists: ${existingUser.name} (${existingUser.memberNumber}). If they need a password reset, use the reset button on the Members page.`
+      }, { status: 409 })
     }
 
     // Hash password

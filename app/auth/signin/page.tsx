@@ -135,6 +135,9 @@ export default function SignInPage() {
   const [showSignInPassword, setShowSignInPassword] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
+  // Sign Up CAPTCHA state (always required for registration)
+  const [signUpCaptchaToken, setSignUpCaptchaToken] = useState<string | null>(null)
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
@@ -220,6 +223,13 @@ export default function SignInPage() {
     setSuccess('')
     setFieldErrors({})
 
+    // CAPTCHA is always required for registration to prevent bot accounts
+    if (!signUpCaptchaToken && turnstileSiteKey) {
+      setError('Please complete the security check to verify you are human')
+      setLoading(false)
+      return
+    }
+
     try {
       const response = await fetch('/api/auth/register', {
         method: 'POST',
@@ -235,6 +245,7 @@ export default function SignInPage() {
           placeOfBirth: signUpPlaceOfBirth || undefined,
           homeGolfClub: signUpHomeGolfClub || undefined,
           proposingMember: signUpProposingMember || undefined,
+          captchaToken: signUpCaptchaToken || undefined,
         }),
       })
 
@@ -265,6 +276,7 @@ export default function SignInPage() {
         setSignUpPlaceOfBirth('')
         setSignUpHomeGolfClub('')
         setSignUpProposingMember('')
+        setSignUpCaptchaToken(null)
         // Switch to sign in tab after successful registration
         setTimeout(() => {
           setActiveTab('signin')
@@ -687,9 +699,24 @@ export default function SignInPage() {
                     </p>
                   </div>
 
+                  {/* CAPTCHA - Always required for registration */}
+                  {turnstileSiteKey && (
+                    <div className="flex flex-col items-center">
+                      <div className="flex items-center gap-2 mb-2 text-sm text-gray-600">
+                        <Shield className="w-4 h-4 text-green-600" />
+                        <span>Security verification</span>
+                      </div>
+                      <TurnstileWidget
+                        siteKey={turnstileSiteKey}
+                        onVerify={setSignUpCaptchaToken}
+                        onExpire={() => setSignUpCaptchaToken(null)}
+                      />
+                    </div>
+                  )}
+
                   <Button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || (turnstileSiteKey && !signUpCaptchaToken)}
                     data-testid="create-account-button"
                     className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold py-3 px-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5 text-base"
                   >

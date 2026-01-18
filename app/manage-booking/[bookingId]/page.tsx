@@ -609,6 +609,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                               placeholder="Guest name"
                               required
                               className="mt-1 h-12 text-base"
+                              style={{ fontSize: '16px' }}
                             />
                           </div>
                           {booking.outing.eventType !== 'christmas_dinner' && (
@@ -624,6 +625,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                                 onChange={(e) => handleGuestHandicapChange(i, parseFloat(e.target.value) || 28)}
                                 placeholder="e.g., 17.2"
                                 className="mt-1 h-12 text-base"
+                                style={{ fontSize: '16px' }}
                               />
                             </div>
                           )}

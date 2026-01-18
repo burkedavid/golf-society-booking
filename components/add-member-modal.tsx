@@ -180,6 +180,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
                 placeholder="Enter full name"
                 required
                 className="mt-1"
+                style={{ fontSize: '16px' }}
               />
             </div>
 
@@ -198,6 +199,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
                   required
                   className="pl-10"
                   autoComplete="off"
+                  style={{ fontSize: '16px' }}
                 />
               </div>
             </div>
@@ -215,6 +217,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
                   onChange={(e) => handleInputChange('phone', e.target.value)}
                   placeholder="Enter phone number (optional)"
                   className="pl-10"
+                  style={{ fontSize: '16px' }}
                 />
               </div>
             </div>
@@ -241,6 +244,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
                   placeholder="e.g. 17.2"
                   required
                   className="mt-1"
+                  style={{ fontSize: '16px' }}
                 />
               </div>
 
@@ -257,6 +261,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
                     onChange={(e) => handleInputChange('homeGolfClub', e.target.value)}
                     placeholder="e.g. Muirfield"
                     className="pl-10"
+                    style={{ fontSize: '16px' }}
                   />
                 </div>
               </div>
@@ -284,6 +289,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
                     onChange={(e) => handleInputChange('placeOfBirth', e.target.value)}
                     placeholder="e.g. Dublin, Ireland"
                     className="pl-10"
+                    style={{ fontSize: '16px' }}
                   />
                 </div>
               </div>
@@ -301,6 +307,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
                     onChange={(e) => handleInputChange('proposingMember', e.target.value)}
                     placeholder="e.g. Seamus O'Connor"
                     className="pl-10"
+                    style={{ fontSize: '16px' }}
                   />
                 </div>
               </div>
@@ -330,6 +337,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
                   minLength={8}
                   className="pl-10 pr-24"
                   autoComplete="new-password"
+                  style={{ fontSize: '16px' }}
                 />
                 <div className="absolute inset-y-0 right-0 flex items-center gap-1 pr-2">
                   <Button

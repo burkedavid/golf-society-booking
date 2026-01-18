@@ -343,6 +343,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 onChange={(e) => handleInputChange('email', e.target.value)}
                 className="w-full"
                 required
+                style={{ fontSize: '16px' }}
               />
               <p className="text-xs text-gray-500">
                 This email will be used for booking confirmations and society communications
@@ -362,6 +363,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 onChange={(e) => handleInputChange('phone', e.target.value)}
                 className="w-full"
                 placeholder="e.g., +44 7123 456789"
+                style={{ fontSize: '16px' }}
               />
               <p className="text-xs text-gray-500">
                 Optional - for urgent communications about outings
@@ -385,6 +387,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 className="w-full"
                 placeholder="e.g., 17.2"
                 required
+                style={{ fontSize: '16px' }}
               />
               <p className="text-xs text-gray-500">
                 Keep this updated for accurate pairing and competition purposes
@@ -404,6 +407,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 onChange={(e) => handleInputChange('homeGolfClub', e.target.value)}
                 className="w-full"
                 placeholder="e.g., Muirfield Golf Club"
+                style={{ fontSize: '16px' }}
               />
               <p className="text-xs text-gray-500">
                 Displayed in the member directory so others can find members at their club
@@ -469,6 +473,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 className="w-full"
                 placeholder="Enter your current password"
                 required
+                style={{ fontSize: '16px' }}
               />
             </div>
 
@@ -488,6 +493,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                   placeholder="Enter new password (min 8 characters)"
                   required
                   minLength={8}
+                  style={{ fontSize: '16px' }}
                 />
                 <div className="absolute inset-y-0 right-0 flex items-center gap-1 pr-2">
                   <Button
@@ -537,6 +543,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                 placeholder="Re-enter new password"
                 required
                 minLength={8}
+                style={{ fontSize: '16px' }}
               />
             </div>
 

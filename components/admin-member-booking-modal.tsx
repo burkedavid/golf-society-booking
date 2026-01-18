@@ -261,6 +261,7 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
                 value={memberHandicap}
                 onChange={(e) => setMemberHandicap(parseFloat(e.target.value) || '')}
                 required
+                style={{ fontSize: '16px' }}
               />
             </div>
           )}
@@ -306,6 +307,7 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
                         onChange={(e) => handleGuestChange(index, 'name', e.target.value)}
                         placeholder="Guest name"
                         required
+                        style={{ fontSize: '16px' }}
                       />
                     </div>
                     {isGolfOuting && (
@@ -320,6 +322,7 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
                           value={guest.handicap}
                           onChange={(e) => handleGuestChange(index, 'handicap', parseFloat(e.target.value) || 28)}
                           required
+                          style={{ fontSize: '16px' }}
                         />
                       </div>
                     )}

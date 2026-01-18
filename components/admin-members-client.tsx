@@ -201,6 +201,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
               value={searchTerm}
               onChange={(e) => handleSearch(e.target.value)}
               className="pl-9 sm:pl-10 pr-9 sm:pr-10 py-2 sm:py-3 w-full border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm sm:text-base"
+              style={{ fontSize: '16px' }}
             />
             {searchTerm && (
               <button
@@ -271,6 +272,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                       placeholder="e.g. 0"
                       value={handicapMin || ''}
                       onChange={(e) => handleFilterChange('handicapMin', e.target.value || undefined)}
+                      style={{ fontSize: '16px' }}
                     />
                   </div>
 
@@ -284,6 +286,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                       placeholder="e.g. 28"
                       value={handicapMax || ''}
                       onChange={(e) => handleFilterChange('handicapMax', e.target.value || undefined)}
+                      style={{ fontSize: '16px' }}
                     />
                   </div>
 

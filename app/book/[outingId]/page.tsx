@@ -680,6 +680,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                                     autoComplete="name"
                                     enterKeyHint="next"
                                     className="mt-1 h-12 text-base focus-ring-enhanced"
+                                    style={{ fontSize: '16px' }}
                                   />
                                 </div>
                                 {outing.eventType !== 'christmas_dinner' && (
@@ -702,6 +703,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                                       enterKeyHint="next"
                                       placeholder="e.g., 17.2"
                                       className="mt-1 h-12 text-base"
+                                      style={{ fontSize: '16px' }}
                                     />
                                   </div>
                                 )}

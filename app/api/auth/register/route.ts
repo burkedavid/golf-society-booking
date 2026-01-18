@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db'
 import { z } from 'zod'
 import bcrypt from 'bcryptjs'
 import { generateSubscriptionReference } from '@/lib/subscription'
+import { verifyTurnstileToken } from '@/lib/captcha'
 
 const registerSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -12,7 +13,8 @@ const registerSchema = z.object({
   phone: z.string().optional(),
   placeOfBirth: z.string().optional(),
   homeGolfClub: z.string().optional(),
-  proposingMember: z.string().optional()
+  proposingMember: z.string().optional(),
+  captchaToken: z.string().optional()
 })
 
 export async function POST(request: NextRequest) {
@@ -29,13 +31,38 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const validatedData = registerSchema.parse(body)
 
+    // Get IP address for CAPTCHA verification
+    const forwardedFor = request.headers.get('x-forwarded-for')
+    const realIp = request.headers.get('x-real-ip')
+    const ipAddress = forwardedFor?.split(',')[0]?.trim() || realIp || 'unknown'
+
+    // Verify CAPTCHA token if provided (required when Turnstile is configured)
+    if (validatedData.captchaToken) {
+      const captchaResult = await verifyTurnstileToken(validatedData.captchaToken, ipAddress)
+      if (!captchaResult.success) {
+        console.log('Registration CAPTCHA verification failed:', captchaResult.errorCodes)
+        return NextResponse.json(
+          { error: 'Security verification failed. Please try again.' },
+          { status: 400 }
+        )
+      }
+    } else if (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) {
+      // CAPTCHA is configured but no token provided - reject the request
+      return NextResponse.json(
+        { error: 'Security verification required. Please complete the CAPTCHA.' },
+        { status: 400 }
+      )
+    }
+
     // Check if email already exists
     const existingUser = await prisma.user.findUnique({
       where: { email: validatedData.email }
     })
 
     if (existingUser) {
-      return NextResponse.json({ error: 'Email already exists' }, { status: 400 })
+      return NextResponse.json({
+        error: 'An account with this email already exists. If you\'ve forgotten your password, please use the "Forgot Password" link on the Sign In tab.'
+      }, { status: 409 })
     }
 
     // Hash password

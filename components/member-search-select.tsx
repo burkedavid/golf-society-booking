@@ -138,6 +138,7 @@ export function MemberSearchSelect({ onSelect, selectedMember }: MemberSearchSel
             onChange={(e) => setSearchQuery(e.target.value)}
             onKeyDown={handleKeyDown}
             className="w-full"
+            style={{ fontSize: '16px' }}
           />
 
           {isLoading && (

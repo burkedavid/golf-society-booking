@@ -490,7 +490,7 @@ export async function createTestMember(
       const errorText = await response.text()
 
       // If it's a unique constraint violation on email, use a different email
-      if (response.status() === 400 && errorText.includes('Email already exists')) {
+      if ((response.status() === 400 || response.status() === 409) && errorText.toLowerCase().includes('email already exists')) {
         memberData.email = `testuser${timestamp}-${attempt + 1}@test.com`
         continue
       }

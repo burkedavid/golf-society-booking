@@ -129,6 +129,7 @@ export default function MemberDirectoryPage() {
                   onChange={(e) => setSearchTerm(e.target.value)}
                   onKeyDown={handleSearchKeyDown}
                   className="pl-9 pr-9 text-base"
+                  style={{ fontSize: '16px' }}
                 />
                 {searchTerm && (
                   <button

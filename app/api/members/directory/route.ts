@@ -15,12 +15,12 @@ export async function GET() {
     }
 
     // Fetch only the data needed for the directory (minimal payload)
-    // Include all users (members and admins are all society members), exclude system accounts
+    // Include all users (members and admins are all society members), exclude system/test accounts
     // Pre-sort by name in database for initial grouping, then refine with JS for surname sort
     const members = await prisma.user.findMany({
       where: {
         NOT: {
-          name: { contains: 'Administrator', mode: 'insensitive' }
+          name: { contains: 'Admin', mode: 'insensitive' }
         }
       },
       select: {

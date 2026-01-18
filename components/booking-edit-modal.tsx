@@ -156,6 +156,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
                   onChange={(e) => setMemberHandicap(parseFloat(e.target.value) || 0)}
                   placeholder="Enter handicap"
                   className="w-full"
+                  style={{ fontSize: '16px' }}
                 />
               </div>
               {hasStarters && (
@@ -228,6 +229,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
                           onChange={(e) => handleGuestChange(index, 'name', e.target.value)}
                           required
                           className="mt-1"
+                          style={{ fontSize: '16px' }}
                         />
                       </div>
                       <div>
@@ -242,6 +244,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
                           onChange={(e) => handleGuestChange(index, 'handicap', parseFloat(e.target.value) || 28)}
                           required
                           className="mt-1"
+                          style={{ fontSize: '16px' }}
                         />
                       </div>
                       {hasStarters && (

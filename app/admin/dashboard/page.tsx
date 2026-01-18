@@ -231,8 +231,8 @@ export default async function AdminDashboard() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
-        {/* Mobile-Optimized Admin Stats Cards - 4 cols on all screens */}
-        <div className="grid grid-cols-4 gap-1.5 sm:gap-3 lg:gap-4 mb-6 sm:mb-8 lg:mb-12">
+        {/* Admin Stats Cards - 4 cols mobile, 8 cols desktop (all in one row) */}
+        <div className="grid grid-cols-4 lg:grid-cols-8 gap-1.5 sm:gap-3 lg:gap-4 mb-6 sm:mb-8 lg:mb-12">
           <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
             <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
               <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
