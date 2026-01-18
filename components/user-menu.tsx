@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, usePathname } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -78,10 +78,15 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
     router.push('/member/my-golf')
   }
 
-  const isAdmin = session.user.role === 'admin'
+  const pathname = usePathname()
+  const isOnAdminPages = pathname.startsWith('/admin')
 
-  // Mobile member view: Just a logout button (nav items are in bottom nav)
-  if (!isAdmin) {
+  // Show admin menu only when admin AND on admin pages
+  // When admin is on member pages, show member menu
+  const showAdminMenu = session.user.role === 'admin' && isOnAdminPages
+
+  // Member menu view: Show when not admin, OR when admin is on member pages
+  if (!showAdminMenu) {
     return (
       <>
         {/* Mobile: Simple logout button */}
@@ -161,7 +166,7 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
     )
   }
 
-  // Admin view: Full dropdown menu on all screen sizes
+  // Admin menu view: Only shown when admin is on admin pages
   const buttonClasses = variant === 'header'
     ? "flex items-center space-x-2 text-white hover:text-green-100 hover:bg-white/10 h-12 sm:h-10 px-3 sm:px-4"
     : "flex items-center space-x-2 text-gray-700 hover:text-gray-900 h-12 sm:h-10 px-3 sm:px-4"
