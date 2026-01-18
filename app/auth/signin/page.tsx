@@ -109,6 +109,17 @@ export default function SignInPage() {
     setError('')
 
     try {
+      // Check rate limit before attempting login
+      const rateLimitResponse = await fetch('/api/auth/rate-limit')
+      if (rateLimitResponse.ok) {
+        const rateLimitData = await rateLimitResponse.json()
+        if (!rateLimitData.allowed) {
+          setError(rateLimitData.message || 'Too many failed login attempts. Please try again later.')
+          setLoading(false)
+          return
+        }
+      }
+
       const result = await signIn('credentials', {
         email: signInEmail,
         password: signInPassword,
@@ -118,7 +129,20 @@ export default function SignInPage() {
       })
 
       if (result?.error) {
-        setError('Invalid email or password')
+        // Check rate limit again to show remaining attempts
+        const postLoginRateLimit = await fetch('/api/auth/rate-limit')
+        if (postLoginRateLimit.ok) {
+          const data = await postLoginRateLimit.json()
+          if (!data.allowed) {
+            setError(data.message || 'Too many failed login attempts. Please try again later.')
+          } else if (data.remainingAttempts <= 2) {
+            setError(`Invalid email or password. ${data.remainingAttempts} attempt${data.remainingAttempts !== 1 ? 's' : ''} remaining.`)
+          } else {
+            setError('Invalid email or password')
+          }
+        } else {
+          setError('Invalid email or password')
+        }
       } else {
         // Blur active input to dismiss keyboard on mobile
         if (document.activeElement instanceof HTMLElement) {

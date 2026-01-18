@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs'
 import { prisma } from './db'
 import { getEffectiveCut } from './handicap-cuts'
 import { logLoginEvent, updateUserLoginStats, extractIpAddress } from './login-tracking'
+import { checkRateLimit } from './rate-limit'
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -27,6 +28,26 @@ export const authOptions: NextAuthOptions = {
         // PWA status is passed from the signin page (more reliable than header detection)
         const isPwa = credentials.isPwa === 'true'
 
+        // Check rate limit BEFORE processing login
+        const rateLimitResult = await checkRateLimit(ipAddress)
+        if (!rateLimitResult.allowed) {
+          console.log(`🚫 Rate limited: ${ipAddress} - ${rateLimitResult.message}`)
+          // Log the blocked attempt
+          try {
+            logLoginEvent({
+              email: credentials.email,
+              success: false,
+              failureReason: 'Rate limited',
+              userAgent,
+              ipAddress,
+              isPwa
+            })
+          } catch (err) {
+            console.error('Login tracking error (non-blocking):', err)
+          }
+          return null
+        }
+
         const user = await prisma.user.findUnique({
           where: {
             email: credentials.email
@@ -34,12 +55,12 @@ export const authOptions: NextAuthOptions = {
         })
 
         if (!user) {
-          // Log failed login - user not found (wrapped to never break auth)
+          // Log failed login - use generic message to hide whether email exists
           try {
             logLoginEvent({
               email: credentials.email,
               success: false,
-              failureReason: 'User not found',
+              failureReason: 'Invalid credentials',
               userAgent,
               ipAddress,
               isPwa
@@ -56,13 +77,12 @@ export const authOptions: NextAuthOptions = {
         )
 
         if (!isPasswordValid) {
-          // Log failed login - invalid password (wrapped to never break auth)
+          // Log failed login - use generic message to hide whether email exists
           try {
             logLoginEvent({
-              userId: user.id,
-              email: credentials.email,
+              email: credentials.email,  // Don't include userId to hide that user exists
               success: false,
-              failureReason: 'Invalid password',
+              failureReason: 'Invalid credentials',
               userAgent,
               ipAddress,
               isPwa
