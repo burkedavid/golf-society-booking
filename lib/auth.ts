@@ -5,6 +5,7 @@ import { prisma } from './db'
 import { getEffectiveCut } from './handicap-cuts'
 import { logLoginEvent, updateUserLoginStats, extractIpAddress } from './login-tracking'
 import { checkRateLimit } from './rate-limit'
+import { verifyTurnstileToken } from './captcha'
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -14,7 +15,9 @@ export const authOptions: NextAuthOptions = {
         email: { label: 'Email', type: 'email' },
         password: { label: 'Password', type: 'password' },
         // PWA status passed from signin page for login tracking analytics
-        isPwa: { label: 'Is PWA', type: 'text' }
+        isPwa: { label: 'Is PWA', type: 'text' },
+        // CAPTCHA token for bot protection (required after 2 failed attempts)
+        captchaToken: { label: 'CAPTCHA Token', type: 'text' }
       },
       async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) {
@@ -46,6 +49,29 @@ export const authOptions: NextAuthOptions = {
             console.error('Login tracking error (non-blocking):', err)
           }
           return null
+        }
+
+        // Verify CAPTCHA if token provided (required after 2 failed attempts)
+        const captchaToken = credentials.captchaToken
+        if (captchaToken) {
+          const captchaResult = await verifyTurnstileToken(captchaToken, ipAddress)
+          if (!captchaResult.success) {
+            console.log(`🤖 CAPTCHA failed: ${ipAddress} - ${captchaResult.error}`)
+            try {
+              logLoginEvent({
+                email: credentials.email,
+                success: false,
+                failureReason: 'CAPTCHA failed',
+                userAgent,
+                ipAddress,
+                isPwa
+              })
+            } catch (err) {
+              console.error('Login tracking error (non-blocking):', err)
+            }
+            return null
+          }
+          console.log(`✅ CAPTCHA verified: ${ipAddress}`)
         }
 
         const user = await prisma.user.findUnique({

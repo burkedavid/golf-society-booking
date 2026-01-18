@@ -15,6 +15,7 @@ interface UserMenuProps {
 export function UserMenu({ variant = 'default' }: UserMenuProps) {
   const { data: session, status } = useSession()
   const router = useRouter()
+  const pathname = usePathname()
   const [isOpen, setIsOpen] = useState(false)
 
   // Show loading state while session is being fetched
@@ -78,7 +79,6 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
     router.push('/member/my-golf')
   }
 
-  const pathname = usePathname()
   const isOnAdminPages = pathname.startsWith('/admin')
 
   // Show admin menu only when admin AND on admin pages

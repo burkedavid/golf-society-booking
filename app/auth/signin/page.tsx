@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Trophy, Mail, Lock, Users, MapPin, UserPlus, Phone, Target, Building, Eye, EyeOff } from 'lucide-react'
+import { Trophy, Mail, Lock, Users, MapPin, UserPlus, Phone, Target, Building, Eye, EyeOff, Shield } from 'lucide-react'
+import { TurnstileWidget } from '@/components/turnstile-widget'
 
 export default function SignInPage() {
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin')
@@ -90,6 +91,37 @@ export default function SignInPage() {
   const [signInEmail, setSignInEmail] = useState('')
   const [signInPassword, setSignInPassword] = useState('')
 
+  // CAPTCHA State - show after 2 failed attempts to stop bots
+  const [failedAttempts, setFailedAttempts] = useState(0)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaRequired, setCaptchaRequired] = useState(false)
+  const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+
+  // Load failed attempts from localStorage on mount
+  useEffect(() => {
+    const stored = localStorage.getItem('loginFailedAttempts')
+    if (stored) {
+      const parsed = JSON.parse(stored)
+      // Only count attempts from last 15 minutes
+      if (parsed.timestamp && Date.now() - parsed.timestamp < 15 * 60 * 1000) {
+        setFailedAttempts(parsed.count)
+        setCaptchaRequired(parsed.count >= 2)
+      } else {
+        // Clear expired attempts
+        localStorage.removeItem('loginFailedAttempts')
+      }
+    }
+  }, [])
+
+  // CAPTCHA verification callback
+  const handleCaptchaVerify = useCallback((token: string) => {
+    setCaptchaToken(token)
+  }, [])
+
+  const handleCaptchaExpire = useCallback(() => {
+    setCaptchaToken(null)
+  }, [])
+
   // Sign Up Form State
   const [signUpEmail, setSignUpEmail] = useState('')
   const [signUpPassword, setSignUpPassword] = useState('')
@@ -108,6 +140,13 @@ export default function SignInPage() {
     setLoading(true)
     setError('')
 
+    // Check if CAPTCHA is required but not completed
+    if (captchaRequired && !captchaToken && turnstileSiteKey) {
+      setError('Please complete the security check')
+      setLoading(false)
+      return
+    }
+
     try {
       // Check rate limit before attempting login
       const rateLimitResponse = await fetch('/api/auth/rate-limit')
@@ -125,10 +164,26 @@ export default function SignInPage() {
         password: signInPassword,
         // Pass PWA status for login tracking analytics (/admin/logins)
         isPwa: isPwa ? 'true' : 'false',
+        // Pass CAPTCHA token for verification
+        captchaToken: captchaToken || '',
         redirect: false,
       })
 
       if (result?.error) {
+        // Increment failed attempts and store in localStorage
+        const newFailedCount = failedAttempts + 1
+        setFailedAttempts(newFailedCount)
+        localStorage.setItem('loginFailedAttempts', JSON.stringify({
+          count: newFailedCount,
+          timestamp: Date.now()
+        }))
+
+        // Require CAPTCHA after 2 failed attempts
+        if (newFailedCount >= 2) {
+          setCaptchaRequired(true)
+          setCaptchaToken(null) // Reset token for next attempt
+        }
+
         // Check rate limit again to show remaining attempts
         const postLoginRateLimit = await fetch('/api/auth/rate-limit')
         if (postLoginRateLimit.ok) {
@@ -144,6 +199,10 @@ export default function SignInPage() {
           setError('Invalid email or password')
         }
       } else {
+        // Success - clear failed attempts
+        localStorage.removeItem('loginFailedAttempts')
+        setFailedAttempts(0)
+        setCaptchaRequired(false)
         // Blur active input to dismiss keyboard on mobile
         if (document.activeElement instanceof HTMLElement) {
           document.activeElement.blur()
@@ -402,13 +461,29 @@ export default function SignInPage() {
 
                   {/* Forgot Password Link */}
                   <div className="text-center">
-                    <a 
-                      href="/auth/forgot-password" 
+                    <a
+                      href="/auth/forgot-password"
                       className="text-sm text-green-600 hover:text-green-800 font-medium hover:underline transition-colors"
                     >
                       Forgot your password?
                     </a>
                   </div>
+
+                  {/* CAPTCHA - Shows after 2 failed attempts */}
+                  {captchaRequired && turnstileSiteKey && (
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-center gap-2 text-sm text-amber-700 bg-amber-50 py-2 px-3 rounded-lg border border-amber-200">
+                        <Shield className="w-4 h-4" />
+                        <span>Please verify you're human</span>
+                      </div>
+                      <TurnstileWidget
+                        siteKey={turnstileSiteKey}
+                        onVerify={handleCaptchaVerify}
+                        onExpire={handleCaptchaExpire}
+                        theme="light"
+                      />
+                    </div>
+                  )}
 
                   <Button
                     type="submit"
