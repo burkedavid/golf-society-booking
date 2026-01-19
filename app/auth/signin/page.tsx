@@ -278,7 +278,7 @@ export default function SignInPage() {
           email: signUpEmail,
           password: signUpPassword,
           name: signUpName,
-          handicap: signUpHandicap !== '' ? Number(signUpHandicap) : undefined,
+          handicap: Number(signUpHandicap),
           phone: signUpPhone || undefined,
           placeOfBirth: signUpPlaceOfBirth || undefined,
           homeGolfClub: signUpHomeGolfClub || undefined,
