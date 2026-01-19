@@ -95,6 +95,7 @@ export default function SignInPage() {
   const [failedAttempts, setFailedAttempts] = useState(0)
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const [captchaRequired, setCaptchaRequired] = useState(false)
+  const [isRateLimited, setIsRateLimited] = useState(false)
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
 
   // Load failed attempts from localStorage on mount
@@ -168,9 +169,12 @@ export default function SignInPage() {
       if (rateLimitResponse.ok) {
         const rateLimitData = await rateLimitResponse.json()
         if (!rateLimitData.allowed) {
+          setIsRateLimited(true)
           setError(rateLimitData.message || 'Too many failed login attempts. Please try again later.')
           setLoading(false)
           return
+        } else {
+          setIsRateLimited(false)
         }
       }
 
@@ -196,7 +200,7 @@ export default function SignInPage() {
         // Require CAPTCHA after 2 failed attempts
         if (newFailedCount >= 2) {
           setCaptchaRequired(true)
-          setCaptchaToken(null) // Reset token for next attempt
+          // Don't reset captchaToken - it stays valid until it expires via onExpire callback
         }
 
         // Check rate limit again to show remaining attempts
@@ -204,11 +208,15 @@ export default function SignInPage() {
         if (postLoginRateLimit.ok) {
           const data = await postLoginRateLimit.json()
           if (!data.allowed) {
+            setIsRateLimited(true)
             setError(data.message || 'Too many failed login attempts. Please try again later.')
-          } else if (data.remainingAttempts <= 2) {
-            setError(`Invalid email or password. ${data.remainingAttempts} attempt${data.remainingAttempts !== 1 ? 's' : ''} remaining.`)
           } else {
-            setError('Invalid email or password')
+            setIsRateLimited(false)
+            if (data.remainingAttempts <= 2) {
+              setError(`Invalid email or password. ${data.remainingAttempts} attempt${data.remainingAttempts !== 1 ? 's' : ''} remaining.`)
+            } else {
+              setError('Invalid email or password')
+            }
           }
         } else {
           setError('Invalid email or password')
@@ -480,26 +488,30 @@ export default function SignInPage() {
                     </a>
                   </div>
 
-                  {/* CAPTCHA - Shows after 2 failed attempts */}
-                  {captchaRequired && turnstileSiteKey && (
+                  {/* CAPTCHA - Shows after 2 failed attempts, hidden when rate limited */}
+                  {captchaRequired && turnstileSiteKey && !isRateLimited && (
                     <div className="space-y-2">
                       {captchaToken ? (
+                        // Only show success banner when verified - no widget
                         <div className="flex items-center justify-center gap-2 text-sm text-green-700 bg-green-50 py-2 px-3 rounded-lg border border-green-200">
                           <Shield className="w-4 h-4" />
-                          <span>Security check complete - you can sign in</span>
+                          <span>Security check complete</span>
                         </div>
                       ) : (
-                        <div className="flex items-center justify-center gap-2 text-sm text-amber-700 bg-amber-50 py-2 px-3 rounded-lg border border-amber-200">
-                          <Shield className="w-4 h-4" />
-                          <span>Security check in progress...</span>
-                        </div>
+                        // Show widget only when not yet verified
+                        <>
+                          <div className="flex items-center justify-center gap-2 text-sm text-amber-700 bg-amber-50 py-2 px-3 rounded-lg border border-amber-200">
+                            <Shield className="w-4 h-4" />
+                            <span>Automatic security check...</span>
+                          </div>
+                          <TurnstileWidget
+                            siteKey={turnstileSiteKey}
+                            onVerify={handleCaptchaVerify}
+                            onExpire={handleCaptchaExpire}
+                            theme="light"
+                          />
+                        </>
                       )}
-                      <TurnstileWidget
-                        siteKey={turnstileSiteKey}
-                        onVerify={handleCaptchaVerify}
-                        onExpire={handleCaptchaExpire}
-                        theme="light"
-                      />
                     </div>
                   )}
 
