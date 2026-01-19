@@ -274,7 +274,7 @@ export default function SignInPage() {
             }
           })
           setFieldErrors(errors)
-          setError('Please fix the errors below')
+          setError('Please fix the errors highlighted above')
         } else {
           setError(data.error || 'Registration failed')
         }

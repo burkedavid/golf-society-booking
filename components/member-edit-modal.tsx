@@ -17,6 +17,7 @@ interface Member {
   handicap: number
   handicapCut?: number
   homeGolfClub?: string | null
+  placeOfBirth?: string | null
 }
 
 interface HandicapCutRecord {
@@ -46,7 +47,8 @@ export function MemberEditModal({ member, onCutChange }: MemberEditModalProps) {
     email: member.email,
     phone: member.phone || '',
     handicap: member.handicap.toString(),
-    homeGolfClub: member.homeGolfClub || ''
+    homeGolfClub: member.homeGolfClub || '',
+    placeOfBirth: member.placeOfBirth || ''
   })
 
   // Cuts state
@@ -105,7 +107,8 @@ export function MemberEditModal({ member, onCutChange }: MemberEditModalProps) {
           email: formData.email,
           phone: formData.phone || null,
           handicap: parseFloat(formData.handicap),
-          homeGolfClub: formData.homeGolfClub || null
+          homeGolfClub: formData.homeGolfClub || null,
+          placeOfBirth: formData.placeOfBirth || null
         }),
       })
 
@@ -301,6 +304,19 @@ export function MemberEditModal({ member, onCutChange }: MemberEditModalProps) {
                   value={formData.homeGolfClub}
                   onChange={handleInputChange}
                   placeholder="e.g., Muirfield Golf Club"
+                  className="mt-1"
+                  style={{ fontSize: '16px' }}
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="placeOfBirth">Place of Birth (Origin)</Label>
+                <Input
+                  id="placeOfBirth"
+                  name="placeOfBirth"
+                  value={formData.placeOfBirth}
+                  onChange={handleInputChange}
+                  placeholder="e.g., Dublin, Ireland"
                   className="mt-1"
                   style={{ fontSize: '16px' }}
                 />
