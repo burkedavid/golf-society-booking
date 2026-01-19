@@ -33,8 +33,6 @@
     "db:migrate:reset": "node scripts/safe-migrate-reset.cjs",
     "db:migrate:reset:unsafe": "prisma migrate reset",
     "db:backup": "node scripts/backup-database.cjs",
-    "db:backup:prod": "node scripts/backup-database.cjs production",
-    "db:backup:dev": "node scripts/backup-database.cjs development",
     "db:setup:local": "npm run docker:up && npm run db:push:local && npm run db:seed:local",
     "test:setup": "node tests/scripts/test-data-setup.js",
     "test:bookings": "node tests/scripts/test-bookings.js",

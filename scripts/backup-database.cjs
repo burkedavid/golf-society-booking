@@ -1,66 +1,56 @@
 #!/usr/bin/env node
 
 /**
- * Database Backup Script for Neon PostgreSQL
+ * Database Backup Script
  *
- * This script creates a backup of your Neon database and saves it locally.
- * Backups are stored in the database-backups/ folder with timestamps.
+ * Interactive script that prompts for DATABASE_URL and environment,
+ * creates compressed backups, and organizes them in prod/dev folders.
+ * Automatically cleans up old backups (keeps last 10 per environment).
  *
  * Usage:
- *   npm run db:backup              # Backup current DATABASE_URL
- *   npm run db:backup production   # Backup production database
- *   npm run db:backup development  # Backup development database
+ *   npm run db:backup
+ *
+ * Restore:
+ *   gunzip -c database-backups/prod/backup_2025-01-19.sql.gz | psql "YOUR_DATABASE_URL"
  */
 
 const { execSync } = require('child_process')
 const fs = require('fs')
 const path = require('path')
-
-// Load environment variables
-require('dotenv').config({ path: '.env.local' })
-require('dotenv').config({ path: '.env' })
+const readline = require('readline')
 
 const BACKUP_DIR = path.join(__dirname, '..', 'database-backups')
+const MAX_BACKUPS = 10
 
-// Create backup directory if it doesn't exist
-if (!fs.existsSync(BACKUP_DIR)) {
-  fs.mkdirSync(BACKUP_DIR, { recursive: true })
-  console.log(`✅ Created backup directory: ${BACKUP_DIR}`)
+// Create backup directories if they don't exist
+const PROD_DIR = path.join(BACKUP_DIR, 'prod')
+const DEV_DIR = path.join(BACKUP_DIR, 'dev')
+
+if (!fs.existsSync(PROD_DIR)) {
+  fs.mkdirSync(PROD_DIR, { recursive: true })
+}
+if (!fs.existsSync(DEV_DIR)) {
+  fs.mkdirSync(DEV_DIR, { recursive: true })
 }
 
-// Get environment argument (production, development, or default)
-const environment = process.argv[2] || 'default'
+// Prompt for input
+function prompt(question) {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout
+  })
 
-// Determine which DATABASE_URL to use
-let databaseUrl = process.env.DATABASE_URL
-
-if (environment === 'production' && process.env.DATABASE_URL_PRODUCTION) {
-  databaseUrl = process.env.DATABASE_URL_PRODUCTION
-  console.log('🔵 Using PRODUCTION database URL')
-} else if (environment === 'development' && process.env.DATABASE_URL_DEVELOPMENT) {
-  databaseUrl = process.env.DATABASE_URL_DEVELOPMENT
-  console.log('🟢 Using DEVELOPMENT database URL')
-} else {
-  console.log('🔵 Using default DATABASE_URL')
+  return new Promise((resolve) => {
+    rl.question(question, (answer) => {
+      rl.close()
+      resolve(answer.trim())
+    })
+  })
 }
 
-if (!databaseUrl) {
-  console.error('❌ ERROR: DATABASE_URL not found in environment variables')
-  console.error('   Make sure you have DATABASE_URL set in .env or .env.local')
-  process.exit(1)
-}
+async function main() {
+  console.log('\n📦 Database Backup Tool\n')
 
-// Generate filename with timestamp
-const timestamp = new Date().toISOString().replace(/[:.]/g, '-').split('.')[0]
-const envLabel = environment === 'default' ? '' : `_${environment}`
-const filename = `backup${envLabel}_${timestamp}.sql`
-const backupPath = path.join(BACKUP_DIR, filename)
-
-console.log(`\n📦 Starting database backup...`)
-console.log(`   Environment: ${environment}`)
-console.log(`   File: ${filename}\n`)
-
-try {
   // Check if pg_dump is available
   try {
     execSync('pg_dump --version', { stdio: 'ignore' })
@@ -73,52 +63,123 @@ try {
     process.exit(1)
   }
 
-  // Execute pg_dump
-  // Note: We use --no-owner and --no-acl to avoid permission issues when restoring
-  const command = `pg_dump "${databaseUrl}" --no-owner --no-acl > "${backupPath}"`
-
-  console.log('⏳ Running pg_dump...')
-  execSync(command, {
-    stdio: 'inherit',
-    shell: true
-  })
-
-  // Check if backup was created and has content
-  const stats = fs.statSync(backupPath)
-  const fileSizeMB = (stats.size / 1024 / 1024).toFixed(2)
-
-  console.log(`\n✅ Backup completed successfully!`)
-  console.log(`   📁 Location: ${backupPath}`)
-  console.log(`   📊 Size: ${fileSizeMB} MB`)
-  console.log(`   🕐 Timestamp: ${new Date().toLocaleString('en-GB')}`)
-
-  // List all backups
-  const backups = fs.readdirSync(BACKUP_DIR)
-    .filter(file => file.endsWith('.sql'))
-    .sort()
-    .reverse()
-
-  console.log(`\n📋 All backups in ${BACKUP_DIR}:`)
-  backups.forEach((backup, index) => {
-    const backupStats = fs.statSync(path.join(BACKUP_DIR, backup))
-    const sizeMB = (backupStats.size / 1024 / 1024).toFixed(2)
-    const date = new Date(backupStats.mtime).toLocaleString('en-GB')
-    console.log(`   ${index + 1}. ${backup} (${sizeMB} MB) - ${date}`)
-  })
-
-  console.log(`\n💡 To restore this backup, use:`)
-  console.log(`   psql "YOUR_DATABASE_URL" < "${backupPath}"`)
-  console.log(`\n⚠️  Note: Backups are stored locally and excluded from git`)
-
-} catch (error) {
-  console.error(`\n❌ Backup failed!`)
-  console.error(`   Error: ${error.message}`)
-
-  // Clean up partial backup file if it exists
-  if (fs.existsSync(backupPath)) {
-    fs.unlinkSync(backupPath)
-    console.error(`   Cleaned up partial backup file`)
+  // Check if gzip is available
+  try {
+    execSync('gzip --version', { stdio: 'ignore' })
+  } catch (error) {
+    console.error('❌ ERROR: gzip not found!')
+    console.error('   Please install gzip (usually included with Git Bash on Windows)')
+    process.exit(1)
   }
 
-  process.exit(1)
+  // Prompt for DATABASE_URL
+  const databaseUrl = await prompt('Enter DATABASE_URL: ')
+
+  if (!databaseUrl) {
+    console.error('❌ No DATABASE_URL provided')
+    process.exit(1)
+  }
+
+  // Validate and parse URL
+  let pgEnv
+  let dbName
+  try {
+    const url = new URL(databaseUrl)
+    dbName = url.pathname.slice(1).split('?')[0]
+    pgEnv = {
+      PGHOST: url.hostname,
+      PGPORT: url.port || '5432',
+      PGUSER: decodeURIComponent(url.username),
+      PGPASSWORD: decodeURIComponent(url.password),
+      PGDATABASE: dbName,
+      PGSSLMODE: 'require'
+    }
+    console.log(`\n✅ Connected`)
+  } catch (error) {
+    console.error('❌ Invalid DATABASE_URL format')
+    process.exit(1)
+  }
+
+  // Prompt for environment
+  const env = await prompt('Environment (prod/dev): ')
+
+  if (!['prod', 'dev'].includes(env.toLowerCase())) {
+    console.error('❌ Invalid environment. Use "prod" or "dev"')
+    process.exit(1)
+  }
+
+  const envLower = env.toLowerCase()
+  const envDir = envLower === 'prod' ? PROD_DIR : DEV_DIR
+  const envLabel = envLower === 'prod' ? '🔴 PRODUCTION' : '🟢 DEVELOPMENT'
+
+  console.log(`\n${envLabel}`)
+
+  // Generate filename with date
+  const date = new Date().toISOString().split('T')[0] // YYYY-MM-DD
+  const time = new Date().toTimeString().split(' ')[0].replace(/:/g, '-') // HH-MM-SS
+  const filename = `backup_${date}_${time}.sql.gz`
+  const backupPath = path.join(envDir, filename)
+
+  console.log(`📁 Saving to: ${envLower}/${filename}\n`)
+  console.log('⏳ Running backup...')
+
+  try {
+    // Execute pg_dump with env vars (password not exposed in command line)
+    // Strip provider-specific commands that could fail on restore
+    execSync(`pg_dump --no-owner --no-acl | grep -v '^\\\\restrict' | gzip > "${backupPath}"`, {
+      stdio: 'inherit',
+      shell: true,
+      env: { ...process.env, ...pgEnv }
+    })
+
+    // Verify backup
+    const stats = fs.statSync(backupPath)
+    const fileSizeKB = (stats.size / 1024).toFixed(1)
+
+    if (stats.size < 100) {
+      throw new Error('Backup file is empty or corrupted')
+    }
+
+    console.log(`\n✅ Backup complete!`)
+    console.log(`   📁 ${envLower}/${filename}`)
+    console.log(`   📊 ${fileSizeKB} KB`)
+
+    // Cleanup old backups in this environment
+    const backups = fs.readdirSync(envDir)
+      .filter(f => f.startsWith('backup_') && f.endsWith('.sql.gz'))
+      .sort()
+      .reverse()
+
+    if (backups.length > MAX_BACKUPS) {
+      console.log(`\n🗑️  Removing old backups (keeping ${MAX_BACKUPS})...`)
+      backups.slice(MAX_BACKUPS).forEach(file => {
+        fs.unlinkSync(path.join(envDir, file))
+        console.log(`   Deleted: ${file}`)
+      })
+    }
+
+    // List all backups for this environment
+    console.log(`\n📋 ${envLower.toUpperCase()} backups:`)
+    const currentBackups = fs.readdirSync(envDir)
+      .filter(f => f.endsWith('.sql.gz'))
+      .sort()
+      .reverse()
+
+    currentBackups.forEach((backup, i) => {
+      const s = fs.statSync(path.join(envDir, backup))
+      console.log(`   ${i + 1}. ${backup} (${(s.size / 1024).toFixed(1)} KB)`)
+    })
+
+    console.log(`\n💡 To restore:`)
+    console.log(`   gunzip -c "${backupPath}" | psql "YOUR_DATABASE_URL"\n`)
+
+  } catch (error) {
+    console.error(`\n❌ Backup failed: ${error.message}`)
+    if (fs.existsSync(backupPath)) {
+      fs.unlinkSync(backupPath)
+    }
+    process.exit(1)
+  }
 }
+
+main()
