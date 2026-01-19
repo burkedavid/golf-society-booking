@@ -483,10 +483,17 @@ export default function SignInPage() {
                   {/* CAPTCHA - Shows after 2 failed attempts */}
                   {captchaRequired && turnstileSiteKey && (
                     <div className="space-y-2">
-                      <div className="flex items-center justify-center gap-2 text-sm text-amber-700 bg-amber-50 py-2 px-3 rounded-lg border border-amber-200">
-                        <Shield className="w-4 h-4" />
-                        <span>Please verify you're human</span>
-                      </div>
+                      {captchaToken ? (
+                        <div className="flex items-center justify-center gap-2 text-sm text-green-700 bg-green-50 py-2 px-3 rounded-lg border border-green-200">
+                          <Shield className="w-4 h-4" />
+                          <span>Security check complete - you can sign in</span>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-center gap-2 text-sm text-amber-700 bg-amber-50 py-2 px-3 rounded-lg border border-amber-200">
+                          <Shield className="w-4 h-4" />
+                          <span>Security check in progress...</span>
+                        </div>
+                      )}
                       <TurnstileWidget
                         siteKey={turnstileSiteKey}
                         onVerify={handleCaptchaVerify}
@@ -805,10 +812,16 @@ export default function SignInPage() {
 
                   {/* CAPTCHA - Shown after user tries to submit, auto-submits when verified */}
                   {turnstileSiteKey && showSignUpCaptcha && (
-                    <div className="flex flex-col items-center bg-amber-50 border border-amber-200 rounded-lg p-4">
-                      <div className="flex items-center gap-2 mb-2 text-sm text-amber-800 font-medium">
+                    <div className={`flex flex-col items-center rounded-lg p-4 border ${
+                      signUpCaptchaToken
+                        ? 'bg-green-50 border-green-200'
+                        : 'bg-amber-50 border-amber-200'
+                    }`}>
+                      <div className={`flex items-center gap-2 mb-2 text-sm font-medium ${
+                        signUpCaptchaToken ? 'text-green-700' : 'text-amber-800'
+                      }`}>
                         <Shield className="w-4 h-4" />
-                        <span>Security verification</span>
+                        <span>{signUpCaptchaToken ? 'Security check complete' : 'Security check in progress...'}</span>
                       </div>
                       <TurnstileWidget
                         siteKey={turnstileSiteKey}
