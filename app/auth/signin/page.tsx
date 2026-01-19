@@ -131,6 +131,7 @@ export default function SignInPage() {
   const [signUpPlaceOfBirth, setSignUpPlaceOfBirth] = useState('')
   const [signUpHomeGolfClub, setSignUpHomeGolfClub] = useState('')
   const [signUpProposingMember, setSignUpProposingMember] = useState('')
+  const [signUpBornInIreland, setSignUpBornInIreland] = useState<boolean | null>(null) // null = not selected yet
   const [showSignUpPassword, setShowSignUpPassword] = useState(false)
   const [showSignInPassword, setShowSignInPassword] = useState(false)
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -234,6 +235,14 @@ export default function SignInPage() {
     setSuccess('')
     setFieldErrors({})
 
+    // Validate membership type selection (required field)
+    if (signUpBornInIreland === null) {
+      setFieldErrors({ bornInIreland: 'Please select where you were born' })
+      setError('Please select whether you were born in Ireland')
+      setLoading(false)
+      return
+    }
+
     // CAPTCHA is required for registration to prevent bot accounts
     // Show CAPTCHA widget if not yet completed
     if (!signUpCaptchaToken && turnstileSiteKey) {
@@ -258,6 +267,7 @@ export default function SignInPage() {
           placeOfBirth: signUpPlaceOfBirth || undefined,
           homeGolfClub: signUpHomeGolfClub || undefined,
           proposingMember: signUpProposingMember || undefined,
+          membershipType: signUpBornInIreland === true ? 'full' : 'associate',
           captchaToken: signUpCaptchaToken || undefined,
         }),
       })
@@ -289,6 +299,7 @@ export default function SignInPage() {
         setSignUpPlaceOfBirth('')
         setSignUpHomeGolfClub('')
         setSignUpProposingMember('')
+        setSignUpBornInIreland(null)
         setSignUpCaptchaToken(null)
         setShowSignUpCaptcha(false)
         // Switch to sign in tab after successful registration
@@ -598,6 +609,63 @@ export default function SignInPage() {
                     </div>
                     {fieldErrors.name && (
                       <p className="mt-1 text-sm text-red-600">{fieldErrors.name}</p>
+                    )}
+                  </div>
+
+                  {/* Membership Type Selection - Required */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 mb-2">
+                      Where were you born? *
+                    </label>
+                    <div className={`space-y-2 p-3 rounded-lg border-2 ${
+                      fieldErrors.bornInIreland ? 'border-red-500 bg-red-50' : 'border-gray-200 bg-gray-50'
+                    }`}>
+                      {/* Ireland Option */}
+                      <label className={`flex items-start p-3 rounded-lg cursor-pointer transition-all ${
+                        signUpBornInIreland === true
+                          ? 'bg-green-100 border-2 border-green-500'
+                          : 'bg-white border-2 border-gray-200 hover:border-green-300'
+                      }`}>
+                        <input
+                          type="radio"
+                          name="bornInIreland"
+                          checked={signUpBornInIreland === true}
+                          onChange={() => setSignUpBornInIreland(true)}
+                          className="mt-0.5 h-4 w-4 text-green-600 focus:ring-green-500"
+                        />
+                        <div className="ml-3">
+                          <span className="font-medium text-gray-900">Ireland</span>
+                          <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800 border border-green-200">
+                            Full Member
+                          </span>
+                          <p className="text-xs text-gray-500 mt-0.5">Republic of Ireland or Northern Ireland</p>
+                        </div>
+                      </label>
+
+                      {/* Outside Ireland Option */}
+                      <label className={`flex items-start p-3 rounded-lg cursor-pointer transition-all ${
+                        signUpBornInIreland === false
+                          ? 'bg-amber-100 border-2 border-amber-500'
+                          : 'bg-white border-2 border-gray-200 hover:border-amber-300'
+                      }`}>
+                        <input
+                          type="radio"
+                          name="bornInIreland"
+                          checked={signUpBornInIreland === false}
+                          onChange={() => setSignUpBornInIreland(false)}
+                          className="mt-0.5 h-4 w-4 text-amber-600 focus:ring-amber-500"
+                        />
+                        <div className="ml-3">
+                          <span className="font-medium text-gray-900">Outside Ireland</span>
+                          <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-700 border border-amber-200">
+                            Associate Member
+                          </span>
+                          <p className="text-xs text-gray-500 mt-0.5">Born outside the island of Ireland</p>
+                        </div>
+                      </label>
+                    </div>
+                    {fieldErrors.bornInIreland && (
+                      <p className="mt-1 text-sm text-red-600">{fieldErrors.bornInIreland}</p>
                     )}
                   </div>
 

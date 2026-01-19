@@ -38,6 +38,7 @@ interface Member {
   homeGolfClub?: string | null
   placeOfBirth?: string | null
   role: string
+  membershipType: string // 'full' or 'associate'
   _count: {
     bookings: number
   }
@@ -52,6 +53,7 @@ interface PageProps {
     page?: string
     search?: string
     subscription?: string
+    membership?: string // 'full' or 'associate'
     handicapMin?: string
     handicapMax?: string
   }>
@@ -71,6 +73,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
   const skip = (currentPage - 1) * pageSize
   const searchTerm = resolvedSearchParams.search || ''
   const subscriptionFilter = resolvedSearchParams.subscription
+  const membershipFilter = resolvedSearchParams.membership
   const handicapMin = resolvedSearchParams.handicapMin ? parseFloat(resolvedSearchParams.handicapMin) : undefined
   const handicapMax = resolvedSearchParams.handicapMax ? parseFloat(resolvedSearchParams.handicapMax) : undefined
 
@@ -87,6 +90,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
     }),
     ...(subscriptionFilter === 'paid' && { subscriptionPaid: true }),
     ...(subscriptionFilter === 'unpaid' && { subscriptionPaid: false }),
+    ...(membershipFilter && { membershipType: membershipFilter }),
     ...(handicapMin !== undefined && { handicap: { gte: handicapMin } }),
     ...(handicapMax !== undefined && {
       handicap: {
@@ -208,6 +212,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
           pageSize={pageSize}
           searchTerm={searchTerm}
           subscriptionFilter={subscriptionFilter}
+          membershipFilter={membershipFilter}
           handicapMin={handicapMin}
           handicapMax={handicapMax}
         />

@@ -31,6 +31,7 @@ interface Member {
   homeGolfClub?: string | null
   placeOfBirth?: string | null
   role: string
+  membershipType: string // 'full' or 'associate'
   _count: {
     bookings: number
   }
@@ -48,11 +49,12 @@ interface AdminMembersClientProps {
   pageSize: number
   searchTerm: string
   subscriptionFilter?: string
+  membershipFilter?: string // 'all', 'full', 'associate'
   handicapMin?: number
   handicapMax?: number
 }
 
-export function AdminMembersClient({ members: initialMembers, totalMembers, currentPage, totalPages, pageSize, searchTerm: initialSearchTerm, subscriptionFilter, handicapMin, handicapMax }: AdminMembersClientProps) {
+export function AdminMembersClient({ members: initialMembers, totalMembers, currentPage, totalPages, pageSize, searchTerm: initialSearchTerm, subscriptionFilter, membershipFilter, handicapMin, handicapMax }: AdminMembersClientProps) {
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm)
   const [members, setMembers] = useState(initialMembers)
   const [showFilters, setShowFilters] = useState(false)
@@ -70,12 +72,14 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
 
     const finalSearchTerm = overrides.search !== undefined ? overrides.search : initialSearchTerm
     const finalSubscription = overrides.subscription !== undefined ? overrides.subscription : subscriptionFilter
+    const finalMembership = overrides.membership !== undefined ? overrides.membership : membershipFilter
     const finalHandicapMin = overrides.handicapMin !== undefined ? overrides.handicapMin : handicapMin?.toString()
     const finalHandicapMax = overrides.handicapMax !== undefined ? overrides.handicapMax : handicapMax?.toString()
     const finalPage = overrides.page !== undefined ? overrides.page : currentPage.toString()
 
     if (finalSearchTerm) params.set('search', finalSearchTerm)
     if (finalSubscription) params.set('subscription', finalSubscription)
+    if (finalMembership) params.set('membership', finalMembership)
     if (finalHandicapMin) params.set('handicapMin', finalHandicapMin)
     if (finalHandicapMax) params.set('handicapMax', finalHandicapMax)
     if (finalPage !== '1') params.set('page', finalPage)
@@ -123,6 +127,15 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
     setMembers(prev => prev.map(m =>
       m.id === memberId
         ? { ...m, handicapCut: newTotalCut }
+        : m
+    ))
+  }
+
+  // Handle member updates from the edit modal (no page reload needed)
+  const handleMemberUpdate = (updatedMember: Partial<Member> & { id: string }) => {
+    setMembers(prev => prev.map(m =>
+      m.id === updatedMember.id
+        ? { ...m, ...updatedMember }
         : m
     ))
   }
@@ -238,7 +251,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
             >
               <Filter className="w-4 h-4 mr-2" />
               Filters
-              {(subscriptionFilter || handicapMin !== undefined || handicapMax !== undefined) && (
+              {(subscriptionFilter || membershipFilter || handicapMin !== undefined || handicapMax !== undefined) && (
                 <span className="ml-2 bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">
                   Active
                 </span>
@@ -258,6 +271,20 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                         <SelectItem value="all">All members</SelectItem>
                         <SelectItem value="paid">Paid only</SelectItem>
                         <SelectItem value="unpaid">Unpaid only</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Membership Type</label>
+                    <Select value={membershipFilter || 'all'} onValueChange={(value) => handleFilterChange('membership', value === 'all' ? undefined : value)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="All types" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All types</SelectItem>
+                        <SelectItem value="full">Full Members</SelectItem>
+                        <SelectItem value="associate">Associates</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -367,6 +394,11 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                                   Admin
                                 </span>
                               )}
+                              {member.membershipType === 'associate' && (
+                                <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-700 border border-amber-200">
+                                  Associate
+                                </span>
+                              )}
                             </div>
                             <div className="text-xs text-gray-500">#{member.memberNumber}</div>
                           </div>
@@ -411,7 +443,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap text-right">
                         <div className="flex items-center justify-end space-x-1">
-                          <MemberEditModal member={member} onCutChange={handleCutChange} />
+                          <MemberEditModal member={member} onCutChange={handleCutChange} onMemberUpdate={handleMemberUpdate} />
                           {member.role !== 'admin' && (
                             <>
                               <PasswordResetButton memberId={member.id} memberName={member.name} />

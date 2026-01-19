@@ -28,6 +28,7 @@ model User {
   subscriptionPendingDate DateTime?  // When member clicked "I've Paid"
   subscriptionReference String?  // Unique payment reference e.g. JMURPHY-26-C3D4
   role            String    @default("member") // 'admin' | 'member'
+  membershipType  String    @default("full") // 'full' | 'associate' - Full for Irish-born, Associate for others
   // Profile photo fields
   profileImageUrl String?   // Vercel Blob URL
   profileImageKey String?   // Blob key for deletion

@@ -21,7 +21,7 @@ export async function PATCH(
     }
 
     const body = await request.json()
-    const { name, email, phone, handicap, homeGolfClub, placeOfBirth } = body
+    const { name, email, phone, handicap, homeGolfClub, placeOfBirth, membershipType } = body
 
     // Validate required fields
     if (!name || !email || handicap === undefined) {
@@ -71,6 +71,7 @@ export async function PATCH(
         handicap: parseFloat(handicap),
         homeGolfClub: homeGolfClub || null,
         placeOfBirth: placeOfBirth || null,
+        ...(membershipType && { membershipType }), // 'full' or 'associate'
         ...(newReference && { subscriptionReference: newReference })
       }
     })

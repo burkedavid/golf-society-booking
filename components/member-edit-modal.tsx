@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Edit, X, Save, Trash2, AlertTriangle, Trophy, Plus, Calendar } from 'lucide-react'
@@ -18,6 +19,7 @@ interface Member {
   handicapCut?: number
   homeGolfClub?: string | null
   placeOfBirth?: string | null
+  membershipType?: string // 'full' or 'associate'
 }
 
 interface HandicapCutRecord {
@@ -33,9 +35,10 @@ interface HandicapCutRecord {
 interface MemberEditModalProps {
   member: Member
   onCutChange?: (memberId: string, newTotalCut: number) => void
+  onMemberUpdate?: (updatedMember: Partial<Member> & { id: string }) => void
 }
 
-export function MemberEditModal({ member, onCutChange }: MemberEditModalProps) {
+export function MemberEditModal({ member, onCutChange, onMemberUpdate }: MemberEditModalProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<'details' | 'cuts'>('details')
   const [loading, setLoading] = useState(false)
@@ -48,7 +51,8 @@ export function MemberEditModal({ member, onCutChange }: MemberEditModalProps) {
     phone: member.phone || '',
     handicap: member.handicap.toString(),
     homeGolfClub: member.homeGolfClub || '',
-    placeOfBirth: member.placeOfBirth || ''
+    placeOfBirth: member.placeOfBirth || '',
+    membershipType: member.membershipType || 'full'
   })
 
   // Cuts state
@@ -108,13 +112,28 @@ export function MemberEditModal({ member, onCutChange }: MemberEditModalProps) {
           phone: formData.phone || null,
           handicap: parseFloat(formData.handicap),
           homeGolfClub: formData.homeGolfClub || null,
-          placeOfBirth: formData.placeOfBirth || null
+          placeOfBirth: formData.placeOfBirth || null,
+          membershipType: formData.membershipType
         }),
       })
 
       if (response.ok) {
         setIsOpen(false)
-        window.location.reload()
+        // Update parent state if callback provided, otherwise reload
+        if (onMemberUpdate) {
+          onMemberUpdate({
+            id: member.id,
+            name: formData.name,
+            email: formData.email,
+            phone: formData.phone || undefined,
+            handicap: parseFloat(formData.handicap),
+            homeGolfClub: formData.homeGolfClub || null,
+            placeOfBirth: formData.placeOfBirth || null,
+            membershipType: formData.membershipType
+          })
+        } else {
+          window.location.reload()
+        }
       } else {
         const errorData = await response.json()
         setError(errorData.error || 'Failed to update member')
@@ -320,6 +339,32 @@ export function MemberEditModal({ member, onCutChange }: MemberEditModalProps) {
                   className="mt-1"
                   style={{ fontSize: '16px' }}
                 />
+              </div>
+
+              <div>
+                <Label htmlFor="membershipType">Membership Type</Label>
+                <Select
+                  value={formData.membershipType}
+                  onValueChange={(value) => setFormData(prev => ({ ...prev, membershipType: value }))}
+                >
+                  <SelectTrigger className="mt-1">
+                    <SelectValue placeholder="Select type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="full">
+                      <span className="flex items-center gap-2">
+                        Full Member
+                        <span className="text-xs text-green-600">(Irish-born)</span>
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="associate">
+                      <span className="flex items-center gap-2">
+                        Associate Member
+                        <span className="text-xs text-amber-600">(Non-Irish)</span>
+                      </span>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               {error && (

@@ -14,6 +14,7 @@ const registerSchema = z.object({
   placeOfBirth: z.string().optional(),
   homeGolfClub: z.string().optional(),
   proposingMember: z.string().optional(),
+  membershipType: z.enum(['full', 'associate']).default('full'), // full = Irish-born, associate = non-Irish
   captchaToken: z.string().optional()
 })
 
@@ -119,6 +120,7 @@ export async function POST(request: NextRequest) {
           proposingMember: validatedData.proposingMember || null,
           memberNumber,
           role: 'member',
+          membershipType: validatedData.membershipType, // full or associate
           subscriptionYear,
           subscriptionReference
         }
