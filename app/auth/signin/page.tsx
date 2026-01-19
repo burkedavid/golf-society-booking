@@ -243,6 +243,22 @@ export default function SignInPage() {
       return
     }
 
+    // Validate handicap (required field)
+    if (signUpHandicap === '' || signUpHandicap === undefined) {
+      setFieldErrors({ handicap: 'Handicap is required' })
+      setError('Please enter your handicap')
+      setLoading(false)
+      return
+    }
+
+    // Validate phone (required field)
+    if (!signUpPhone.trim()) {
+      setFieldErrors({ phone: 'Phone number is required' })
+      setError('Please enter your phone number')
+      setLoading(false)
+      return
+    }
+
     // CAPTCHA is required for registration to prevent bot accounts
     // Show CAPTCHA widget if not yet completed
     if (!signUpCaptchaToken && turnstileSiteKey) {
@@ -672,7 +688,7 @@ export default function SignInPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="signup-handicap" className="block text-sm font-semibold text-gray-700 mb-2">
-                        Handicap (Optional)
+                        Handicap *
                       </label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -699,7 +715,7 @@ export default function SignInPage() {
 
                     <div>
                       <label htmlFor="signup-phone" className="block text-sm font-semibold text-gray-700 mb-2">
-                        Phone (Optional)
+                        Phone *
                       </label>
                       <div className="relative">
                         <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -711,10 +727,16 @@ export default function SignInPage() {
                           autoComplete="tel"
                           value={signUpPhone}
                           onChange={(e) => setSignUpPhone(e.target.value)}
-                          className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
+                          required
+                          className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base ${
+                            fieldErrors.phone ? 'border-red-500' : 'border-gray-200'
+                          }`}
                           placeholder="07700 900000"
                         />
                       </div>
+                      {fieldErrors.phone && (
+                        <p className="mt-1 text-sm text-red-600">{fieldErrors.phone}</p>
+                      )}
                     </div>
                   </div>
 
