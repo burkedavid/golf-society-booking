@@ -638,7 +638,7 @@ export default function SignInPage() {
                           <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800 border border-green-200">
                             Full Member
                           </span>
-                          <p className="text-xs text-gray-500 mt-0.5">Republic of Ireland or Northern Ireland</p>
+                          <p className="text-xs text-gray-500 mt-0.5">Born on the island of Ireland</p>
                         </div>
                       </label>
 
