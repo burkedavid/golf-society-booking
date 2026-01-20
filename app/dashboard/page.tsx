@@ -535,7 +535,14 @@ export default async function Dashboard() {
                             {/* Cost Display - Mobile optimized */}
                             <div className="flex-shrink-0 ml-3">
                               <div className="bg-blue-600 text-white rounded-lg p-2 sm:p-4 shadow-md">
-                                <div className="text-sm sm:text-2xl font-bold">£{booking.totalCost.toFixed(2)}</div>
+                                <div className="text-sm sm:text-2xl font-bold">
+                                  £{(booking.costOverride ?? booking.totalCost).toFixed(2)}
+                                  {booking.costOverride !== null && (
+                                    <span className="ml-1 text-xs sm:text-sm line-through opacity-60">
+                                      £{booking.totalCost.toFixed(0)}
+                                    </span>
+                                  )}
+                                </div>
                                 <div className="text-xs text-blue-100">
                                   {guests.length === 0 ? 'Solo' : `+${guests.length} guest${guests.length !== 1 ? 's' : ''}`}
                                 </div>
@@ -725,7 +732,14 @@ export default async function Dashboard() {
                                 <p className="text-sm text-gray-600">{formatDateUK(booking.outing.date)}</p>
                               </div>
                               <div className="flex flex-row sm:flex-col sm:text-right justify-between sm:justify-start items-center sm:items-end space-x-2 sm:space-x-0">
-                                <div className="text-lg font-semibold text-gray-900">£{booking.totalCost.toFixed(2)}</div>
+                                <div className="text-lg font-semibold text-gray-900">
+                                  £{(booking.costOverride ?? booking.totalCost).toFixed(2)}
+                                  {booking.costOverride !== null && (
+                                    <span className="ml-1 text-sm line-through text-gray-400">
+                                      £{booking.totalCost.toFixed(0)}
+                                    </span>
+                                  )}
+                                </div>
                                 <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded whitespace-nowrap">
                                   Attended
                                 </span>
