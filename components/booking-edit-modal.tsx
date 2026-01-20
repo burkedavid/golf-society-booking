@@ -128,22 +128,22 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
           Edit
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-5xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[95vw] max-w-5xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
-          <DialogTitle className="flex items-center">
-            <Edit className="w-5 h-5 mr-2" />
-            Edit Booking - {booking.user.name}
+          <DialogTitle className="flex items-center text-base sm:text-lg">
+            <Edit className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+            Edit - {booking.user.name}
           </DialogTitle>
-          <DialogDescription>
-            Update booking details, handicaps, meal choices, and payment status
+          <DialogDescription className="text-xs sm:text-sm">
+            Update booking details and payment status
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
           {/* Member Details */}
-          <div className="border rounded-lg p-6 bg-green-50 border-green-200">
-            <h3 className="font-semibold text-green-900 mb-4 flex items-center">
-              <Users className="w-5 h-5 mr-2" />
+          <div className="border rounded-lg p-3 sm:p-6 bg-green-50 border-green-200">
+            <h3 className="font-semibold text-green-900 mb-3 sm:mb-4 flex items-center text-sm sm:text-base">
+              <Users className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
               Member Details
             </h3>
             <div className={`grid grid-cols-1 ${hasStarters ? 'md:grid-cols-4' : 'md:grid-cols-3'} gap-4`}>
@@ -214,12 +214,12 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
 
           {/* Guest Details */}
           {guestData.length > 0 && (
-            <div className="border rounded-lg p-6 bg-blue-50 border-blue-200">
-              <h3 className="font-semibold text-blue-900 mb-4 flex items-center">
-                <Users className="w-5 h-5 mr-2" />
-                Guest Details ({guestData.length})
+            <div className="border rounded-lg p-3 sm:p-6 bg-blue-50 border-blue-200">
+              <h3 className="font-semibold text-blue-900 mb-3 sm:mb-4 flex items-center text-sm sm:text-base">
+                <Users className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                Guests ({guestData.length})
               </h3>
-              <div className="space-y-6">
+              <div className="space-y-4 sm:space-y-6">
                 {guestData.map((guest: any, index: number) => (
                   <div key={index} className="bg-white rounded-lg p-4 border border-blue-200">
                     <h4 className="font-medium text-blue-900 mb-3">Guest {index + 1}</h4>
@@ -325,43 +325,43 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
           )}
 
           {/* Payment Status Management */}
-          <div className="border rounded-lg p-6 bg-gradient-to-r from-emerald-50 to-green-50 border-emerald-200">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold text-emerald-900">Payment Status</h3>
-              <div className="flex space-x-2">
+          <div className="border rounded-lg p-3 sm:p-6 bg-gradient-to-r from-emerald-50 to-green-50 border-emerald-200">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3 sm:mb-4">
+              <h3 className="font-semibold text-emerald-900 text-sm sm:text-base">Payment Status</h3>
+              <div className="flex flex-wrap gap-2">
                 {paymentStatus === 'pending' && (
                   <>
                     <Button
                       type="button"
                       size="sm"
-                      className="bg-green-600 hover:bg-green-700 text-white"
+                      className="bg-green-600 hover:bg-green-700 text-white h-8 text-xs sm:text-sm px-2 sm:px-3"
                       onClick={() => setPaymentStatus('paid')}
                     >
-                      ✓ Mark as Paid
+                      ✓ Paid
                     </Button>
                     <Button
                       type="button"
                       size="sm"
-                      className="bg-blue-600 hover:bg-blue-700 text-white"
+                      className="bg-blue-600 hover:bg-blue-700 text-white h-8 text-xs sm:text-sm px-2 sm:px-3"
                       onClick={() => setPaymentStatus('comp')}
                     >
-                      🎁 Mark as Comp
+                      🎁 Comp
                     </Button>
                   </>
                 )}
                 {paymentStatus === 'paid' && (
-                  <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
-                    ✓ Payment Received
+                  <div className="bg-green-100 text-green-800 px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium">
+                    ✓ Paid
                     {booking.paymentReceivedAt && (
-                      <span className="ml-1 text-xs opacity-75">
-                        ({new Date(booking.paymentReceivedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })})
+                      <span className="ml-1 text-[10px] sm:text-xs opacity-75">
+                        ({new Date(booking.paymentReceivedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })})
                       </span>
                     )}
                   </div>
                 )}
                 {paymentStatus === 'comp' && (
-                  <div className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">
-                    🎁 Complimentary
+                  <div className="bg-blue-100 text-blue-800 px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium">
+                    🎁 Comp
                   </div>
                 )}
               </div>
@@ -416,23 +416,26 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
           </div>
 
           {/* Action Buttons */}
-          <div className="flex justify-end space-x-3 pt-4 border-t">
+          <div className="flex justify-end gap-2 sm:gap-3 pt-3 sm:pt-4 border-t">
             <Button
               type="button"
               variant="outline"
+              size="sm"
               onClick={() => setOpen(false)}
               disabled={loading}
+              className="h-9 px-3 text-xs sm:text-sm"
             >
-              <X className="w-4 h-4 mr-2" />
+              <X className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
               Cancel
             </Button>
             <Button
               type="submit"
+              size="sm"
               disabled={loading}
-              className="bg-green-600 hover:bg-green-700"
+              className="bg-green-600 hover:bg-green-700 h-9 px-3 text-xs sm:text-sm"
             >
-              <Save className="w-4 h-4 mr-2" />
-              {loading ? 'Saving...' : 'Save Changes'}
+              <Save className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
+              {loading ? 'Saving...' : 'Save'}
             </Button>
           </div>
         </form>
