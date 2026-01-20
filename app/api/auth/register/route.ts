@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { z } from 'zod'
 import bcrypt from 'bcryptjs'
+import { Resend } from 'resend'
 import { generateSubscriptionReference } from '@/lib/subscription'
 import { verifyTurnstileToken } from '@/lib/captcha'
+import { getNewMemberEmailContent } from '@/lib/new-member-email'
 
 const registerSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -126,6 +128,37 @@ export async function POST(request: NextRequest) {
         }
       })
     })
+
+    // Send notification email to secretary
+    if (process.env.SECRETARY_EMAIL && process.env.RESEND_API_KEY) {
+      try {
+        const resend = new Resend(process.env.RESEND_API_KEY)
+
+        await resend.emails.send({
+          from: 'Irish Golf Society Scotland <noreply@irishgolfsocietyscotland.com>',
+          to: process.env.SECRETARY_EMAIL,
+          replyTo: process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL,
+          subject: `New Member Registration: ${newMember.name} (${newMember.memberNumber})`,
+          html: getNewMemberEmailContent({
+            name: newMember.name,
+            email: newMember.email,
+            phone: newMember.phone || '',
+            memberNumber: newMember.memberNumber,
+            membershipType: newMember.membershipType,
+            handicap: newMember.handicap,
+            placeOfBirth: newMember.placeOfBirth,
+            homeGolfClub: newMember.homeGolfClub,
+            proposingMember: newMember.proposingMember,
+            createdAt: newMember.createdAt
+          })
+        })
+
+        console.log(`New member notification sent to secretary for ${newMember.memberNumber}`)
+      } catch (emailError) {
+        // Log but don't fail registration if email fails
+        console.error('Failed to send new member notification email:', emailError)
+      }
+    }
 
     // Return member without password hash
     const { passwordHash: _, ...memberWithoutPassword } = newMember

@@ -818,7 +818,7 @@ export default function SignInPage() {
 
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
                     <p className="text-xs text-blue-700">
-                      Add your profile photo, handicap, and other details in your profile after signing up.
+                      After signing up, visit your profile to upload a photo so other members can recognise you at outings!
                     </p>
                   </div>
 
