@@ -128,7 +128,10 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
           Edit
         </Button>
       </DialogTrigger>
-      <DialogContent className="w-[calc(100vw-16px)] sm:w-[95vw] max-w-5xl max-h-[85vh] overflow-y-auto p-3 sm:p-6 rounded-lg">
+      <DialogContent
+        className="w-[calc(100vw-16px)] sm:w-[95vw] max-w-5xl max-h-[85vh] overflow-y-auto p-3 sm:p-6 rounded-lg"
+        onOpenAutoFocus={(e) => e.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center text-base sm:text-lg">
             <Edit className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />

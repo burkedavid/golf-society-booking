@@ -889,15 +889,15 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                 </Button>
                                 {/* Mark as Comp */}
                                 <Button
-                                  variant="ghost"
+                                  variant="outline"
                                   size="sm"
                                   onClick={() => handleCompStatusToggle(booking.id)}
                                   disabled={updatingPayment === booking.id}
-                                  className="h-6 px-1 flex-shrink-0 hover:bg-blue-50 touch-manipulation text-xs text-blue-600 font-medium"
+                                  className="h-6 w-6 p-0 flex-shrink-0 border-blue-300 bg-blue-50 hover:bg-blue-100 touch-manipulation"
                                   title="Mark as Complimentary"
                                   data-testid="comp-toggle-button"
                                 >
-                                  Comp
+                                  🎁
                                 </Button>
                               </>
                             )}
