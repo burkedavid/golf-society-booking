@@ -128,7 +128,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
           Edit
         </Button>
       </DialogTrigger>
-      <DialogContent className="w-[95vw] max-w-5xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
+      <DialogContent className="w-[calc(100vw-16px)] sm:w-[95vw] max-w-5xl max-h-[85vh] overflow-y-auto p-3 sm:p-6 rounded-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center text-base sm:text-lg">
             <Edit className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
@@ -326,77 +326,77 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
 
           {/* Payment Status Management */}
           <div className="border rounded-lg p-3 sm:p-6 bg-gradient-to-r from-emerald-50 to-green-50 border-emerald-200">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3 sm:mb-4">
-              <h3 className="font-semibold text-emerald-900 text-sm sm:text-base">Payment Status</h3>
-              <div className="flex flex-wrap gap-2">
-                {paymentStatus === 'pending' && (
-                  <>
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="bg-green-600 hover:bg-green-700 text-white h-8 text-xs sm:text-sm px-2 sm:px-3"
-                      onClick={() => setPaymentStatus('paid')}
-                    >
-                      ✓ Paid
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="bg-blue-600 hover:bg-blue-700 text-white h-8 text-xs sm:text-sm px-2 sm:px-3"
-                      onClick={() => setPaymentStatus('comp')}
-                    >
-                      🎁 Comp
-                    </Button>
-                  </>
-                )}
-                {paymentStatus === 'paid' && (
-                  <div className="bg-green-100 text-green-800 px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium">
-                    ✓ Paid
-                    {booking.paymentReceivedAt && (
-                      <span className="ml-1 text-[10px] sm:text-xs opacity-75">
-                        ({new Date(booking.paymentReceivedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })})
-                      </span>
-                    )}
-                  </div>
-                )}
-                {paymentStatus === 'comp' && (
-                  <div className="bg-blue-100 text-blue-800 px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm font-medium">
+            <h3 className="font-semibold text-emerald-900 text-sm sm:text-base mb-2">Payment</h3>
+
+            {/* Quick action buttons */}
+            <div className="flex flex-wrap gap-2 mb-3">
+              {paymentStatus === 'pending' && (
+                <>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="bg-green-600 hover:bg-green-700 text-white h-9 text-sm px-3"
+                    onClick={() => setPaymentStatus('paid')}
+                  >
+                    ✓ <span className="hidden sm:inline">Mark </span>Paid
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="bg-blue-600 hover:bg-blue-700 text-white h-9 text-sm px-3"
+                    onClick={() => setPaymentStatus('comp')}
+                  >
                     🎁 Comp
-                  </div>
-                )}
-              </div>
+                  </Button>
+                </>
+              )}
+              {paymentStatus === 'paid' && (
+                <div className="bg-green-100 text-green-800 px-3 py-1.5 rounded-full text-sm font-medium">
+                  ✓ Paid
+                  {booking.paymentReceivedAt && (
+                    <span className="ml-1 text-xs opacity-75">
+                      ({new Date(booking.paymentReceivedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })})
+                    </span>
+                  )}
+                </div>
+              )}
+              {paymentStatus === 'comp' && (
+                <div className="bg-blue-100 text-blue-800 px-3 py-1.5 rounded-full text-sm font-medium">
+                  🎁 Complimentary
+                </div>
+              )}
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <Label htmlFor="paymentStatus">Payment Status</Label>
+                <Label htmlFor="paymentStatus" className="text-xs sm:text-sm">Status</Label>
                 <Select value={paymentStatus} onValueChange={setPaymentStatus}>
-                  <SelectTrigger className="mt-1">
+                  <SelectTrigger className="mt-1 h-10">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="pending">💳 Awaiting Payment</SelectItem>
-                    <SelectItem value="paid">✅ Payment Received</SelectItem>
-                    <SelectItem value="comp">🎁 Complimentary</SelectItem>
+                    <SelectItem value="pending">💳 Pending</SelectItem>
+                    <SelectItem value="paid">✅ Paid</SelectItem>
+                    <SelectItem value="comp">🎁 Comp</SelectItem>
                     <SelectItem value="refunded">💸 Refunded</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
-                <Label htmlFor="costOverride">Custom Amount</Label>
+                <Label htmlFor="costOverride" className="text-xs sm:text-sm">Custom Amount</Label>
                 <Input
                   id="costOverride"
                   type="number"
                   min="0"
                   step="0.01"
-                  placeholder={`Standard: £${booking.totalCost.toFixed(2)}`}
+                  placeholder={`£${booking.totalCost.toFixed(2)}`}
                   value={costOverride}
                   onChange={(e) => setCostOverride(e.target.value)}
-                  className="mt-1"
+                  className="mt-1 h-10"
                   style={{ fontSize: '16px' }}
                 />
-                <p className="text-xs text-gray-500 mt-1">
-                  Leave blank for standard price. For home club members etc.
+                <p className="text-[10px] sm:text-xs text-gray-500 mt-1">
+                  For home club members etc.
                 </p>
               </div>
             </div>
