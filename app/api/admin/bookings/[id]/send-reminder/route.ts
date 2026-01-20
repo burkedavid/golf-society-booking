@@ -11,6 +11,7 @@ function getPaymentReminderEmail(
   member: { name: string; email: string },
   booking: {
     totalCost: number
+    costOverride: number | null
     paymentReference: string | null
     createdAt: Date
   },
@@ -23,6 +24,7 @@ function getPaymentReminderEmail(
 ) {
   const firstName = member.name.split(' ')[0]
   const reference = booking.paymentReference || 'Contact Secretary'
+  const amountDue = booking.costOverride ?? booking.totalCost
   const eventDate = formatDateUK(outing.date)
   const bookingDate = formatDateUK(booking.createdAt)
 
@@ -122,7 +124,7 @@ function getPaymentReminderEmail(
                       <tr>
                         <td style="background-color: #fef3c7; border-radius: 12px; padding: 20px; text-align: center;">
                           <p style="margin: 0 0 4px 0; color: #92400e; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">Amount Due</p>
-                          <p style="margin: 0; font-size: 36px; font-weight: 700; color: #d97706;">£${booking.totalCost.toFixed(2)}</p>
+                          <p style="margin: 0; font-size: 36px; font-weight: 700; color: #d97706;">£${amountDue.toFixed(2)}</p>
                         </td>
                       </tr>
                     </table>
@@ -173,7 +175,7 @@ function getPaymentReminderEmail(
   `
 
   return {
-    subject: `Payment Reminder: ${outing.name} - £${booking.totalCost.toFixed(2)}`,
+    subject: `Payment Reminder: ${outing.name} - £${amountDue.toFixed(2)}`,
     html: emailHtml
   }
 }
@@ -232,6 +234,7 @@ export async function POST(
       booking.user,
       {
         totalCost: booking.totalCost,
+        costOverride: booking.costOverride,
         paymentReference: booking.paymentReference,
         createdAt: booking.createdAt
       },
