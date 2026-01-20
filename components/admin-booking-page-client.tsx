@@ -195,6 +195,35 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
     }
   }
 
+  // Toggle complimentary status
+  const handleCompStatusToggle = async (bookingId: string) => {
+    setUpdatingPayment(bookingId)
+
+    try {
+      // Find current booking to check status
+      const booking = outing.bookings.find(b => b.id === bookingId)
+      const newStatus = booking?.paymentStatus === 'comp' ? 'pending' : 'comp'
+
+      const response = await fetch(`/api/admin/bookings/${bookingId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paymentStatus: newStatus })
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to update payment status')
+      }
+
+      // Refresh the page data
+      router.refresh()
+    } catch (error) {
+      console.error('Error updating payment status:', error)
+      alert('Failed to update payment status. Please try again.')
+    } finally {
+      setUpdatingPayment(null)
+    }
+  }
+
   // Open reminder confirmation dialog
   const openReminderConfirm = (bookingId: string, memberName: string, email: string) => {
     setReminderConfirm({ open: true, bookingId, memberName, email })
@@ -668,6 +697,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                         <SelectItem value="all">All payments</SelectItem>
                         <SelectItem value="pending">Pending</SelectItem>
                         <SelectItem value="paid">Paid</SelectItem>
+                        <SelectItem value="comp">Comp</SelectItem>
                         <SelectItem value="refunded">Refunded</SelectItem>
                       </SelectContent>
                     </Select>
@@ -823,8 +853,9 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                           {/* Payment Status & Cost Row */}
                           <div className="flex items-center gap-2 w-full sm:w-auto">
                             {/* Payment Status Badge */}
-                            <span className={`text-xs px-2 py-1 rounded-full font-medium flex-shrink-0 ${
+                            <span className={`text-xs px-2 py-1 rounded-full font-medium flex-shrink-0 capitalize ${
                               booking.paymentStatus === 'paid' ? 'bg-green-100 text-green-800' :
+                              booking.paymentStatus === 'comp' ? 'bg-blue-100 text-blue-800' :
                               booking.paymentStatus === 'refunded' ? 'bg-gray-100 text-gray-800' :
                               'bg-red-100 text-red-800'
                             }`}>
@@ -836,23 +867,70 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                               )}
                             </span>
 
-                            {/* Quick Payment Toggle Button - Only show for paid/pending */}
-                            {(booking.paymentStatus === 'paid' || booking.paymentStatus === 'pending') && (
+                            {/* Quick Payment Toggle Buttons */}
+                            {booking.paymentStatus === 'pending' && (
+                              <>
+                                {/* Mark as Paid */}
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handlePaymentStatusToggle(booking.id, 'pending')}
+                                  disabled={updatingPayment === booking.id}
+                                  className="h-6 w-6 p-0 flex-shrink-0 hover:bg-gray-100 touch-manipulation"
+                                  title="Mark as Paid"
+                                  data-testid="payment-toggle-button"
+                                >
+                                  {updatingPayment === booking.id ? (
+                                    <div className="w-3 h-3 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" />
+                                  ) : (
+                                    <CheckCircle className="w-7 h-7 text-green-600" />
+                                  )}
+                                </Button>
+                                {/* Mark as Comp */}
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleCompStatusToggle(booking.id)}
+                                  disabled={updatingPayment === booking.id}
+                                  className="h-6 px-1 flex-shrink-0 hover:bg-blue-50 touch-manipulation text-xs text-blue-600 font-medium"
+                                  title="Mark as Complimentary"
+                                  data-testid="comp-toggle-button"
+                                >
+                                  Comp
+                                </Button>
+                              </>
+                            )}
+                            {booking.paymentStatus === 'paid' && (
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => handlePaymentStatusToggle(booking.id, booking.paymentStatus)}
+                                onClick={() => handlePaymentStatusToggle(booking.id, 'paid')}
                                 disabled={updatingPayment === booking.id}
                                 className="h-6 w-6 p-0 flex-shrink-0 hover:bg-gray-100 touch-manipulation"
-                                title={booking.paymentStatus === 'paid' ? 'Mark as Pending' : 'Mark as Paid'}
+                                title="Mark as Pending"
                                 data-testid="payment-toggle-button"
                               >
                                 {updatingPayment === booking.id ? (
                                   <div className="w-3 h-3 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" />
-                                ) : booking.paymentStatus === 'paid' ? (
-                                  <XCircle className="w-7 h-7 text-red-600" />
                                 ) : (
-                                  <CheckCircle className="w-7 h-7 text-green-600" />
+                                  <XCircle className="w-7 h-7 text-red-600" />
+                                )}
+                              </Button>
+                            )}
+                            {booking.paymentStatus === 'comp' && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleCompStatusToggle(booking.id)}
+                                disabled={updatingPayment === booking.id}
+                                className="h-6 px-1 flex-shrink-0 hover:bg-red-50 touch-manipulation text-xs text-red-600 font-medium"
+                                title="Remove Complimentary Status"
+                                data-testid="comp-toggle-button"
+                              >
+                                {updatingPayment === booking.id ? (
+                                  <div className="w-3 h-3 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" />
+                                ) : (
+                                  'Undo'
                                 )}
                               </Button>
                             )}

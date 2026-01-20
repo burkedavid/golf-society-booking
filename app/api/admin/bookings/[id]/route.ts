@@ -22,7 +22,7 @@ const updateBookingSchema = z.object({
     dessert: z.string().optional(),
     specialRequests: z.string().optional()
   })).optional(),
-  paymentStatus: z.enum(['pending', 'paid', 'refunded'])
+  paymentStatus: z.enum(['pending', 'paid', 'refunded', 'comp'])
 }).partial()
 
 export async function PUT(

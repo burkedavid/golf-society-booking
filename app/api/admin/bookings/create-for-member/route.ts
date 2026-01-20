@@ -22,7 +22,7 @@ const createBookingSchema = z.object({
   guestMeals: z.array(z.any()).optional(),
   dietaryRequirements: z.string().nullable().optional(),
   totalCost: z.number(),
-  paymentStatus: z.enum(['pending', 'paid']),
+  paymentStatus: z.enum(['pending', 'paid', 'comp']),
   adminNotes: z.string().nullable().optional()
 })
 

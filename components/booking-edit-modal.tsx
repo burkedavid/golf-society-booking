@@ -327,14 +327,24 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
               <h3 className="font-semibold text-emerald-900">Payment Status</h3>
               <div className="flex space-x-2">
                 {paymentStatus === 'pending' && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    className="bg-green-600 hover:bg-green-700 text-white"
-                    onClick={() => setPaymentStatus('paid')}
-                  >
-                    ✓ Mark as Paid
-                  </Button>
+                  <>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="bg-green-600 hover:bg-green-700 text-white"
+                      onClick={() => setPaymentStatus('paid')}
+                    >
+                      ✓ Mark as Paid
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="bg-blue-600 hover:bg-blue-700 text-white"
+                      onClick={() => setPaymentStatus('comp')}
+                    >
+                      🎁 Mark as Comp
+                    </Button>
+                  </>
                 )}
                 {paymentStatus === 'paid' && (
                   <div className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
@@ -344,6 +354,11 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
                         ({new Date(booking.paymentReceivedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })})
                       </span>
                     )}
+                  </div>
+                )}
+                {paymentStatus === 'comp' && (
+                  <div className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">
+                    🎁 Complimentary
                   </div>
                 )}
               </div>
@@ -359,6 +374,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
                   <SelectContent>
                     <SelectItem value="pending">💳 Awaiting Payment</SelectItem>
                     <SelectItem value="paid">✅ Payment Received</SelectItem>
+                    <SelectItem value="comp">🎁 Complimentary</SelectItem>
                     <SelectItem value="refunded">💸 Refunded</SelectItem>
                   </SelectContent>
                 </Select>
