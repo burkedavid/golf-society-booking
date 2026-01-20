@@ -34,6 +34,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
   const [guestMealChoices, setGuestMealChoices] = useState(guestMeals)
   const [specialRequests, setSpecialRequests] = useState(memberMeals.specialRequests || '')
   const [paymentStatus, setPaymentStatus] = useState(booking.paymentStatus)
+  const [costOverride, setCostOverride] = useState<string>(booking.costOverride?.toString() || '')
 
   // Reset form state when modal opens to sync with latest booking data
   useEffect(() => {
@@ -50,6 +51,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
       setGuestMealChoices(latestGuestMeals)
       setSpecialRequests(latestMemberMeals.specialRequests || '')
       setPaymentStatus(booking.paymentStatus)
+      setCostOverride(booking.costOverride?.toString() || '')
     }
   }, [open, booking])
 
@@ -98,7 +100,8 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
             specialRequests
           },
           guestMeals: guestMealChoices,
-          paymentStatus
+          paymentStatus,
+          costOverride: costOverride ? parseFloat(costOverride) : null
         }),
       })
 
@@ -364,7 +367,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
               </div>
             </div>
             
-            <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="paymentStatus">Payment Status</Label>
                 <Select value={paymentStatus} onValueChange={setPaymentStatus}>
@@ -378,6 +381,23 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
                     <SelectItem value="refunded">💸 Refunded</SelectItem>
                   </SelectContent>
                 </Select>
+              </div>
+              <div>
+                <Label htmlFor="costOverride">Custom Amount</Label>
+                <Input
+                  id="costOverride"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder={`Standard: £${booking.totalCost.toFixed(2)}`}
+                  value={costOverride}
+                  onChange={(e) => setCostOverride(e.target.value)}
+                  className="mt-1"
+                  style={{ fontSize: '16px' }}
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Leave blank for standard price. For home club members etc.
+                </p>
               </div>
             </div>
           </div>

@@ -103,14 +103,22 @@ export default async function AdminDashboard() {
     }
   })
 
-  const totalOwed = await prisma.booking.aggregate({
+  // Fetch pending bookings to calculate effective cost (costOverride ?? totalCost)
+  const pendingBookings = await prisma.booking.findMany({
     where: {
       paymentStatus: 'pending'
     },
-    _sum: {
-      totalCost: true
+    select: {
+      totalCost: true,
+      costOverride: true
     }
   })
+
+  // Sum effective costs (costOverride takes precedence over totalCost)
+  const totalOwedAmount = pendingBookings.reduce((sum, booking) => {
+    const effectiveCost = booking.costOverride ?? booking.totalCost
+    return sum + effectiveCost
+  }, 0)
 
   const subscriptionStats = await prisma.user.groupBy({
     by: ['subscriptionPaid'],
@@ -293,7 +301,7 @@ export default async function AdminDashboard() {
               </CardTitle>
             </CardHeader>
             <CardContent className="p-1.5 sm:p-4 lg:p-6 text-center">
-              <div className="text-sm sm:text-2xl lg:text-3xl font-bold text-gray-900">£{totalOwed._sum.totalCost?.toFixed(0) || '0'}</div>
+              <div className="text-sm sm:text-2xl lg:text-3xl font-bold text-gray-900">£{totalOwedAmount.toFixed(0)}</div>
               <p className="text-[9px] sm:text-sm text-gray-600 truncate">Owed</p>
             </CardContent>
           </Card>

@@ -69,6 +69,7 @@ interface AdminBookingPageClientProps {
       memberMeals: string
       guestMeals: string
       totalCost: number
+      costOverride: number | null
       paymentReference: string | null
       status: string
       paymentStatus: string
@@ -936,8 +937,15 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                             )}
 
                             {/* Cost */}
-                            <div className="text-base sm:text-lg font-bold text-green-600 flex-shrink-0">
-                              £{booking.totalCost.toFixed(2)}
+                            <div className="flex items-center gap-1 flex-shrink-0">
+                              <span className="text-base sm:text-lg font-bold text-green-600">
+                                £{(booking.costOverride ?? booking.totalCost).toFixed(2)}
+                              </span>
+                              {booking.costOverride !== null && (
+                                <span className="text-xs text-gray-400 line-through">
+                                  £{booking.totalCost.toFixed(0)}
+                                </span>
+                              )}
                             </div>
 
                             {/* Expand/Collapse Button */}

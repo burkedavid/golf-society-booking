@@ -22,7 +22,8 @@ const updateBookingSchema = z.object({
     dessert: z.string().optional(),
     specialRequests: z.string().optional()
   })).optional(),
-  paymentStatus: z.enum(['pending', 'paid', 'refunded', 'comp'])
+  paymentStatus: z.enum(['pending', 'paid', 'refunded', 'comp']),
+  costOverride: z.number().min(0).nullable()
 }).partial()
 
 export async function PUT(
@@ -79,6 +80,9 @@ export async function PUT(
         // Changing away from paid - clear the timestamp
         updateData.paymentReceivedAt = null
       }
+    }
+    if (validatedData.costOverride !== undefined) {
+      updateData.costOverride = validatedData.costOverride
     }
 
     // Update the booking

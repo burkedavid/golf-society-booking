@@ -119,6 +119,7 @@ model Booking {
   guestMeals    String   @default("[]") // JSON string - array of meal choices for each guest
   dietaryRequirements String? // For AGMs and Christmas dinners
   totalCost     Float
+  costOverride  Float?   // Custom amount owed (null = use totalCost) for home club members etc.
   paymentReference String? // Bank transfer reference (e.g., OSULLIVAN-XMAS-DEC25-Q6DN)
   bookedByAdminId String? // Admin who created this booking (if created by admin)
   adminNotes    String?  // Notes from admin when creating booking
