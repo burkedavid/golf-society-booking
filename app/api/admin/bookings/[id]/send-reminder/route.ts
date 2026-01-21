@@ -244,7 +244,7 @@ export async function POST(
     // Send email
     const replyTo = process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL
     const emailResult = await resend.emails.send({
-      from: 'Irish Golf Society Scotland <noreply@irishgolfsocietyscotland.com>',
+      from: 'Irish Golf Society Scotland <notifications@irishgolfsocietyscotland.com>',
       to: [booking.user.email],
       replyTo: replyTo ? [replyTo] : undefined,
       subject,

@@ -135,7 +135,7 @@ export async function POST(request: NextRequest) {
         const resend = new Resend(process.env.RESEND_API_KEY)
 
         await resend.emails.send({
-          from: 'Irish Golf Society Scotland <noreply@irishgolfsocietyscotland.com>',
+          from: 'Irish Golf Society Scotland <notifications@irishgolfsocietyscotland.com>',
           to: process.env.SECRETARY_EMAIL,
           replyTo: process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL,
           subject: `New Member Registration: ${newMember.name} (${newMember.memberNumber})`,

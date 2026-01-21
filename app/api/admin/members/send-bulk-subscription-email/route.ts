@@ -150,7 +150,7 @@ export async function POST(request: NextRequest) {
         const { subject, html } = getSubscriptionEmailContent(emailType, member)
 
         await resend.emails.send({
-          from: 'Irish Golf Society Scotland <noreply@irishgolfsocietyscotland.com>',
+          from: 'Irish Golf Society Scotland <notifications@irishgolfsocietyscotland.com>',
           to: [member.email],
           replyTo: replyTo ? [replyTo] : undefined,
           subject,

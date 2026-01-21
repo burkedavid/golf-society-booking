@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     }
 
     const emailResult = await resend.emails.send({
-      from: 'Irish Golf Society Scotland <noreply@irishgolfsocietyscotland.com>',
+      from: 'Irish Golf Society Scotland <notifications@irishgolfsocietyscotland.com>',
       to: [user.email],
       subject: 'Reset Your Password - Irish Golf Society Scotland',
       html: `
