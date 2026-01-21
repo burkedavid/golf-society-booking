@@ -56,6 +56,7 @@ interface PageProps {
     membership?: string // 'full' or 'associate'
     handicapMin?: string
     handicapMax?: string
+    sort?: string // 'name' | 'joined' | 'handicap'
   }>
 }
 
@@ -76,6 +77,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
   const membershipFilter = resolvedSearchParams.membership
   const handicapMin = resolvedSearchParams.handicapMin ? parseFloat(resolvedSearchParams.handicapMin) : undefined
   const handicapMax = resolvedSearchParams.handicapMax ? parseFloat(resolvedSearchParams.handicapMax) : undefined
+  const sortBy = resolvedSearchParams.sort || 'name'
 
   // Build where clause for search and filters
   // Include all users (members and admins) so admins are visible in the list
@@ -129,9 +131,11 @@ export default async function MembersPage({ searchParams }: PageProps) {
         }
       }
     },
-    orderBy: {
-      name: 'asc'
-    },
+    orderBy: sortBy === 'joined'
+      ? { createdAt: 'desc' }
+      : sortBy === 'handicap'
+        ? { handicap: 'asc' }
+        : { name: 'asc' },
     skip,
     take: pageSize
   })
@@ -215,6 +219,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
           membershipFilter={membershipFilter}
           handicapMin={handicapMin}
           handicapMax={handicapMax}
+          sortBy={sortBy}
         />
       </div>
     </div>

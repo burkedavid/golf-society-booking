@@ -52,9 +52,10 @@ interface AdminMembersClientProps {
   membershipFilter?: string // 'all', 'full', 'associate'
   handicapMin?: number
   handicapMax?: number
+  sortBy?: string // 'name', 'joined', 'handicap'
 }
 
-export function AdminMembersClient({ members: initialMembers, totalMembers, currentPage, totalPages, pageSize, searchTerm: initialSearchTerm, subscriptionFilter, membershipFilter, handicapMin, handicapMax }: AdminMembersClientProps) {
+export function AdminMembersClient({ members: initialMembers, totalMembers, currentPage, totalPages, pageSize, searchTerm: initialSearchTerm, subscriptionFilter, membershipFilter, handicapMin, handicapMax, sortBy }: AdminMembersClientProps) {
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm)
   const [members, setMembers] = useState(initialMembers)
   const [showFilters, setShowFilters] = useState(false)
@@ -75,6 +76,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
     const finalMembership = overrides.membership !== undefined ? overrides.membership : membershipFilter
     const finalHandicapMin = overrides.handicapMin !== undefined ? overrides.handicapMin : handicapMin?.toString()
     const finalHandicapMax = overrides.handicapMax !== undefined ? overrides.handicapMax : handicapMax?.toString()
+    const finalSort = overrides.sort !== undefined ? overrides.sort : sortBy
     const finalPage = overrides.page !== undefined ? overrides.page : currentPage.toString()
 
     if (finalSearchTerm) params.set('search', finalSearchTerm)
@@ -82,6 +84,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
     if (finalMembership) params.set('membership', finalMembership)
     if (finalHandicapMin) params.set('handicapMin', finalHandicapMin)
     if (finalHandicapMax) params.set('handicapMax', finalHandicapMax)
+    if (finalSort && finalSort !== 'name') params.set('sort', finalSort)
     if (finalPage !== '1') params.set('page', finalPage)
 
     return params
@@ -251,7 +254,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
             >
               <Filter className="w-4 h-4 mr-2" />
               Filters
-              {(subscriptionFilter || membershipFilter || handicapMin !== undefined || handicapMax !== undefined) && (
+              {(subscriptionFilter || membershipFilter || handicapMin !== undefined || handicapMax !== undefined || (sortBy && sortBy !== 'name')) && (
                 <span className="ml-2 bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full">
                   Active
                 </span>
@@ -260,7 +263,21 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
             
             {showFilters && (
               <div className="mt-4 p-4 bg-gray-50 rounded-lg border">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Sort by</label>
+                    <Select value={sortBy || 'name'} onValueChange={(value) => handleFilterChange('sort', value === 'name' ? undefined : value)}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Name" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="name">Name (A-Z)</SelectItem>
+                        <SelectItem value="joined">Joined (newest)</SelectItem>
+                        <SelectItem value="handicap">Handicap (low-high)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Subscription</label>
                     <Select value={subscriptionFilter || 'all'} onValueChange={(value) => handleFilterChange('subscription', value === 'all' ? undefined : value)}>
@@ -400,7 +417,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                                 </span>
                               )}
                             </div>
-                            <div className="text-xs text-gray-500">#{member.memberNumber}</div>
+                            <div className="text-xs text-gray-500">#{member.memberNumber} · {formatDateUK(member.createdAt)}</div>
                           </div>
                         </div>
                       </td>
@@ -424,10 +441,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                               <div className="text-xs text-gray-500">Official: {member.handicap}</div>
                             </div>
                           ) : (
-                            <>
-                              <div className="text-gray-900 font-medium">HC: {member.handicap}</div>
-                              <div className="text-xs text-gray-500">{formatDateUK(member.createdAt)}</div>
-                            </>
+                            <div className="text-gray-900 font-medium">HC: {member.handicap}</div>
                           )}
                         </div>
                       </td>
