@@ -29,38 +29,39 @@ export function getNewMemberEmailContent(member: NewMemberEmailData): string {
   })
 
   const membershipLabel = member.membershipType === 'full' ? 'Full Member' : 'Associate Member'
+  const membershipBadgeStyle = member.membershipType === 'full'
+    ? 'background-color: #d1fae5; color: #059669;'
+    : 'background-color: #fef3c7; color: #d97706;'
 
-  // Build optional fields rows
-  const optionalRows: string[] = []
+  // Build optional fields
+  const optionalFields: string[] = []
 
   if (member.placeOfBirth) {
-    optionalRows.push(`
-      <tr>
-        <td style="padding: 12px 16px; color: #6b7280; font-size: 14px; border-bottom: 1px solid #f3f4f6;">Place of Birth</td>
-        <td style="padding: 12px 16px; color: #111827; font-size: 14px; font-weight: 500; border-bottom: 1px solid #f3f4f6;">${member.placeOfBirth}</td>
-      </tr>
+    optionalFields.push(`
+      <div style="padding: 12px 0; border-bottom: 1px solid #f3f4f6;">
+        <div style="color: #6b7280; font-size: 12px; margin-bottom: 4px;">Place of Birth</div>
+        <div style="color: #111827; font-size: 15px; font-weight: 500;">${member.placeOfBirth}</div>
+      </div>
     `)
   }
 
   if (member.homeGolfClub) {
-    optionalRows.push(`
-      <tr>
-        <td style="padding: 12px 16px; color: #6b7280; font-size: 14px; border-bottom: 1px solid #f3f4f6;">Home Golf Club</td>
-        <td style="padding: 12px 16px; color: #111827; font-size: 14px; font-weight: 500; border-bottom: 1px solid #f3f4f6;">${member.homeGolfClub}</td>
-      </tr>
+    optionalFields.push(`
+      <div style="padding: 12px 0; border-bottom: 1px solid #f3f4f6;">
+        <div style="color: #6b7280; font-size: 12px; margin-bottom: 4px;">Home Golf Club</div>
+        <div style="color: #111827; font-size: 15px; font-weight: 500;">${member.homeGolfClub}</div>
+      </div>
     `)
   }
 
   if (member.proposingMember) {
-    optionalRows.push(`
-      <tr>
-        <td style="padding: 12px 16px; color: #6b7280; font-size: 14px; border-bottom: 1px solid #f3f4f6;">Referred By</td>
-        <td style="padding: 12px 16px; color: #111827; font-size: 14px; font-weight: 500; border-bottom: 1px solid #f3f4f6;">${member.proposingMember}</td>
-      </tr>
+    optionalFields.push(`
+      <div style="padding: 12px 0; border-bottom: 1px solid #f3f4f6;">
+        <div style="color: #6b7280; font-size: 12px; margin-bottom: 4px;">Referred By</div>
+        <div style="color: #111827; font-size: 15px; font-weight: 500;">${member.proposingMember}</div>
+      </div>
     `)
   }
-
-  const adminUrl = process.env.NEXTAUTH_URL || 'https://irishgolfsocietyscotland.com'
 
   return `
     <!DOCTYPE html>
@@ -72,13 +73,13 @@ export function getNewMemberEmailContent(member: NewMemberEmailData): string {
       <body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f3f4f6;">
           <tr>
-            <td align="center" style="padding: 40px 20px;">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);">
+            <td align="center" style="padding: 20px 12px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 500px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);">
                 <!-- Header -->
                 <tr>
-                  <td style="background-color: #059669; padding: 24px 20px; text-align: center;">
-                    <h1 style="margin: 0; color: #ffffff; font-size: 18px; font-weight: 700;">Irish Golf Society Scotland</h1>
-                    <p style="margin: 6px 0 0 0; color: rgba(255,255,255,0.9); font-size: 13px;">Est. 1985</p>
+                  <td style="background-color: #059669; padding: 20px 16px; text-align: center;">
+                    <h1 style="margin: 0; color: #ffffff; font-size: 17px; font-weight: 700;">Irish Golf Society Scotland</h1>
+                    <p style="margin: 4px 0 0 0; color: rgba(255,255,255,0.9); font-size: 12px;">Est. 1985</p>
                   </td>
                 </tr>
                 <!-- Badge -->
@@ -86,7 +87,7 @@ export function getNewMemberEmailContent(member: NewMemberEmailData): string {
                   <td align="center" style="padding: 0;">
                     <table role="presentation" cellspacing="0" cellpadding="0">
                       <tr>
-                        <td style="background-color: #d1fae5; color: #059669; font-size: 11px; font-weight: 700; letter-spacing: 1px; padding: 8px 16px; border-radius: 0 0 8px 8px;">
+                        <td style="background-color: #d1fae5; color: #059669; font-size: 11px; font-weight: 700; letter-spacing: 1px; padding: 6px 14px; border-radius: 0 0 8px 8px;">
                           NEW MEMBER
                         </td>
                       </tr>
@@ -95,72 +96,67 @@ export function getNewMemberEmailContent(member: NewMemberEmailData): string {
                 </tr>
                 <!-- Content -->
                 <tr>
-                  <td style="padding: 40px;">
-                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 20px; font-weight: 600;">New Member Registration</h2>
-                    <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px; line-height: 1.5;">
-                      A new member has joined the Irish Golf Society Scotland.
-                    </p>
+                  <td style="padding: 24px 20px;">
+                    <!-- Member Name Header -->
+                    <div style="text-align: center; margin-bottom: 20px;">
+                      <h2 style="margin: 0 0 4px 0; color: #111827; font-size: 22px; font-weight: 700;">${member.name}</h2>
+                      <div style="display: inline-block; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 600; ${membershipBadgeStyle}">
+                        ${membershipLabel}
+                      </div>
+                    </div>
 
-                    <!-- Member Details Table -->
-                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 24px 0; border-radius: 12px; overflow: hidden; border: 1px solid #e5e7eb;">
-                      <tr style="background-color: #f9fafb;">
-                        <td colspan="2" style="padding: 12px 16px; color: #374151; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e5e7eb;">
-                          Member Details
+                    <!-- Quick Stats Row -->
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 20px;">
+                      <tr>
+                        <td width="50%" style="padding: 12px; background-color: #f9fafb; border-radius: 8px 0 0 8px; text-align: center;">
+                          <div style="color: #6b7280; font-size: 11px; text-transform: uppercase; margin-bottom: 4px;">Member #</div>
+                          <div style="color: #059669; font-size: 18px; font-weight: 700;">${member.memberNumber}</div>
                         </td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 12px 16px; color: #6b7280; font-size: 14px; border-bottom: 1px solid #f3f4f6; width: 40%;">Full Name</td>
-                        <td style="padding: 12px 16px; color: #111827; font-size: 14px; font-weight: 500; border-bottom: 1px solid #f3f4f6;">${member.name}</td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 12px 16px; color: #6b7280; font-size: 14px; border-bottom: 1px solid #f3f4f6;">Email</td>
-                        <td style="padding: 12px 16px; color: #111827; font-size: 14px; font-weight: 500; border-bottom: 1px solid #f3f4f6;">
-                          <a href="mailto:${member.email}" style="color: #059669; text-decoration: none;">${member.email}</a>
+                        <td width="50%" style="padding: 12px; background-color: #f9fafb; border-radius: 0 8px 8px 0; text-align: center; border-left: 2px solid #ffffff;">
+                          <div style="color: #6b7280; font-size: 11px; text-transform: uppercase; margin-bottom: 4px;">Handicap</div>
+                          <div style="color: #111827; font-size: 18px; font-weight: 700;">${member.handicap}</div>
                         </td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 12px 16px; color: #6b7280; font-size: 14px; border-bottom: 1px solid #f3f4f6;">Phone</td>
-                        <td style="padding: 12px 16px; color: #111827; font-size: 14px; font-weight: 500; border-bottom: 1px solid #f3f4f6;">
-                          <a href="tel:${member.phone}" style="color: #059669; text-decoration: none;">${member.phone}</a>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 12px 16px; color: #6b7280; font-size: 14px; border-bottom: 1px solid #f3f4f6;">Member Number</td>
-                        <td style="padding: 12px 16px; color: #111827; font-size: 14px; font-weight: 600; border-bottom: 1px solid #f3f4f6;">${member.memberNumber}</td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 12px 16px; color: #6b7280; font-size: 14px; border-bottom: 1px solid #f3f4f6;">Membership Type</td>
-                        <td style="padding: 12px 16px; border-bottom: 1px solid #f3f4f6;">
-                          <span style="display: inline-block; padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; ${
-                            member.membershipType === 'full'
-                              ? 'background-color: #d1fae5; color: #059669;'
-                              : 'background-color: #fef3c7; color: #d97706;'
-                          }">
-                            ${membershipLabel}
-                          </span>
-                        </td>
-                      </tr>
-                      <tr>
-                        <td style="padding: 12px 16px; color: #6b7280; font-size: 14px; border-bottom: 1px solid #f3f4f6;">Handicap</td>
-                        <td style="padding: 12px 16px; color: #111827; font-size: 14px; font-weight: 500; border-bottom: 1px solid #f3f4f6;">${member.handicap}</td>
-                      </tr>
-                      ${optionalRows.join('')}
-                      <tr>
-                        <td style="padding: 12px 16px; color: #6b7280; font-size: 14px;">Registered</td>
-                        <td style="padding: 12px 16px; color: #111827; font-size: 14px; font-weight: 500;">${registeredAt}</td>
                       </tr>
                     </table>
+
+                    <!-- Contact Details Card -->
+                    <div style="background-color: #f9fafb; border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+                      <div style="color: #374151; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">Contact Details</div>
+
+                      <div style="padding-bottom: 12px; border-bottom: 1px solid #e5e7eb;">
+                        <div style="color: #6b7280; font-size: 12px; margin-bottom: 4px;">Email</div>
+                        <a href="mailto:${member.email}" style="color: #059669; font-size: 15px; font-weight: 500; text-decoration: none; word-break: break-all;">${member.email}</a>
+                      </div>
+
+                      <div style="padding-top: 12px;">
+                        <div style="color: #6b7280; font-size: 12px; margin-bottom: 4px;">Phone</div>
+                        <a href="tel:${member.phone}" style="color: #059669; font-size: 15px; font-weight: 500; text-decoration: none;">${member.phone}</a>
+                      </div>
+                    </div>
+
+                    <!-- Additional Details Card (if any) -->
+                    ${optionalFields.length > 0 ? `
+                    <div style="background-color: #f9fafb; border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+                      <div style="color: #374151; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px;">Additional Info</div>
+                      ${optionalFields.join('')}
+                    </div>
+                    ` : ''}
+
+                    <!-- Registered Time -->
+                    <div style="text-align: center; color: #9ca3af; font-size: 13px;">
+                      Registered ${registeredAt}
+                    </div>
 
                   </td>
                 </tr>
                 <!-- Footer -->
                 <tr>
-                  <td style="background-color: #f9fafb; padding: 24px 40px; border-top: 1px solid #e5e7eb;">
+                  <td style="background-color: #f9fafb; padding: 16px 20px; border-top: 1px solid #e5e7eb;">
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                       <tr>
-                        <td style="color: #6b7280; font-size: 13px; line-height: 1.5;">
-                          <p style="margin: 0 0 8px 0;"><strong style="color: #374151;">Irish Golf Society Scotland</strong></p>
-                          <p style="margin: 0; color: #9ca3af; font-size: 12px;">Bringing Irish golfers together in Scotland since 1985</p>
+                        <td style="text-align: center;">
+                          <p style="margin: 0 0 4px 0; color: #374151; font-size: 13px; font-weight: 600;">Irish Golf Society Scotland</p>
+                          <p style="margin: 0; color: #9ca3af; font-size: 11px;">Bringing Irish golfers together in Scotland since 1985</p>
                         </td>
                       </tr>
                     </table>
@@ -168,8 +164,8 @@ export function getNewMemberEmailContent(member: NewMemberEmailData): string {
                 </tr>
               </table>
               <!-- Sub-footer -->
-              <p style="margin: 24px 0 0 0; color: #9ca3af; font-size: 12px;">
-                This is an automated notification from the membership system.
+              <p style="margin: 16px 0 0 0; color: #9ca3af; font-size: 11px; text-align: center;">
+                Automated notification from the membership system
               </p>
             </td>
           </tr>
