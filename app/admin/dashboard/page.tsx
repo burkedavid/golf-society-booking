@@ -84,16 +84,12 @@ export default async function AdminDashboard() {
   const openOutings = upcomingOutings.filter(outing => outing.status === 'open')
   const draftOutings = upcomingOutings.filter(outing => outing.status === 'draft')
 
-  // Service accounts to exclude from member counts
-  const serviceAccountEmails = [
-    'admin@irishgolfsocietyscotland.com',
-    'igss1994@yahoo.co.uk'
-  ]
+  // Service account to exclude from member counts (admins are real members with extra privileges)
+  const serviceAccountEmail = 'igss1994@yahoo.co.uk'
 
   const totalMembers = await prisma.user.count({
     where: {
-      role: 'member',
-      email: { notIn: serviceAccountEmails }
+      email: { not: serviceAccountEmail }
     }
   })
 
@@ -130,8 +126,7 @@ export default async function AdminDashboard() {
   const subscriptionStats = await prisma.user.groupBy({
     by: ['subscriptionPaid'],
     where: {
-      role: 'member',
-      email: { notIn: serviceAccountEmails }
+      email: { not: serviceAccountEmail }
     },
     _count: {
       subscriptionPaid: true
