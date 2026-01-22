@@ -8,18 +8,41 @@
     box-sizing: border-box;
   }
 
+  /* iOS PWA Fixed Position Fix
+   * Creates a "fixed shell" layout to prevent fixed elements from breaking
+   * when navigating from external links (emails, messages, etc.)
+   * The html/body are fixed and content scrolls inside the main wrapper
+   */
   html {
     overflow-x: hidden;
     width: 100%;
     scroll-padding-top: 5rem;
     scroll-behavior: smooth;
     overscroll-behavior: none;
+    /* Fixed height for iOS PWA */
+    height: 100%;
+    height: -webkit-fill-available;
   }
 
   body {
     overflow-x: hidden;
     width: 100%;
     position: relative;
+    overscroll-behavior: none;
+    /* Fixed height for iOS PWA */
+    height: 100%;
+    height: -webkit-fill-available;
+    /* Prevent body scroll - let content wrapper handle it */
+    overflow-y: hidden;
+  }
+
+  /* Main content wrapper - this is the scrollable area */
+  .pwa-scroll-container {
+    height: 100%;
+    height: -webkit-fill-available;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
     overscroll-behavior: none;
   }
 

@@ -39,8 +39,13 @@ export function BottomNav() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-[100] sm:hidden safe-bottom pointer-events-auto transform-gpu"
-      style={{ touchAction: 'none' }}
+      className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-[100] sm:hidden pointer-events-auto"
+      style={{
+        touchAction: 'none',
+        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        WebkitTransform: 'translateZ(0)',
+        transform: 'translateZ(0)',
+      }}
       onTouchMove={(e) => e.stopPropagation()}
     >
       <div className="flex justify-around items-center h-16">

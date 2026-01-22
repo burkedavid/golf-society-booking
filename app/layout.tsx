@@ -88,7 +88,8 @@ export default function RootLayout({
       </head>
       <body className={inter.className} suppressHydrationWarning>
         <AuthProvider>
-          <div className="pb-14 sm:pb-0">
+          {/* PWA scroll container - fixed shell approach for iOS */}
+          <div className="pwa-scroll-container pb-16 sm:pb-0">
             {children}
           </div>
           <BottomNav />
