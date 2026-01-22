@@ -280,13 +280,32 @@ export async function POST(
       const batchRecipients = recipients.slice(i, i + BATCH_SIZE)
 
       try {
-        // Use Resend batch API - sends all emails in single API call
-        const response = await resend.batch.send(batch)
+        // Use Resend batch API with permissive mode - allows partial success
+        // If some emails fail (e.g., Yahoo bounces), others still get sent
+        const response = await resend.batch.send(
+          batch,
+          { batchValidation: 'permissive' } as Record<string, unknown>
+        )
 
         console.log(`Batch ${Math.floor(i / BATCH_SIZE) + 1} response:`, JSON.stringify(response, null, 2))
 
+        // Check for complete batch failure
+        if (response.error && !response.data) {
+          console.error('Batch completely failed:', response.error)
+          results.failed += batch.length
+          continue
+        }
+
+        // Log any partial errors from permissive mode
+        // @ts-ignore - errors array exists in permissive mode response
+        if (response.errors && response.errors.length > 0) {
+          // @ts-ignore
+          console.log(`Batch had ${response.errors.length} validation errors:`, response.errors)
+        }
+
         // Check individual results from batch response
-        const batchData = response?.data || []
+        const batchData = (response?.data || []) as unknown as Array<{ id?: string }>
+        const successfulMembers: { outingId: string; userId: string; sentByAdminId: string; batchId: string }[] = []
 
         for (let j = 0; j < batchRecipients.length; j++) {
           const member = batchRecipients[j]
@@ -294,25 +313,31 @@ export async function POST(
 
           // Check if this specific email succeeded (has an id)
           if (emailResult?.id) {
-            try {
-              await prisma.eventAnnouncementLog.create({
-                data: {
-                  outingId,
-                  userId: member.id,
-                  sentByAdminId: session.user.id,
-                  batchId
-                }
-              })
-              results.sent++
-              console.log(`✓ Sent to ${member.email}`)
-            } catch (logError) {
-              // Email sent but logging failed - still count as sent
-              console.error(`Failed to log send for ${member.email}:`, logError)
-              results.sent++
-            }
+            successfulMembers.push({
+              outingId,
+              userId: member.id,
+              sentByAdminId: session.user.id || '',
+              batchId
+            })
+            results.sent++
+            console.log(`✓ Sent to ${member.email}`)
           } else {
             results.failed++
             console.error(`✗ Failed to send to ${member.email}:`, emailResult)
+          }
+        }
+
+        // Batch insert all successful logs at once (much faster than individual inserts)
+        if (successfulMembers.length > 0) {
+          try {
+            await prisma.eventAnnouncementLog.createMany({
+              data: successfulMembers,
+              skipDuplicates: true
+            })
+            console.log(`Logged ${successfulMembers.length} successful sends to database`)
+          } catch (logError) {
+            console.error('Failed to log sends to database:', logError)
+            // Emails were sent, just logging failed - don't change counts
           }
         }
 
