@@ -19,7 +19,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { Megaphone, Loader2, CheckCircle, AlertTriangle, Send, Users, Calendar, MapPin, FlaskConical } from 'lucide-react'
+import { Megaphone, Loader2, CheckCircle, AlertTriangle, Send, Users, Calendar, MapPin, FlaskConical, RotateCcw } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -64,6 +64,7 @@ export function EventAnnounceButton({ outing }: EventAnnounceButtonProps) {
   const [error, setError] = useState('')
   const [isTestMode, setIsTestMode] = useState(false)
   const [testEmail, setTestEmail] = useState('')
+  const [isResetting, setIsResetting] = useState(false)
   const router = useRouter()
 
   // Event type colors
@@ -128,6 +129,27 @@ export function EventAnnounceButton({ outing }: EventAnnounceButtonProps) {
       setError('An error occurred while sending emails')
     } finally {
       setIsSending(false)
+    }
+  }
+
+  const handleReset = async () => {
+    setIsResetting(true)
+    setError('')
+    try {
+      const response = await fetch(`/api/admin/outings/${outing.id}/announce`, {
+        method: 'DELETE'
+      })
+      if (response.ok) {
+        // Refresh the preview to show updated counts
+        await fetchPreview()
+      } else {
+        const errorData = await response.json()
+        setError(errorData.error || 'Failed to reset')
+      }
+    } catch (err) {
+      setError('Failed to reset notification logs')
+    } finally {
+      setIsResetting(false)
     }
   }
 
@@ -242,11 +264,32 @@ export function EventAnnounceButton({ outing }: EventAnnounceButtonProps) {
                         </div>
 
                         {preview.alreadySentCount > 0 && (
-                          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-start gap-2">
-                            <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5" />
-                            <p className="text-amber-700 text-sm">
-                              {preview.alreadySentCount} member{preview.alreadySentCount !== 1 ? 's have' : ' has'} already been notified and will be skipped.
-                            </p>
+                          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-2">
+                            <div className="flex items-start gap-2">
+                              <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5" />
+                              <p className="text-amber-700 text-sm">
+                                {preview.alreadySentCount} member{preview.alreadySentCount !== 1 ? 's have' : ' has'} already been notified and will be skipped.
+                              </p>
+                            </div>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={handleReset}
+                              disabled={isResetting}
+                              className="w-full text-amber-700 border-amber-300 hover:bg-amber-100"
+                            >
+                              {isResetting ? (
+                                <>
+                                  <Loader2 className="w-3 h-3 mr-2 animate-spin" />
+                                  Resetting...
+                                </>
+                              ) : (
+                                <>
+                                  <RotateCcw className="w-3 h-3 mr-2" />
+                                  Reset &amp; Send to All Members
+                                </>
+                              )}
+                            </Button>
                           </div>
                         )}
 

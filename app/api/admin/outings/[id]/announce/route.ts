@@ -11,6 +11,40 @@ const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KE
 const SERVICE_ACCOUNT_EMAIL = 'igss1994@yahoo.co.uk'
 
 /**
+ * DELETE - Reset announcement logs for an outing
+ * Allows re-sending to all members
+ */
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getServerSession(authOptions)
+    if (!session?.user || session.user.role !== 'admin') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { id: outingId } = await params
+
+    // Delete all announcement logs for this outing
+    const deleted = await prisma.eventAnnouncementLog.deleteMany({
+      where: { outingId }
+    })
+
+    console.log(`Reset announcement logs for outing ${outingId}: ${deleted.count} records deleted`)
+
+    return NextResponse.json({
+      success: true,
+      deletedCount: deleted.count
+    })
+
+  } catch (error) {
+    console.error('Error resetting announcement logs:', error)
+    return NextResponse.json({ error: 'Failed to reset announcement logs' }, { status: 500 })
+  }
+}
+
+/**
  * GET - Preview announcement send
  * Returns count of recipients and already-sent list
  */
@@ -211,53 +245,81 @@ export async function POST(
 
     const replyTo = process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL
 
-    // Send emails with rate limiting (100ms between sends)
-    for (const member of recipients) {
+    // Build batch of emails for Resend batch API (max 100 per batch)
+    const emailBatch = recipients.map(member => {
+      const { subject, html } = getEventAnnouncementEmailContent({
+        memberName: member.name,
+        memberEmail: member.email,
+        outing: {
+          name: outing.name,
+          description: outing.description,
+          eventType: outing.eventType,
+          date: outing.date,
+          time: outing.time,
+          venue: outing.venue,
+          memberPrice: outing.memberPrice,
+          guestPrice: outing.guestPrice,
+          guestsEnabled: outing.guestsEnabled,
+          registrationDeadline: outing.registrationDeadline
+        }
+      })
+
+      return {
+        from: 'Irish Golf Society Scotland <notifications@irishgolfsocietyscotland.com>',
+        to: [member.email],
+        replyTo: replyTo ? [replyTo] : undefined,
+        subject,
+        html
+      }
+    })
+
+    // Send in batches of 100 (Resend limit)
+    const BATCH_SIZE = 100
+    for (let i = 0; i < emailBatch.length; i += BATCH_SIZE) {
+      const batch = emailBatch.slice(i, i + BATCH_SIZE)
+      const batchRecipients = recipients.slice(i, i + BATCH_SIZE)
+
       try {
-        const { subject, html } = getEventAnnouncementEmailContent({
-          memberName: member.name,
-          memberEmail: member.email,
-          outing: {
-            name: outing.name,
-            description: outing.description,
-            eventType: outing.eventType,
-            date: outing.date,
-            time: outing.time,
-            venue: outing.venue,
-            memberPrice: outing.memberPrice,
-            guestPrice: outing.guestPrice,
-            guestsEnabled: outing.guestsEnabled,
-            registrationDeadline: outing.registrationDeadline
+        // Use Resend batch API - sends all emails in single API call
+        const response = await resend.batch.send(batch)
+
+        console.log(`Batch ${Math.floor(i / BATCH_SIZE) + 1} response:`, JSON.stringify(response, null, 2))
+
+        // Check individual results from batch response
+        const batchData = response?.data || []
+
+        for (let j = 0; j < batchRecipients.length; j++) {
+          const member = batchRecipients[j]
+          const emailResult = batchData[j]
+
+          // Check if this specific email succeeded (has an id)
+          if (emailResult?.id) {
+            try {
+              await prisma.eventAnnouncementLog.create({
+                data: {
+                  outingId,
+                  userId: member.id,
+                  sentByAdminId: session.user.id,
+                  batchId
+                }
+              })
+              results.sent++
+              console.log(`✓ Sent to ${member.email}`)
+            } catch (logError) {
+              // Email sent but logging failed - still count as sent
+              console.error(`Failed to log send for ${member.email}:`, logError)
+              results.sent++
+            }
+          } else {
+            results.failed++
+            console.error(`✗ Failed to send to ${member.email}:`, emailResult)
           }
-        })
+        }
 
-        await resend.emails.send({
-          from: 'Irish Golf Society Scotland <notifications@irishgolfsocietyscotland.com>',
-          to: [member.email],
-          replyTo: replyTo ? [replyTo] : undefined,
-          subject,
-          html
-        })
-
-        // Log the sent email
-        await prisma.eventAnnouncementLog.create({
-          data: {
-            outingId,
-            userId: member.id,
-            sentByAdminId: session.user.id,
-            batchId
-          }
-        })
-
-        results.sent++
-        console.log(`Sent announcement to ${member.email} for outing ${outingId}`)
-
-        // Rate limiting - 100ms delay between sends
-        await new Promise(resolve => setTimeout(resolve, 100))
-
+        console.log(`Batch complete: ${batch.length} emails processed`)
       } catch (error) {
-        results.failed++
-        console.error(`Failed to send to ${member.email}:`, error)
+        console.error(`Batch send failed:`, error)
+        results.failed += batch.length
       }
     }
 
