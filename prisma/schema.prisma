@@ -55,6 +55,8 @@ model User {
   loginEvents           LoginEvent[]
   // Subscription email tracking
   subscriptionEmailLogs SubscriptionEmailLog[]
+  // Event announcement tracking
+  eventAnnouncementLogs EventAnnouncementLog[]
 
   @@index([role])
   @@map("users")
@@ -93,6 +95,7 @@ model Outing {
   scores               Score[]
   courseSetup          CourseSetup?
   handicapCuts         HandicapCut[] // Cuts awarded at this outing
+  announcementLogs     EventAnnouncementLog[]
 
   @@map("outings")
 }
@@ -501,4 +504,26 @@ model SubscriptionEmailLog {
   @@index([userId, emailType, subscriptionYear])
   @@index([batchId])
   @@map("subscription_email_logs")
+}
+
+// ============================================
+// EVENT ANNOUNCEMENT EMAIL TRACKING
+// ============================================
+
+model EventAnnouncementLog {
+  id            String   @id @default(cuid())
+  outingId      String
+  userId        String
+  sentAt        DateTime @default(now())
+  sentByAdminId String?  // Admin who triggered the send
+  batchId       String?  // Groups emails sent together in bulk
+
+  outing        Outing   @relation(fields: [outingId], references: [id], onDelete: Cascade)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([outingId, userId]) // Prevent duplicate sends to same member for same event
+  @@index([outingId])
+  @@index([userId])
+  @@index([batchId])
+  @@map("event_announcement_logs")
 }

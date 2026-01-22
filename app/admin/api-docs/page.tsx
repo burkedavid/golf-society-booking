@@ -459,6 +459,20 @@ const apiSections: ApiSection[] = [
         auth: 'admin',
         requestBody: '{ "holes": [...], "isComplete": "boolean" }',
       },
+      {
+        method: 'GET',
+        path: '/api/admin/outings/[id]/announce',
+        description: 'Preview announcement - get recipient count',
+        auth: 'admin',
+        responseExample: '{ "totalMembers": 45, "alreadySentCount": 0, "willReceiveCount": 45 }',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/outings/[id]/announce',
+        description: 'Send event announcement email to all members',
+        auth: 'admin',
+        responseExample: '{ "success": true, "results": { "sent": 45, "failed": 0, "skipped": 0 } }',
+      },
     ],
   },
   {
