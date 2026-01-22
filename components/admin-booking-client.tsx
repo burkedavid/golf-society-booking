@@ -43,7 +43,7 @@ export function AdminBookingClient({ outing, bookingCount, menu }: AdminBookingC
 
   return (
     <>
-      <div className="grid grid-cols-2 sm:flex sm:flex-row gap-2">
+      <div className="grid grid-cols-3 sm:flex sm:flex-row gap-2">
         <AdminMemberBookingModal outing={outingWithMenu} />
 
         <EventAnnounceButton outing={{

@@ -155,7 +155,8 @@ export function EventAnnounceButton({ outing }: EventAnnounceButtonProps) {
                 className="bg-white/10 border-white/20 text-white hover:bg-white/20"
               >
                 <Megaphone className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">Announce</span>
+                <span className="hidden sm:inline ml-2">Announce Event</span>
+                <span className="sm:hidden ml-1 text-xs">Announce</span>
               </Button>
             </AlertDialogTrigger>
           </TooltipTrigger>
