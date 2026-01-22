@@ -160,8 +160,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
 
   const calculateTotal = () => {
     if (!outing) return 0
-    // AGM events don't have guests, so no guest price calculation
-    return outing.memberPrice + (outing.eventType === 'agm' ? 0 : guestCount * outing.guestPrice)
+    return outing.memberPrice + (guestCount * outing.guestPrice)
   }
 
   const validateMealSelections = (): { isValid: boolean; errors: string[] } => {
@@ -184,20 +183,18 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
       errors.push('• You need to select a dessert for yourself')
     }
 
-    // Check guest meals
-    if (outing.eventType !== 'agm') {
-      for (let i = 0; i < guestCount; i++) {
-        const guestName = guestNames[i] || `Guest ${i + 1}`
+    // Check guest meals (if guests are allowed and present)
+    for (let i = 0; i < guestCount; i++) {
+      const guestName = guestNames[i] || `Guest ${i + 1}`
 
-        if (hasStarters && !guestStarters[i]) {
-          errors.push(`• ${guestName} needs to select a starter`)
-        }
-        if (!guestMainCourses[i]) {
-          errors.push(`• ${guestName} needs to select a main course`)
-        }
-        if (!guestDesserts[i]) {
-          errors.push(`• ${guestName} needs to select a dessert`)
-        }
+      if (hasStarters && !guestStarters[i]) {
+        errors.push(`• ${guestName} needs to select a starter`)
+      }
+      if (!guestMainCourses[i]) {
+        errors.push(`• ${guestName} needs to select a main course`)
+      }
+      if (!guestDesserts[i]) {
+        errors.push(`• ${guestName} needs to select a dessert`)
       }
     }
 
@@ -392,12 +389,12 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                       <span>Total Cost:</span>
                       <span className="font-bold text-green-600">£{existingBooking.totalCost.toFixed(2)}</span>
                     </div>
-                    {outing.eventType !== 'agm' && (
-                    <div className="flex justify-between">
-                      <span>Guests:</span>
-                      <span className="font-medium">{guests.length}</span>
-                    </div>
-                  )}
+                    {guests.length > 0 && (
+                      <div className="flex justify-between">
+                        <span>Guests:</span>
+                        <span className="font-medium">{guests.length}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between">
                       <span>Status:</span>
                       <span className={`px-2 py-1 rounded text-xs font-medium ${
@@ -430,7 +427,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                       </div>
                     </div>
                     
-                    {outing.eventType !== 'agm' && guests.length > 0 && (
+                    {guests.length > 0 && (
                       <div className="bg-white rounded p-3">
                         <h4 className="font-medium text-blue-800 mb-2">Guest Meals</h4>
                         <div className="space-y-2">
@@ -441,7 +438,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                                 <div className="font-medium">{guest.name}</div>
                                 <div className="text-xs text-gray-600">
                                   {guestMeal.starter && `Starter: ${guestMeal.starter} | `}
-                                  Main: {guestMeal.mainCourse || 'Not selected'} | 
+                                  Main: {guestMeal.mainCourse || 'Not selected'} |
                                   Dessert: {guestMeal.dessert || 'Not selected'}
                                 </div>
                               </div>
@@ -486,8 +483,8 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
   }, 0) || 0
   
   const availableSpaces = outing.capacity - totalPeople
-  // No guests for AGMs, or if guestsEnabled is false
-  const maxGuests = (outing.eventType === 'agm' || !outing.guestsEnabled) ? 0 : Math.min(5, availableSpaces - 1)
+  // Check guestsEnabled flag (applies to all event types including AGM)
+  const maxGuests = !outing.guestsEnabled ? 0 : Math.min(5, availableSpaces - 1)
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
@@ -572,9 +569,8 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
               </CardHeader>
               <CardContent className="p-4 sm:p-6 lg:p-8">
                 <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8">
-                  {/* Guest Count - Hidden for AGM events */}
-                  {outing.eventType !== 'agm' && (
-                    <div>
+                  {/* Guest Count */}
+                  <div>
                       <Label htmlFor="guestCount" className="text-base sm:text-lg font-semibold text-gray-800">Number of Guests</Label>
                       {outing.guestsEnabled ? (
                         <Select value={guestCount.toString()} onValueChange={(value: string) => handleGuestCountChange(parseInt(value))}>
@@ -598,7 +594,6 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                         </div>
                       )}
                     </div>
-                  )}
 
                   {/* Meal Ordering Section - Only show if enabled */}
                   {outing.mealOrderingEnabled && (
@@ -654,8 +649,8 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                     </div>
                   )}
 
-                  {/* Guest Information - Hidden for AGM events */}
-                  {outing.eventType !== 'agm' && guestCount > 0 && (
+                  {/* Guest Information */}
+                  {guestCount > 0 && (
                     <div>
                       <Label className="text-base sm:text-lg font-semibold text-gray-800">
                         Guest Information{outing.mealOrderingEnabled && ' & Meal Choices'}
@@ -667,7 +662,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                             
                             <div className="space-y-4">
                               {/* Guest Name and Handicap */}
-                              <div className={`grid gap-4 ${outing.eventType === 'christmas_dinner' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
+                              <div className={`grid gap-4 ${outing.eventType === 'golf_outing' ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'}`}>
                                 <div>
                                   <Label htmlFor={`guestName${i}`} className="font-medium text-sm sm:text-base">Name</Label>
                                   <Input
@@ -683,7 +678,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                                     style={{ fontSize: '16px' }}
                                   />
                                 </div>
-                                {outing.eventType !== 'christmas_dinner' && (
+                                {outing.eventType === 'golf_outing' && (
                                   <div>
                                     <Label htmlFor={`guestHandicap${i}`} className="font-medium text-sm sm:text-base">Handicap</Label>
                                     <Input
@@ -816,7 +811,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                     <span className="text-gray-600 text-sm sm:text-base">Member</span>
                     <span data-testid="member-price" className="font-semibold text-sm sm:text-base">£{outing.memberPrice.toFixed(2)}</span>
                   </div>
-                  {outing.eventType !== 'agm' && guestCount > 0 && (
+                  {guestCount > 0 && (
                     <div className="flex justify-between items-center py-2 border-b" data-testid="guest-price-row">
                       <span className="text-gray-600 text-sm sm:text-base">{guestCount} Guest{guestCount > 1 ? 's' : ''}</span>
                       <span data-testid="guest-price" className="font-semibold text-sm sm:text-base">£{(guestCount * outing.guestPrice).toFixed(2)}</span>

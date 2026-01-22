@@ -55,8 +55,7 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
 
   const hasStarters = menu.starter.length > 0
   const isGolfOuting = outing.eventType === 'golf_outing'
-  const isAGM = outing.eventType === 'agm'
-  const maxGuestsAllowed = isAGM ? 0 : outing.maxGuests || 5
+  const maxGuestsAllowed = outing.guestsEnabled ? (outing.maxGuests || 5) : 0
 
   // Update member handicap when member is selected
   useEffect(() => {
@@ -267,7 +266,7 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
           )}
 
           {/* Guests Section */}
-          {selectedMember && !isAGM && (
+          {selectedMember && maxGuestsAllowed > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label>Guests (Optional)</Label>

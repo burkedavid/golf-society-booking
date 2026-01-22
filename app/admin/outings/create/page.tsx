@@ -118,13 +118,14 @@ export default function CreateOutingPage() {
           }
         }
         
-        // Auto-enable meal ordering for event types that require menus
+        // Auto-configure settings based on event type
         if (value === 'christmas_dinner') {
           updated.mealOrderingEnabled = true
         } else if (value === 'agm') {
           updated.mealOrderingEnabled = false
+          updated.guestsEnabled = false  // Default to no guests for AGM (admin can enable)
         }
-        // For golf outings, leave meal ordering settings as they are (user choice)
+        // For golf outings, leave settings as they are (user choice)
       }
       
       return updated
@@ -137,8 +138,8 @@ export default function CreateOutingPage() {
         return {
           title: 'AGM',
           description: 'Annual General Meeting',
-          maxGuests: 0,
-          guestLabel: '',
+          maxGuests: 5,  // AGM can now have guests (opt-in via guestsEnabled toggle)
+          guestLabel: 'Guest',
           requiresMenu: false,
           requiresStarters: false,
           requiresHandicap: false
@@ -273,9 +274,9 @@ export default function CreateOutingPage() {
           status: formData.status,
           capacity: parseInt(formData.capacity),
           memberPrice: formData.memberPrice ? parseFloat(formData.memberPrice) : null,
-          guestPrice: formData.eventType === 'agm' ? null : (formData.guestPrice ? parseFloat(formData.guestPrice) : null),
+          guestPrice: !formData.guestsEnabled ? null : (formData.guestPrice ? parseFloat(formData.guestPrice) : null),
           maxGuests: getEventTypeConfig().maxGuests,
-          guestsEnabled: formData.eventType === 'agm' ? false : formData.guestsEnabled,
+          guestsEnabled: formData.guestsEnabled,
           guestLabel: getEventTypeConfig().guestLabel,
           date: new Date(formData.date).toISOString(),
           registrationDeadline: formData.registrationDeadline ? new Date(formData.registrationDeadline + 'T23:59:59').toISOString() : undefined,
@@ -484,31 +485,29 @@ export default function CreateOutingPage() {
                   </div>
                 </div>
 
-                {/* Guest Bookings Configuration - Not shown for AGM */}
-                {formData.eventType !== 'agm' && (
-                  <div className="flex items-center justify-between p-4 bg-purple-50 border border-purple-200 rounded-lg">
-                    <div className="flex items-center space-x-3">
-                      <input
-                        type="checkbox"
-                        id="guestsEnabled"
-                        checked={formData.guestsEnabled}
-                        onChange={(e) => handleCheckboxChange('guestsEnabled', e.target.checked)}
-                        className="w-4 h-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
-                      />
-                      <div>
-                        <Label htmlFor="guestsEnabled" className="font-medium text-purple-800">
-                          Allow guest bookings
-                        </Label>
-                        <p className="text-sm text-gray-600">
-                          {formData.guestsEnabled
-                            ? `Members can bring up to ${getEventTypeConfig().maxGuests} guests`
-                            : 'Members-only booking (can enable later)'}
-                        </p>
-                      </div>
+                {/* Guest Bookings Configuration */}
+                <div className="flex items-center justify-between p-4 bg-purple-50 border border-purple-200 rounded-lg">
+                  <div className="flex items-center space-x-3">
+                    <input
+                      type="checkbox"
+                      id="guestsEnabled"
+                      checked={formData.guestsEnabled}
+                      onChange={(e) => handleCheckboxChange('guestsEnabled', e.target.checked)}
+                      className="w-4 h-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+                    />
+                    <div>
+                      <Label htmlFor="guestsEnabled" className="font-medium text-purple-800">
+                        Allow guest bookings
+                      </Label>
+                      <p className="text-sm text-gray-600">
+                        {formData.guestsEnabled
+                          ? `Members can bring up to ${getEventTypeConfig().maxGuests} guests`
+                          : 'Members-only booking (can enable later)'}
+                      </p>
                     </div>
-                    <Users className="w-5 h-5 text-purple-400" />
                   </div>
-                )}
+                  <Users className="w-5 h-5 text-purple-400" />
+                </div>
 
                 {/* Pricing */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -534,9 +533,9 @@ export default function CreateOutingPage() {
                     )}
                   </div>
 
-                  {formData.eventType !== 'agm' && (
+                  {formData.guestsEnabled && (
                     <div>
-                      <Label htmlFor="guestPrice">{getEventTypeConfig().guestLabel} Price (£) {formData.status !== 'draft' && formData.guestsEnabled && '*'}</Label>
+                      <Label htmlFor="guestPrice">{getEventTypeConfig().guestLabel} Price (£) {formData.status !== 'draft' && '*'}</Label>
                       <div className="relative mt-1">
                         <PoundSterling className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                         <Input
@@ -546,16 +545,12 @@ export default function CreateOutingPage() {
                           step="0.01"
                           value={formData.guestPrice}
                           onChange={handleInputChange}
-                          placeholder={formData.status === 'draft' || !formData.guestsEnabled ? "TBC - leave empty" : "0.00"}
-                          required={formData.status !== 'draft' && formData.guestsEnabled}
-                          disabled={!formData.guestsEnabled}
+                          placeholder={formData.status === 'draft' ? "TBC - leave empty" : "0.00"}
+                          required={formData.status !== 'draft'}
                           min="0"
                           className="pl-10"
                         />
                       </div>
-                      {!formData.guestsEnabled && (
-                        <p className="text-sm text-gray-500 mt-1">Not required when guest bookings disabled</p>
-                      )}
                     </div>
                   )}
                 </div>

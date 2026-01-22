@@ -380,16 +380,14 @@ export default async function Dashboard() {
                             <p className="text-gray-900 font-medium text-[10px] sm:text-base leading-tight">
                               {outing.memberPrice != null ? `£${outing.memberPrice}` : 'TBC'}
                             </p>
-                            {outing.eventType !== 'agm' && (
-                              outing.guestsEnabled ? (
-                                <p className="text-gray-600 text-[9px] sm:text-xs mt-0 sm:mt-1">
-                                  {outing.guestPrice != null ? `Guest: £${outing.guestPrice}` : 'Guest: TBC'}
-                                </p>
-                              ) : (
-                                <p className="text-purple-600 text-[9px] sm:text-xs mt-0 sm:mt-1 font-medium">
-                                  Members only
-                                </p>
-                              )
+                            {outing.guestsEnabled ? (
+                              <p className="text-gray-600 text-[9px] sm:text-xs mt-0 sm:mt-1">
+                                {outing.guestPrice != null ? `Guest: £${outing.guestPrice}` : 'Guest: TBC'}
+                              </p>
+                            ) : (
+                              <p className="text-purple-600 text-[9px] sm:text-xs mt-0 sm:mt-1 font-medium">
+                                Members only
+                              </p>
                             )}
                           </div>
 

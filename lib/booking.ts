@@ -126,12 +126,7 @@ export function validateGuestCount(
 ): ValidationResult {
   const errors: string[] = []
 
-  // AGM events don't allow guests
-  if (eventType === 'agm' && guestCount > 0) {
-    errors.push('Guests are not allowed for AGM events')
-  }
-
-  // Check if guests are enabled
+  // Check if guests are enabled (applies to all event types including AGM)
   if (guestCount > 0 && !guestsEnabled) {
     errors.push('Guest bookings are not currently available for this event')
   }
@@ -274,7 +269,7 @@ export function getMaxGuestsForEventType(eventType: string): number {
     case 'christmas_dinner':
       return 5
     case 'agm':
-      return 0
+      return 5  // AGM can now have guests (controlled by guestsEnabled toggle)
     default:
       return 0
   }

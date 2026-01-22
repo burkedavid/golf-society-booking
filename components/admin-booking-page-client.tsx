@@ -495,10 +495,9 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                     mealTotals.dessert[memberMeals.dessert] = (mealTotals.dessert[memberMeals.dessert] || 0) + 1
                   }
 
-                  // Count guest meals (skip for AGM events)
-                  if (outing.eventType !== 'agm') {
-                    const guestMeals = JSON.parse(booking.guestMeals || '[]')
-                    guestMeals.forEach((guestMeal: any) => {
+                  // Count guest meals
+                  const guestMeals = JSON.parse(booking.guestMeals || '[]')
+                  guestMeals.forEach((guestMeal: any) => {
                       if (guestMeal.starter) {
                         mealTotals.starter[guestMeal.starter] = (mealTotals.starter[guestMeal.starter] || 0) + 1
                       }
@@ -509,7 +508,6 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                         mealTotals.dessert[guestMeal.dessert] = (mealTotals.dessert[guestMeal.dessert] || 0) + 1
                       }
                     })
-                  }
                 })
 
                 const totalStarters = Object.values(mealTotals.starter).reduce((sum: number, count: number) => sum + count, 0)
@@ -781,7 +779,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                   const memberMeals = JSON.parse(booking.memberMeals || '{}')
                   const guestMeals = JSON.parse(booking.guestMeals || '[]')
                   const isExpanded = expandedBookings.has(booking.id)
-                  const hasDetails = ((outing.eventType !== 'agm' && guests.length > 0) || memberMeals.mainCourse || memberMeals.dessert)
+                  const hasDetails = (guests.length > 0 || memberMeals.mainCourse || memberMeals.dessert)
 
                   return (
                     <div key={booking.id} data-testid="booking-card" className={`border border-gray-200 rounded-lg hover:shadow-md transition-all duration-200 bg-white ${
@@ -817,7 +815,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                             </div>
                             <div className="flex flex-col space-y-1 text-xs sm:text-sm text-gray-600 mt-1">
                               <div className="flex items-center space-x-3">
-                                {outing.eventType !== 'agm' && (
+                                {guests.length > 0 && (
                                   <>
                                     <span className="flex items-center">
                                       <Users className="w-3 h-3 mr-1" />
@@ -1023,8 +1021,8 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                               </div>
                             )}
 
-                            {/* Guest Details - Hidden for AGM events */}
-                            {outing.eventType !== 'agm' && guests.length > 0 && (
+                            {/* Guest Details */}
+                            {guests.length > 0 && (
                               <div className="bg-blue-50 p-3 rounded-lg">
                                 <div className="font-medium text-blue-800 mb-2 flex items-center text-sm">
                                   <Users className="w-3 h-3 sm:w-4 sm:h-4 mr-1" />

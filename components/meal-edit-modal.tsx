@@ -194,7 +194,7 @@ export function MealEditModal({ booking, outing }: MealEditModalProps) {
           </div>
 
           {/* Guest Meals - Only show if there are guests */}
-          {guests.length > 0 && outing.eventType !== 'agm' && (
+          {guests.length > 0 && (
             <div className="border rounded-lg p-6 bg-gradient-to-br from-blue-50 to-sky-50 border-blue-200">
               <h3 className="font-semibold text-blue-900 mb-4 flex items-center">
                 <Utensils className="w-5 h-5 mr-2" />
