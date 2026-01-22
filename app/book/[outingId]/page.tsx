@@ -264,9 +264,9 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
 
   const handleModalClose = () => {
     setShowBankModal(false)
-    // Ensure we refresh the page to properly detect viewport
-    router.push('/dashboard?booking=success')
-    router.refresh()
+    // Full page reload to bypass Next.js client-side router cache
+    // This ensures dashboard shows fresh data with the new booking
+    window.location.href = '/dashboard?booking=success'
   }
 
   if (loading) {
