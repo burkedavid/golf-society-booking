@@ -123,7 +123,7 @@ export default async function MatchplayDetailPage({ params }: PageProps) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       {/* Header */}
-      <div className="bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
+      <div className="sticky top-0 z-20 bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-start py-3 sm:py-4">
             {/* Left side: Back + Title */}
