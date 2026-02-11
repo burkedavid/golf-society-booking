@@ -101,17 +101,7 @@ export function getBookingReminderEmailContent(
     </tr>
   ` : ''
 
-  const availableSpacesSection = data.availableSpaces > 0 && outing.capacity > 0 ? `
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 24px 0;">
-      <tr>
-        <td style="background-color: #fef3c7; border-radius: 12px; padding: 16px; text-align: center;">
-          <p style="margin: 0 0 4px 0; color: #92400e; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Spaces Available</p>
-          <p style="margin: 0; font-size: 28px; font-weight: 700; color: #d97706;">${data.availableSpaces}</p>
-          <p style="margin: 4px 0 0 0; color: #92400e; font-size: 13px;">of ${outing.capacity} places remaining</p>
-        </td>
-      </tr>
-    </table>
-  ` : ''
+  const availableSpacesSection = ''
 
   const deadlineSection = deadlineText ? `
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 24px 0;">
@@ -159,13 +149,13 @@ export function getBookingReminderEmailContent(
                 <!-- Content -->
                 <tr>
                   <td style="padding: 40px;">
-                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">Don't Miss Out!</h2>
+                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">Quick Reminder</h2>
                     <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">${outing.name}</p>
 
                     <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
 
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">
-                      We noticed you haven't booked your place yet for our upcoming ${config.name.toLowerCase()}. Spaces are filling up, so don't leave it too late!
+                      Just a wee reminder that we haven't seen a booking from you yet for our upcoming ${config.name.toLowerCase()}. Here are the details in case you missed the announcement:
                     </p>
 
                     <!-- Event Details Box -->
@@ -210,7 +200,7 @@ export function getBookingReminderEmailContent(
                     </table>
 
                     <p style="margin: 24px 0 0 0; color: #374151; font-size: 15px; line-height: 1.6;">
-                      We'd love to see you there! If you have any questions or need help booking, just reply to this email.
+                      It would be great to see you there! If you have any questions, just reply to this email.
                     </p>
                   </td>
                 </tr>
@@ -240,7 +230,7 @@ export function getBookingReminderEmailContent(
   `
 
   return {
-    subject: `${config.emoji} Reminder: ${outing.name} - Don't Miss Out!`,
+    subject: `${config.emoji} Reminder: ${outing.name} - Have You Booked Yet?`,
     html: emailHtml
   }
 }
