@@ -473,6 +473,27 @@ const apiSections: ApiSection[] = [
         auth: 'admin',
         responseExample: '{ "success": true, "results": { "sent": 45, "failed": 0, "skipped": 0 } }',
       },
+      {
+        method: 'GET',
+        path: '/api/admin/outings/[id]/remind',
+        description: 'Preview booking reminder - shows unbooked member count and reminder stats',
+        auth: 'admin',
+        responseExample: '{ "totalMembers": 45, "bookedCount": 20, "unbookedCount": 25, "willReceiveCount": 15 }',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/outings/[id]/remind',
+        description: 'Send booking reminder emails to unbooked members',
+        auth: 'admin',
+        requestBody: '{ "testEmail": "string (optional)" }',
+        responseExample: '{ "success": true, "results": { "sent": 15, "failed": 0, "skipped": 30 } }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/outings/[id]/remind',
+        description: 'Reset booking reminder logs to allow re-sending',
+        auth: 'admin',
+      },
     ],
   },
   {

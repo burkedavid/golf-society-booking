@@ -8,6 +8,7 @@ import { OutingDeleteButton } from '@/components/outing-delete-button'
 import { MenuManagementModal } from '@/components/menu-management-modal'
 import { AdminMemberBookingModal } from '@/components/admin-member-booking-modal'
 import { EventAnnounceButton } from '@/components/event-announce-button'
+import { EventRemindButton } from '@/components/event-remind-button'
 
 interface AdminBookingClientProps {
   outing: {
@@ -47,6 +48,15 @@ export function AdminBookingClient({ outing, bookingCount, menu }: AdminBookingC
         <AdminMemberBookingModal outing={outingWithMenu} />
 
         <EventAnnounceButton outing={{
+          id: outing.id,
+          name: outing.name,
+          eventType: outing.eventType || 'golf_outing',
+          date: outing.date,
+          venue: outing.venue || null,
+          status: outing.status || 'open'
+        }} />
+
+        <EventRemindButton outing={{
           id: outing.id,
           name: outing.name,
           eventType: outing.eventType || 'golf_outing',

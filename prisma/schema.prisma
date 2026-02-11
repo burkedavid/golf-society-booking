@@ -57,6 +57,8 @@ model User {
   subscriptionEmailLogs SubscriptionEmailLog[]
   // Event announcement tracking
   eventAnnouncementLogs EventAnnouncementLog[]
+  // Booking reminder tracking
+  bookingReminderLogs   BookingReminderLog[]
 
   @@index([role])
   @@map("users")
@@ -96,6 +98,7 @@ model Outing {
   courseSetup          CourseSetup?
   handicapCuts         HandicapCut[] // Cuts awarded at this outing
   announcementLogs     EventAnnouncementLog[]
+  bookingReminderLogs  BookingReminderLog[]
 
   @@map("outings")
 }
@@ -526,4 +529,26 @@ model EventAnnouncementLog {
   @@index([userId])
   @@index([batchId])
   @@map("event_announcement_logs")
+}
+
+// ============================================
+// BOOKING REMINDER EMAIL TRACKING
+// ============================================
+
+model BookingReminderLog {
+  id            String   @id @default(cuid())
+  outingId      String
+  userId        String
+  sentAt        DateTime @default(now())
+  sentByAdminId String?  // Admin who triggered the send
+  batchId       String?  // Groups emails sent together in bulk
+
+  outing        Outing   @relation(fields: [outingId], references: [id], onDelete: Cascade)
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([outingId, userId]) // Prevent duplicate reminder sends
+  @@index([outingId])
+  @@index([userId])
+  @@index([batchId])
+  @@map("booking_reminder_logs")
 }
