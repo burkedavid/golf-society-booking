@@ -781,8 +781,8 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                     />
                   </div>
 
-                  {/* Submit Button - Sticky on Mobile, Static on Desktop */}
-                  <div className="sm:relative fixed bottom-12 left-0 right-0 sm:bottom-auto sm:left-auto sm:right-auto bg-white sm:bg-transparent px-4 py-3 sm:p-0 border-t sm:border-t-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] sm:shadow-none z-10 safe-bottom">
+                  {/* Submit Button */}
+                  <div className="pt-2 pb-4">
                     <Button
                       type="submit"
                       disabled={submitting}
@@ -792,8 +792,6 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                       {submitting ? 'Processing...' : `Complete Booking - £${calculateTotal().toFixed(2)}`}
                     </Button>
                   </div>
-                  {/* Spacer for sticky button on mobile */}
-                  <div className="h-[72px] sm:hidden" />
                 </form>
               </CardContent>
             </Card>
