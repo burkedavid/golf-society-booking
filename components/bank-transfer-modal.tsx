@@ -20,8 +20,8 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
   // Bank details (placeholder values - to be updated)
   const bankDetails = {
     accountName: 'Irish Golf Society Scotland',
-    sortCode: 'IGSS Sort Code',
-    accountNumber: 'IGSS Account',
+    sortCode: 'Contact Secretary',
+    accountNumber: 'Contact Secretary',
     reference: bookingReference
   }
 
@@ -60,11 +60,11 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
         onTouchEnd={handleBackdropClick}
       />
 
-      {/* Modal - Bottom Sheet on Mobile, Centered on Desktop */}
-      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none">
+      {/* Modal - Centered on all devices */}
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
         <Card
           data-testid="bank-transfer-modal"
-          className="w-full max-w-lg shadow-2xl bg-white max-h-[95vh] overflow-y-auto rounded-t-2xl sm:rounded-lg animate-slide-up sm:animate-none pointer-events-auto"
+          className="w-full max-w-lg shadow-2xl bg-white max-h-[85vh] overflow-y-auto rounded-lg pointer-events-auto"
           onClick={(e) => e.stopPropagation()}
           onTouchEnd={(e) => e.stopPropagation()}
         >

@@ -779,7 +779,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                   </div>
 
                   {/* Submit Button - Sticky on Mobile, Static on Desktop */}
-                  <div className="sm:relative fixed bottom-0 left-0 right-0 sm:bottom-auto sm:left-auto sm:right-auto bg-white sm:bg-transparent px-4 py-3 sm:p-0 border-t sm:border-t-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] sm:shadow-none z-10 safe-bottom">
+                  <div className="sm:relative fixed bottom-12 left-0 right-0 sm:bottom-auto sm:left-auto sm:right-auto bg-white sm:bg-transparent px-4 py-3 sm:p-0 border-t sm:border-t-0 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] sm:shadow-none z-10 safe-bottom">
                     <Button
                       type="submit"
                       disabled={submitting}
@@ -824,7 +824,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                   
                   <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 sm:p-4 mt-4">
                     <p className="text-xs sm:text-sm text-yellow-800">
-                      <strong>Payment:</strong> Bank transfer details will be provided after booking confirmation.
+                      <strong>Payment:</strong> After booking, please transfer the amount to the IGSS bank account. Contact the Secretary for bank details.
                     </p>
                   </div>
                 </div>
