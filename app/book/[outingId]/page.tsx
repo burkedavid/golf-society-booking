@@ -453,12 +453,15 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
 
               {/* Action Buttons */}
               <div className="mt-6 flex flex-col sm:flex-row gap-3">
-                <Link href="/dashboard" className="flex-1">
-                  <Button className="w-full bg-green-600 hover:bg-green-700">
+                <div className="flex-1">
+                  <Button
+                    className="w-full bg-green-600 hover:bg-green-700"
+                    onClick={() => { window.location.href = '/dashboard' }}
+                  >
                     <ArrowLeft className="w-4 h-4 mr-2" />
                     Back to Dashboard
                   </Button>
-                </Link>
+                </div>
                 <Link href={`/manage-booking/${existingBooking.id}`} className="flex-1">
                   <Button 
                     variant="outline" 
