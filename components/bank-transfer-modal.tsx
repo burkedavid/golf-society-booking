@@ -135,83 +135,40 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center">
                   <span className="font-medium text-gray-700 text-xs">Account Name:</span>
-                  <div className="flex items-center space-x-1.5">
-                    <span className="font-mono text-gray-900 text-xs">{bankDetails.accountName}</span>
-                    <Button
-                      onClick={() => copyToClipboard(bankDetails.accountName, 'accountName')}
-                      variant="outline"
-                      size="sm"
-                      className="h-5 w-5 p-0 flex-shrink-0"
-                    >
-                      {copied === 'accountName' ? (
-                        <CheckCircle className="w-3 h-3 text-green-600" />
-                      ) : (
-                        <Copy className="w-3 h-3" />
-                      )}
-                    </Button>
-                  </div>
+                  <span className="font-mono text-gray-900 text-xs">{bankDetails.accountName}</span>
                 </div>
 
                 <div className="flex justify-between items-center">
                   <span className="font-medium text-gray-700 text-xs">Sort Code:</span>
-                  <div className="flex items-center space-x-1.5">
-                    <span className="font-mono text-gray-900 text-xs">{bankDetails.sortCode}</span>
-                    <Button
-                      onClick={() => copyToClipboard(bankDetails.sortCode, 'sortCode')}
-                      variant="outline"
-                      size="sm"
-                      className="h-5 w-5 p-0 flex-shrink-0"
-                    >
-                      {copied === 'sortCode' ? (
-                        <CheckCircle className="w-3 h-3 text-green-600" />
-                      ) : (
-                        <Copy className="w-3 h-3" />
-                      )}
-                    </Button>
-                  </div>
+                  <span className="font-mono text-gray-900 text-xs">{bankDetails.sortCode}</span>
                 </div>
 
                 <div className="flex justify-between items-center">
                   <span className="font-medium text-gray-700 text-xs">Account:</span>
-                  <div className="flex items-center space-x-1.5">
-                    <span className="font-mono text-gray-900 text-xs">{bankDetails.accountNumber}</span>
-                    <Button
-                      onClick={() => copyToClipboard(bankDetails.accountNumber, 'accountNumber')}
-                      variant="outline"
-                      size="sm"
-                      className="h-5 w-5 p-0 flex-shrink-0"
-                    >
-                      {copied === 'accountNumber' ? (
-                        <CheckCircle className="w-3 h-3 text-green-600" />
-                      ) : (
-                        <Copy className="w-3 h-3" />
-                      )}
-                    </Button>
-                  </div>
-                </div>
-
-                <div className="flex justify-between items-center border-t pt-1.5">
-                  <span className="font-medium text-gray-700 text-xs">Reference:</span>
-                  <div className="flex items-center space-x-1.5">
-                    <span className="font-mono text-gray-900 bg-yellow-100 px-1.5 py-0.5 rounded text-xs">
-                      {bankDetails.reference}
-                    </span>
-                    <Button
-                      onClick={() => copyToClipboard(bankDetails.reference, 'reference')}
-                      variant="outline"
-                      size="sm"
-                      className="h-5 w-5 p-0 flex-shrink-0"
-                    >
-                      {copied === 'reference' ? (
-                        <CheckCircle className="w-3 h-3 text-green-600" />
-                      ) : (
-                        <Copy className="w-3 h-3" />
-                      )}
-                    </Button>
-                  </div>
+                  <span className="font-mono text-gray-900 text-xs">{bankDetails.accountNumber}</span>
                 </div>
               </div>
             </div>
+
+            {/* Payment Reference - Large tap target for copying */}
+            <button
+              onClick={() => copyToClipboard(bankDetails.reference, 'reference')}
+              className="w-full bg-yellow-50 border-2 border-yellow-300 border-dashed rounded-lg p-3 sm:p-4 text-center active:bg-yellow-100 transition-colors touch-manipulation"
+            >
+              <p className="text-xs font-medium text-yellow-800 mb-1">Payment Reference (tap to copy)</p>
+              <p className="font-mono text-lg sm:text-xl font-bold text-gray-900 tracking-wide">{bankDetails.reference}</p>
+              {copied === 'reference' ? (
+                <p className="text-xs text-green-600 font-medium mt-1 flex items-center justify-center">
+                  <CheckCircle className="w-3.5 h-3.5 mr-1" />
+                  Copied!
+                </p>
+              ) : (
+                <p className="text-xs text-yellow-600 mt-1 flex items-center justify-center">
+                  <Copy className="w-3.5 h-3.5 mr-1" />
+                  Tap to copy
+                </p>
+              )}
+            </button>
 
             {/* Important Notes */}
             <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-2">
@@ -223,29 +180,6 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
               </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="flex flex-col gap-2 pt-1">
-              <Button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  copyToClipboard(`Account: ${bankDetails.accountName}\nSort Code: ${bankDetails.sortCode}\nAccount Number: ${bankDetails.accountNumber}\nReference: ${bankDetails.reference}\nAmount: £${amount.toFixed(2)}`, 'all')
-                }}
-                variant="outline"
-                className="w-full py-2.5 sm:py-3 text-sm sm:text-base touch-manipulation"
-              >
-                {copied === 'all' ? (
-                  <>
-                    <CheckCircle className="w-4 h-4 mr-2" />
-                    Copied!
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-4 h-4 mr-2" />
-                    Copy All
-                  </>
-                )}
-              </Button>
-            </div>
           </CardContent>
         </Card>
       </div>
