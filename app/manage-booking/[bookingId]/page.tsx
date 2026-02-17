@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { UserMenu } from '@/components/user-menu'
-import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Trash2, Save, CheckCircle, CreditCard } from 'lucide-react'
+import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Trash2, Save, CheckCircle, CreditCard, Copy } from 'lucide-react'
 import Link from 'next/link'
 import { useToast } from '@/components/ui/use-toast'
 import { formatDateUK } from '@/lib/utils'
@@ -63,6 +63,8 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
     additionalAmount: number
     paymentReference: string | null
   }>({ open: false, additionalAmount: 0, paymentReference: null })
+  const [copiedRef, setCopiedRef] = useState(false)
+  const [navigating, setNavigating] = useState(false)
 
   // Form state
   const [guestCount, setGuestCount] = useState(0)
@@ -275,14 +277,15 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
         const additionalAmount = newTotal - originalTotalCost
 
         if (additionalAmount > 0 && booking.paymentReference) {
+          setCopiedRef(false)
           setSuccessDialog({
             open: true,
             additionalAmount,
             paymentReference: booking.paymentReference
           })
         } else {
-          router.push('/dashboard?booking=updated')
-          router.refresh()
+          setNavigating(true)
+          window.location.href = '/dashboard?booking=updated'
         }
       } else {
         let errorMessage = 'Unknown error occurred'
@@ -316,10 +319,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
       })
 
       if (response.ok) {
-        toast({
-          title: 'Booking Cancelled',
-          description: 'Your booking has been cancelled successfully.',
-        })
+        setNavigating(true)
         window.location.href = '/dashboard'
       } else {
         const errorData = await response.json()
@@ -340,6 +340,17 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
     } finally {
       setCancelling(false)
     }
+  }
+
+  if (navigating) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Returning to dashboard...</p>
+        </div>
+      </div>
+    )
   }
 
   if (loading) {
@@ -805,8 +816,8 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
             <AlertDialog open={successDialog.open} onOpenChange={(open) => {
               if (!open) {
                 setSuccessDialog({ open: false, additionalAmount: 0, paymentReference: null })
-                router.push('/dashboard?booking=updated')
-                router.refresh()
+                setNavigating(true)
+                window.location.href = '/dashboard?booking=updated'
               }
             }}>
               <AlertDialogContent className="max-w-md">
@@ -830,12 +841,34 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                       </div>
 
                       {successDialog.paymentReference && (
-                        <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                          <p className="text-sm text-gray-600 mb-1">Use the same payment reference:</p>
-                          <p className="font-mono font-bold text-gray-900 text-center text-lg">
+                        <button
+                          onClick={async () => {
+                            try {
+                              await navigator.clipboard.writeText(successDialog.paymentReference!)
+                              setCopiedRef(true)
+                              setTimeout(() => setCopiedRef(false), 2000)
+                            } catch (err) {
+                              console.error('Failed to copy:', err)
+                            }
+                          }}
+                          className="w-full bg-yellow-50 border-2 border-yellow-300 border-dashed rounded-lg p-4 text-center active:bg-yellow-100 transition-colors touch-manipulation"
+                        >
+                          <p className="text-xs font-medium text-yellow-800 mb-1">Payment Reference (tap to copy)</p>
+                          <p className="font-mono text-lg font-bold text-gray-900 tracking-wide">
                             {successDialog.paymentReference}
                           </p>
-                        </div>
+                          {copiedRef ? (
+                            <p className="text-xs text-green-600 font-medium mt-1 flex items-center justify-center">
+                              <CheckCircle className="w-3.5 h-3.5 mr-1" />
+                              Copied!
+                            </p>
+                          ) : (
+                            <p className="text-xs text-yellow-600 mt-1 flex items-center justify-center">
+                              <Copy className="w-3.5 h-3.5 mr-1" />
+                              Tap to copy
+                            </p>
+                          )}
+                        </button>
                       )}
 
                       <p className="text-sm text-gray-600 text-center">
@@ -849,8 +882,8 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                     className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white font-semibold px-8"
                     onClick={() => {
                       setSuccessDialog({ open: false, additionalAmount: 0, paymentReference: null })
-                      router.push('/dashboard?booking=updated')
-                      router.refresh()
+                      setNavigating(true)
+                      window.location.href = '/dashboard?booking=updated'
                     }}
                   >
                     Got it, thanks!
