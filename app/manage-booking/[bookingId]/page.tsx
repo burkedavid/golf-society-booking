@@ -13,6 +13,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { UserMenu } from '@/components/user-menu'
 import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Trash2, Save, CheckCircle, CreditCard } from 'lucide-react'
 import Link from 'next/link'
+import { useToast } from '@/components/ui/use-toast'
 import { formatDateUK } from '@/lib/utils'
 
 interface Booking {
@@ -51,6 +52,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
   const { bookingId } = use(params)
   const { data: session, status } = useSession()
   const router = useRouter()
+  const { toast } = useToast()
   const [booking, setBooking] = useState<Booking | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -123,15 +125,13 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
           dessertOptions: data.outing.menu?.dessert || []
         })
       } else {
-        alert('Booking not found or you do not have permission to manage this booking')
-        router.push('/dashboard')
-        router.refresh()
+        toast({ title: 'Not Found', description: 'Booking not found or you do not have permission.', variant: 'destructive' })
+        window.location.href = '/dashboard'
       }
     } catch (error) {
       console.error('Error fetching booking:', error)
-      alert('An error occurred while fetching booking details')
-      router.push('/dashboard')
-      router.refresh()
+      toast({ title: 'Error', description: 'An error occurred while fetching booking details.', variant: 'destructive' })
+      window.location.href = '/dashboard'
     } finally {
       setLoading(false)
     }
@@ -226,7 +226,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
     const validGuestNames = Array.from({ length: guestCount }, (_, i) => {
       const name = guestNames[i]?.trim()
       if (!name) {
-        alert(`Please enter a name for Guest ${i + 1}`)
+        toast({ title: 'Missing Guest Name', description: `Please enter a name for Guest ${i + 1}.`, variant: 'destructive' })
         setSaving(false)
         return
       }
@@ -295,11 +295,11 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
           console.error('Failed to parse error response as JSON:', jsonError)
           errorMessage = `HTTP ${response.status}: ${response.statusText}`
         }
-        alert(`Update failed: ${errorMessage}`)
+        toast({ title: 'Update Failed', description: errorMessage, variant: 'destructive' })
       }
     } catch (error) {
       console.error('Error updating booking:', error)
-      alert('An error occurred while updating your booking')
+      toast({ title: 'Error', description: 'An error occurred while updating your booking.', variant: 'destructive' })
     } finally {
       setSaving(false)
     }
@@ -316,17 +316,27 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
       })
 
       if (response.ok) {
-        alert('Booking cancelled successfully!')
-        router.push('/dashboard?booking=cancelled')
-        router.refresh()
+        toast({
+          title: 'Booking Cancelled',
+          description: 'Your booking has been cancelled successfully.',
+        })
+        window.location.href = '/dashboard'
       } else {
         const errorData = await response.json()
         console.error('API Error:', errorData)
-        alert(`Cancellation failed: ${errorData.error || errorData.message || 'Unknown error occurred'}`)
+        toast({
+          title: 'Cancellation Failed',
+          description: errorData.error || errorData.message || 'Unknown error occurred',
+          variant: 'destructive',
+        })
       }
     } catch (error) {
       console.error('Error cancelling booking:', error)
-      alert('An error occurred while cancelling your booking')
+      toast({
+        title: 'Error',
+        description: 'An error occurred while cancelling your booking.',
+        variant: 'destructive',
+      })
     } finally {
       setCancelling(false)
     }
