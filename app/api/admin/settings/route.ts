@@ -12,12 +12,12 @@ export async function GET() {
     let settings = await prisma.systemSettings.findFirst()
 
     if (!settings) {
-      // Create default settings if none exist (use a system user ID or null)
+      // Create default settings if none exist - default registration to DISABLED for safety
       settings = await prisma.systemSettings.create({
         data: {
-          registrationEnabled: true,
+          registrationEnabled: false,
           maintenanceMode: false,
-          updatedBy: 'system' // System default since no user session
+          updatedBy: 'system'
         }
       })
     }
@@ -62,10 +62,10 @@ export async function PUT(request: NextRequest) {
     let settings = await prisma.systemSettings.findFirst()
 
     if (!settings) {
-      // Create settings if none exist
+      // Create settings if none exist - default registration to DISABLED for safety
       settings = await prisma.systemSettings.create({
         data: {
-          registrationEnabled: registrationEnabled ?? true,
+          registrationEnabled: registrationEnabled ?? false,
           maintenanceMode: maintenanceMode ?? false,
           updatedBy: session.user.id
         }
