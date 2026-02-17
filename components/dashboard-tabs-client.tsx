@@ -1,10 +1,10 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import Link from 'next/link'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
-import { CalendarDays, Users, Clock, MapPin, PoundSterling, TreePine, UserCheck, History, ChevronDown, Settings, Trophy } from 'lucide-react'
+import { CalendarDays, Users, Clock, MapPin, PoundSterling, TreePine, UserCheck, History, ChevronDown, Settings, Trophy, Copy, CheckCircle } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 
 // Helper: Check if an event day is still "current"
@@ -64,6 +64,17 @@ interface DashboardTabsProps {
 export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBookings, session }: DashboardTabsProps) {
   const now = new Date()
   const defaultTab = 'events'
+  const [copiedRef, setCopiedRef] = useState<string | null>(null)
+
+  const copyReference = async (ref: string) => {
+    try {
+      await navigator.clipboard.writeText(ref)
+      setCopiedRef(ref)
+      setTimeout(() => setCopiedRef(null), 2000)
+    } catch (err) {
+      console.error('Failed to copy:', err)
+    }
+  }
 
   return (
     <Tabs defaultValue={defaultTab} className="w-full">
@@ -308,11 +319,19 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                       </div>
 
                       {booking.paymentReference && (
-                        <div className="px-2 py-1 bg-gray-50 border border-gray-200 rounded-lg">
-                          <p className="text-xs text-gray-500 text-center">
+                        <button
+                          onClick={() => copyReference(booking.paymentReference)}
+                          className="w-full px-2 py-1.5 bg-gray-50 border border-gray-200 rounded-lg active:bg-gray-100 transition-colors touch-manipulation"
+                        >
+                          <p className="text-xs text-gray-500 text-center flex items-center justify-center gap-1.5">
                             Payment Ref: <span className="font-mono font-semibold text-gray-700">{booking.paymentReference}</span>
+                            {copiedRef === booking.paymentReference ? (
+                              <CheckCircle className="w-3.5 h-3.5 text-green-600" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5 text-gray-400" />
+                            )}
                           </p>
-                        </div>
+                        </button>
                       )}
 
                       {isEventDayCurrent(booking.outing.date) && (
