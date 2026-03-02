@@ -42,7 +42,7 @@ export default function AdminSettingsPage() {
   useEffect(() => {
     async function loadSettings() {
       try {
-        const response = await fetch('/api/admin/settings')
+        const response = await fetch('/api/admin/settings', { cache: 'no-store' })
         if (response.ok) {
           const data = await response.json()
           setRegistrationEnabled(data.registrationEnabled)
