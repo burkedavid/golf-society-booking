@@ -26,6 +26,10 @@ export async function GET() {
       registrationEnabled: settings.registrationEnabled,
       maintenanceMode: settings.maintenanceMode,
       updatedAt: settings.updatedAt
+    }, {
+      headers: {
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+      }
     })
 
   } catch (error) {

@@ -178,29 +178,31 @@ export default function AdminSettingsPage() {
   }
 
   // Handle system settings save
-  async function handleSettingsSave(newRegistrationEnabled?: boolean) {
+  async function handleSettingsSave(newRegistrationEnabled: boolean) {
+    const previousValue = registrationEnabled
     setIsSavingSettings(true)
-
-    // Use passed value or current state
-    const valueToSave = newRegistrationEnabled !== undefined ? newRegistrationEnabled : registrationEnabled
 
     try {
       const response = await fetch('/api/admin/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          registrationEnabled: valueToSave
+          registrationEnabled: newRegistrationEnabled
         })
       })
 
       const data = await response.json()
 
       if (response.ok) {
+        // Confirm state from API response to ensure consistency
+        setRegistrationEnabled(data.registrationEnabled)
         toast({
           title: 'Success',
           description: 'System settings updated successfully'
         })
       } else {
+        // Revert state on failure
+        setRegistrationEnabled(previousValue)
         toast({
           title: 'Error',
           description: data.error || 'Failed to update settings',
@@ -208,6 +210,8 @@ export default function AdminSettingsPage() {
         })
       }
     } catch (error) {
+      // Revert state on failure
+      setRegistrationEnabled(previousValue)
       toast({
         title: 'Error',
         description: 'An error occurred while saving settings',
