@@ -42,10 +42,21 @@ export default async function MatchplayPage() {
         ]
       }
     },
-    orderBy: [
-      { status: 'asc' },
-      { startDate: 'desc' }
-    ]
+    orderBy: { startDate: 'desc' }
+  })
+
+  // Sort by relevance: open/active first, completed last
+  const statusOrder: Record<string, number> = {
+    open: 0,
+    in_progress: 1,
+    draw_made: 2,
+    completed: 3,
+  }
+  competitions.sort((a, b) => {
+    const aOrder = statusOrder[a.status] ?? 99
+    const bOrder = statusOrder[b.status] ?? 99
+    if (aOrder !== bOrder) return aOrder - bOrder
+    return new Date(b.startDate).getTime() - new Date(a.startDate).getTime()
   })
 
   // Fetch all users for all competitions in one query
