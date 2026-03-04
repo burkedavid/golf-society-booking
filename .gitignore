@@ -111,3 +111,7 @@ blob-report/
 
 # Competitive analysis
 specs/COMPETITIVE_ANALYSIS.md
+
+# Security audit docs
+docs/security-audit-*.md
+docs/security-review-prompt.md

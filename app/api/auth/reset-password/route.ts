@@ -12,7 +12,7 @@ function hashToken(token: string): string {
 const resetPasswordSchema = z.object({
   token: z.string().min(1, 'Token is required'),
   password: z.string()
-    .min(6, 'Password must be at least 6 characters')
+    .min(8, 'Password must be at least 8 characters')
     .max(100, 'Password must be less than 100 characters')
 })
 
@@ -105,16 +105,7 @@ export async function GET(request: NextRequest) {
 
     // Find reset token using hashed version
     const resetToken = await prisma.passwordResetToken.findUnique({
-      where: { token: hashedToken },
-      include: {
-        user: {
-          select: {
-            name: true,
-            email: true,
-            memberNumber: true
-          }
-        }
-      }
+      where: { token: hashedToken }
     })
 
     if (!resetToken) {
@@ -139,7 +130,6 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       valid: true,
-      user: resetToken.user,
       expiresAt: resetToken.expiresAt
     })
 

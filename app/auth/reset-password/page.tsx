@@ -11,7 +11,7 @@ import { z } from 'zod'
 
 const passwordSchema = z.object({
   password: z.string()
-    .min(6, 'Password must be at least 6 characters')
+    .min(8, 'Password must be at least 8 characters')
     .max(100, 'Password must be less than 100 characters'),
   confirmPassword: z.string()
 }).refine((data) => data.password === data.confirmPassword, {
@@ -290,9 +290,7 @@ function ResetPasswordContent() {
                 Reset Password
               </CardTitle>
               <CardDescription className="text-gray-600">
-                {tokenValidation.user && (
-                  <>Creating new password for <strong>{tokenValidation.user.name}</strong> ({tokenValidation.user.memberNumber})</>
-                )}
+                Choose a secure new password for your account
               </CardDescription>
             </CardHeader>
             
@@ -312,7 +310,7 @@ function ResetPasswordContent() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      minLength={6}
+                      minLength={8}
                       className="w-full pl-10 pr-12 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
                       placeholder="Enter your new password"
                     />
@@ -340,7 +338,7 @@ function ResetPasswordContent() {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       required
-                      minLength={6}
+                      minLength={8}
                       className="w-full pl-10 pr-12 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
                       placeholder="Confirm your new password"
                     />
