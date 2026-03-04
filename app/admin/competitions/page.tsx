@@ -55,7 +55,7 @@ export default async function AdminCompetitionsPage() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Link href="/admin/competitions/create" className="hidden sm:block">
+              <Link href="/admin/competitions/create">
                 <Button size="sm" className="bg-white text-emerald-800 hover:bg-green-100">
                   <Plus className="w-4 h-4 mr-1" />
                   New
