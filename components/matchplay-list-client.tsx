@@ -28,10 +28,10 @@ import {
   Flag,
   Mail,
   Phone,
-  MessageCircle
+  MessageCircle,
+  CheckCircle
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
-import { useToast } from '@/components/ui/use-toast'
 import { useRouter } from 'next/navigation'
 import { ProfileAvatar } from '@/components/profile-avatar'
 import { ProfilePhotoDialog } from '@/components/profile-photo-dialog'
@@ -78,7 +78,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
   const [withdrawDialogOpen, setWithdrawDialogOpen] = useState(false)
   const [competitionToWithdraw, setCompetitionToWithdraw] = useState<Competition | null>(null)
   const [previewPlayer, setPreviewPlayer] = useState<{ name: string; profileImageUrl: string | null; handicap?: number | null } | null>(null)
-  const { toast } = useToast()
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const router = useRouter()
 
   const handleNavigate = (competitionId: string) => {
@@ -178,16 +178,11 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
         return comp
       }))
 
-      toast({
-        title: 'Entry confirmed!',
-        description: 'You have successfully entered the competition.'
-      })
+      setMessage({ type: 'success', text: 'Entry confirmed! You have successfully entered the competition.' })
+      setTimeout(() => setMessage(null), 5000)
     } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.message,
-        variant: 'destructive'
-      })
+      setMessage({ type: 'error', text: error.message })
+      setTimeout(() => setMessage(null), 5000)
     } finally {
       setLoadingId(null)
     }
@@ -224,16 +219,11 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
         return comp
       }))
 
-      toast({
-        title: 'Withdrawn',
-        description: 'You have been withdrawn from the competition.'
-      })
+      setMessage({ type: 'success', text: 'You have been withdrawn from the competition.' })
+      setTimeout(() => setMessage(null), 5000)
     } catch (error: any) {
-      toast({
-        title: 'Error',
-        description: error.message,
-        variant: 'destructive'
-      })
+      setMessage({ type: 'error', text: error.message })
+      setTimeout(() => setMessage(null), 5000)
     } finally {
       setLoadingId(null)
       setWithdrawDialogOpen(false)
@@ -258,6 +248,21 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
 
   return (
     <>
+      {message && (
+        <div className={`rounded-lg p-3 mb-4 flex items-center gap-2 ${
+          message.type === 'success'
+            ? 'bg-green-50 border border-green-200'
+            : 'bg-red-50 border border-red-200'
+        }`}>
+          {message.type === 'success' ? (
+            <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
+          ) : (
+            <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
+          )}
+          <p className={`text-sm ${message.type === 'success' ? 'text-green-700' : 'text-red-700'}`}>{message.text}</p>
+        </div>
+      )}
+
       <div className="space-y-4">
         {competitions.map(competition => {
           const isEntered = competition.entries.length > 0
@@ -286,14 +291,18 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
 
               <CardContent className="p-4">
                 {/* Status badges row */}
-                {isEntered && (
-                  <div className="flex items-center gap-2 mb-3">
+                <div className="flex items-center gap-2 mb-3">
+                  {isEntered ? (
                     <Badge className="bg-green-100 text-green-800 border-green-300">
                       <CheckCircle2 className="w-3 h-3 mr-1" />
                       Entered
                     </Badge>
-                  </div>
-                )}
+                  ) : competition.status === 'open' && !deadlineStatus.passed ? (
+                    <Badge variant="outline" className="text-gray-500 border-gray-300">
+                      Not Entered
+                    </Badge>
+                  ) : null}
+                </div>
 
                 {/* Compact info row */}
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 mb-3">
@@ -478,10 +487,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                           Entering...
                         </>
                       ) : (
-                        <>
-                          <CheckCircle2 className="w-4 h-4 mr-1" />
-                          Enter
-                        </>
+                        'Enter Competition'
                       )}
                     </Button>
                   )}
@@ -490,14 +496,17 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                     <Button
                       variant="outline"
                       size="sm"
-                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      className="flex-1 sm:flex-none text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
                       onClick={() => handleWithdrawClick(competition)}
                       disabled={loadingId === competition.id}
                     >
                       {loadingId === competition.id ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <>
+                          <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                          Withdrawing...
+                        </>
                       ) : (
-                        <XCircle className="w-4 h-4" />
+                        'Withdraw'
                       )}
                     </Button>
                   )}
