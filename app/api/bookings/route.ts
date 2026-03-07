@@ -25,7 +25,7 @@ const bookingSchema = z.object({
   memberMeals: mealChoiceSchema.optional(),
   guestMeals: z.array(mealChoiceSchema).optional(),
   specialRequests: z.string().optional(),
-  totalCost: z.number().positive()
+  totalCost: z.number().min(0)
 })
 
 export async function POST(request: NextRequest) {
@@ -145,7 +145,7 @@ export async function POST(request: NextRequest) {
         data: {
           userId: session.user.id,
           outingId: validatedData.outingId,
-          memberHandicap: outing.eventType === 'golf_outing' ? session.user.handicap - (session.user.handicapCut || 0) : null,
+          memberHandicap: outing.eventType === 'golf_outing' ? parseFloat((session.user.handicap - (session.user.handicapCut || 0)).toFixed(1)) : null,
           guests: JSON.stringify(guests),
           memberMeals: JSON.stringify(memberMeals),
           guestMeals: JSON.stringify(validatedData.guestMeals || []),

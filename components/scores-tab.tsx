@@ -1302,8 +1302,8 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                             <>
                               <span className="text-xs text-gray-500">
                                 {effectiveCut > 0 ? (
-                                  <span title={`Official ${player.handicap} with ${effectiveCut} cut = ${cutAdjustedHandicap}`}>
-                                    H: <span className="text-amber-700 font-medium">{cutAdjustedHandicap}</span>
+                                  <span title={`Official ${player.handicap} with ${effectiveCut} cut = ${cutAdjustedHandicap.toFixed(1)}`}>
+                                    H: <span className="text-amber-700 font-medium">{cutAdjustedHandicap.toFixed(1)}</span>
                                     <span className="text-amber-600 ml-0.5">↓{effectiveCut}</span>
                                   </span>
                                 ) : (
@@ -1948,7 +1948,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                   const cutAdjustedHandicap = (player?.handicap ?? 0) - effectiveCut
                   return effectiveCut > 0 ? (
                     <span title={`Official ${player?.handicap} with ${effectiveCut} cut`}>
-                      H/cap: <span className="text-amber-700 font-medium">{cutAdjustedHandicap}</span>
+                      H/cap: <span className="text-amber-700 font-medium">{cutAdjustedHandicap.toFixed(1)}</span>
                       <span className="text-amber-600 ml-0.5">↓{effectiveCut}</span>
                     </span>
                   ) : (

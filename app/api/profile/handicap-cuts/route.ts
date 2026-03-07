@@ -34,7 +34,7 @@ export async function GET() {
       cuts: cutsWithExpiry,
       totalCut,
       baseHandicap: session.user.handicap,
-      playingHandicap: Math.max(0, session.user.handicap - totalCut)
+      playingHandicap: parseFloat(Math.max(0, session.user.handicap - totalCut).toFixed(1))
     })
   } catch (error) {
     console.error('Error fetching handicap cuts:', error)

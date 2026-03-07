@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { FileText, Download, Loader2 } from 'lucide-react'
+import { calculatePlayingHandicap } from '@/lib/stableford'
 
 interface Guest {
   name: string
@@ -18,6 +19,8 @@ interface Booking {
     email: string
     phone?: string
     memberNumber: string
+    handicap: number
+    handicapCut: number
   }
   guests: string
   memberMeals: string
@@ -26,6 +29,14 @@ interface Booking {
   createdAt: Date
   memberHandicap?: number
   paymentStatus: string
+}
+
+interface CourseSetup {
+  courseName: string
+  teeName: string
+  par: number
+  courseRating: number | null
+  slopeRating: number | null
 }
 
 interface Outing {
@@ -39,6 +50,7 @@ interface Outing {
   memberPrice: number | null
   guestPrice: number | null
   registrationDeadline: Date | null
+  courseSetup?: CourseSetup | null
 }
 
 interface PDFGeneratorProps {
@@ -420,11 +432,27 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
           paymentDisplay = status.toUpperCase()
         }
 
+        // Build handicap display for member
+        const cutAdj = booking.user.handicap - booking.user.handicapCut
+        let memberHcapStr = cutAdj.toFixed(1)
+        if (booking.user.handicapCut > 0) {
+          memberHcapStr += ` (↓${booking.user.handicapCut})`
+        }
+
+        // Calculate playing handicap if course configured
+        const cs = outing.courseSetup
+        let memberPH = ''
+        if (cs) {
+          const ph = calculatePlayingHandicap(cutAdj, cs.courseRating || cs.par, cs.slopeRating || 113, cs.par)
+          memberPH = ph.toString()
+        }
+
         bookingDetails.push([
           (index + 1).toString(),
           booking.user.name,
           'Member',
-          booking.memberHandicap?.toString() || 'N/A',
+          memberHcapStr,
+          memberPH,
           memberMeals.starter || '-',
           memberMeals.mainCourse || 'N/A',
           memberMeals.dessert || 'N/A',
@@ -439,11 +467,18 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
           const guestDietaryInfo = guestMeal.specialRequests?.trim() ?
             `** ${guestMeal.specialRequests.substring(0, DIETARY_TEXT_MAX_LENGTH)}${guestMeal.specialRequests.length > DIETARY_TEXT_MAX_LENGTH ? '...' : ''}` : 'None'
 
+          const guestHcap = guest.handicap ? parseFloat(guest.handicap) : null
+          let guestPH = ''
+          if (cs && guestHcap !== null) {
+            guestPH = calculatePlayingHandicap(guestHcap, cs.courseRating || cs.par, cs.slopeRating || 113, cs.par).toString()
+          }
+
           bookingDetails.push([
             '',
             guest.name,
             'Guest',
             guest.handicap?.toString() || 'N/A',
+            guestPH,
             guestMeal.starter || '-',
             guestMeal.mainCourse || 'N/A',
             guestMeal.dessert || 'N/A',
@@ -456,7 +491,7 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
 
       autoTable(doc, {
         startY: yPosition,
-        head: [['#', 'Name', 'Type', 'Hcap', 'Starter', 'Main', 'Dessert', 'Dietary Info', 'Paid?', 'Amount']],
+        head: [['#', 'Name', 'Type', 'Hcap', 'PH', 'Starter', 'Main', 'Dessert', 'Dietary Info', 'Paid?', 'Amount']],
         body: bookingDetails,
         theme: 'striped',
         headStyles: {
@@ -470,16 +505,17 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
           cellPadding: 1,
         },
         columnStyles: {
-          0: { cellWidth: 8, halign: 'center' },
-          1: { cellWidth: 25 },
-          2: { cellWidth: 15, halign: 'center' },
-          3: { cellWidth: 12, halign: 'center' },
-          4: { cellWidth: 18 },
-          5: { cellWidth: 18 },
-          6: { cellWidth: 18 },
-          7: { cellWidth: 35 },
-          8: { cellWidth: 15, halign: 'center' },
-          9: { cellWidth: 20, halign: 'right' }
+          0: { cellWidth: 8, halign: 'center' },   // #
+          1: { cellWidth: 28 },                     // Name
+          2: { cellWidth: 14, halign: 'center' },   // Type
+          3: { cellWidth: 18, halign: 'center' },   // Hcap
+          4: { cellWidth: 10, halign: 'center' },   // PH
+          5: { cellWidth: 22 },                     // Starter
+          6: { cellWidth: 22 },                     // Main
+          7: { cellWidth: 22 },                     // Dessert
+          8: { cellWidth: 30 },                     // Dietary Info
+          9: { cellWidth: 12, halign: 'center' },   // Paid?
+          10: { cellWidth: 14, halign: 'right' }    // Amount
         },
         margin: { left: 5, right: 5 },
         didDrawPage: (data: any) => {

@@ -32,7 +32,16 @@ export default async function AdminBookingsPage({ params }: { params: Promise<{ 
           createdAt: 'asc'
         }
       },
-      menu: true
+      menu: true,
+      courseSetup: {
+        include: {
+          tee: {
+            include: {
+              course: { select: { name: true } }
+            }
+          }
+        }
+      }
     }
   })
 
@@ -48,6 +57,13 @@ export default async function AdminBookingsPage({ params }: { params: Promise<{ 
           date: outing.date.toISOString(),
           registrationDeadline: outing.registrationDeadline?.toISOString() || null,
           mealOrderingDeadline: outing.mealOrderingDeadline?.toISOString() || null,
+          courseSetup: outing.courseSetup ? {
+            courseName: outing.courseSetup.tee.course.name,
+            teeName: outing.courseSetup.tee.name,
+            par: outing.courseSetup.tee.par,
+            courseRating: outing.courseSetup.tee.courseRating,
+            slopeRating: outing.courseSetup.tee.slopeRating,
+          } : null,
           bookings: outing.bookings.map(booking => ({
             ...booking,
             paymentReceivedAt: booking.paymentReceivedAt?.toISOString() || null,

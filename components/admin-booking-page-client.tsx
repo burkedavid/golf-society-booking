@@ -16,6 +16,7 @@ import { ScoresTab } from '@/components/scores-tab'
 import { Home, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail, FileText, FileSpreadsheet } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK, formatDateShort } from '@/lib/utils'
+import { calculatePlayingHandicap } from '@/lib/stableford'
 import { useRouter } from 'next/navigation'
 
 // Lazy load heavy PDF/Excel libraries (~250KB combined) - only loaded when needed
@@ -62,6 +63,13 @@ interface AdminBookingPageClientProps {
     mealOrderingDeadline: string | null
     status: string
     guestsEnabled: boolean
+    courseSetup: {
+      courseName: string
+      teeName: string
+      par: number
+      courseRating: number | null
+      slopeRating: number | null
+    } | null
     bookings: {
       id: string
       memberHandicap: number | null
@@ -421,7 +429,8 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                       capacity: outing.capacity,
                       memberPrice: outing.memberPrice,
                       guestPrice: outing.guestPrice,
-                      registrationDeadline: outing.registrationDeadline ? new Date(outing.registrationDeadline) : null
+                      registrationDeadline: outing.registrationDeadline ? new Date(outing.registrationDeadline) : null,
+                      courseSetup: outing.courseSetup,
                     }}
                     bookings={outing.bookings.map((booking: any) => ({
                       id: booking.id,
@@ -429,7 +438,9 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                         name: booking.user.name,
                         email: booking.user.email,
                         phone: booking.user.phone,
-                        memberNumber: booking.user.memberNumber
+                        memberNumber: booking.user.memberNumber,
+                        handicap: booking.user.handicap,
+                        handicapCut: booking.user.handicapCut,
                       },
                       guests: booking.guests,
                       memberMeals: booking.memberMeals,
@@ -796,21 +807,37 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-3">
                               <h3 className="font-semibold text-gray-900 text-sm sm:text-base truncate">{booking.user.name}</h3>
-                              <div className="flex items-center space-x-2 text-xs text-gray-500">
+                              <div className="flex items-center space-x-2 text-xs text-gray-500 flex-wrap">
                                 <span>#{booking.user.memberNumber}</span>
-                                {booking.user.handicapCut > 0 ? (
-                                  <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded border border-amber-200">
-                                    <span>H: {(booking.user.handicap - booking.user.handicapCut).toFixed(1)}</span>
-                                    <span className="inline-flex items-center gap-0.5 font-medium">
-                                      <Trophy className="w-3 h-3" />
-                                      <span>↓{booking.user.handicapCut}</span>
-                                    </span>
-                                  </span>
-                                ) : (
-                                  <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded">
-                                    H: {booking.user.handicap}
-                                  </span>
-                                )}
+                                {(() => {
+                                  const cutAdjusted = booking.user.handicap - booking.user.handicapCut
+                                  const cs = outing.courseSetup
+                                  const playingHcap = cs
+                                    ? calculatePlayingHandicap(cutAdjusted, cs.courseRating || cs.par, cs.slopeRating || 113, cs.par)
+                                    : null
+                                  return (
+                                    <>
+                                      {booking.user.handicapCut > 0 ? (
+                                        <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded border border-amber-200">
+                                          <span>H: {cutAdjusted.toFixed(1)}</span>
+                                          <span className="inline-flex items-center gap-0.5 font-medium">
+                                            <Trophy className="w-3 h-3" />
+                                            <span>↓{booking.user.handicapCut}</span>
+                                          </span>
+                                        </span>
+                                      ) : (
+                                        <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded">
+                                          H: {booking.user.handicap}
+                                        </span>
+                                      )}
+                                      {playingHcap !== null && (
+                                        <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-medium">
+                                          PH: {playingHcap}
+                                        </span>
+                                      )}
+                                    </>
+                                  )
+                                })()}
                               </div>
                             </div>
                             <div className="flex flex-col space-y-1 text-xs sm:text-sm text-gray-600 mt-1">
@@ -1036,7 +1063,14 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-1 space-y-1 sm:space-y-0">
                                           <span className="font-medium">{guest.name}</span>
                                           {outing.eventType === 'golf_outing' && guest.handicap !== null && (
-                                            <span className="text-gray-500">H: {guest.handicap}</span>
+                                            <span className="flex items-center gap-1.5">
+                                              <span className="text-gray-500">H: {guest.handicap}</span>
+                                              {outing.courseSetup && (
+                                                <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-medium text-xs">
+                                                  PH: {calculatePlayingHandicap(guest.handicap, outing.courseSetup.courseRating || outing.courseSetup.par, outing.courseSetup.slopeRating || 113, outing.courseSetup.par)}
+                                                </span>
+                                              )}
+                                            </span>
                                           )}
                                         </div>
                                         {(guestMeal.starter || guestMeal.mainCourse || guestMeal.dessert) && (

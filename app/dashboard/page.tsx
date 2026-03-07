@@ -71,7 +71,15 @@ export default async function Dashboard() {
       userId: session.user.id
     },
     include: {
-      outing: true
+      outing: {
+        include: {
+          courseSetup: {
+            include: {
+              tee: { select: { name: true, par: true, courseRating: true, slopeRating: true, course: { select: { name: true } } } }
+            }
+          }
+        }
+      }
     },
     orderBy: {
       createdAt: 'desc'

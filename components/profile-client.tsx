@@ -263,7 +263,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
                   </div>
                   <div className="flex justify-between items-center text-sm font-semibold border-t border-amber-200 pt-2 mt-2">
                     <span className="text-amber-800">Playing Handicap:</span>
-                    <span className="text-emerald-700">{Math.max(0, currentUser.handicap - totalCut)}</span>
+                    <span className="text-emerald-700">{Math.max(0, currentUser.handicap - totalCut).toFixed(1)}</span>
                   </div>
                 </div>
 
@@ -378,12 +378,19 @@ export function ProfileClient({ user }: ProfileClientProps) {
               </Label>
               <Input
                 id="handicap"
-                type="number"
-                min="0"
-                max="54"
-                step="0.1"
-                value={formData.handicap}
-                onChange={(e) => handleInputChange('handicap', parseFloat(e.target.value) || 0)}
+                type="text"
+                inputMode="decimal"
+                pattern="[0-9]*\.?[0-9]*"
+                value={formData.handicap.toString()}
+                onChange={(e) => {
+                  const val = e.target.value.replace(/[^0-9.]/g, '')
+                  const num = parseFloat(val)
+                  if (val === '' || val === '.') {
+                    handleInputChange('handicap', 0)
+                  } else if (!isNaN(num) && num >= 0 && num <= 54) {
+                    handleInputChange('handicap', num)
+                  }
+                }}
                 className="w-full"
                 placeholder="e.g., 17.2"
                 required

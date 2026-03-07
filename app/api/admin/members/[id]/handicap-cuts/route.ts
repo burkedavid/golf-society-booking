@@ -67,7 +67,7 @@ export async function GET(
         name: member.name,
         baseHandicap: member.handicap,
         totalCut: effectiveCut,
-        playingHandicap: Math.max(0, member.handicap - effectiveCut)
+        playingHandicap: parseFloat(Math.max(0, member.handicap - effectiveCut).toFixed(1))
       },
       activeCuts,
       expiredCuts

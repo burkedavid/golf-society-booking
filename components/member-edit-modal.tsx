@@ -411,7 +411,7 @@ export function MemberEditModal({ member, onCutChange, onMemberUpdate }: MemberE
                 </div>
                 <div className="flex justify-between items-center text-sm font-semibold border-t border-amber-200 pt-2 mt-2">
                   <span>Playing Handicap:</span>
-                  <span>{Math.max(0, member.handicap - totalCut)}</span>
+                  <span>{Math.max(0, member.handicap - totalCut).toFixed(1)}</span>
                 </div>
               </div>
 

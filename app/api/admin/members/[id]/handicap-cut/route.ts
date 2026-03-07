@@ -148,7 +148,7 @@ export async function GET(
       name: member.name,
       handicap: member.handicap,
       handicapCut: effectiveCut,
-      effectiveHandicap: member.handicap - effectiveCut,
+      effectiveHandicap: parseFloat((member.handicap - effectiveCut).toFixed(1)),
       cutAlreadyAppliedForOuting
     })
 

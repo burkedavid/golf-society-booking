@@ -263,6 +263,19 @@ export default function CreateOutingPage() {
       return
     }
 
+    // Warn admin if prices are zero/empty for non-draft outings
+    const memberPriceNum = formData.memberPrice ? parseFloat(formData.memberPrice) : 0
+    const guestPriceNum = formData.guestPrice ? parseFloat(formData.guestPrice) : 0
+    if (formData.status !== 'draft' && (memberPriceNum === 0 || (formData.guestsEnabled && guestPriceNum === 0))) {
+      const zeroParts = []
+      if (memberPriceNum === 0) zeroParts.push('Member price is £0')
+      if (formData.guestsEnabled && guestPriceNum === 0) zeroParts.push('Guest price is £0')
+      if (!confirm(`${zeroParts.join(' and ')}. Members will be able to book for free. Continue?`)) {
+        setLoading(false)
+        return
+      }
+    }
+
     try {
       const response = await fetch('/api/admin/outings', {
         method: 'POST',
