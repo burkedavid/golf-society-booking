@@ -104,7 +104,7 @@ export function getSubscriptionEmailContent(
           <span style="display: block; color: #059669; font-size: 12px; margin-top: 2px;">Best price</span>
         </td>
         <td style="background-color: #ecfdf5; padding: 18px 20px; text-align: right; border-bottom: 1px solid #d1fae5;">
-          <span style="font-size: 28px; font-weight: 700; color: #059669;">£85</span>
+          <span style="font-size: 28px; font-weight: 700; color: #059669;">£90</span>
         </td>
       </tr>
       <tr>
@@ -112,7 +112,7 @@ export function getSubscriptionEmailContent(
           <span style="color: #374151; font-weight: 600; font-size: 15px; white-space: nowrap;">1 May</span>
         </td>
         <td style="padding: 18px 20px; text-align: right; border-bottom: 1px solid #e5e7eb;">
-          <span style="font-size: 24px; font-weight: 600; color: #374151;">£95</span>
+          <span style="font-size: 24px; font-weight: 600; color: #374151;">£100</span>
         </td>
       </tr>
       <tr>
@@ -120,7 +120,7 @@ export function getSubscriptionEmailContent(
           <span style="color: #6b7280; font-weight: 500; font-size: 15px; white-space: nowrap;">After 1 Jun</span>
         </td>
         <td style="padding: 18px 20px; text-align: right;">
-          <span style="font-size: 20px; font-weight: 500; color: #6b7280;">£105</span>
+          <span style="font-size: 20px; font-weight: 500; color: #6b7280;">£110</span>
         </td>
       </tr>
     </table>
@@ -195,7 +195,7 @@ export function getSubscriptionEmailContent(
       <tr>
         <td style="background-color: #fee2e2; border-radius: 12px; padding: 20px; text-align: center;">
           <p style="margin: 0 0 4px 0; color: #991b1b; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px;">Amount Due</p>
-          <p style="margin: 0; font-size: 36px; font-weight: 700; color: #dc2626;">£105</p>
+          <p style="margin: 0; font-size: 36px; font-weight: 700; color: #dc2626;">£110</p>
         </td>
       </tr>
     </table>
