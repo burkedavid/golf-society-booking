@@ -67,14 +67,17 @@ function detectTeeColour(teeName: string | null, teeColour: string | null): stri
 
 interface PendingScorecardsProps {
   showCompact?: boolean
+  initialData?: PendingScorecard[]
 }
 
-export function PendingScorecards({ showCompact = false }: PendingScorecardsProps) {
-  const [scorecards, setScorecards] = useState<PendingScorecard[]>([])
-  const [loading, setLoading] = useState(true)
+export function PendingScorecards({ showCompact = false, initialData }: PendingScorecardsProps) {
+  const [scorecards, setScorecards] = useState<PendingScorecard[]>(initialData || [])
+  const [loading, setLoading] = useState(!initialData)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    if (initialData) return // Skip fetch when data provided server-side
+
     const fetchPendingScorecards = async () => {
       try {
         const response = await fetch('/api/profile/pending-scorecards')
@@ -89,7 +92,7 @@ export function PendingScorecards({ showCompact = false }: PendingScorecardsProp
     }
 
     fetchPendingScorecards()
-  }, [])
+  }, [initialData])
 
   if (loading) {
     return (

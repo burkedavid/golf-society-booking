@@ -72,17 +72,23 @@ interface ViewingScorecard {
   holeScores: HoleScore[]
 }
 
-export function MyScores() {
-  const [scores, setScores] = useState<ScoreEntry[]>([])
-  const [stats, setStats] = useState<Stats | null>(null)
-  const [loading, setLoading] = useState(true)
+interface MyScoresProps {
+  initialScores?: ScoreEntry[]
+  initialStats?: Stats | null
+}
+
+export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
+  const [scores, setScores] = useState<ScoreEntry[]>(initialScores || [])
+  const [stats, setStats] = useState<Stats | null>(initialStats ?? null)
+  const [loading, setLoading] = useState(!initialScores)
   const [error, setError] = useState<string | null>(null)
   const [viewingScorecard, setViewingScorecard] = useState<ViewingScorecard | null>(null)
   const [loadingScorecard, setLoadingScorecard] = useState(false)
 
   useEffect(() => {
+    if (initialScores) return // Skip fetch when data provided server-side
     fetchScores()
-  }, [])
+  }, [initialScores])
 
   const fetchScores = async () => {
     try {
