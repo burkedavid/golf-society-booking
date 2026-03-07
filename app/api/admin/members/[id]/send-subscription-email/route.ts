@@ -81,7 +81,7 @@ function getEmailContent(
               </table>
               <!-- Sub-footer -->
               <p style="margin: 24px 0 0 0; color: #9ca3af; font-size: 12px;">
-                Questions? Reply to this email or contact the Secretary
+                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
               </p>
             </td>
           </tr>
@@ -199,7 +199,7 @@ function getEmailContent(
     ${referenceBox}
 
     <p style="margin: 0; padding: 16px; background-color: #f9fafb; border-radius: 8px; color: #6b7280; font-size: 14px; line-height: 1.5;">
-      Already paid? No worries — just reply to this email and we'll update your records.
+      Already paid? No worries — just email us at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''} and we'll update your records.
     </p>
   `
   return {

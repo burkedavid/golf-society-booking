@@ -8,6 +8,8 @@ import { ClientUserMenu } from '@/components/client-user-menu'
 import { ArrowLeft, Trophy } from 'lucide-react'
 import { MatchplayDetailClient } from '@/components/matchplay-detail-client'
 
+export const dynamic = 'force-dynamic'
+
 interface PageProps {
   params: Promise<{ id: string }>
 }

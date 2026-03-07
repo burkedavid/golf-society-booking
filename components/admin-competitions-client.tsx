@@ -207,7 +207,9 @@ export function AdminCompetitionsClient({ competitions: initialCompetitions }: A
         <div className="grid gap-6">
           {filteredCompetitions.map(competition => {
             const deadlineStatus = getDeadlineStatus(competition.entryDeadline)
-            const isDeadlinePassed = new Date() > new Date(competition.entryDeadline)
+            const dlEndOfDay = new Date(competition.entryDeadline)
+            dlEndOfDay.setHours(23, 59, 59, 999)
+            const isDeadlinePassed = new Date() > dlEndOfDay
             const canGenerateDraw = competition.status === 'open' &&
                                     isDeadlinePassed &&
                                     !competition.drawGeneratedAt &&

@@ -624,6 +624,26 @@ const apiSections: ApiSection[] = [
         auth: 'admin',
         requestBody: '{ "match1Id": "string", "match2Id": "string", "player1Slot": "string", "player2Slot": "string" }',
       },
+      {
+        method: 'GET',
+        path: '/api/admin/competitions/[id]/announce',
+        description: 'Preview announcement/reminder/draw send (recipient counts)',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/competitions/[id]/announce',
+        description: 'Send announcement, reminder, or draw notification emails. Draw emails are personalised per player with opponent details.',
+        auth: 'admin',
+        requestBody: '{ "type": "announcement|reminder|draw_made", "testEmail": "optional" }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/competitions/[id]/announce',
+        description: 'Reset announcement/reminder/draw logs for re-sending',
+        auth: 'admin',
+        requestBody: '{ "type": "announcement|reminder|draw_made" }',
+      },
     ],
   },
   {

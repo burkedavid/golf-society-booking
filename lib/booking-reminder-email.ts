@@ -200,7 +200,7 @@ export function getBookingReminderEmailContent(
                     </table>
 
                     <p style="margin: 24px 0 0 0; color: #374151; font-size: 15px; line-height: 1.6;">
-                      It would be great to see you there! If you have any questions, just reply to this email.
+                      It would be great to see you there! If you have any questions, just email us at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}.
                     </p>
                   </td>
                 </tr>
@@ -220,7 +220,7 @@ export function getBookingReminderEmailContent(
               </table>
               <!-- Sub-footer -->
               <p style="margin: 24px 0 0 0; color: #9ca3af; font-size: 12px;">
-                Questions? Reply to this email or contact the Secretary
+                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
               </p>
             </td>
           </tr>

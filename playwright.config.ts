@@ -6,12 +6,9 @@ import { fileURLToPath } from 'url'
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-// Load test environment variables
-// .env.test.local contains Docker DATABASE_URL and test credentials
-// .env.docker is fallback with same values
-// NEXTAUTH_SECRET must match across all envs for auth state to work
-dotenv.config({ path: path.resolve(__dirname, '.env.test.local') })
-dotenv.config({ path: path.resolve(__dirname, '.env.docker') })
+// Load environment variables (.env.local has DATABASE_URL, .env has shared config)
+dotenv.config({ path: path.resolve(__dirname, '.env.local') })
+dotenv.config({ path: path.resolve(__dirname, '.env') })
 
 /**
  * Playwright configuration for Golf Society Booking App

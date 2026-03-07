@@ -33,7 +33,31 @@ public/manifest.json                  - PWA name & description
 public/site.webmanifest              - PWA metadata
 app/api/admin/members/route.ts       - "IGS" member number prefix
 prisma/seed.cjs                      - "IGS" prefix in seeds
+app/admin/help/page.tsx              - Help page references & email addresses
 ```
+
+### Files with Hardcoded Email Addresses (Added 2026-03)
+
+The email system hardcodes `notifications@irishgolfsocietyscotland.com` as the "from" address across **14+ API routes**:
+
+```
+lib/subscription-emails.ts           - "from" address in all 3 subscription email types
+lib/event-announcement-email.ts      - "from" address in event announcements
+lib/booking-reminder-email.ts        - "from" address in booking reminders
+lib/competition-announcement-email.ts - "from" address in competition emails
+lib/new-member-email.ts              - "from" address in welcome emails
+app/api/admin/outings/[id]/announce/ - Event announcement sends
+app/api/admin/outings/[id]/remind/   - Booking reminder sends
+app/api/admin/competitions/[id]/announce/ - Competition announcement sends
+app/api/admin/members/[id]/send-subscription-email/ - Individual subscription emails
+app/api/admin/members/send-bulk-subscription-email/  - Bulk subscription emails
+app/api/admin/bookings/[id]/send-reminder/ - Booking reminder emails
+app/api/auth/forgot-password/        - Password reset emails
+app/api/auth/register/               - Registration welcome emails
+app/api/matchplay/[id]/matches/[matchId]/ - Match result notification emails
+```
+
+All 5 email templates also hardcode "Irish Golf Society Scotland" in headers and footers.
 
 ---
 
@@ -127,20 +151,35 @@ model Society {
   primaryColor        String    @default("#059669") // Theme color
   memberNumberPrefix  String    @default("MEM") // e.g., "IGS", "EGS"
 
+  // Email Configuration (NEW - required for multi-tenant emails)
+  fromEmail           String?   // "notifications@irishgolfsocietyscotland.com"
+  fromName            String?   // Display name for email sender
+  replyToEmail        String?   // Reply-to address for member queries
+  helpEmail           String?   // Contact email shown on help pages
+
   // Bank Details (for payment references)
   bankAccountName     String?
   bankSortCode        String?
   bankAccountNumber   String?
+
+  // Subscription Settings (society-level, not SaaS billing)
+  subscriptionYear    Int       @default(2026)
+  subscriptionAmount  Decimal?  // Annual fee amount
+  subscriptionDeadline DateTime? // Payment deadline
 
   // Contact
   contactEmail        String?
   contactPhone        String?
   website             String?
 
-  // Subscription (for SaaS billing)
-  subscriptionTier    String    @default("free") // free | basic | premium
-  subscriptionStatus  String    @default("active")
-  subscriptionExpiry  DateTime?
+  // SaaS Billing (platform-level)
+  platformTier        String    @default("free") // free | basic | premium
+  platformStatus      String    @default("active")
+  platformExpiry      DateTime?
+
+  // Turnstile/CAPTCHA (if per-society keys needed)
+  turnstileSiteKey    String?
+  turnstileSecretKey  String?
 
   // Metadata
   createdAt           DateTime  @default(now())
@@ -149,12 +188,27 @@ model Society {
   // Relations (all tenant-scoped data)
   users               User[]
   outings             Outing[]
+  bookings            Booking[]
   competitions        Competition[]
+  competitionEntries  CompetitionEntry[]
+  matches             Match[]
   courses             Course[]
+  tees                Tee[]
+  courseSetups         CourseSetup[]
+  scores              Score[]
+  holeScores          HoleScore[]
+  handicapCuts        HandicapCut[]
+  menus               Menu[]
   systemSettings      SystemSettings?
   commonStarters      CommonStarter[]
   commonMainCourses   CommonMainCourse[]
   commonDesserts      CommonDessert[]
+  loginEvents         LoginEvent[]
+  subscriptionEmailLogs    SubscriptionEmailLog[]
+  eventAnnouncementLogs    EventAnnouncementLog[]
+  bookingReminderLogs      BookingReminderLog[]
+  competitionAnnouncementLogs CompetitionAnnouncementLog[]
+  passwordResetTokens PasswordResetToken[]
 
   @@map("societies")
 }
@@ -187,7 +241,7 @@ model User {
 
 ### Add societyId to ALL Tenant-Scoped Models
 
-Every existing model needs a `societyId` foreign key:
+Every existing model needs a `societyId` foreign key. The current codebase has **23 models** (not the original 15 estimated):
 
 ```prisma
 model Outing {
@@ -211,9 +265,16 @@ model Course {
   @@index([societyId])
 }
 
-// Apply to: Booking, Menu, Score, HoleScore, Match, CompetitionEntry,
-// Tee, CourseSetup, CommonStarter, CommonMainCourse, CommonDessert,
-// PasswordResetToken, SystemSettings
+// Apply to ALL 23 models:
+//
+// Core:         User, Outing, Booking, Menu, PasswordResetToken
+// Meals:        CommonStarter, CommonMainCourse, CommonDessert
+// Scoring:      Score, HoleScore, HandicapCut
+// Courses:      Course, Tee, CourseSetup
+// Matchplay:    Competition, CompetitionEntry, Match
+// Email Logs:   SubscriptionEmailLog, EventAnnouncementLog,
+//               BookingReminderLog, CompetitionAnnouncementLog
+// System:       SystemSettings, LoginEvent
 ```
 
 ---
@@ -414,42 +475,67 @@ export async function generateManifest(societySlug: string) {
 
 ### Phase 1: Database Foundation (Week 1-2)
 - [ ] Create Society model
-- [ ] Add societyId to all existing models
+- [ ] Add societyId to all 23 existing models
 - [ ] Create migration with default society for existing data
 - [ ] Update unique constraints (email per society, member number per society)
 - [ ] Add database indexes for societyId columns
+- [ ] Update all 4 email log models with societyId
+- [ ] Update LoginEvent model with societyId
 
 ### Phase 2: Authentication & Authorization (Week 2-3)
 - [ ] Update NextAuth to include societyId in session
 - [ ] Create Prisma middleware for automatic tenant filtering
 - [ ] Add super_admin role
-- [ ] Update all API routes to respect tenant context
+- [ ] Update all 66 API routes to respect tenant context
 - [ ] Add tenant verification middleware
+- [ ] Update Turnstile/CAPTCHA integration for per-society keys (or shared)
+- [ ] Update login tracking to scope LoginEvents by society
 
-### Phase 3: Dynamic Branding (Week 3-4)
+### Phase 3: Email System Refactor (Week 3-4)
+- [ ] Create email configuration per society (fromEmail, fromName, replyTo)
+- [ ] Refactor all 5 email templates to accept society branding
+- [ ] Replace 14+ hardcoded `notifications@irishgolfsocietyscotland.com` references
+- [ ] Replace "Irish Golf Society Scotland" in all email headers/footers
+- [ ] Update subscription email system with per-society bank details & amounts
+- [ ] Update event announcement emails with society branding
+- [ ] Update competition announcement emails with society branding
+- [ ] Update booking reminder emails with society branding
+- [ ] Update new member welcome email with society branding
+- [ ] Update password reset emails with society branding
+
+### Phase 4: Dynamic Branding (Week 4-5)
 - [ ] Create branding configuration system
-- [ ] Replace all hardcoded "Irish Golf Society Scotland" references
+- [ ] Replace all hardcoded "Irish Golf Society Scotland" in UI components (18+ locations)
 - [ ] Replace hardcoded "IGS" member number prefix
 - [ ] Dynamic logo/icon serving
 - [ ] Dynamic manifest.json generation
-- [ ] Dynamic bank details per society
+- [ ] Dynamic bank details per society (bank-transfer-modal + subscription emails)
+- [ ] Update subscription reference format to include society context
+- [ ] Update payment reference format to include society context
+- [ ] Update Excel export branding
+- [ ] Update help page with society-specific contact info
 
-### Phase 4: URL Structure (Week 4-5)
+### Phase 5: URL Structure (Week 5-6)
 - [ ] Implement chosen URL strategy (subdomain/path/custom domain)
 - [ ] Society detection middleware
 - [ ] Login page with society selection (if needed)
 - [ ] Redirect logic for wrong society access
 
-### Phase 5: Super Admin Portal (Week 5-6)
+### Phase 6: Super Admin Portal (Week 6-7)
 - [ ] Society management dashboard
 - [ ] Create/edit/delete societies
 - [ ] View all societies' usage stats
+- [ ] Cross-society login activity view
+- [ ] Cross-society email send stats
 - [ ] Impersonation feature (login as society admin)
 - [ ] Billing/subscription management (if SaaS)
 
-### Phase 6: Testing & Security Audit (Week 6-7)
+### Phase 7: Testing & Security Audit (Week 7-8)
 - [ ] Penetration testing for tenant isolation
-- [ ] Cross-tenant access attempt testing
+- [ ] Cross-tenant access attempt testing on all 66 API routes
+- [ ] Email isolation testing (society A can't email society B members)
+- [ ] Login event isolation testing
+- [ ] Announcement system isolation testing
 - [ ] Data migration testing
 - [ ] Performance testing with multiple tenants
 - [ ] Security audit of all API endpoints
@@ -468,15 +554,55 @@ CREATE TABLE societies (...);
 INSERT INTO societies (id, name, slug, memberNumberPrefix)
 VALUES ('igss-default', 'Irish Golf Society Scotland', 'igss', 'IGS');
 
--- 3. Add societyId column to all tables
+-- 3. Add societyId column to ALL 23 tables
 ALTER TABLE users ADD COLUMN societyId VARCHAR(255);
 ALTER TABLE outings ADD COLUMN societyId VARCHAR(255);
--- ... repeat for all tenant-scoped tables
+ALTER TABLE bookings ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE menus ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE scores ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE hole_scores ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE courses ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE tees ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE course_setups ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE handicap_cuts ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE competitions ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE competition_entries ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE matches ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE common_starters ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE common_main_courses ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE common_desserts ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE system_settings ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE password_reset_tokens ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE login_events ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE subscription_email_logs ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE event_announcement_logs ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE booking_reminder_logs ADD COLUMN societyId VARCHAR(255);
+ALTER TABLE competition_announcement_logs ADD COLUMN societyId VARCHAR(255);
 
--- 4. Backfill existing data with default society
+-- 4. Backfill ALL existing data with default society
 UPDATE users SET societyId = 'igss-default';
 UPDATE outings SET societyId = 'igss-default';
--- ... repeat for all tables
+UPDATE bookings SET societyId = 'igss-default';
+UPDATE menus SET societyId = 'igss-default';
+UPDATE scores SET societyId = 'igss-default';
+UPDATE hole_scores SET societyId = 'igss-default';
+UPDATE courses SET societyId = 'igss-default';
+UPDATE tees SET societyId = 'igss-default';
+UPDATE course_setups SET societyId = 'igss-default';
+UPDATE handicap_cuts SET societyId = 'igss-default';
+UPDATE competitions SET societyId = 'igss-default';
+UPDATE competition_entries SET societyId = 'igss-default';
+UPDATE matches SET societyId = 'igss-default';
+UPDATE common_starters SET societyId = 'igss-default';
+UPDATE common_main_courses SET societyId = 'igss-default';
+UPDATE common_desserts SET societyId = 'igss-default';
+UPDATE system_settings SET societyId = 'igss-default';
+UPDATE password_reset_tokens SET societyId = 'igss-default';
+UPDATE login_events SET societyId = 'igss-default';
+UPDATE subscription_email_logs SET societyId = 'igss-default';
+UPDATE event_announcement_logs SET societyId = 'igss-default';
+UPDATE booking_reminder_logs SET societyId = 'igss-default';
+UPDATE competition_announcement_logs SET societyId = 'igss-default';
 
 -- 5. Make societyId NOT NULL and add foreign keys
 ALTER TABLE users ALTER COLUMN societyId SET NOT NULL;
@@ -490,14 +616,20 @@ ALTER TABLE users ADD CONSTRAINT fk_users_society
 
 ### Critical Security Requirements
 
-- [ ] **Every API route** must validate societyId matches session
+- [ ] **All 66 API routes** must validate societyId matches session
 - [ ] **No raw SQL** without tenant filtering
 - [ ] **Prisma middleware** enforces tenant isolation on all queries
 - [ ] **Session validation** includes tenant check
 - [ ] **File uploads** stored with tenant prefix (e.g., `societies/igss/profiles/...`)
+- [ ] **Profile photos** scoped by society (currently `/api/profile/photo`)
+- [ ] **Email sends** isolated - society A admin cannot email society B members
+- [ ] **Announcement logs** scoped - prevents cross-society duplicate tracking confusion
+- [ ] **Login events** scoped - society admins only see their own login activity
+- [ ] **Member directory** isolated - `/api/members/directory` must filter by society
 - [ ] **Audit logging** for cross-tenant access attempts
 - [ ] **Rate limiting** per tenant to prevent resource abuse
 - [ ] **Input validation** on societySlug/societyId parameters
+- [ ] **Debug page** restricted to super_admin role only
 
 ### Security Testing
 
@@ -554,18 +686,65 @@ describe('Tenant Isolation', () => {
 
 ---
 
+## Current Codebase Stats (Updated 2026-03)
+
+| Category | Count | Notes |
+|----------|-------|-------|
+| **Prisma Models** | 23 | Up from ~15 when spec was first written |
+| **API Routes** | 66 | All need tenant filtering |
+| **Page Routes** | 28 | All need society context |
+| **Database Migrations** | 27 | All need societyId backfill |
+| **Email Templates** | 5 (+sub-types) | All hardcode IGSS branding |
+| **Hardcoded Org Refs** | 30+ locations | Emails, UI, seeds, exports |
+| **Hardcoded Email Addresses** | 14+ routes | `notifications@irishgolfsocietyscotland.com` |
+| **Email Tracking Models** | 4 | All need societyId |
+
+### Features Added Since Original Spec
+
+These were not accounted for in the original multi-tenancy spec:
+
+1. **Email System** (5 templates, 14+ send routes) - Biggest gap. All emails hardcode society name and from address. Each society needs its own email configuration.
+2. **Subscription System** - Payment tracking, references (`SUB26-BURKE-001`), bulk email sends. References need society prefix.
+3. **Announcement System** - Event + competition announcements with duplicate-prevention logs. Need society scoping.
+4. **Booking Reminders** - Admin-triggered email reminders with tracking logs.
+5. **Course Library** - Courses, tees, course setups. Could be shared across societies or society-scoped.
+6. **Handicap Cuts** - Per-member handicap adjustments with 1-year expiry.
+7. **Scorecard Entry** - Members can enter their own hole-by-hole scores.
+8. **Login Tracking** - Device, browser, OS, PWA detection. Needs society scoping.
+9. **Turnstile/CAPTCHA** - Cloudflare integration on login. May need per-society keys or shared.
+10. **Profile Photos** - Upload endpoint. Storage needs society prefix.
+11. **Member Directory** - Cross-society access must be prevented.
+12. **Debug Page** - Should be restricted to super_admin only.
+
+### Decision: Shared vs Society-Scoped Resources
+
+Some resources could be shared across societies (reducing duplication) or scoped per society (full isolation):
+
+| Resource | Shared? | Society-Scoped? | Recommendation |
+|----------|---------|-----------------|----------------|
+| Courses/Tees | Possible | Possible | **Shared** - golf courses are public knowledge |
+| Common Menu Options | Possible | Possible | **Society-scoped** - different catering |
+| Email Templates | Shared layout | Society branding | **Shared layout, society branding** |
+| Turnstile Keys | Shared | Per-society | **Shared** - one Cloudflare account |
+| Resend API Key | Shared | Per-society | **Shared** - one email provider account |
+
+---
+
 ## Summary
 
 Converting to multi-tenancy is a **significant undertaking** requiring:
 
-1. **Database restructuring** - Add societyId to every table
+1. **Database restructuring** - Add societyId to all 23 models
 2. **Authentication overhaul** - Society context in all sessions
-3. **API rewrite** - Tenant filtering on every endpoint
-4. **Branding system** - Replace 50+ hardcoded references
-5. **Security audit** - Ensure complete data isolation
+3. **API rewrite** - Tenant filtering on all 66 endpoints
+4. **Email system refactor** - Per-society branding across 5 templates and 14+ send routes
+5. **Branding system** - Replace 30+ hardcoded references
+6. **Security audit** - Ensure complete data isolation
 
-**Estimated Effort**: 6-8 weeks for a single developer
+**Estimated Effort**: 7-8 weeks for a single developer (increased from original 6-8 due to email system complexity)
 
-**Risk Level**: Medium-High (data isolation is critical)
+**Risk Level**: Medium-High (data isolation is critical, email isolation adds complexity)
 
-**Recommendation**: Start with Phase 1 (database) and Phase 2 (auth) to establish the foundation, then incrementally add branding and features.
+**Biggest Gap**: The email system is the largest area not covered in the original spec. Every email template, every send route, and every tracking model needs society-aware branding and isolation.
+
+**Recommendation**: Start with Phase 1 (database) and Phase 2 (auth) to establish the foundation, then tackle Phase 3 (email refactor) early since it touches the most files.

@@ -59,6 +59,8 @@ model User {
   eventAnnouncementLogs EventAnnouncementLog[]
   // Booking reminder tracking
   bookingReminderLogs   BookingReminderLog[]
+  // Competition announcement tracking
+  competitionAnnouncementLogs CompetitionAnnouncementLog[]
 
   @@index([role])
   @@map("users")
@@ -305,6 +307,7 @@ model Competition {
   creator         User?               @relation("CompetitionCreator", fields: [createdBy], references: [id], onDelete: SetNull)
   entries         CompetitionEntry[]
   matches         Match[]
+  announcementLogs CompetitionAnnouncementLog[]
 
   @@map("competitions")
 }
@@ -551,4 +554,26 @@ model BookingReminderLog {
   @@index([userId])
   @@index([batchId])
   @@map("booking_reminder_logs")
+}
+
+// ============================================
+// COMPETITION ANNOUNCEMENT EMAIL TRACKING
+// ============================================
+
+model CompetitionAnnouncementLog {
+  id              String   @id @default(cuid())
+  competitionId   String
+  userId          String
+  emailType       String   // "announcement" | "reminder"
+  sentAt          DateTime @default(now())
+  sentByAdminId   String?
+  batchId         String?
+
+  competition     Competition @relation(fields: [competitionId], references: [id], onDelete: Cascade)
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([competitionId, userId, emailType])
+  @@index([competitionId])
+  @@index([userId])
+  @@map("competition_announcement_logs")
 }

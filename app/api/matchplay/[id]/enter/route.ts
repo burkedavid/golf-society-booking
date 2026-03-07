@@ -34,10 +34,13 @@ export async function POST(
       return NextResponse.json({ error: 'Competition not found' }, { status: 404 })
     }
 
-    // Check entry deadline
-    if (new Date() > competition.entryDeadline) {
+    // Check entry deadline (deadline includes the entire day)
+    const entryDeadlineEndOfDay = new Date(competition.entryDeadline)
+    entryDeadlineEndOfDay.setHours(23, 59, 59, 999)
+    if (new Date() > entryDeadlineEndOfDay) {
+      const deadlineFormatted = competition.entryDeadline.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
       return NextResponse.json(
-        { error: `Entry deadline has passed (was ${competition.entryDeadline.toISOString()})` },
+        { error: `Entry deadline was ${deadlineFormatted}` },
         { status: 409 }
       )
     }
@@ -134,8 +137,10 @@ export async function DELETE(
       return NextResponse.json({ error: 'Competition not found' }, { status: 404 })
     }
 
-    // Check entry deadline
-    if (new Date() > competition.entryDeadline) {
+    // Check entry deadline (deadline includes the entire day)
+    const withdrawDeadlineEndOfDay = new Date(competition.entryDeadline)
+    withdrawDeadlineEndOfDay.setHours(23, 59, 59, 999)
+    if (new Date() > withdrawDeadlineEndOfDay) {
       return NextResponse.json(
         { error: 'Entry deadline has passed, cannot withdraw' },
         { status: 409 }

@@ -116,9 +116,17 @@ export function MatchplayDetailClient({
   const { toast } = useToast()
   const router = useRouter()
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string, deadlinePassed?: boolean) => {
     switch (status) {
       case 'open':
+        if (deadlinePassed) {
+          return (
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-orange-100 text-orange-800 border border-orange-200 shadow-sm whitespace-nowrap">
+              <span className="w-2 h-2 bg-orange-500 rounded-full"></span>
+              Entries Closed
+            </span>
+          )
+        }
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800 border border-green-200 shadow-sm whitespace-nowrap">
             <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
@@ -264,7 +272,7 @@ export function MatchplayDetailClient({
       {/* Mobile Status Bar - Shows competition status and user entry status */}
       <div className="flex items-center justify-between sm:hidden">
         <div className="flex items-center gap-2">
-          {getStatusBadge(competition.status)}
+          {getStatusBadge(competition.status, deadlineStatus.passed)}
           {isEntered ? (
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800 border border-green-200 shadow-sm whitespace-nowrap">
               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -347,7 +355,7 @@ export function MatchplayDetailClient({
               <Trophy className="w-5 h-5 mr-2 text-purple-600" />
               Competition Details
             </CardTitle>
-            {getStatusBadge(competition.status)}
+            {getStatusBadge(competition.status, deadlineStatus.passed)}
           </div>
         </CardHeader>
         <CardContent>

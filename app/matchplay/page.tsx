@@ -8,6 +8,8 @@ import { ClientUserMenu } from '@/components/client-user-menu'
 import { ArrowLeft, Trophy } from 'lucide-react'
 import { MatchplayListClient } from '@/components/matchplay-list-client'
 
+export const dynamic = 'force-dynamic'
+
 export default async function MatchplayPage() {
   const session = await getServerSession(authOptions)
 

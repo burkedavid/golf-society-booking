@@ -8,6 +8,8 @@ import { ClientUserMenu } from '@/components/client-user-menu'
 import { Home, Trophy, Plus } from 'lucide-react'
 import { AdminCompetitionsClient } from '@/components/admin-competitions-client'
 
+export const dynamic = 'force-dynamic'
+
 export default async function AdminCompetitionsPage() {
   const session = await getServerSession(authOptions)
 

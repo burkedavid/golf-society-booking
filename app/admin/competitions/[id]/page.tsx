@@ -4,6 +4,8 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { AdminCompetitionDetailClient } from '@/components/admin-competition-detail-client'
 
+export const dynamic = 'force-dynamic'
+
 interface PageProps {
   params: Promise<{ id: string }>
 }
@@ -57,6 +59,19 @@ export default async function AdminCompetitionDetailPage({ params }: PageProps) 
 
   if (!competition) {
     notFound()
+  }
+
+  // Self-heal: if final match is completed but competition status isn't, fix it
+  if (competition.status !== 'completed' && competition.matches.length > 0) {
+    const maxRound = Math.max(...competition.matches.map(m => m.roundNumber))
+    const finalMatch = competition.matches.find(m => m.roundNumber === maxRound)
+    if (finalMatch?.winnerId) {
+      await prisma.competition.update({
+        where: { id },
+        data: { status: 'completed' }
+      })
+      competition.status = 'completed'
+    }
   }
 
   // Build maps for looking up player info by ID

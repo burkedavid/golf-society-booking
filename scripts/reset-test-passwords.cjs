@@ -9,14 +9,15 @@
 
 const { PrismaClient } = require('@prisma/client')
 const bcrypt = require('bcryptjs')
-require('dotenv').config({ path: '.env.test.local' })
+require('dotenv').config({ path: '.env.local' })
+require('dotenv').config({ path: '.env' })
 
 const prisma = new PrismaClient()
 
 // The password all test members will be set to (from environment variable)
 const TEST_PASSWORD = process.env.E2E_TEST_PASSWORD || process.env.E2E_MEMBER_PASSWORD
 if (!TEST_PASSWORD) {
-  console.error('❌ Error: E2E_TEST_PASSWORD or E2E_MEMBER_PASSWORD must be set in .env.test.local')
+  console.error('❌ Error: E2E_TEST_PASSWORD or E2E_MEMBER_PASSWORD must be set in .env')
   process.exit(1)
 }
 

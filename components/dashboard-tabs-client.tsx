@@ -283,11 +283,11 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                 <div key={booking.id} className={`${bookingEventConfig.colors.cardBg} border-2 ${bookingEventConfig.colors.cardBorder} rounded-xl p-3 sm:p-6 hover:shadow-lg transition-all duration-300`}>
                   <div className="flex flex-col space-y-3 sm:space-y-4">
                     <div className="space-y-3">
-                      <div className="flex items-start justify-between">
+                      <div className="flex items-start justify-between gap-2 sm:gap-3">
                         <div className="flex-1 min-w-0">
-                          <h4 className="text-base sm:text-xl font-bold text-gray-900 mb-1 sm:mb-2 flex items-center">
-                            {React.createElement(bookingEventConfig.icon, { className: `w-3 h-3 sm:w-5 sm:h-5 mr-1 sm:mr-2 flex-shrink-0 ${bookingEventConfig.colors.iconColor}` })}
-                            <span className="truncate">{booking.outing.name}</span>
+                          <h4 className="text-base sm:text-xl font-bold text-gray-900 mb-1 sm:mb-2 flex items-start">
+                            {React.createElement(bookingEventConfig.icon, { className: `w-3 h-3 sm:w-5 sm:h-5 mr-1 sm:mr-2 flex-shrink-0 mt-1 ${bookingEventConfig.colors.iconColor}` })}
+                            <span>{booking.outing.name}</span>
                           </h4>
                           <div className="space-y-0.5 sm:space-y-2 text-gray-600 text-xs sm:text-base">
                             <p className="flex items-start">
@@ -301,8 +301,8 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                           </div>
                         </div>
 
-                        <div className="flex-shrink-0 ml-3">
-                          <div className="bg-blue-600 text-white rounded-lg p-2 sm:p-4 shadow-md">
+                        <div className="flex-shrink-0">
+                          <div className="bg-blue-600 text-white rounded-lg px-2 py-1.5 sm:p-4 shadow-md text-center">
                             <div className="text-sm sm:text-2xl font-bold">
                               £{(booking.costOverride ?? booking.totalCost).toFixed(2)}
                               {booking.costOverride !== null && (

@@ -7,8 +7,8 @@
 
 const { PrismaClient } = require('@prisma/client')
 const bcrypt = require('bcryptjs')
-require('dotenv').config({ path: '.env.test.local' })
-require('dotenv').config({ path: '.env.docker' })
+require('dotenv').config({ path: '.env.local' })
+require('dotenv').config({ path: '.env' })
 
 const prisma = new PrismaClient()
 
@@ -19,7 +19,7 @@ const MEMBER_PASSWORD = process.env.E2E_MEMBER_PASSWORD || 'member123'
 
 if (!ADMIN_PASSWORD || !TEST_PASSWORD) {
   console.error('❌ Error: E2E_ADMIN_PASSWORD and E2E_TEST_PASSWORD (or E2E_MEMBER_PASSWORD) must be set')
-  console.error('   Set these in .env.test.local or .env.docker')
+  console.error('   Set these in .env.local or .env')
   process.exit(1)
 }
 

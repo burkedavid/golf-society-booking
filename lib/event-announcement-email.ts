@@ -219,7 +219,7 @@ export function getEventAnnouncementEmailContent(
               </table>
               <!-- Sub-footer -->
               <p style="margin: 24px 0 0 0; color: #9ca3af; font-size: 12px;">
-                Questions? Reply to this email or contact the Secretary
+                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
               </p>
             </td>
           </tr>

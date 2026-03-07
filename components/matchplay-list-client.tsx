@@ -86,9 +86,17 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
     router.push(`/matchplay/${competitionId}`)
   }
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status: string, deadlinePassed?: boolean) => {
     switch (status) {
       case 'open':
+        if (deadlinePassed) {
+          return (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-orange-100 text-orange-800 border border-orange-200 whitespace-nowrap">
+              <span className="w-1.5 h-1.5 bg-orange-500 rounded-full"></span>
+              Entries Closed
+            </span>
+          )
+        }
         return (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200 whitespace-nowrap">
             <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
@@ -284,7 +292,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                     <h3 className="font-semibold text-white truncate">{competition.name}</h3>
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
-                    {getStatusBadge(competition.status)}
+                    {getStatusBadge(competition.status, deadlineStatus.passed)}
                   </div>
                 </div>
               </div>

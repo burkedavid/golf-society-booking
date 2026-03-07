@@ -145,7 +145,7 @@ function getPaymentReminderEmail(
                     <!-- Admin Mistake Note -->
                     <p style="margin: 24px 0 0 0; padding: 16px; background-color: #ecfdf5; border-radius: 8px; color: #065f46; font-size: 14px; line-height: 1.5;">
                       <strong>Already paid or think this is a mistake?</strong><br>
-                      No worries at all! Just reply to this email and let us know — we'll get it sorted right away.
+                      No worries at all! Just email us at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''} and let us know — we'll get it sorted right away.
                     </p>
                   </td>
                 </tr>
@@ -165,7 +165,7 @@ function getPaymentReminderEmail(
               </table>
               <!-- Sub-footer -->
               <p style="margin: 24px 0 0 0; color: #9ca3af; font-size: 12px;">
-                Questions? Reply to this email or contact the Secretary
+                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
               </p>
             </td>
           </tr>

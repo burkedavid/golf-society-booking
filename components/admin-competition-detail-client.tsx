@@ -50,6 +50,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { CompetitionBracket } from '@/components/competition-bracket'
 import { ManualDrawBuilder } from '@/components/manual-draw-builder'
+import { CompetitionAnnounceButton } from '@/components/competition-announce-button'
 
 interface Entry {
   id: string
@@ -151,7 +152,9 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
     window.history.replaceState(null, '', `#${activeTab}`)
   }, [activeTab])
 
-  const isDeadlinePassed = new Date() > new Date(competition.entryDeadline)
+  const deadlineEndOfDay = new Date(competition.entryDeadline)
+  deadlineEndOfDay.setHours(23, 59, 59, 999)
+  const isDeadlinePassed = new Date() > deadlineEndOfDay
   const canModifyEntries = !competition.drawGeneratedAt
   const canGenerateDraw = competition.status === 'open' &&
                           isDeadlinePassed &&
@@ -470,6 +473,18 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
               <p className="text-green-100 text-xs hidden sm:block">
                 {competition.entries.length} entries{competition.maxEntries && ` / ${competition.maxEntries}`}
               </p>
+              {(competition.status === 'open' || competition.status === 'draw_made' || competition.status === 'in_progress') && (
+                <CompetitionAnnounceButton
+                  competition={{
+                    id: competition.id,
+                    name: competition.name,
+                    startDate: competition.startDate,
+                    entryDeadline: competition.entryDeadline,
+                    status: competition.status,
+                    drawGeneratedAt: competition.drawGeneratedAt
+                  }}
+                />
+              )}
               <Button
                 variant="outline"
                 size="sm"

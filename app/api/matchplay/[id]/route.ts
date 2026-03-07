@@ -60,6 +60,19 @@ export async function GET(
       return NextResponse.json({ error: 'Competition not found' }, { status: 404 })
     }
 
+    // Self-heal: if final match is completed but competition status isn't, fix it
+    if (competition.status !== 'completed' && competition.matches.length > 0) {
+      const maxRound = Math.max(...competition.matches.map(m => m.roundNumber))
+      const finalMatch = competition.matches.find(m => m.roundNumber === maxRound)
+      if (finalMatch?.winnerId) {
+        await prisma.competition.update({
+          where: { id },
+          data: { status: 'completed' }
+        })
+        competition.status = 'completed'
+      }
+    }
+
     // Check if user is entered
     const userEntry = competition.entries.find(e => e.userId === userId) || null
 
