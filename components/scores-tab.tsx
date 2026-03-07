@@ -148,6 +148,7 @@ interface OutingInfo {
   scoresFinalized: string | null
   allowMemberScoreEntry: boolean
   memberEntryDeadline: string | null
+  showLiveLeaderboard: boolean
 }
 
 interface ScoresTabProps {
@@ -177,6 +178,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
   const [savingCourseSetup, setSavingCourseSetup] = useState(false)
   const [showCourseSetup, setShowCourseSetup] = useState(false)
   const [togglingMemberEntry, setTogglingMemberEntry] = useState(false)
+  const [togglingLeaderboard, setTogglingLeaderboard] = useState(false)
 
   // Score entry state
   const [scoreEdits, setScoreEdits] = useState<Record<string, Partial<Score>>>({})
@@ -330,6 +332,83 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
       })
     } finally {
       setTogglingMemberEntry(false)
+    }
+  }
+
+  // Toggle live leaderboard visibility
+  const toggleLiveLeaderboard = async () => {
+    if (!outingInfo) return
+    setTogglingLeaderboard(true)
+
+    try {
+      const newValue = !outingInfo.showLiveLeaderboard
+      const response = await fetch(`/api/admin/outings/${outingId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ showLiveLeaderboard: newValue })
+      })
+
+      if (!response.ok) throw new Error('Failed to update setting')
+
+      setOutingInfo(prev => prev ? { ...prev, showLiveLeaderboard: newValue } : null)
+      toast({
+        title: newValue ? 'Live leaderboard enabled' : 'Live leaderboard disabled',
+        description: newValue
+          ? 'Members can view live scores during the round'
+          : 'Live leaderboard is hidden from members'
+      })
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to update live leaderboard setting'
+      })
+    } finally {
+      setTogglingLeaderboard(false)
+    }
+  }
+
+  // Toggle finalize scores
+  const [togglingFinalize, setTogglingFinalize] = useState(false)
+  const [showFinalizeConfirm, setShowFinalizeConfirm] = useState(false)
+  const toggleFinalizeScores = async () => {
+    if (!outingInfo) return
+    const isFinalized = !!outingInfo.scoresFinalized
+    if (!isFinalized) {
+      setShowFinalizeConfirm(true)
+      return
+    }
+
+    await doFinalizeToggle()
+  }
+  const doFinalizeToggle = async () => {
+    if (!outingInfo) return
+    const isFinalized = !!outingInfo.scoresFinalized
+    setTogglingFinalize(true)
+    try {
+      const response = await fetch(`/api/admin/outings/${outingId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scoresFinalized: !isFinalized })
+      })
+
+      if (!response.ok) throw new Error('Failed to update setting')
+
+      setOutingInfo(prev => prev ? { ...prev, scoresFinalized: !isFinalized ? new Date().toISOString() : null } : null)
+      toast({
+        title: !isFinalized ? 'Scores finalized' : 'Scores unlocked',
+        description: !isFinalized
+          ? 'Scores are now locked. Members will see final results.'
+          : 'Scores are unlocked. Members and admins can edit again.'
+      })
+    } catch (error) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to update finalize setting'
+      })
+    } finally {
+      setTogglingFinalize(false)
     }
   }
 
@@ -1050,6 +1129,61 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                   Deadline: {new Date(outingInfo.memberEntryDeadline).toLocaleDateString()}
                 </p>
               )}
+
+              <div className="mt-4 pt-4 border-t border-green-200">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Eye className="w-4 h-4 text-gray-600" />
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">Show Live Leaderboard</p>
+                      <p className="text-xs text-gray-500">Members can view live scores during the round</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={toggleLiveLeaderboard}
+                    disabled={togglingLeaderboard}
+                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
+                      outingInfo?.showLiveLeaderboard ? 'bg-green-600' : 'bg-gray-200'
+                    } ${togglingLeaderboard ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        outingInfo?.showLiveLeaderboard ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              {/* Finalize Scores */}
+              <div className="mt-4 pt-4 border-t border-green-200">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Lock className="w-4 h-4 text-gray-600" />
+                    <div>
+                      <p className="text-sm font-medium text-gray-900">Finalize Scores</p>
+                      <p className="text-xs text-gray-500">
+                        {outingInfo?.scoresFinalized
+                          ? 'Scores are locked — members see final results'
+                          : 'Lock scores and show final results to members'}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={toggleFinalizeScores}
+                    disabled={togglingFinalize}
+                    className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 ${
+                      outingInfo?.scoresFinalized ? 'bg-green-600' : 'bg-gray-200'
+                    } ${togglingFinalize ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                        outingInfo?.scoresFinalized ? 'translate-x-5' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </CardContent>
@@ -2137,6 +2271,41 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Finalize Scores Confirmation Dialog */}
+      <AlertDialog open={showFinalizeConfirm} onOpenChange={setShowFinalizeConfirm}>
+        <AlertDialogContent className="max-w-sm">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Lock className="w-5 h-5 text-green-600" />
+              Finalize Scores?
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <div className="space-y-3 pt-2">
+                <p className="text-sm text-gray-600">
+                  This will lock all scores and show final results to members. The live leaderboard will stop updating.
+                </p>
+                <div className="bg-green-50 rounded-lg p-3 border border-green-200">
+                  <p className="text-sm text-green-800 font-medium">You can undo this at any time by toggling the switch off again.</p>
+                </div>
+              </div>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-0">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setShowFinalizeConfirm(false)
+                doFinalizeToggle()
+              }}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              <Lock className="w-4 h-4 mr-2" />
+              Finalize
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

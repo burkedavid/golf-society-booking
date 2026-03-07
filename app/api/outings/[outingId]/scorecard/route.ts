@@ -56,6 +56,7 @@ export async function GET(
         date: true,
         allowMemberScoreEntry: true,
         memberEntryDeadline: true,
+        showLiveLeaderboard: true,
         courseSetup: {
           select: {
             tee: {
@@ -185,6 +186,7 @@ export async function GET(
         title: outing.name,
         date: outing.date,
         memberEntryDeadline: outing.memberEntryDeadline,
+        showLiveLeaderboard: outing.showLiveLeaderboard,
       },
       course: {
         name: tee.course.name,
@@ -213,6 +215,7 @@ export async function GET(
         id: score.id,
         playerName: score.guestName || score.player?.name || 'Unknown',
         playingHandicap: score.playingHandicap,
+        handicapConfirmedAt: score.handicapConfirmedAt,
         totalPoints: score.totalPoints,
         isVerified: score.isVerified,
         entryMethod: score.entryMethod,
@@ -411,9 +414,10 @@ export async function PUT(
     const updatedScore = await prisma.$transaction(async (tx) => {
       // Update or create score record
       if (score) {
-        // Check optimistic lock version
+        // Check optimistic lock version — skip if score has no hole data (was reset)
         const currentVersion = body.version
-        if (currentVersion !== undefined && currentVersion !== score.version) {
+        const hasExistingHoles = await tx.holeScore.count({ where: { scoreId: score.id } })
+        if (currentVersion !== undefined && currentVersion !== score.version && hasExistingHoles > 0) {
           throw new Error('CONFLICT')
         }
 
@@ -742,6 +746,108 @@ export async function POST(
     })
   } catch (error) {
     console.error('Error confirming handicap:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+// DELETE - Reset scorecard (clear all hole scores, keep the score record for handicap confirmation)
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ outingId: string }> }
+) {
+  try {
+    const { outingId } = await params
+    const session = await getServerSession(authOptions)
+
+    if (!session?.user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { searchParams } = new URL(request.url)
+    const scoreId = searchParams.get('scoreId')
+
+    const outing = await prisma.outing.findUnique({
+      where: { id: outingId },
+      select: {
+        id: true,
+        allowMemberScoreEntry: true,
+        memberEntryDeadline: true,
+        scoresFinalized: true,
+      }
+    })
+
+    if (!outing) {
+      return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
+    }
+
+    if (!outing.allowMemberScoreEntry) {
+      return NextResponse.json({ error: 'Member score entry is not enabled' }, { status: 400 })
+    }
+
+    if (outing.scoresFinalized) {
+      return NextResponse.json({ error: 'Scores have been finalized' }, { status: 400 })
+    }
+
+    if (outing.memberEntryDeadline && new Date() > new Date(outing.memberEntryDeadline)) {
+      return NextResponse.json({ error: 'Score entry deadline has passed' }, { status: 400 })
+    }
+
+    // Get member's booking
+    const booking = await prisma.booking.findFirst({
+      where: { outingId, userId: session.user.id },
+      select: { id: true }
+    })
+
+    if (!booking) {
+      return NextResponse.json({ error: 'You do not have a booking for this outing' }, { status: 403 })
+    }
+
+    // Find the score to reset
+    let score
+    if (scoreId) {
+      score = await prisma.score.findUnique({ where: { id: scoreId } })
+      if (!score) {
+        return NextResponse.json({ error: 'Score not found' }, { status: 404 })
+      }
+      // Verify access
+      const isMemberScore = score.playerId === session.user.id
+      const isGuestScore = !score.playerId && score.bookingId === booking.id
+      if (!isMemberScore && !isGuestScore) {
+        return NextResponse.json({ error: 'You do not have access to this scorecard' }, { status: 403 })
+      }
+    } else {
+      score = await prisma.score.findFirst({
+        where: { outingId, playerId: session.user.id }
+      })
+    }
+
+    if (!score) {
+      return NextResponse.json({ message: 'No scorecard to reset' })
+    }
+
+    if (score.isVerified) {
+      return NextResponse.json({ error: 'This scorecard has been verified and cannot be reset' }, { status: 400 })
+    }
+
+    // Delete all hole scores and reset the score totals
+    const [, updatedScore] = await prisma.$transaction([
+      prisma.holeScore.deleteMany({ where: { scoreId: score.id } }),
+      prisma.score.update({
+        where: { id: score.id },
+        data: {
+          totalPoints: null,
+          back9Points: null,
+          back6Points: null,
+          back3Points: null,
+          lastHolePoints: null,
+          version: { increment: 1 },
+        }
+      })
+    ])
+
+    return NextResponse.json({ message: 'Scorecard reset successfully', version: updatedScore.version })
+  } catch (error) {
+    console.error('Error resetting scorecard:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }

@@ -140,6 +140,13 @@ const apiSections: ApiSection[] = [
         auth: 'authenticated',
         requestBody: '{ "handicapConfirm": { "confirmed": "boolean", "newHandicap": "number?" }, "scorecard": { "holes": [...], "isComplete": "boolean" } }',
       },
+      {
+        method: 'GET',
+        path: '/api/outings/[outingId]/leaderboard',
+        description: 'Get live leaderboard for an outing (member-facing)',
+        auth: 'authenticated',
+        responseExample: '{ "outing": {...}, "leaderboard": [...], "stats": {...}, "lastUpdated": "..." }',
+      },
     ],
   },
   {

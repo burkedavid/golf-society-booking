@@ -54,6 +54,17 @@ export default async function Dashboard() {
     }
   })
 
+  // Find today's outing with live leaderboard enabled
+  const liveLeaderboardOuting = allOutings.find(o => {
+    const today = new Date()
+    today.setHours(0, 0, 0, 0)
+    const tomorrow = new Date(today)
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    const d = new Date(o.date)
+    d.setHours(0, 0, 0, 0)
+    return o.showLiveLeaderboard && d >= today && d < tomorrow
+  })
+
   // Fetch user's bookings first
   const allUserBookings = await prisma.booking.findMany({
     where: {
@@ -274,6 +285,8 @@ export default async function Dashboard() {
             userBookings={JSON.parse(JSON.stringify(userBookings))}
             pastUserBookings={JSON.parse(JSON.stringify(pastUserBookings))}
             session={{ user: { handicap: session.user.handicap, handicapCut: session.user.handicapCut } }}
+            liveLeaderboardOutingId={liveLeaderboardOuting?.id}
+            currentUserId={session.user.id}
           />
         </Card>
       </div>

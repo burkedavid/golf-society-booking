@@ -314,7 +314,7 @@ export function CourseLibraryClient() {
 
   return (
     <div className="space-y-6">
-      {error && (
+      {error && !teeModalOpen && (
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-2">
           <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
           <p className="text-red-700">{error}</p>
@@ -842,6 +842,15 @@ export function CourseLibraryClient() {
               </div>
             </div>
           </div>
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
+              <p className="text-sm text-red-700">{error}</p>
+              <button onClick={() => setError(null)} className="ml-auto text-red-500 hover:text-red-700">
+                &times;
+              </button>
+            </div>
+          )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setTeeModalOpen(false)}>
               Cancel

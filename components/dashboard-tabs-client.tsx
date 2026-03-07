@@ -1,11 +1,15 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, lazy, Suspense } from 'react'
 import Link from 'next/link'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { CalendarDays, Users, Clock, MapPin, PoundSterling, TreePine, UserCheck, History, ChevronDown, Settings, Trophy, Copy, CheckCircle } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
+
+const DashboardLeaderboardCard = lazy(() =>
+  import('@/components/dashboard-leaderboard-card').then(mod => ({ default: mod.DashboardLeaderboardCard }))
+)
 
 // Helper: Check if an event day is still "current"
 function isEventDayCurrent(eventDate: Date | string): boolean {
@@ -59,9 +63,11 @@ interface DashboardTabsProps {
       handicapCut: number
     }
   }
+  liveLeaderboardOutingId?: string
+  currentUserId?: string
 }
 
-export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBookings, session }: DashboardTabsProps) {
+export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBookings, session, liveLeaderboardOutingId, currentUserId }: DashboardTabsProps) {
   const now = new Date()
   const defaultTab = 'events'
   const [copiedRef, setCopiedRef] = useState<string | null>(null)
@@ -77,6 +83,12 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
   }
 
   return (
+    <>
+    {liveLeaderboardOutingId && (
+      <Suspense fallback={null}>
+        <DashboardLeaderboardCard outingId={liveLeaderboardOutingId} currentUserId={currentUserId} />
+      </Suspense>
+    )}
     <Tabs defaultValue={defaultTab} className="w-full">
       <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 rounded-t-lg overflow-hidden">
         <TabsList className="grid w-full grid-cols-2 h-12 bg-gray-100 rounded-none p-1">
@@ -472,48 +484,28 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                 </div>
               </summary>
 
-              <div className="mt-4 space-y-4">
+              <div className="mt-3 space-y-2">
                 {pastUserBookings.map((booking: any) => {
                   const guests = JSON.parse(booking.guests || '[]')
                   const eventConfig = getEventConfig(booking.outing.eventType)
                   const EventIcon = eventConfig.icon
+                  const guestCount = guests.length
 
                   return (
-                    <div key={booking.id} className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
-                      <div className="space-y-3">
-                        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start space-y-2 sm:space-y-0">
-                          <div className="flex-1">
-                            <div className="flex items-center space-x-2 mb-1">
-                              <EventIcon className="w-4 h-4 text-gray-600" />
-                              <h4 className="font-semibold text-gray-900 text-base">{booking.outing.name}</h4>
-                            </div>
-                            <p className="text-sm text-gray-600">{formatDateUK(booking.outing.date)}</p>
-                          </div>
-                          <div className="flex flex-row sm:flex-col sm:text-right justify-between sm:justify-start items-center sm:items-end space-x-2 sm:space-x-0">
-                            <div className="text-lg font-semibold text-gray-900">
-                              £{(booking.costOverride ?? booking.totalCost).toFixed(2)}
-                              {booking.costOverride !== null && (
-                                <span className="ml-1 text-sm line-through text-gray-400">
-                                  £{booking.totalCost.toFixed(0)}
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded whitespace-nowrap">
-                              Attended
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex justify-between items-center pt-2 border-t text-sm text-gray-600">
-                          <div className="flex items-center">
-                            <Users className="w-4 h-4 mr-1 text-gray-500" />
-                            <span>{1 + guests.length} people</span>
-                          </div>
-                          <div className="text-xs text-gray-500">
-                            Event completed
-                          </div>
-                        </div>
+                    <div key={booking.id} className="flex items-center gap-3 bg-white border border-gray-200 rounded-lg px-3 py-2.5">
+                      <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+                        <EventIcon className={`w-4 h-4 ${eventConfig.colors.iconColor}`} />
                       </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-gray-900 truncate">{booking.outing.name}</p>
+                        <p className="text-xs text-gray-500">
+                          {formatDateUK(booking.outing.date)}
+                          {guestCount > 0 && ` · +${guestCount} guest${guestCount > 1 ? 's' : ''}`}
+                        </p>
+                      </div>
+                      <span className="text-[10px] font-medium bg-green-100 text-green-700 px-2 py-0.5 rounded-full flex-shrink-0">
+                        Attended
+                      </span>
                     </div>
                   )
                 })}
@@ -523,5 +515,6 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
         )}
       </TabsContent>
     </Tabs>
+    </>
   )
 }

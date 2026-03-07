@@ -225,6 +225,7 @@ export async function GET(
         guestsEligibleForPodium: outing.guestsEligibleForPodium,
         allowMemberScoreEntry: outing.allowMemberScoreEntry,
         memberEntryDeadline: outing.memberEntryDeadline,
+        showLiveLeaderboard: outing.showLiveLeaderboard,
       },
       players,
       scores: outing.scores,

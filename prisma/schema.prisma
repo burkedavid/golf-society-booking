@@ -89,6 +89,7 @@ model Outing {
   scoresStatus         String    @default("no_scores") // 'no_scores' | 'partial' | 'complete' | 'finalized'
   scoresFinalized      DateTime? // When scores were finalized/locked
   guestsEligibleForPodium Boolean @default(false) // Can guests win 1st/2nd/3rd?
+  showLiveLeaderboard    Boolean   @default(false) // Show live leaderboard to members
   // Member scorecard entry fields
   allowMemberScoreEntry  Boolean   @default(false) // Allow members to enter their own scores
   memberEntryDeadline    DateTime? // Optional cutoff for member score entry

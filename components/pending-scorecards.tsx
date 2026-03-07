@@ -13,8 +13,7 @@ import {
   Loader2,
   AlertCircle,
   Calendar,
-  MapPin,
-  Users
+  MapPin
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 
@@ -25,6 +24,10 @@ interface PendingScorecard {
   venue: string | null
   courseName: string | null
   teeName: string | null
+  teeColour: string | null
+  par: number | null
+  courseRating: number | null
+  slopeRating: number | null
   memberEntryDeadline: string | null
   isDeadlinePassed: boolean
   memberScore: {
@@ -40,6 +43,26 @@ interface PendingScorecard {
     isVerified: boolean
     enteredByMember: boolean
   }[]
+}
+
+const TEE_COLOUR_STYLES: Record<string, { dot: string; badge: string; text: string }> = {
+  white: { dot: 'bg-white border border-gray-300', badge: 'bg-gray-100 border-gray-300', text: 'text-gray-700' },
+  yellow: { dot: 'bg-yellow-400', badge: 'bg-yellow-50 border-yellow-300', text: 'text-yellow-800' },
+  blue: { dot: 'bg-blue-500', badge: 'bg-blue-50 border-blue-300', text: 'text-blue-800' },
+  red: { dot: 'bg-red-500', badge: 'bg-red-50 border-red-300', text: 'text-red-800' },
+  green: { dot: 'bg-green-500', badge: 'bg-green-50 border-green-300', text: 'text-green-800' },
+  black: { dot: 'bg-black', badge: 'bg-gray-100 border-gray-400', text: 'text-gray-900' },
+  gold: { dot: 'bg-yellow-600', badge: 'bg-yellow-50 border-yellow-400', text: 'text-yellow-800' },
+}
+
+function detectTeeColour(teeName: string | null, teeColour: string | null): string | null {
+  if (teeColour) return teeColour
+  if (!teeName) return null
+  const lower = teeName.toLowerCase()
+  for (const colour of Object.keys(TEE_COLOUR_STYLES)) {
+    if (lower.includes(colour)) return colour
+  }
+  return null
 }
 
 interface PendingScorecardsProps {
@@ -121,14 +144,19 @@ export function PendingScorecards({ showCompact = false }: PendingScorecardsProp
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <ClipboardList className="w-5 h-5 text-green-600" />
-        <h3 className="text-lg font-semibold text-gray-900">Pending Scorecards</h3>
-        {pendingCount > 0 && (
-          <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
-            {pendingCount} pending
-          </Badge>
-        )}
+      <div>
+        <div className="flex items-center gap-2">
+          <ClipboardList className="w-5 h-5 text-green-600" />
+          <h3 className="text-lg font-semibold text-gray-900">Your Scorecards</h3>
+          {pendingCount > 0 && (
+            <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
+              {pendingCount} pending
+            </Badge>
+          )}
+        </div>
+        <p className="text-sm text-gray-500 mt-1 ml-7">
+          Enter your hole-by-hole scores after each round. Tap a button below to start or update your scorecard.
+        </p>
       </div>
 
       <div className="space-y-3">
@@ -137,112 +165,154 @@ export function PendingScorecards({ showCompact = false }: PendingScorecardsProp
           const guestsNeedingScores = scorecard.guestScores.filter(g => !g.totalPoints)
           const hasAnyPending = needsMemberScore || guestsNeedingScores.length > 0
 
+          const detectedColour = detectTeeColour(scorecard.teeName, scorecard.teeColour)
+          const teeStyle = detectedColour ? TEE_COLOUR_STYLES[detectedColour] : null
+
           return (
             <Card
               key={scorecard.outingId}
-              className={`${
-                hasAnyPending
-                  ? scorecard.isDeadlinePassed
-                    ? 'border-red-200 bg-red-50'
-                    : 'border-yellow-200 bg-yellow-50'
-                  : 'border-green-200 bg-green-50'
-              }`}
+              className="overflow-hidden"
             >
-              <CardContent className="py-4">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1 min-w-0">
-                    <h4 className="font-medium text-gray-900 truncate">{scorecard.outingTitle}</h4>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-sm text-gray-600">
-                      <span className="flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5" />
-                        {formatDateUK(new Date(scorecard.outingDate))}
+              {/* Course header band */}
+              <div className="bg-gradient-to-r from-green-700 to-green-600 px-4 py-3">
+                <h4 className="font-semibold text-white truncate">{scorecard.outingTitle}</h4>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-sm text-green-100">
+                  <span className="flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5" />
+                    {formatDateUK(new Date(scorecard.outingDate))}
+                  </span>
+                  {scorecard.courseName && (
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5" />
+                      {scorecard.courseName}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <CardContent className="py-3 px-4">
+                {/* Tee & Par info */}
+                {(scorecard.teeName || scorecard.par) && (
+                  <div className="flex items-center gap-2 mb-3 pb-3 border-b border-gray-100">
+                    {teeStyle ? (
+                      <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${teeStyle.badge} ${teeStyle.text}`}>
+                        <span className={`w-3 h-3 rounded-full flex-shrink-0 ${teeStyle.dot}`} />
+                        {scorecard.teeName} Tees
                       </span>
-                      {scorecard.courseName && (
-                        <span className="flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5" />
-                          {scorecard.courseName}
-                          {scorecard.teeName && ` (${scorecard.teeName})`}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Deadline Warning */}
-                    {scorecard.memberEntryDeadline && (
-                      <div className={`flex items-center gap-1 mt-2 text-xs ${
-                        scorecard.isDeadlinePassed ? 'text-red-600' : 'text-yellow-700'
-                      }`}>
-                        <Clock className="w-3.5 h-3.5" />
-                        {scorecard.isDeadlinePassed ? 'Deadline passed' : `Deadline: ${formatDateUK(new Date(scorecard.memberEntryDeadline))}`}
-                      </div>
+                    ) : scorecard.teeName ? (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border bg-gray-100 border-gray-300 text-gray-700">
+                        {scorecard.teeName} Tees
+                      </span>
+                    ) : null}
+                    {scorecard.par && (
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border bg-white border-gray-200 text-gray-700">
+                        Par {scorecard.par}
+                      </span>
                     )}
+                    {scorecard.slopeRating && (
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border bg-white border-gray-200 text-gray-700">
+                        Slope {scorecard.slopeRating}
+                      </span>
+                    )}
+                    {scorecard.courseRating && (
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border bg-white border-gray-200 text-gray-700">
+                        CR {scorecard.courseRating}
+                      </span>
+                    )}
+                  </div>
+                )}
 
-                    {/* Score Entry List */}
-                    <div className="mt-3 space-y-2">
-                      {/* Member Score Row */}
-                      <div className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white/50">
-                        <div className="flex items-center gap-2 text-sm min-w-0">
-                          {scorecard.memberScore?.totalPoints ? (
-                            <>
-                              <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-                              <span className="text-green-700 truncate">
-                                You: {scorecard.memberScore.totalPoints} pts
-                                {scorecard.memberScore.isVerified && ' (Verified)'}
-                              </span>
-                            </>
-                          ) : (
-                            <>
-                              <Clock className="w-4 h-4 text-yellow-500 flex-shrink-0" />
-                              <span className="text-yellow-700">You: Not entered</span>
-                            </>
-                          )}
-                        </div>
-                        {!scorecard.isDeadlinePassed && (
-                          <Link href={`/member/scorecard/${scorecard.outingId}`}>
-                            <Button
-                              size="sm"
-                              variant={scorecard.memberScore?.totalPoints ? 'outline' : 'default'}
-                              className={!scorecard.memberScore?.totalPoints ? 'bg-green-600 hover:bg-green-700' : ''}
-                            >
-                              {scorecard.memberScore?.totalPoints ? 'Edit' : 'Enter'}
-                            </Button>
-                          </Link>
-                        )}
-                      </div>
+                {/* Deadline Warning */}
+                {scorecard.memberEntryDeadline && (
+                  <div className={`flex items-center gap-1.5 mb-3 text-xs font-medium ${
+                    scorecard.isDeadlinePassed ? 'text-red-600' : 'text-amber-600'
+                  }`}>
+                    <Clock className="w-3.5 h-3.5" />
+                    {scorecard.isDeadlinePassed ? 'Deadline passed' : `Enter by ${formatDateUK(new Date(scorecard.memberEntryDeadline))}`}
+                  </div>
+                )}
 
-                      {/* Guest Score Rows */}
-                      {scorecard.guestScores.map((guest, index) => (
-                        <div key={guest.id} className="flex items-center justify-between gap-2 p-2 rounded-lg bg-white/50">
-                          <div className="flex items-center gap-2 text-sm min-w-0">
-                            {guest.totalPoints ? (
-                              <>
-                                <CheckCircle className="w-4 h-4 text-green-500 flex-shrink-0" />
-                                <span className="text-green-700 truncate">
-                                  {guest.guestName}: {guest.totalPoints} pts
-                                  {guest.isVerified && ' (Verified)'}
-                                </span>
-                              </>
-                            ) : (
-                              <>
-                                <Clock className="w-4 h-4 text-yellow-500 flex-shrink-0" />
-                                <span className="text-yellow-700 truncate">{guest.guestName}: Not entered</span>
-                              </>
+                {/* Score Entry List */}
+                <div className="space-y-2">
+                  {/* Member Score Row */}
+                  <div className={`flex items-center justify-between gap-2 p-3 rounded-lg ${
+                    scorecard.memberScore?.totalPoints
+                      ? 'bg-green-50 border border-green-200'
+                      : 'bg-yellow-50 border border-yellow-200'
+                  }`}>
+                    <div className="flex items-center gap-2 min-w-0">
+                      {scorecard.memberScore?.totalPoints ? (
+                        <>
+                          <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
+                          <div className="min-w-0">
+                            <span className="text-sm font-medium text-green-800 block">
+                              Your score: {scorecard.memberScore.totalPoints} pts
+                            </span>
+                            {scorecard.memberScore.isVerified && (
+                              <span className="text-xs text-green-600">Verified by admin</span>
                             )}
                           </div>
-                          {!scorecard.isDeadlinePassed && (
-                            <Link href={`/member/scorecard/${scorecard.outingId}?guest=${index}&name=${encodeURIComponent(guest.guestName)}${guest.id.startsWith('guest-') ? '' : `&scoreId=${guest.id}`}`}>
-                              <Button
-                                size="sm"
-                                variant={guest.totalPoints ? 'outline' : 'default'}
-                                className={!guest.totalPoints ? 'bg-blue-600 hover:bg-blue-700' : ''}
-                              >
-                                {guest.totalPoints ? 'Edit' : 'Enter'}
-                              </Button>
-                            </Link>
-                          )}
-                        </div>
-                      ))}
+                        </>
+                      ) : (
+                        <>
+                          <Clock className="w-5 h-5 text-yellow-500 flex-shrink-0" />
+                          <span className="text-sm font-medium text-yellow-800">Your score: Not yet entered</span>
+                        </>
+                      )}
                     </div>
+                    {!scorecard.isDeadlinePassed && (
+                      <Link href={`/member/scorecard/${scorecard.outingId}`}>
+                        <Button
+                          size="sm"
+                          variant={scorecard.memberScore?.totalPoints ? 'outline' : 'default'}
+                          className={`h-10 px-4 ${!scorecard.memberScore?.totalPoints ? 'bg-green-600 hover:bg-green-700' : ''}`}
+                        >
+                          {scorecard.memberScore?.totalPoints ? 'Edit Scorecard' : 'Enter Scorecard'}
+                        </Button>
+                      </Link>
+                    )}
                   </div>
+
+                  {/* Guest Score Rows */}
+                  {scorecard.guestScores.map((guest, index) => (
+                    <div key={guest.id} className={`flex items-center justify-between gap-2 p-3 rounded-lg ${
+                      guest.totalPoints
+                        ? 'bg-green-50 border border-green-200'
+                        : 'bg-yellow-50 border border-yellow-200'
+                    }`}>
+                      <div className="flex items-center gap-2 min-w-0">
+                        {guest.totalPoints ? (
+                          <>
+                            <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
+                            <div className="min-w-0">
+                              <span className="text-sm font-medium text-green-800 block truncate">
+                                {guest.guestName}: {guest.totalPoints} pts
+                              </span>
+                              {guest.isVerified && (
+                                <span className="text-xs text-green-600">Verified by admin</span>
+                              )}
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <Clock className="w-5 h-5 text-yellow-500 flex-shrink-0" />
+                            <span className="text-sm font-medium text-yellow-800 truncate">{guest.guestName}: Not entered</span>
+                          </>
+                        )}
+                      </div>
+                      {!scorecard.isDeadlinePassed && (
+                        <Link href={`/member/scorecard/${scorecard.outingId}?guest=${index}&name=${encodeURIComponent(guest.guestName)}${guest.id.startsWith('guest-') ? '' : `&scoreId=${guest.id}`}`}>
+                          <Button
+                            size="sm"
+                            variant={guest.totalPoints ? 'outline' : 'default'}
+                            className={`h-10 px-4 ${!guest.totalPoints ? 'bg-blue-600 hover:bg-blue-700' : ''}`}
+                          >
+                            {guest.totalPoints ? 'Edit Scorecard' : 'Enter Scorecard'}
+                          </Button>
+                        </Link>
+                      )}
+                    </div>
+                  ))}
                 </div>
               </CardContent>
             </Card>

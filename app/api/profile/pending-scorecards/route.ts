@@ -116,6 +116,10 @@ export async function GET() {
         venue: outing.venue,
         courseName: outing.courseSetup?.tee.course.name || null,
         teeName: outing.courseSetup?.tee.name || null,
+        teeColour: outing.courseSetup?.tee.colour || null,
+        par: outing.courseSetup?.tee.par || null,
+        courseRating: outing.courseSetup?.tee.courseRating || null,
+        slopeRating: outing.courseSetup?.tee.slopeRating || null,
         memberEntryDeadline: outing.memberEntryDeadline?.toISOString() || null,
         isDeadlinePassed,
         memberScore: memberScore ? {

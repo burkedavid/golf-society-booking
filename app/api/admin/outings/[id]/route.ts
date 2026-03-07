@@ -32,11 +32,13 @@ export async function PUT(
       mealOrderingDeadline,
       guestsEnabled,
       allowMemberScoreEntry,
-      memberEntryDeadline
+      memberEntryDeadline,
+      showLiveLeaderboard,
+      scoresFinalized,
     } = body
 
     // Check if this is a partial update (only specific fields)
-    const isPartialUpdate = allowMemberScoreEntry !== undefined && name === undefined
+    const isPartialUpdate = (allowMemberScoreEntry !== undefined || showLiveLeaderboard !== undefined || scoresFinalized !== undefined) && name === undefined
 
     // Validate required fields for full updates
     if (!isPartialUpdate) {
@@ -78,8 +80,10 @@ export async function PUT(
       const updatedOuting = await prisma.outing.update({
         where: { id: id },
         data: {
-          allowMemberScoreEntry: allowMemberScoreEntry,
-          memberEntryDeadline: memberEntryDeadline ? new Date(memberEntryDeadline) : existingOuting.memberEntryDeadline
+          ...(allowMemberScoreEntry !== undefined && { allowMemberScoreEntry }),
+          ...(memberEntryDeadline && { memberEntryDeadline: new Date(memberEntryDeadline) }),
+          ...(showLiveLeaderboard !== undefined && { showLiveLeaderboard }),
+          ...(scoresFinalized !== undefined && { scoresFinalized: scoresFinalized ? new Date() : null }),
         }
       })
       return NextResponse.json({
@@ -106,7 +110,8 @@ export async function PUT(
         mealOrderingDeadline: parseDeadlineDate(mealOrderingDeadline),
         guestsEnabled: guestsEnabled !== undefined ? guestsEnabled : existingOuting.guestsEnabled,
         allowMemberScoreEntry: allowMemberScoreEntry !== undefined ? allowMemberScoreEntry : existingOuting.allowMemberScoreEntry,
-        memberEntryDeadline: parseDeadlineDate(memberEntryDeadline) || existingOuting.memberEntryDeadline
+        memberEntryDeadline: parseDeadlineDate(memberEntryDeadline) || existingOuting.memberEntryDeadline,
+        showLiveLeaderboard: showLiveLeaderboard !== undefined ? showLiveLeaderboard : existingOuting.showLiveLeaderboard
       }
     })
 

@@ -17,7 +17,6 @@ import {
 } from '@/components/ui/dialog'
 import {
   ArrowLeft,
-  Save,
   Loader2,
   Flag,
   AlertCircle,
@@ -56,6 +55,7 @@ interface ScorecardData {
     title: string
     date: string
     memberEntryDeadline: string | null
+    showLiveLeaderboard?: boolean
   }
   course: {
     name: string
@@ -105,9 +105,8 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   const isGuestEntry = guestIndex !== undefined && guestName !== undefined
   const router = useRouter()
   const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState(false)
+
   const [data, setData] = useState<ScorecardData | null>(null)
 
   // Local score state
@@ -117,7 +116,6 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   const [confirmClearDraft, setConfirmClearDraft] = useState(false)
   const [confirmResetCard, setConfirmResetCard] = useState(false)
   const [activeNine, setActiveNine] = useState<'front' | 'back'>('front')
-  const [autoSaveStatus, setAutoSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
 
   // Handicap confirmation state
   const [showHandicapConfirm, setShowHandicapConfirm] = useState(false)
@@ -126,9 +124,13 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   const [newHandicap, setNewHandicap] = useState('')
   const [confirmingHandicap, setConfirmingHandicap] = useState(false)
 
-  // Track which nines have been auto-saved to avoid repeated saves
-  const frontNineAutoSaved = useRef(false)
-  const backNineAutoSaved = useRef(false)
+  // Debounce timer for auto-save on every score change
+  const autoSaveTimer = useRef<NodeJS.Timeout | null>(null)
+  const isSavingRef = useRef(false)
+  // Track whether initial data load is complete (to avoid auto-saving on mount)
+  const initialLoadComplete = useRef(false)
+  // Stable ref to autoSave to avoid re-triggering the effect when version changes
+  const autoSaveRef = useRef<() => void>(() => {})
 
   // Refs for auto-advance functionality
   const inputRefs = useRef<(HTMLInputElement | null)[]>(Array(18).fill(null))
@@ -172,11 +174,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
           setScores(loadedScores)
           setVersion(json.score.version)
 
-          // Mark nines as already saved if they have scores
-          const frontComplete = loadedScores.slice(0, 9).filter((s: number | null) => s !== null).length === 9
-          const backComplete = loadedScores.slice(9, 18).filter((s: number | null) => s !== null).length === 9
-          if (frontComplete) frontNineAutoSaved.current = true
-          if (backComplete) backNineAutoSaved.current = true
+          // Scores loaded from server — no need to auto-save until user makes changes
         } else {
           // Check for draft in localStorage
           const draft = localStorage.getItem(draftKey)
@@ -194,6 +192,8 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
         setError(err.message)
       } finally {
         setLoading(false)
+        // Allow a tick for state to settle before enabling auto-save
+        setTimeout(() => { initialLoadComplete.current = true }, 100)
       }
     }
 
@@ -297,25 +297,28 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
     }
 
     // Auto-advance to next hole if a valid score or blob was entered
+    // Only advance if the next hole is empty — don't blank existing scores
     if (autoAdvance && holeIndex < 17) {
-      // If completing hole 9 (index 8), switch to back 9 tab
-      if (holeIndex === 8) {
-        setActiveNine('back')
-        // Scroll to top so hole 10 is visible
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-        setTimeout(() => {
-          inputRefs.current[9]?.focus()
-        }, 100)
-      } else {
-        setTimeout(() => {
-          const nextInput = inputRefs.current[holeIndex + 1]
-          if (nextInput) {
-            // Scroll the next hole into view so quick score buttons are visible
-            nextInput.scrollIntoView({ behavior: 'smooth', block: 'center' })
-            nextInput.focus()
-          }
-        }, 50)
-      }
+      // Read latest scores to check if next hole already has a score
+      // (uses updater form to access current state without adding scores to deps)
+      setScores(prev => {
+        if (prev[holeIndex + 1] !== null) return prev // Next hole filled — skip advance
+
+        if (holeIndex === 8) {
+          setActiveNine('back')
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+          setTimeout(() => inputRefs.current[9]?.focus(), 100)
+        } else {
+          setTimeout(() => {
+            const nextInput = inputRefs.current[holeIndex + 1]
+            if (nextInput) {
+              nextInput.scrollIntoView({ behavior: 'smooth', block: 'center' })
+              nextInput.focus()
+            }
+          }, 50)
+        }
+        return prev // Don't modify scores — just reading
+      })
     }
   }, [])
 
@@ -376,8 +379,8 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   // Auto-save function (doesn't redirect)
   const autoSave = useCallback(async () => {
     if (!data || data.score?.isVerified) return
-
-    setAutoSaveStatus('saving')
+    if (isSavingRef.current) return // Prevent overlapping saves
+    isSavingRef.current = true
 
     try {
       let url = `/api/outings/${outingId}/scorecard`
@@ -409,6 +412,25 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
       })
 
       const json = await response.json()
+
+      if (response.status === 409) {
+        // Version conflict — fetch latest version and retry once
+        console.log('Auto-save version conflict, refetching...')
+        try {
+          let refetchUrl = `/api/outings/${outingId}/scorecard`
+          if (scoreId) refetchUrl += `?scoreId=${scoreId}`
+          const refetch = await fetch(refetchUrl)
+          if (refetch.ok) {
+            const latest = await refetch.json()
+            if (latest.score?.version) {
+              setVersion(latest.score.version)
+            }
+          }
+        } catch {
+          // Ignore refetch errors
+        }
+        return
+      }
 
       if (!response.ok) {
         throw new Error(json.error || 'Failed to auto-save')
@@ -423,104 +445,37 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
         setVersion(json.score.version)
       }
 
-      setAutoSaveStatus('saved')
-
-      // Clear saved status after 2 seconds
-      setTimeout(() => {
-        setAutoSaveStatus('idle')
-      }, 2000)
-
     } catch (err: any) {
       console.error('Auto-save failed:', err)
-      setAutoSaveStatus('error')
-      setTimeout(() => {
-        setAutoSaveStatus('idle')
-      }, 3000)
+    } finally {
+      isSavingRef.current = false
     }
   }, [data, outingId, scoreId, scores, version, getCompletedHoles, isGuestEntry, guestName, guestIndex, draftKey])
 
-  // Watch for completion of each nine and auto-save
+  // Keep autoSave ref in sync (avoids re-triggering effect when version changes)
   useEffect(() => {
-    if (!data || data.score?.isVerified) return
+    autoSaveRef.current = autoSave
+  }, [autoSave])
 
-    const frontNineComplete = getFrontNineCompleted() === 9
-    const backNineComplete = getBackNineCompleted() === 9
+  // Auto-save on every score change (debounced 1.5s)
+  // Only depends on `scores` — uses ref for autoSave to avoid version-change loops
+  useEffect(() => {
+    if (!initialLoadComplete.current) return
 
-    // Auto-save when front 9 is completed (and hasn't been auto-saved yet)
-    if (frontNineComplete && !frontNineAutoSaved.current) {
-      frontNineAutoSaved.current = true
-      autoSave()
+    if (autoSaveTimer.current) {
+      clearTimeout(autoSaveTimer.current)
     }
+    autoSaveTimer.current = setTimeout(() => {
+      autoSaveRef.current()
+    }, 1500)
 
-    // Auto-save when back 9 is completed (and hasn't been auto-saved yet)
-    if (backNineComplete && !backNineAutoSaved.current) {
-      backNineAutoSaved.current = true
-      autoSave()
+    return () => {
+      if (autoSaveTimer.current) {
+        clearTimeout(autoSaveTimer.current)
+      }
     }
-  }, [getFrontNineCompleted, getBackNineCompleted, autoSave, data])
-
-  const saveScorecard = async () => {
-    if (!data) return
-    setSaving(true)
-    setError(null)
-
-    try {
-      // Build URL with scoreId if editing existing
-      let url = `/api/outings/${outingId}/scorecard`
-      if (scoreId) {
-        url += `?scoreId=${scoreId}`
-      }
-
-      const holes = scores.map((grossScore, index) => ({
-        holeNumber: index + 1,
-        grossScore
-      }))
-
-      // Include guest info if entering a guest score
-      const requestBody: any = {
-        holes,
-        version,
-        isComplete: getCompletedHoles() === 18
-      }
-
-      if (isGuestEntry) {
-        requestBody.isGuest = true
-        requestBody.guestName = guestName
-        requestBody.guestIndex = guestIndex
-      }
-
-      const response = await fetch(url, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody)
-      })
-
-      const json = await response.json()
-
-      if (!response.ok) {
-        throw new Error(json.error || 'Failed to save scorecard')
-      }
-
-      // Clear draft on successful save
-      localStorage.removeItem(draftKey)
-      setHasDraft(false)
-      setSuccess(true)
-
-      // Update version for optimistic locking
-      if (json.score?.version) {
-        setVersion(json.score.version)
-      }
-
-      // Redirect after short delay
-      setTimeout(() => {
-        router.push('/member/my-golf')
-      }, 1500)
-    } catch (err: any) {
-      setError(err.message)
-    } finally {
-      setSaving(false)
-    }
-  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scores])
 
   const clearDraft = () => {
     localStorage.removeItem(draftKey)
@@ -529,17 +484,26 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
     setConfirmClearDraft(false)
   }
 
-  const resetScorecard = () => {
-    // Clear all scores and local draft
+  const resetScorecard = async () => {
+    // Clear local state first
     localStorage.removeItem(draftKey)
     setScores(Array(18).fill(null))
     setHasDraft(false)
     setConfirmResetCard(false)
     setActiveNine('front')
-    // Reset auto-save tracking
-    frontNineAutoSaved.current = false
-    backNineAutoSaved.current = false
-    setAutoSaveStatus('idle')
+    // Also clear from database so admin leaderboard updates
+    try {
+      const url = scoreId
+        ? `/api/outings/${outingId}/scorecard?scoreId=${scoreId}`
+        : `/api/outings/${outingId}/scorecard`
+      const res = await fetch(url, { method: 'DELETE' })
+      if (res.ok) {
+        const json = await res.json()
+        if (json.version) setVersion(json.version)
+      }
+    } catch {
+      // Local state already cleared, DB error is non-critical
+    }
   }
 
   if (loading) {
@@ -678,12 +642,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
           </div>
         )}
 
-        {success && (
-          <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-4 flex items-center gap-2">
-            <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
-            <p className="text-green-700 text-sm">Scorecard saved successfully!</p>
-          </div>
-        )}
+
 
         {/* Score Summary - Sticky Header */}
         <div className="sticky top-0 z-10 bg-white -mx-4 px-4 py-2 border-b border-gray-100 shadow-sm">
@@ -699,33 +658,6 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                   <p className="text-lg font-semibold text-green-800">{getCompletedHoles()} / 18</p>
                 </div>
               </div>
-              {/* Auto-save status indicator */}
-              {autoSaveStatus !== 'idle' && (
-                <div className={`mt-2 flex items-center justify-center gap-2 py-1.5 rounded-md text-xs font-medium ${
-                  autoSaveStatus === 'saving' ? 'bg-blue-100 text-blue-700' :
-                  autoSaveStatus === 'saved' ? 'bg-green-200 text-green-800' :
-                  'bg-red-100 text-red-700'
-                }`}>
-                  {autoSaveStatus === 'saving' && (
-                    <>
-                      <Loader2 className="w-3 h-3 animate-spin" />
-                      Auto-saving...
-                    </>
-                  )}
-                  {autoSaveStatus === 'saved' && (
-                    <>
-                      <CheckCircle className="w-3 h-3" />
-                      Saved automatically
-                    </>
-                  )}
-                  {autoSaveStatus === 'error' && (
-                    <>
-                      <AlertCircle className="w-3 h-3" />
-                      Auto-save failed
-                    </>
-                  )}
-                </div>
-              )}
             </CardContent>
           </Card>
           {/* Subtle reset option - only show when editable and has scores */}
@@ -757,7 +689,10 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
               }`}
             >
               <div className="flex items-center justify-between">
-                <span>Front 9</span>
+                <div>
+                  <span>Front 9</span>
+                  <span className="block text-[10px] opacity-70 font-normal">Holes 1-9</span>
+                </div>
                 <span className="text-xs opacity-80">
                   {getFrontNineCompleted()}/9 • {getFrontNinePoints()} pts
                 </span>
@@ -773,7 +708,10 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
               }`}
             >
               <div className="flex items-center justify-between">
-                <span>Back 9</span>
+                <div>
+                  <span>Back 9</span>
+                  <span className="block text-[10px] opacity-70 font-normal">Holes 10-18</span>
+                </div>
                 <span className="text-xs opacity-80">
                   {getBackNineCompleted()}/9 • {getBackNinePoints()} pts
                 </span>
@@ -845,27 +783,16 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
         </div>
       </div>
 
-      {/* Fixed Save Button - positioned above bottom nav (h-16) */}
-      {isEditable && (
+      {/* Fixed bottom bar - View Leaderboard when available */}
+      {data.outing.showLiveLeaderboard && (
         <div className="fixed bottom-16 left-0 right-0 bg-white border-t p-4 shadow-lg z-40 sm:bottom-0">
           <div className="max-w-lg mx-auto">
-            <Button
-              className={`w-full h-12 text-lg ${isGuestEntry ? 'bg-blue-600 hover:bg-blue-700' : 'bg-green-600 hover:bg-green-700'}`}
-              onClick={saveScorecard}
-              disabled={saving || getCompletedHoles() === 0}
-            >
-              {saving ? (
-                <>
-                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save className="w-5 h-5 mr-2" />
-                  Save {isGuestEntry ? `${guestName}'s` : ''} Scorecard ({getTotalPoints()} pts)
-                </>
-              )}
-            </Button>
+            <Link href={`/outings/${outingId}/leaderboard`}>
+              <Button className="w-full h-12 text-base font-semibold bg-green-600 hover:bg-green-700">
+                <Trophy className="w-5 h-5 mr-2" />
+                View Leaderboard
+              </Button>
+            </Link>
           </div>
         </div>
       )}
@@ -914,7 +841,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
       <Dialog open={showHandicapConfirm} onOpenChange={() => {}}>
         <DialogContent className="sm:max-w-md p-0 overflow-hidden">
           <DialogTitle className="sr-only">
-            {showHandicapEdit ? 'Update Your Handicap' : 'Confirm Your Handicap'}
+            {showHandicapEdit ? 'Update Your Handicap' : 'Is This Your Handicap?'}
           </DialogTitle>
           {!showHandicapEdit ? (
             <>
@@ -925,8 +852,8 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                     <Flag className="h-6 w-6" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold">Confirm Your Handicap</h2>
-                    <p className="text-green-100 text-sm">Before entering your scores</p>
+                    <h2 className="text-xl font-bold">Is This Your Handicap?</h2>
+                    <p className="text-green-100 text-sm">Check this before you start</p>
                   </div>
                 </div>
               </div>
@@ -1007,7 +934,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
                     disabled={confirmingHandicap}
                     className="w-full h-14 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-base font-medium flex items-center justify-center disabled:opacity-50"
                   >
-                    No, It&apos;s Changed
+                    My Handicap Has Changed
                   </button>
                 </div>
               </div>
@@ -1128,6 +1055,7 @@ function HoleRow({
   inputRef
 }: HoleRowProps) {
   const pointsDisplay = getPointsDisplay(points)
+  const localInputRef = useRef<HTMLInputElement | null>(null)
   // Track editing state for mobile keyboard - clear field on focus, restore on blur if unchanged
   const [isEditing, setIsEditing] = useState(false)
   const [editValue, setEditValue] = useState('')
@@ -1148,6 +1076,12 @@ function HoleRow({
     if (disabled) return
     setIsEditing(false)
     onChange('blob', true)
+  }
+
+  // Handle "more" button — focus the input for manual entry of higher scores
+  const handleMore = () => {
+    if (disabled) return
+    localInputRef.current?.focus()
   }
 
   // On focus: clear field for fresh input (select() doesn't work reliably on mobile)
@@ -1232,7 +1166,7 @@ function HoleRow({
             </button>
           ) : (
             <input
-              ref={inputRef}
+              ref={(el) => { localInputRef.current = el; inputRef(el) }}
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
@@ -1261,7 +1195,7 @@ function HoleRow({
       </div>
 
       {/* Quick Score Buttons - neutral colors, result card shows the Stableford color */}
-      {!disabled && grossScore === null && (
+      {!disabled && (
         <div className="mt-2">
           <div className="flex gap-1.5 justify-center">
             {quickScores.map(score => (
@@ -1269,22 +1203,39 @@ function HoleRow({
                 key={score}
                 type="button"
                 onClick={() => handleQuickScore(score)}
-                className="w-10 h-9 rounded-md text-sm font-medium border transition-colors bg-white border-gray-300 text-gray-800 hover:bg-gray-100 active:bg-gray-200"
+                className={`w-10 h-9 rounded-md text-sm font-medium border transition-colors ${
+                  !isBlob && grossScore === score
+                    ? 'ring-2 ring-green-500 bg-green-100 border-green-400 text-green-800'
+                    : 'bg-white border-gray-300 text-gray-800 hover:bg-gray-100 active:bg-gray-200'
+                }`}
               >
                 {score}
               </button>
             ))}
+            {/* "Other" button — tap to type a higher score */}
+            <button
+              type="button"
+              onClick={handleMore}
+              className="w-10 h-9 rounded-md text-[10px] font-semibold border bg-blue-50 border-blue-300 text-blue-700 hover:bg-blue-100 active:bg-blue-200 transition-colors leading-tight"
+              title="Tap to enter a different score"
+            >
+              Other
+            </button>
             {/* Blob button - picked up / no score */}
             <button
               type="button"
               onClick={handleBlob}
-              className="w-10 h-9 rounded-md text-sm font-medium border transition-colors bg-slate-100 border-slate-300 text-slate-500 hover:bg-slate-200 active:bg-slate-300"
-              title="Blob - picked up"
+              className={`w-10 h-9 rounded-md text-sm font-medium border transition-colors ${
+                isBlob
+                  ? 'ring-2 ring-green-500 bg-green-100 border-green-400 text-green-800'
+                  : 'bg-slate-100 border-slate-300 text-slate-500 hover:bg-slate-200 active:bg-slate-300'
+              }`}
+              title="Picked up / no score"
             >
-              ✕
+              <span>✕</span>
+              <span className="text-[10px] block leading-none mt-0.5">N/S</span>
             </button>
           </div>
-          <p className="text-[10px] text-gray-400 text-center mt-1">or tap score above to type</p>
         </div>
       )}
     </div>
