@@ -126,6 +126,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [confirmWithdraw, setConfirmWithdraw] = useState(false)
+  const [navigating, setNavigating] = useState(false)
 
   // Handicap confirmation state
   const [showHandicapConfirm, setShowHandicapConfirm] = useState(false)
@@ -140,7 +141,19 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   // Track whether initial data load is complete (to avoid auto-saving on mount)
   const initialLoadComplete = useRef(false)
   // Stable ref to autoSave to avoid re-triggering the effect when version changes
-  const autoSaveRef = useRef<() => void>(() => {})
+  const autoSaveRef = useRef<() => Promise<void>>(async () => {})
+  // Always-current scores ref so saves never use stale closures
+  const scoresRef = useRef<(number | null)[]>(Array(18).fill(null))
+  // Queue: if a save is in progress when another is requested, run it after
+  const saveQueuedRef = useRef(false)
+  // Track dirty state (unsaved changes exist)
+  const [isDirty, setIsDirty] = useState(false)
+  // Track version in a ref too (for save function to always read latest)
+  const versionRef = useRef(0)
+
+  // Keep refs in sync with state
+  useEffect(() => { scoresRef.current = scores }, [scores])
+  useEffect(() => { versionRef.current = version }, [version])
 
   // Refs for auto-advance functionality
   const inputRefs = useRef<(HTMLInputElement | null)[]>(Array(18).fill(null))
@@ -404,10 +417,15 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
     return scores.slice(9, 18).filter(s => s !== null).length
   }, [scores])
 
-  // Auto-save function (doesn't redirect)
-  const autoSave = useCallback(async () => {
+  // Core save function — reads from refs so it ALWAYS has the latest scores
+  // Returns a promise that resolves when the save completes
+  const doSave = useCallback(async (): Promise<void> => {
     if (!data || data.score?.isVerified || isSubmitted) return
-    if (isSavingRef.current) return // Prevent overlapping saves
+    if (isSavingRef.current) {
+      // Another save is in progress — queue this one to run after
+      saveQueuedRef.current = true
+      return
+    }
     isSavingRef.current = true
 
     try {
@@ -416,15 +434,21 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
         url += `?scoreId=${scoreId}`
       }
 
-      const holes = scores.map((grossScore, index) => ({
+      // Read from refs — always the latest values
+      const currentScores = scoresRef.current
+      const currentVersion = versionRef.current
+
+      const holes = currentScores.map((grossScore, index) => ({
         holeNumber: index + 1,
         grossScore
       }))
 
+      const completedCount = currentScores.filter(s => s !== null).length
+
       const requestBody: any = {
         holes,
-        version,
-        isComplete: getCompletedHoles() === 18
+        version: currentVersion,
+        isComplete: completedCount === 18
       }
 
       if (isGuestEntry) {
@@ -464,9 +488,10 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
         throw new Error(json.error || 'Failed to auto-save')
       }
 
-      // Clear draft on successful save
+      // Clear draft and dirty state on successful save
       localStorage.removeItem(draftKey)
       setHasDraft(false)
+      setIsDirty(false)
 
       // Update version for optimistic locking
       if (json.score?.version) {
@@ -477,25 +502,52 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
       console.error('Auto-save failed:', err)
     } finally {
       isSavingRef.current = false
+      // If another save was queued while we were saving, run it now
+      if (saveQueuedRef.current) {
+        saveQueuedRef.current = false
+        doSave()
+      }
     }
-  }, [data, outingId, scoreId, scores, version, getCompletedHoles, isGuestEntry, guestName, guestIndex, draftKey, isSubmitted])
+  }, [data, outingId, scoreId, isGuestEntry, guestName, guestIndex, draftKey, isSubmitted])
 
   // Keep autoSave ref in sync (avoids re-triggering effect when version changes)
   useEffect(() => {
-    autoSaveRef.current = autoSave
-  }, [autoSave])
+    autoSaveRef.current = doSave
+  }, [doSave])
 
-  // Auto-save on every score change (debounced 1.5s)
+  // Flush: cancel any pending debounce and save immediately
+  // Returns a promise that resolves when the save is complete
+  const flushSave = useCallback(async () => {
+    if (autoSaveTimer.current) {
+      clearTimeout(autoSaveTimer.current)
+      autoSaveTimer.current = null
+    }
+    // If a save is already in progress, wait for it + any queued save
+    if (isSavingRef.current) {
+      saveQueuedRef.current = true
+      // Poll until save completes (short intervals, bounded)
+      for (let i = 0; i < 50; i++) {
+        await new Promise(r => setTimeout(r, 100))
+        if (!isSavingRef.current) break
+      }
+      return
+    }
+    await autoSaveRef.current()
+  }, [])
+
+  // Auto-save on every score change (debounced 800ms — fast enough for mobile)
   // Only depends on `scores` — uses ref for autoSave to avoid version-change loops
   useEffect(() => {
     if (!initialLoadComplete.current) return
+
+    setIsDirty(true)
 
     if (autoSaveTimer.current) {
       clearTimeout(autoSaveTimer.current)
     }
     autoSaveTimer.current = setTimeout(() => {
       autoSaveRef.current()
-    }, 1500)
+    }, 800)
 
     return () => {
       if (autoSaveTimer.current) {
@@ -504,6 +556,68 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scores])
+
+  // Save on visibility change (user switches tabs / locks phone) and beforeunload
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden' && isDirty) {
+        // Cancel debounce and save immediately
+        if (autoSaveTimer.current) {
+          clearTimeout(autoSaveTimer.current)
+          autoSaveTimer.current = null
+        }
+        autoSaveRef.current()
+      }
+    }
+
+    const handleBeforeUnload = () => {
+      if (isDirty) {
+        if (autoSaveTimer.current) {
+          clearTimeout(autoSaveTimer.current)
+          autoSaveTimer.current = null
+        }
+        // Use fetch with keepalive as last resort for page unload
+        // keepalive allows the request to outlive the page
+        const currentScores = scoresRef.current
+        const currentVersion = versionRef.current
+        const holes = currentScores.map((grossScore, index) => ({
+          holeNumber: index + 1,
+          grossScore
+        }))
+        const completedCount = currentScores.filter(s => s !== null).length
+        const body: any = {
+          holes,
+          version: currentVersion,
+          isComplete: completedCount === 18
+        }
+        if (isGuestEntry) {
+          body.isGuest = true
+          body.guestName = guestName
+          body.guestIndex = guestIndex
+        }
+        let url = `/api/outings/${outingId}/scorecard`
+        if (scoreId) url += `?scoreId=${scoreId}`
+        try {
+          fetch(url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+            keepalive: true,
+          })
+        } catch {
+          // Best-effort — if this fails, localStorage draft is the backup
+        }
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    window.addEventListener('beforeunload', handleBeforeUnload)
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+    }
+  }, [isDirty, outingId, scoreId, isGuestEntry, guestName, guestIndex])
 
   const clearDraft = () => {
     localStorage.removeItem(draftKey)
@@ -640,11 +754,17 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
       <div className={`shadow-xl ${isGuestEntry ? 'bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-800' : 'bg-gradient-to-r from-green-800 via-green-700 to-emerald-800'}`}>
         <div className="max-w-lg mx-auto px-4 py-4">
           <div className="flex items-center gap-3">
-            <Link href="/member/my-golf">
-              <Button variant="ghost" size="icon" className={`text-white ${isGuestEntry ? 'hover:bg-blue-700' : 'hover:bg-green-700'}`}>
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-            </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              className={`text-white ${isGuestEntry ? 'hover:bg-blue-700' : 'hover:bg-green-700'}`}
+              onClick={async () => {
+                await flushSave()
+                router.push('/member/my-golf')
+              }}
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
             <div className="flex-1">
               <h1 className="text-lg font-bold text-white truncate">{data.outing.title}</h1>
               <div className="flex items-center gap-2">
@@ -719,6 +839,14 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
           <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-4 flex items-center gap-2">
             <Lock className="w-5 h-5 text-green-600 flex-shrink-0" />
             <p className="text-green-700 text-sm font-medium">Card Submitted — scores are locked</p>
+          </div>
+        )}
+
+        {/* Save status indicator */}
+        {isEditable && isDirty && (
+          <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4 flex items-center gap-2">
+            <Loader2 className="w-4 h-4 text-amber-600 animate-spin flex-shrink-0" />
+            <p className="text-amber-700 text-xs">Saving...</p>
           </div>
         )}
 
@@ -925,17 +1053,34 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
             </Button>
           )}
 
-          {/* View Leaderboard */}
+          {/* View Leaderboard — saves all pending scores first */}
           {data.outing.showLiveLeaderboard && (
-            <Link href={`/outings/${outingId}/leaderboard`}>
-              <Button
-                variant={isSubmitted ? 'default' : 'outline'}
-                className={`w-full h-12 text-base font-semibold ${isSubmitted ? 'bg-green-600 hover:bg-green-700' : ''}`}
-              >
-                <Trophy className="w-5 h-5 mr-2" />
-                View Leaderboard
-              </Button>
-            </Link>
+            <Button
+              variant={isSubmitted ? 'default' : 'outline'}
+              className={`w-full h-12 text-base font-semibold ${isSubmitted ? 'bg-green-600 hover:bg-green-700' : ''}`}
+              disabled={navigating}
+              onClick={async () => {
+                setNavigating(true)
+                try {
+                  await flushSave()
+                } catch {
+                  // Navigate anyway — scores are in localStorage draft
+                }
+                router.push(`/outings/${outingId}/leaderboard`)
+              }}
+            >
+              {navigating ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Saving &amp; Loading...
+                </>
+              ) : (
+                <>
+                  <Trophy className="w-5 h-5 mr-2" />
+                  View Leaderboard
+                </>
+              )}
+            </Button>
           )}
         </div>
       </div>
