@@ -652,6 +652,9 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
     setSubmitting(true)
     setError(null)
     try {
+      // Flush any pending auto-save before submitting
+      await flushSave()
+
       const url = scoreId
         ? `/api/outings/${outingId}/scorecard?scoreId=${scoreId}`
         : `/api/outings/${outingId}/scorecard`
@@ -1397,6 +1400,10 @@ function HoleRow({
   const handleMore = () => {
     if (disabled) return
     localInputRef.current?.focus()
+    // Scroll input into view above the keyboard on mobile
+    setTimeout(() => {
+      localInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 300)
   }
 
   // On focus: clear field for fresh input (select() doesn't work reliably on mobile)
@@ -1404,6 +1411,10 @@ function HoleRow({
     previousValueRef.current = grossScore
     setEditValue('')
     setIsEditing(true)
+    // Scroll input above keyboard on mobile
+    setTimeout(() => {
+      localInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 300)
   }
 
   // On blur: commit the value or restore previous if empty

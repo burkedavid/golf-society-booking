@@ -60,9 +60,9 @@ async function main() {
   })
   console.log('✅ Admin user created')
 
-  // Create 30 test members (testmember1-30@test.com)
+  // Create 60 test members (testmember1-60@test.com)
   const testMembers = []
-  for (let i = 1; i <= 30; i++) {
+  for (let i = 1; i <= 60; i++) {
     const memberName = `Test Member ${i}`
     const memberNumber = `IGS${String(i).padStart(3, '0')}`
     const member = await prisma.user.upsert({
@@ -80,7 +80,7 @@ async function main() {
     })
     testMembers.push(member)
   }
-  console.log('✅ 30 test members created (testmember1-30@test.com)')
+  console.log('✅ 60 test members created (testmember1-60@test.com)')
 
   // Create demo member (Seamus)
   const seamusName = "Seamus O'Connor"
@@ -159,8 +159,8 @@ async function main() {
   console.log('========================================\n')
   console.log('👤 Admin User:')
   console.log('   admin@irishgolfsocietyscotland.com (password from E2E_ADMIN_PASSWORD)\n')
-  console.log('👥 Test Members (30):')
-  console.log('   testmember1@test.com through testmember30@test.com')
+  console.log('👥 Test Members (60):')
+  console.log('   testmember1@test.com through testmember60@test.com')
   console.log('   Password from E2E_TEST_PASSWORD env var\n')
   console.log('👤 Demo Member:')
   console.log('   seamus@email.com (password from E2E_MEMBER_PASSWORD)\n')

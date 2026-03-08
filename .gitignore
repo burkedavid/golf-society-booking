@@ -17,6 +17,9 @@ dist/
 # Docs (internal notes, audits, plans)
 docs/
 
+# Specs (internal analysis, plans)
+specs/
+
 # Database
 *.db
 *.sqlite

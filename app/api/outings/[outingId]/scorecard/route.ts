@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { prisma } from '@/lib/db'
+import { prisma, upsertHoleScores } from '@/lib/db'
 import { parseJsonBody, isErrorResponse } from '@/lib/api-utils'
 import { z } from 'zod'
 import {
@@ -451,17 +451,8 @@ export async function PUT(
           }
         })
 
-        // Delete existing hole scores and recreate
-        await tx.holeScore.deleteMany({
-          where: { scoreId: score.id }
-        })
-
-        await tx.holeScore.createMany({
-          data: calculatedHoles.map(hole => ({
-            scoreId: score.id,
-            ...hole,
-          }))
-        })
+        // Upsert hole scores — no delete window, less lock contention
+        await upsertHoleScores(tx, score.id, calculatedHoles)
 
         return updated
       } else {

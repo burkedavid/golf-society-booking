@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { prisma } from '@/lib/db'
+import { prisma, upsertHoleScores } from '@/lib/db'
 import { z } from 'zod'
 import {
   calculateStrokesReceived,
@@ -262,8 +262,7 @@ export async function POST(
           }
         })
 
-        // Delete existing hole scores and recreate
-        await tx.holeScore.deleteMany({ where: { scoreId } })
+        await upsertHoleScores(tx, scoreId, calculatedHoles)
       } else {
         // Create new score
         score = await tx.score.create({
@@ -285,13 +284,8 @@ export async function POST(
         })
       }
 
-      // Create hole scores
-      await tx.holeScore.createMany({
-        data: calculatedHoles.map(hole => ({
-          scoreId: score.id,
-          ...hole,
-        }))
-      })
+      // Upsert hole scores — createMany for new, upsert for existing
+      await upsertHoleScores(tx, score.id, calculatedHoles)
 
       return score
     })
