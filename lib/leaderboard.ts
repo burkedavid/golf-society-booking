@@ -229,8 +229,8 @@ export function buildLeaderboard(scores: ScoreData[]): LeaderboardEntry[] {
   const sorted = sortScoresForLeaderboard(scores)
   const leaderboard = calculatePositions(sorted)
 
-  // Add DNS players at the end
-  const dnsPlayers = scores.filter(s => s.didNotPlay)
+  // Add DNS players at the end, sorted by name for stable ordering
+  const dnsPlayers = scores.filter(s => s.didNotPlay).sort((a, b) => a.playerName.localeCompare(b.playerName))
   dnsPlayers.forEach(score => {
     leaderboard.push({
       ...score,

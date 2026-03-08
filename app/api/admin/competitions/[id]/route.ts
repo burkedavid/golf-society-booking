@@ -227,6 +227,13 @@ export async function DELETE(
       return NextResponse.json({ error: 'Competition not found' }, { status: 404 })
     }
 
+    // Prevent deletion of competitions with active matches
+    if (competition.status === 'in_progress' || competition.status === 'completed') {
+      return NextResponse.json({
+        error: `Cannot delete a competition that is ${competition.status.replace('_', ' ')}. Archive it instead.`
+      }, { status: 400 })
+    }
+
     // Delete competition (cascade will handle entries and matches)
     await prisma.competition.delete({
       where: { id }

@@ -1,7 +1,7 @@
 # Codebase Defect Analysis
 
-**Last Updated:** January 2026
-**Total Issues:** 28 (6 fixed, 1 false positive, 21 remaining)
+**Last Updated:** March 2026
+**Total Issues:** 38 (15 fixed, 1 false positive, 22 remaining)
 
 ---
 
@@ -9,11 +9,11 @@
 
 | Priority | Count | Status |
 |----------|-------|--------|
-| Critical | 2 | Remaining |
-| High | 6 | Remaining |
-| Medium | 8 | Remaining |
-| Low | 6 | Remaining |
-| Fixed | 5 | Done |
+| Critical | 0 | — |
+| High | 7 | Remaining |
+| Medium | 11 | Remaining |
+| Low | 4 | Remaining |
+| Fixed | 15 | Done |
 | False Positive | 1 | Verified OK |
 
 ---
@@ -37,7 +37,47 @@
 **Fix:** Added validation to prevent guests winning podium when not eligible, and members being assigned "Best Guest".
 
 ### ~~Incomplete Authorization Checks~~ - VERIFIED OK (False Positive)
-All 37 `/api/admin/*` routes have proper role checks. Authorization uses two `if` statements (session check, then role check).
+All admin `/api/admin/*` routes have proper role checks. Authorization uses two `if` statements (session check, then role check).
+
+### ~~Race Condition in Admin Booking Capacity Check~~ - FIXED
+**File:** `app/api/admin/bookings/create-for-member/route.ts`
+**Fix:** Capacity check and booking creation now wrapped in `$transaction`.
+
+### ~~Race Condition in Member Number Generation~~ - FIXED
+**File:** `app/api/admin/members/route.ts`
+**Fix:** Now extracts numeric portion with `parseInt()` and compares as integers inside a transaction. Same fix applied to `app/api/auth/register/route.ts`.
+
+### ~~Non-Unique Payment References~~ - FIXED
+**File:** `app/api/bookings/route.ts`
+**Fix:** Payment references now include last 3 digits of member number for uniqueness (e.g., `OSUL-GO-0315-042`).
+
+### ~~Password Reset Minimum Length Inconsistency~~ - FIXED
+**Files:** Multiple auth routes
+**Fix:** All password routes now consistently enforce 8-character minimum.
+
+### ~~Missing Database Indexes~~ - FIXED
+**File:** `prisma/schema.prisma`
+**Fix:** Added `@@index([userId])`, `@@index([outingId])`, `@@index([paymentStatus])` on Booking model and composite indexes on Score model.
+
+### ~~Email Normalization Missing in Sign-In and Registration~~ - FIXED
+**Files:** `lib/auth.ts:79`, `app/api/auth/register/route.ts:115`
+**Fix:** Added `.toLowerCase()` to email before DB lookup in sign-in and before storing in registration.
+
+### ~~DNS Players Have Unstable Ordering~~ - FIXED
+**File:** `lib/leaderboard.ts:233`
+**Fix:** DNS players now sorted by `playerName.localeCompare()` before appending to leaderboard.
+
+### ~~Prize Assignment Accepts Scores From Different Outings~~ - FIXED
+**File:** `app/api/admin/outings/[id]/prizes/route.ts:60-61`
+**Fix:** Added `outingId` to `findMany` where clause and count validation to reject cross-outing score IDs.
+
+### ~~Admin Scorecard Route Missing Finalization Check~~ - FIXED
+**Files:** `app/api/admin/outings/[id]/scorecard/route.ts:195`, `app/api/admin/outings/[id]/scorecard/[scoreId]/route.ts:69`
+**Fix:** Added `scoresFinalized` guard to both scorecard create/update and edit routes.
+
+### ~~Competition Can Be Deleted While In Progress~~ - FIXED
+**File:** `app/api/admin/competitions/[id]/route.ts:230-235`
+**Fix:** Added status check blocking deletion of `in_progress` or `completed` competitions.
 
 ---
 
@@ -45,90 +85,62 @@ All 37 `/api/admin/*` routes have proper role checks. Authorization uses two `if
 
 ---
 
-### 1. Race Condition in Admin Booking Capacity Check
-**Priority:** CRITICAL | **File:** `app/api/admin/bookings/create-for-member/route.ts:77-82`
+### 1. Match Result Overwrite Race Condition
+**Priority:** HIGH | **File:** `app/api/matchplay/[id]/matches/[matchId]/route.ts:57-146`
 
-The admin booking creation endpoint checks capacity using `count()` but does not use a transaction. Two simultaneous requests could both pass the capacity check and create bookings, exceeding capacity.
+The match status check (`status !== 'ready' && status !== 'in_progress'`) is done outside the transaction. Two simultaneous result submissions can both pass this check. The transaction then overwrites the winnerId and tries to advance the winner to the next round.
 
-**Impact:** Outing capacity can be exceeded through race conditions.
+**Exploit:** Player A and Player B both submit results claiming different winners. Both pass the status check. Both transactions execute — the second overwrites the first, but the first may have already advanced the wrong player.
 
-**Fix:** Wrap capacity check and booking creation in `$transaction`.
+**Impact:** Bracket corruption — wrong player advanced, or both players advanced to next round.
 
----
-
-### 2. Race Condition in Member Number Generation
-**Priority:** CRITICAL | **File:** `app/api/admin/members/route.ts:99-122`
-
-Member number generation has two problems:
-1. **Lexicographic sorting**: `IGS9` sorts AFTER `IGS10` in string comparison
-2. **Race condition**: Between finding last member and creating new one, another request could create the same number
-
-**Impact:** Two members could end up with same member number.
-
-**Fix:** Extract numeric portion and compare as integers, or use database sequence with retry logic.
+**Fix:** Move the status check inside the transaction and use `findFirst` with `status: { in: ['ready', 'in_progress'] }` as a guard.
 
 ---
 
-### 3. Non-Unique Payment References
-**Priority:** HIGH | **File:** `app/api/bookings/route.ts:172-192`
+### 2. Course Setup Changeable After Scores Exist
+**Priority:** HIGH | **File:** `components/scores-tab.tsx:279-283`, course setup API
 
-Payment reference format can produce duplicates:
-- Members IGS001 and IGS101 both produce "001" suffix
-- Same surname + same event + same date = collision
+An admin can change the course setup (par values, stroke indexes, slope rating) after scores have been entered. All existing scores were calculated using the original course data and become mathematically inconsistent.
 
-**Impact:** Cannot distinguish payments from different members with identical references.
+**Impact:** Complete invalidation of stored scoring data. Playing handicaps and Stableford points calculated from old course data don't match the new setup.
 
-**Fix:** Include booking ID (last 4 chars of CUID) in reference for uniqueness.
+**Fix:** Prevent course setup changes if any scores exist for the outing.
 
 ---
 
-### 4. Competition Entry Race Condition
+### 3. Competition Entry Race Condition
 **Priority:** HIGH | **File:** `app/api/matchplay/[id]/enter/route.ts:54-76`
 
-Entry limit check and entry creation are not in a transaction. Two concurrent requests could both pass the `maxEntries` check.
+Entry limit check and entry creation are not in a transaction. Two concurrent requests could both pass the `maxEntries` check. Additionally, the duplicate entry check is also outside the transaction, and the competition status is not validated (should check `status === 'open'`).
 
-**Impact:** Competitions could exceed their maximum entry limit.
+**Impact:** Competitions could exceed their maximum entry limit, and duplicate entries are possible under race conditions.
 
-**Fix:** Wrap in `$transaction`.
-
----
-
-### 5. Password Reset Minimum Length Inconsistency
-**Priority:** HIGH | **Files:** Multiple auth routes
-
-Password minimum length requirements are inconsistent:
-- Reset password: 6 characters
-- Registration: 8 characters
-- Admin change: 6 characters
-- Profile change: 8 characters
-
-**Impact:** Users could set weak passwords through reset functionality.
-
-**Fix:** Standardize all to 8 characters minimum.
+**Fix:** Wrap entry count check, duplicate check, and creation in `$transaction`. Add `status === 'open'` validation.
 
 ---
 
-### 6. Email Normalization Missing in Registration
-**Priority:** HIGH | **File:** `app/api/auth/register/route.ts:32-35`
+### 4. JSON Parsing Inconsistency
+**Priority:** HIGH | **File:** Multiple (40+ locations)
 
-Registration doesn't normalize (lowercase) email before checking for existing users.
+`safeJsonParse()` helper exists in `lib/utils.ts` but isn't used consistently. Raw `JSON.parse()` without try-catch used across:
+- `components/admin-booking-page-client.tsx` (lines 129, 145, 498, 510, 612, 789-791)
+- `components/meal-edit-modal.tsx` (lines 23-25, 36-38)
+- `components/booking-edit-modal.tsx` (lines 24-26, 42-44, 60-62)
+- `components/dashboard-tabs-client.tsx` (lines 129, 290-292, 505)
+- `components/excel-generator.tsx` (lines 91, 95, 123, 137-138, 226-228)
+- `components/pdf-generator.tsx` (lines 164, 168, 184, 416-418)
+- `app/auth/signin/page.tsx` (line 105 — localStorage parse)
+- `app/api/profile/pending-scorecards/route.ts` (line 92)
+- `app/api/bookings/[id]/route.ts` (lines 41-49)
 
-**Impact:** Duplicate accounts could be created with different email casing.
+**Impact:** App/page crashes if any JSON field contains malformed data. The signin page crash (localStorage) can make the login form unusable.
 
-**Fix:** Add `.toLowerCase()` to email before checking and storing.
+**Fix:** Replace all instances with `safeJsonParse()` from `lib/utils.ts`.
 
 ---
 
-### 7. JSON Parsing Inconsistency
-**Priority:** HIGH | **File:** Multiple files
-
-`safeJsonParse()` helper exists in `lib/utils.ts` but isn't used consistently. Some places use raw `JSON.parse()` which can crash on malformed data.
-
-**Fix:** Standardize on `safeJsonParse()` for all JSON parsing operations.
-
----
-
-### 8. No Validation That Winner Is Actually a Player
+### 5. No Validation That Winner Is Actually a Player
 **Priority:** HIGH | **File:** `app/api/matchplay/[id]/matches/[matchId]/route.ts:60-65`
 
 The validation checks if winnerId matches player1Id or player2Id, but player IDs can be null (for BYE matches). A malicious request could set a winnerId on a match where both players are null.
@@ -139,18 +151,73 @@ The validation checks if winnerId matches player1Id or player2Id, but player IDs
 
 ---
 
-### 9. totalCost Client-Side Manipulation
-**Priority:** MEDIUM | **File:** `app/api/bookings/route.ts:28, 152`
+### 6. totalCost Client-Side Manipulation
+**Priority:** HIGH | **File:** `app/api/bookings/route.ts:28, 152`
 
 The booking API accepts `totalCost` from the client and stores it directly without server-side recalculation.
 
-**Impact:** Members could potentially pay less than the actual price.
+**Impact:** Members could manipulate the request to pay less than the actual price.
 
-**Fix:** Recalculate cost server-side using outing prices.
+**Fix:** Recalculate cost server-side: `outing.memberPrice + (guestCount * outing.guestPrice)`.
 
 ---
 
-### 10. Missing Input Validation in Admin Member Update
+### 7. Competition Status Transitions Not Validated
+**Priority:** MEDIUM | **File:** `app/api/admin/competitions/[id]/route.ts:139-196`
+
+The PUT handler accepts any status value from the enum without validating the transition. No state machine — a completed competition can be set back to `open`, breaking bracket integrity.
+
+**Impact:** Inconsistent competition state. Setting `completed` → `open` leaves the bracket and results in place, creating conflicting data.
+
+**Fix:** Implement a state machine: `open → draw_made → in_progress → completed`. Only allow forward transitions (plus `cancelled`/`archived` from any state).
+
+---
+
+### 8. Draw Generation Race Condition
+**Priority:** MEDIUM | **File:** `app/api/admin/competitions/[id]/generate-draw/route.ts:31-175`
+
+The `drawGeneratedAt` null check is done before the transaction. Two admins clicking "Generate Draw" simultaneously can both pass the check and create duplicate match sets.
+
+**Impact:** Corrupted bracket with duplicate matches.
+
+**Fix:** Move the `drawGeneratedAt` check inside the transaction.
+
+---
+
+### 9. Admin Capacity Check Counts Bookings Not People
+**Priority:** MEDIUM | **File:** `app/api/admin/bookings/create-for-member/route.ts:76-83`
+
+Capacity is checked using `prisma.booking.count()` which counts booking records, not total attendees (members + guests). If capacity represents people, this check is wrong.
+
+**Impact:** Outing capacity significantly exceeded. E.g., capacity=20, 20 bookings × 5 guests each = 120 people.
+
+**Fix:** Count total people (`bookings + sum(guests.length)`) against capacity, or clarify that capacity means "booking slots".
+
+---
+
+### 10. Countback Values Not Cross-Validated
+**Priority:** MEDIUM | **File:** `app/api/admin/outings/[id]/scores/route.ts:15-19`
+
+Zod validates individual countback ranges (back9 max 27, back6 max 18, etc.) but doesn't validate consistency: `back9Points <= totalPoints`, `back6Points <= back9Points`, etc. Mathematically impossible combinations pass validation.
+
+**Impact:** Leaderboard countback tiebreakers produce nonsensical results. E.g., `totalPoints: 10, back9Points: 27` passes validation.
+
+**Fix:** Add `.refine()` to the Zod schema to validate countback consistency.
+
+---
+
+### 11. Scores Finalization Toggle Without Audit
+**Priority:** MEDIUM | **File:** `app/api/admin/outings/[id]/route.ts:86`
+
+`scoresFinalized` can be set back to `null` (unlocked) via the PUT endpoint with no logging, no confirmation, and no audit trail.
+
+**Impact:** Score tampering after finalization with no evidence. Admin finalizes, un-finalizes to make changes, re-finalizes — no record of modification.
+
+**Fix:** Log finalization/unfinalization events with timestamp and user ID, or prevent unfinalization entirely.
+
+---
+
+### 12. Missing Input Validation in Admin Member Update
 **Priority:** MEDIUM | **File:** `app/api/admin/members/[id]/route.ts:22-27`
 
 The PATCH endpoint doesn't use Zod schema. Name and email are only checked for existence, not format/length.
@@ -161,7 +228,7 @@ The PATCH endpoint doesn't use Zod schema. Name and email are only checked for e
 
 ---
 
-### 11. Matchplay Draw Uses Poor Randomization
+### 13. Matchplay Draw Uses Poor Randomization
 **Priority:** MEDIUM | **File:** `app/api/admin/competitions/[id]/generate-draw/route.ts:73-74`
 
 Uses simple shuffle instead of proper tournament seeding:
@@ -174,11 +241,11 @@ const shuffledEntries = [...entries].sort(() => Math.random() - 0.5)
 - Ignores proper seeding logic in `lib/matchplay.ts`
 - Top seeds could meet in round 1
 
-**Fix:** Use `seedEntriesByDate()` and `generateSeedPositions()` from matchplay.ts
+**Fix:** Use `seedEntriesByDate()` and `generateSeedPositions()` from matchplay.ts.
 
 ---
 
-### 12. Date Comparison Without Timezone Handling
+### 14. Date Comparison Without Timezone Handling
 **Priority:** MEDIUM | **File:** `app/api/bookings/[id]/route.ts:124, 215`
 
 Date comparisons use `new Date()` without timezone consideration. For UK-based golf society, this could cause issues around midnight BST/GMT transitions.
@@ -187,19 +254,18 @@ Date comparisons use `new Date()` without timezone consideration. For UK-based g
 
 ---
 
-### 13. No Audit Trail for Handicap Cuts
+### 15. Handicap Cuts Missing Authorizer Tracking
 **Priority:** MEDIUM | **File:** `app/api/admin/members/[id]/handicap-cut/route.ts`
 
-Handicap cuts are applied but there's no record of:
-- Who authorized the cut
-- Complete history of all cuts
-- Verification that cut was justified
+The `HandicapCut` model tracks the cut amount, reason, and timestamps, but does not record which admin authorized the cut.
 
-**Fix:** Create audit log table for handicap changes.
+**Impact:** No accountability for who applied handicap cuts.
+
+**Fix:** Add `appliedBy` field (admin user ID) to the HandicapCut model.
 
 ---
 
-### 14. Match BYE Validation Is Fragile
+### 16. Match BYE Validation Is Fragile
 **Priority:** MEDIUM | **File:** `app/api/admin/competitions/[id]/matches/[matchId]/route.ts:41-45`
 
 Winner validation doesn't explicitly handle BYE matches where player2Id is null.
@@ -208,7 +274,7 @@ Winner validation doesn't explicitly handle BYE matches where player2Id is null.
 
 ---
 
-### 15. Unsafe `any` Type Usage Throughout Codebase
+### 17. Unsafe `any` Type Usage Throughout Codebase
 **Priority:** MEDIUM | **Files:** Multiple
 
 Examples:
@@ -219,44 +285,25 @@ Examples:
 
 ---
 
-### 16. DNS Players Have Unstable Ordering
-**Priority:** MEDIUM | **File:** `lib/leaderboard.ts:228-245`
+### 18. Admin Competition Entry Ignores maxEntries
+**Priority:** LOW | **File:** `app/api/admin/competitions/[id]/entries/route.ts:67-207`
 
-DNS (Did Not Play) players appended in arbitrary order, causing inconsistent leaderboard display.
+When an admin manually adds entries, there's no check against `competition.maxEntries`. Only the member-facing entry route checks this.
 
-**Fix:** Sort DNS players by name before appending.
+**Impact:** Admin could accidentally exceed capacity limits, creating an oversized bracket.
 
----
-
-### 17. Missing Database Indexes
-**Priority:** LOW | **File:** `prisma/schema.prisma`
-
-**Missing indexes:**
-- `Booking` model: `userId`, `outingId` individually
-- `Score` model: `playerId`, `bookingId`
-
-**Impact:** Slower query performance as data grows.
+**Fix:** Check current entry count against `maxEntries` in the admin entry endpoint.
 
 ---
 
-### 18. Inconsistent Error Response Structure
-**Priority:** LOW | **Multiple files**
+### 19. Paid Booking Deletion Loses Financial Data
+**Priority:** LOW | **File:** `app/api/admin/bookings/[id]/route.ts:116-161`
 
-Error responses use different structures:
-- Some use `{ error: 'message' }`
-- Some use `{ message: 'message' }`
-- Some include `{ error: '...', details: [...] }`
+Bookings marked as `paid` can be deleted without warning, refund record, or audit trail. Payment information is permanently lost.
 
-**Impact:** Inconsistent API makes client-side error handling more complex.
+**Impact:** Financial reconciliation impossible for deleted paid bookings.
 
----
-
-### 19. Hardcoded Default Handicap Values
-**Priority:** LOW | **Multiple files**
-
-Default handicap of 28 is hardcoded in multiple places.
-
-**Impact:** Changing the default requires modifications in multiple locations.
+**Fix:** Prevent deletion of paid bookings, or require explicit confirmation and create a cancellation record.
 
 ---
 
@@ -272,29 +319,24 @@ Unique constraint only covers userId, not placeholderName:
 
 ---
 
-### 21. Deprecated Fields Still In Use
+### 21. Inconsistent Error Response Structure
+**Priority:** LOW | **Multiple files**
+
+Error responses use different structures:
+- Some use `{ error: 'message' }`
+- Some use `{ message: 'message' }`
+- Some include `{ error: '...', details: [...] }`
+
+**Impact:** Inconsistent API makes client-side error handling more complex.
+
+---
+
+### 22. Deprecated Fields Still In Use
 **Priority:** LOW | **File:** `prisma/schema.prisma`
 
 Fields marked as "Legacy" are still actively used (e.g., `subscriptionPaid`).
 
 **Fix:** Complete migration to new fields or remove legacy comments.
-
----
-
-### 22. Error Boundary Missing for Meal Selection
-**Priority:** LOW | **File:** `app/book/[outingId]/page.tsx:233-237`
-
-No error handling if meal API returns malformed menu data.
-
-**Fix:** Validate menu object before rendering, show user-friendly error.
-
----
-
-## Quick Wins (< 15 mins each)
-
-1. **Sort DNS players** - Add `.sort((a, b) => a.name.localeCompare(b.name))` before leaderboard append (#16)
-2. **Normalize email** - Add `.toLowerCase()` to registration (#6)
-3. **Password consistency** - Change 6 to 8 in reset-password and admin-change-password (#5)
 
 ---
 

@@ -70,6 +70,10 @@ export async function PUT(
       return NextResponse.json({ error: 'Score does not belong to this outing' }, { status: 400 })
     }
 
+    if (score.outing.scoresFinalized) {
+      return NextResponse.json({ error: 'Scores are finalized and cannot be edited' }, { status: 400 })
+    }
+
     if (!score.outing.courseSetup) {
       return NextResponse.json({ error: 'Course setup not configured for this outing' }, { status: 400 })
     }

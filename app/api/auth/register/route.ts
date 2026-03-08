@@ -57,9 +57,12 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Normalize email to lowercase for consistent lookups
+    const normalizedEmail = validatedData.email.toLowerCase()
+
     // Check if email already exists
     const existingUser = await prisma.user.findUnique({
-      where: { email: validatedData.email }
+      where: { email: normalizedEmail }
     })
 
     if (existingUser) {
@@ -112,7 +115,7 @@ export async function POST(request: NextRequest) {
       // Create new member atomically with unique member number
       return await tx.user.create({
         data: {
-          email: validatedData.email,
+          email: normalizedEmail,
           passwordHash,
           name: validatedData.name,
           handicap: validatedData.handicap,

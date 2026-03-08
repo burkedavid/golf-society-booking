@@ -74,9 +74,11 @@ export const authOptions: NextAuthOptions = {
           console.log(`✅ CAPTCHA verified: ${ipAddress}`)
         }
 
+        const normalizedEmail = credentials.email.toLowerCase()
+
         const user = await prisma.user.findUnique({
           where: {
-            email: credentials.email
+            email: normalizedEmail
           }
         })
 

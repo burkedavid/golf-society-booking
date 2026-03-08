@@ -58,9 +58,14 @@ export async function POST(
 
     if (scoreIdsToValidate.length > 0) {
       const scoresToValidate = await prisma.score.findMany({
-        where: { id: { in: scoreIdsToValidate } },
+        where: { id: { in: scoreIdsToValidate }, outingId },
         select: { id: true, isGuest: true, guestName: true, player: { select: { name: true } } }
       })
+
+      // Verify all requested score IDs were found (prevents cross-outing assignment)
+      if (scoresToValidate.length !== scoreIdsToValidate.length) {
+        return NextResponse.json({ error: 'One or more score IDs do not belong to this outing' }, { status: 400 })
+      }
 
       const scoreMap = new Map(scoresToValidate.map(s => [s.id, s]))
 

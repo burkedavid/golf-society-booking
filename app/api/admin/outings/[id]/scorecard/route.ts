@@ -192,6 +192,10 @@ export async function POST(
       return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
     }
 
+    if (outing.scoresFinalized) {
+      return NextResponse.json({ error: 'Scores are finalized and cannot be edited' }, { status: 400 })
+    }
+
     if (!outing.courseSetup) {
       return NextResponse.json({ error: 'Course setup not configured' }, { status: 400 })
     }
