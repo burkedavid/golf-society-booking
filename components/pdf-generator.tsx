@@ -436,7 +436,7 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
         const cutAdj = booking.user.handicap - booking.user.handicapCut
         let memberHcapStr = cutAdj.toFixed(1)
         if (booking.user.handicapCut > 0) {
-          memberHcapStr += ` (↓${booking.user.handicapCut})`
+          memberHcapStr += ` (-${booking.user.handicapCut} cut)`
         }
 
         // Calculate playing handicap if course configured

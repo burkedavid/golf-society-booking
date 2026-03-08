@@ -33,10 +33,8 @@ setup('authenticate as member', async ({ page }) => {
   expect(authResponse.status()).toBeLessThan(400)
 
   await page.waitForURL('/dashboard', { timeout: 30000 })
-  // Wait for all dashboard API calls to complete
-  await page.waitForLoadState('networkidle')
-  // Just verify we're on the dashboard - the page loaded successfully
-  await expect(page.locator('h3:has-text("Upcoming Society Events")')).toBeVisible({ timeout: 30000 })
+  // Wait for dashboard to render (avoid networkidle - polling keeps it busy)
+  await expect(page.locator('h1:has-text("Member Dashboard")')).toBeVisible({ timeout: 30000 })
 
   await page.context().storageState({ path: path.join(authDir, 'member.json') })
 })
@@ -63,12 +61,10 @@ setup('authenticate as admin', async ({ page }) => {
 
   // Admins now land on member dashboard first, then can navigate to admin
   await page.waitForURL('/dashboard', { timeout: 30000 })
-  await page.waitForLoadState('networkidle')
 
   // Navigate to admin dashboard to verify admin access works
   await page.goto('/admin/dashboard')
-  await page.waitForLoadState('networkidle')
-  // Just verify we're on the admin dashboard (text is in a <p> tag)
+  // Wait for dashboard to render (avoid networkidle - polling keeps it busy)
   await expect(page.locator('p:has-text("Admin Dashboard")')).toBeVisible({ timeout: 30000 })
 
   await page.context().storageState({ path: path.join(authDir, 'admin.json') })
