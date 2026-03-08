@@ -25,10 +25,13 @@ export default async function LeaderboardPage({ params }: PageProps) {
       id: true,
       name: true,
       showLiveLeaderboard: true,
+      scoresStatus: true,
     },
   })
 
-  if (!outing || !outing.showLiveLeaderboard) {
+  // Allow access if live leaderboard is on OR if scores exist (past events)
+  const hasScores = outing?.scoresStatus && outing.scoresStatus !== 'no_scores'
+  if (!outing || (!outing.showLiveLeaderboard && !hasScores)) {
     redirect('/dashboard')
   }
 
@@ -56,12 +59,16 @@ export default async function LeaderboardPage({ params }: PageProps) {
           : 'not_started'
     : 'no_score'
 
+  // If live leaderboard is off, this is a past results view
+  const isLive = !!outing.showLiveLeaderboard
+
   return (
     <LiveLeaderboardPageClient
       outingId={outing.id}
       outingName={outing.name}
       currentUserId={session.user.id}
       scoreStatus={scoreStatus}
+      isLive={isLive}
     />
   )
 }

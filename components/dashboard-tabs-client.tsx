@@ -348,13 +348,21 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                       )}
 
                       {isEventDayCurrent(booking.outing.date) && (
-                        <div className="w-full">
-                          <Link href={`/manage-booking/${booking.id}`}>
+                        <div className="w-full flex gap-2">
+                          <Link href={`/manage-booking/${booking.id}`} className="flex-1">
                             <Button className="w-full bg-green-600 hover:bg-green-700 text-white shadow-md font-medium py-2 sm:py-1">
                               <Settings className="w-4 h-4 mr-2" />
                               Manage Booking
                             </Button>
                           </Link>
+                          {booking.outing.eventType === 'golf_outing' && booking.outing.scoresStatus && booking.outing.scoresStatus !== 'no_scores' && (
+                            <Link href={`/outings/${booking.outing.id}/leaderboard`}>
+                              <Button className="bg-yellow-500 hover:bg-yellow-600 text-white shadow-md font-medium py-2 sm:py-1 px-3">
+                                <Trophy className="w-4 h-4 sm:mr-2" />
+                                <span className="hidden sm:inline">Results</span>
+                              </Button>
+                            </Link>
+                          )}
                         </div>
                       )}
                     </div>
@@ -506,6 +514,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                   const eventConfig = getEventConfig(booking.outing.eventType)
                   const EventIcon = eventConfig.icon
                   const guestCount = guests.length
+                  const hasScores = booking.outing.eventType === 'golf_outing' && booking.outing.scoresStatus && booking.outing.scoresStatus !== 'no_scores'
 
                   return (
                     <div key={booking.id} className="flex items-center gap-3 bg-white border border-gray-200 rounded-lg px-3 py-2.5">
@@ -519,9 +528,19 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                           {guestCount > 0 && ` · +${guestCount} guest${guestCount > 1 ? 's' : ''}`}
                         </p>
                       </div>
-                      <span className="text-[10px] font-medium bg-green-100 text-green-700 px-2 py-0.5 rounded-full flex-shrink-0">
-                        Attended
-                      </span>
+                      {hasScores ? (
+                        <Link
+                          href={`/outings/${booking.outing.id}/leaderboard`}
+                          className="flex items-center gap-1 text-[10px] font-medium bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full flex-shrink-0 hover:bg-yellow-200 transition-colors min-h-[28px]"
+                        >
+                          <Trophy className="w-3 h-3" />
+                          Results
+                        </Link>
+                      ) : (
+                        <span className="text-[10px] font-medium bg-green-100 text-green-700 px-2 py-0.5 rounded-full flex-shrink-0">
+                          Attended
+                        </span>
+                      )}
                     </div>
                   )
                 })}

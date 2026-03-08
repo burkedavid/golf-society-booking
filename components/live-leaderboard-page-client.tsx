@@ -12,6 +12,7 @@ interface LiveLeaderboardPageClientProps {
   outingName: string
   currentUserId: string
   scoreStatus: 'no_score' | 'not_started' | 'in_progress' | 'submitted' | 'verified'
+  isLive?: boolean
 }
 
 export function LiveLeaderboardPageClient({
@@ -19,12 +20,13 @@ export function LiveLeaderboardPageClient({
   outingName,
   currentUserId,
   scoreStatus,
+  isLive = true,
 }: LiveLeaderboardPageClientProps) {
   const [showScoreEntry, setShowScoreEntry] = useState(false)
 
   const handleDataUpdate = useCallback((data: LeaderboardData) => {
-    setShowScoreEntry(!!data.outing.allowMemberScoreEntry)
-  }, [])
+    setShowScoreEntry(isLive && !!data.outing.allowMemberScoreEntry)
+  }, [isLive])
 
   // Determine button text and style based on score status
   const getScoreButton = () => {
@@ -71,7 +73,7 @@ export function LiveLeaderboardPageClient({
                 <Trophy className="w-5 h-5 text-yellow-400 flex-shrink-0" />
                 <span className="truncate">{outingName}</span>
               </h1>
-              <p className="text-green-200 text-xs">Live Leaderboard</p>
+              <p className="text-green-200 text-xs">{isLive ? 'Live Leaderboard' : 'Results'}</p>
             </div>
           </div>
         </div>

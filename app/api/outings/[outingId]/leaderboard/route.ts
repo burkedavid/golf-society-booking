@@ -80,7 +80,9 @@ export async function GET(
       return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
     }
 
-    if (!outing.showLiveLeaderboard) {
+    // Allow access if live leaderboard is on OR if scores exist (past events)
+    const hasScores = outing.scoresStatus && outing.scoresStatus !== 'no_scores'
+    if (!outing.showLiveLeaderboard && !hasScores) {
       return NextResponse.json({ error: 'Leaderboard is not available' }, { status: 403 })
     }
 
