@@ -18,11 +18,22 @@ interface User {
   profileImageUrl?: string | null
 }
 
-interface ProfilePageClientProps {
-  user: User
+interface HandicapCut {
+  id: string
+  amount: number
+  reason: string | null
+  appliedAt: string
+  expiresAt: string
+  daysUntilExpiry: number
 }
 
-export function ProfilePageClient({ user }: ProfilePageClientProps) {
+interface ProfilePageClientProps {
+  user: User
+  initialCuts?: HandicapCut[]
+  initialTotalCut?: number
+}
+
+export function ProfilePageClient({ user, initialCuts, initialTotalCut }: ProfilePageClientProps) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
 
@@ -65,7 +76,7 @@ export function ProfilePageClient({ user }: ProfilePageClientProps) {
             </CardDescription>
           </CardHeader>
           <CardContent className="p-4 sm:p-8">
-            <ProfileClient user={user} />
+            <ProfileClient user={user} initialCuts={initialCuts} initialTotalCut={initialTotalCut} />
           </CardContent>
         </Card>
       </div>

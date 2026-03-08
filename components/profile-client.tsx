@@ -32,9 +32,11 @@ interface User {
 
 interface ProfileClientProps {
   user: User
+  initialCuts?: HandicapCut[]
+  initialTotalCut?: number
 }
 
-export function ProfileClient({ user }: ProfileClientProps) {
+export function ProfileClient({ user, initialCuts, initialTotalCut }: ProfileClientProps) {
   // Use local state for current user data that can be updated
   const [currentUser, setCurrentUser] = useState(user)
   const [profileImageUrl, setProfileImageUrl] = useState(user.profileImageUrl)
@@ -54,13 +56,14 @@ export function ProfileClient({ user }: ProfileClientProps) {
   const [isChangingPassword, setIsChangingPassword] = useState(false)
   const [passwordMessage, setPasswordMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
   const [copied, setCopied] = useState(false)
-  const [handicapCuts, setHandicapCuts] = useState<HandicapCut[]>([])
-  const [cutsLoading, setCutsLoading] = useState(true)
-  const [totalCut, setTotalCut] = useState(0)
+  const [handicapCuts, setHandicapCuts] = useState<HandicapCut[]>(initialCuts || [])
+  const [cutsLoading, setCutsLoading] = useState(!initialCuts)
+  const [totalCut, setTotalCut] = useState(initialTotalCut ?? 0)
   const router = useRouter()
 
-  // Fetch handicap cuts on mount
+  // Only fetch client-side if no initial data was provided (fallback)
   useEffect(() => {
+    if (initialCuts) return
     const fetchCuts = async () => {
       try {
         const response = await fetch('/api/profile/handicap-cuts')
@@ -76,7 +79,7 @@ export function ProfileClient({ user }: ProfileClientProps) {
       }
     }
     fetchCuts()
-  }, [])
+  }, [initialCuts])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
