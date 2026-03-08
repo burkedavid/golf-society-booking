@@ -118,8 +118,8 @@ export async function PUT(
     })
 
     // Calculate totals
-    const totalPoints = calculateTotalPoints(calculatedHoles.map(h => h.points || 0))
-    const countback = calculateCountback(calculatedHoles.map(h => h.points || 0))
+    const totalPoints = calculateTotalPoints(calculatedHoles.map(h => h.points ?? 0))
+    const countback = calculateCountback(calculatedHoles.map(h => h.points ?? 0))
 
     // Use transaction to update score and hole scores
     const updatedScore = await prisma.$transaction(async (tx) => {

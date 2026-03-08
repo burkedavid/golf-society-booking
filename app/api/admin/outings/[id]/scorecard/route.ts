@@ -227,8 +227,8 @@ export async function POST(
     })
 
     // Calculate totals
-    const totalPoints = calculateTotalPoints(calculatedHoles.map(h => h.points || 0))
-    const countback = calculateCountback(calculatedHoles.map(h => h.points || 0))
+    const totalPoints = calculateTotalPoints(calculatedHoles.map(h => h.points ?? 0))
+    const countback = calculateCountback(calculatedHoles.map(h => h.points ?? 0))
 
     // Get booking for the member or guest
     let booking = null

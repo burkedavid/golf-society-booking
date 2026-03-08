@@ -393,7 +393,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   const getTotalPoints = useCallback(() => {
     return scores.reduce((sum: number, score, index) => {
       const holeData = calculateHoleData(index)
-      return sum + (holeData?.points || 0)
+      return sum + (holeData?.points ?? 0)
     }, 0)
   }, [scores, calculateHoleData])
 
@@ -402,11 +402,11 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   }, [scores])
 
   const getFrontNinePoints = useCallback(() => {
-    return scores.slice(0, 9).reduce((sum: number, s, i) => sum + (calculateHoleData(i)?.points || 0), 0)
+    return scores.slice(0, 9).reduce((sum: number, s, i) => sum + (calculateHoleData(i)?.points ?? 0), 0)
   }, [scores, calculateHoleData])
 
   const getBackNinePoints = useCallback(() => {
-    return scores.slice(9, 18).reduce((sum: number, s, i) => sum + (calculateHoleData(i + 9)?.points || 0), 0)
+    return scores.slice(9, 18).reduce((sum: number, s, i) => sum + (calculateHoleData(i + 9)?.points ?? 0), 0)
   }, [scores, calculateHoleData])
 
   const getFrontNineCompleted = useCallback(() => {

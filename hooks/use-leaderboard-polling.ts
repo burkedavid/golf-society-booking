@@ -140,7 +140,14 @@ export function useLeaderboardPolling(outingId: string) {
         setCache(outingId, newData)
         setLastUpdated(new Date())
 
-        if (newData.outing.scoresFinalized) {
+        // Stop polling if scores are finalized OR the event was yesterday+
+        const outingDate = new Date(newData.outing.date)
+        const dayAfterOuting = new Date(outingDate)
+        dayAfterOuting.setDate(dayAfterOuting.getDate() + 1)
+        dayAfterOuting.setHours(6, 0, 0, 0) // Stop polling at 6am the day after
+        const isStale = Date.now() > dayAfterOuting.getTime()
+
+        if (newData.outing.scoresFinalized || isStale) {
           isFinalizedRef.current = true
           stopTimers()
         } else if (!hasScoresRef.current && newData.stats.scoresEntered > 0) {

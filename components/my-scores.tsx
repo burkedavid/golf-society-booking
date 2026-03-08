@@ -401,7 +401,7 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
                           </td>
                         ))}
                         <td className="border px-1 py-1 text-center bg-green-100 font-bold">
-                          {viewingScorecard.holeScores.slice(0, 9).reduce((sum, h) => sum + (h.grossScore || 0), 0)}
+                          {viewingScorecard.holeScores.slice(0, 9).reduce((sum, h) => sum + (h.grossScore ?? 0), 0)}
                         </td>
                       </tr>
                       <tr className="bg-blue-50">
@@ -410,7 +410,7 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
                           <td key={h.holeNumber} className="border px-0.5 py-1 text-center font-medium">{h.points ?? '-'}</td>
                         ))}
                         <td className="border px-1 py-1 text-center bg-blue-100 font-bold">
-                          {viewingScorecard.holeScores.slice(0, 9).reduce((sum, h) => sum + (h.points || 0), 0)}
+                          {viewingScorecard.holeScores.slice(0, 9).reduce((sum, h) => sum + (h.points ?? 0), 0)}
                         </td>
                       </tr>
                     </tbody>
@@ -476,10 +476,10 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
                           </td>
                         ))}
                         <td className="border px-1 py-1 text-center bg-green-100 font-bold">
-                          {viewingScorecard.holeScores.slice(9, 18).reduce((sum, h) => sum + (h.grossScore || 0), 0)}
+                          {viewingScorecard.holeScores.slice(9, 18).reduce((sum, h) => sum + (h.grossScore ?? 0), 0)}
                         </td>
                         <td className="border px-1 py-1 text-center bg-green-200 font-bold">
-                          {viewingScorecard.holeScores.reduce((sum, h) => sum + (h.grossScore || 0), 0)}
+                          {viewingScorecard.holeScores.reduce((sum, h) => sum + (h.grossScore ?? 0), 0)}
                         </td>
                       </tr>
                       <tr className="bg-blue-50">
@@ -488,10 +488,10 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
                           <td key={h.holeNumber} className="border px-0.5 py-1 text-center font-medium">{h.points ?? '-'}</td>
                         ))}
                         <td className="border px-1 py-1 text-center bg-blue-100 font-bold">
-                          {viewingScorecard.holeScores.slice(9, 18).reduce((sum, h) => sum + (h.points || 0), 0)}
+                          {viewingScorecard.holeScores.slice(9, 18).reduce((sum, h) => sum + (h.points ?? 0), 0)}
                         </td>
                         <td className="border px-1 py-1 text-center bg-blue-200 font-bold">
-                          {viewingScorecard.holeScores.reduce((sum, h) => sum + (h.points || 0), 0)}
+                          {viewingScorecard.holeScores.reduce((sum, h) => sum + (h.points ?? 0), 0)}
                         </td>
                       </tr>
                     </tbody>

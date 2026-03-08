@@ -417,8 +417,8 @@ export async function PUT(
     })
 
     // Calculate totals
-    const totalPoints = calculateTotalPoints(calculatedHoles.map(h => h.points || 0))
-    const countback = calculateCountback(calculatedHoles.map(h => h.points || 0))
+    const totalPoints = calculateTotalPoints(calculatedHoles.map(h => h.points ?? 0))
+    const countback = calculateCountback(calculatedHoles.map(h => h.points ?? 0))
 
     // Get effective handicap cut from database BEFORE transaction (not from session - session may be stale)
     const effectiveCut = await getEffectiveCut(session.user.id)

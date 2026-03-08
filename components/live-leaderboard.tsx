@@ -105,7 +105,7 @@ function HoleScoreGrid({ holes }: { holes: HoleScoreData[] }) {
     <p className="text-xs text-gray-400 text-center py-3">No hole scores available</p>
   )
 
-  const total = holes.reduce((s, h) => s + (h.points || 0), 0)
+  const total = holes.reduce((s, h) => s + (h.points ?? 0), 0)
 
   return (
     <div className="px-1 py-2" onClick={e => e.stopPropagation()}>

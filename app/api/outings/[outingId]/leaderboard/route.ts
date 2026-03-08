@@ -132,7 +132,7 @@ export async function GET(
       // Find notable scores for this player
       if (score?.holeScores) {
         for (const hole of score.holeScores) {
-          if (hole.grossScore === null) continue
+          if (hole.grossScore === null || hole.grossScore === 0) continue // null = not entered, 0 = blob/picked up
           const diff = hole.grossScore - hole.par
           const playerName = entry.playerName
           if (hole.grossScore === 1) {
