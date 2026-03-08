@@ -103,6 +103,8 @@ model Outing {
   announcementLogs     EventAnnouncementLog[]
   bookingReminderLogs  BookingReminderLog[]
 
+  @@index([date])
+  @@index([status])
   @@map("outings")
 }
 
@@ -287,6 +289,7 @@ model Score {
   @@index([outingId])
   @@index([outingId, playerId])
   @@index([outingId, guestName])
+  @@index([playerId])
   @@map("scores")
 }
 

@@ -11,9 +11,8 @@ import { ScrollToTop } from '@/components/scroll-to-top'
 import { DashboardTabsClient } from '@/components/dashboard-tabs-client'
 import { CalendarDays, Users, Clock, Trophy, Star, Shield } from 'lucide-react'
 
-// Force dynamic rendering to prevent caching issues with booking state
+// Force dynamic rendering — booking state is per-user and changes frequently
 export const dynamic = 'force-dynamic'
-export const revalidate = 0
 
 // Helper: Check if an event day is still "current" (today or future)
 // Events stay in "current bookings" until midnight of the day AFTER the event
@@ -35,13 +34,26 @@ export default async function Dashboard() {
     redirect('/auth/signin')
   }
 
-  // Fetch all outings
+  // Fetch all outings - only select fields needed for the dashboard
+  // Previously used `include: { bookings: { include: { user: true } } }` which
+  // fetched full User objects (including passwordHash) for every booking
   const allOutings = await prisma.outing.findMany({
-    include: {
+    select: {
+      id: true,
+      name: true,
+      date: true,
+      status: true,
+      eventType: true,
+      capacity: true,
+      venue: true,
+      memberPrice: true,
+      guestPrice: true,
+      showLiveLeaderboard: true,
+      mealOrderingEnabled: true,
+      registrationDeadline: true,
+      time: true,
       bookings: {
-        include: {
-          user: true
-        }
+        select: { guests: true }
       },
       _count: {
         select: {
@@ -95,15 +107,6 @@ export default async function Dashboard() {
   // Get IDs of outings the user has already booked (use all bookings, not just upcoming ones)
   const bookedOutingIds = new Set(allUserBookings.map(booking => booking.outing.id))
   
-  // Debug logging - remove in production
-  console.log('Dashboard Debug:', {
-    userId: session.user.id,
-    userEmail: session.user.email,
-    totalBookings: allUserBookings.length,
-    bookedOutingIds: Array.from(bookedOutingIds),
-    totalOutings: allOutings.length
-  })
-
   // Separate upcoming and past outings, excluding ones the user has already booked
   // Also hide cancelled events from members
   // Compare dates only (ignore time) to include today's events
@@ -114,22 +117,9 @@ export default async function Dashboard() {
     .filter(outing => {
       const outingDate = new Date(outing.date)
       outingDate.setHours(0, 0, 0, 0)
-      const isUpcoming = outingDate >= todayStart // Today's events are still "upcoming"
+      const isUpcoming = outingDate >= todayStart
       const notBooked = !bookedOutingIds.has(outing.id)
       const notCancelled = outing.status !== 'cancelled'
-
-      // Debug specific outing
-      if (outing.name.includes('Christmas')) {
-        console.log(`Christmas Dinner Debug:`, {
-          outingId: outing.id,
-          isUpcoming,
-          notBooked,
-          status: outing.status,
-          inBookedIds: bookedOutingIds.has(outing.id),
-          allBookedIds: Array.from(bookedOutingIds)
-        })
-      }
-
       return isUpcoming && notBooked && notCancelled
     })
     .reverse() // Show earliest upcoming first

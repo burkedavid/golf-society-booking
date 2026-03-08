@@ -83,8 +83,8 @@ export function ProfileAvatar({ user, size = 'md', className, onClick }: Profile
           alt={`${user.name}'s profile photo`}
           width={imageSize}
           height={imageSize}
+          sizes={`${imageSize}px`}
           className="object-cover w-full h-full"
-          unoptimized // Vercel Blob URLs are already optimized
         />
       </div>
     )

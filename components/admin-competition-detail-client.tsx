@@ -48,8 +48,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { CompetitionBracket } from '@/components/competition-bracket'
-import { ManualDrawBuilder } from '@/components/manual-draw-builder'
+import dynamic from 'next/dynamic'
+
+const CompetitionBracket = dynamic(
+  () => import('@/components/competition-bracket').then(mod => ({ default: mod.CompetitionBracket })),
+  { loading: () => <div className="flex items-center justify-center py-12"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div></div> }
+)
+const ManualDrawBuilder = dynamic(
+  () => import('@/components/manual-draw-builder').then(mod => ({ default: mod.ManualDrawBuilder })),
+  { loading: () => <div className="flex items-center justify-center py-8"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div></div> }
+)
 import { CompetitionAnnounceButton } from '@/components/competition-announce-button'
 
 interface Entry {

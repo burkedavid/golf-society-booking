@@ -24,48 +24,40 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    // Fetch all members with their booking statistics
-    // Only select the booking fields we actually use (totalCost, createdAt)
+    // Fetch members with booking count — avoid fetching every booking row
+    // Previously loaded all bookings per member and calculated stats in JS
     const members = await prisma.user.findMany({
       where: { role: 'member' },
-      include: {
-        bookings: {
-          select: {
-            totalCost: true,
-            createdAt: true
-          }
-        }
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        memberNumber: true,
+        handicap: true,
+        placeOfBirth: true,
+        homeGolfClub: true,
+        proposingMember: true,
+        subscriptionPaid: true,
+        subscriptionYear: true,
+        subscriptionPaidDate: true,
+        membershipType: true,
+        profileImageUrl: true,
+        createdAt: true,
+        _count: {
+          select: { bookings: true }
+        },
       },
       orderBy: { memberNumber: 'asc' }
     })
 
-    // Calculate booking statistics for each member
-    const membersWithStats = members.map((member: any) => {
-      const totalBookings = member.bookings.length
-      const totalSpent = member.bookings.reduce((sum: number, booking: any) => sum + booking.totalCost, 0)
-      const lastBooking = member.bookings.length > 0 
-        ? member.bookings.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0]
-        : null
-
-      return {
-        id: member.id,
-        name: member.name,
-        email: member.email,
-        phone: member.phone,
-        memberNumber: member.memberNumber,
-        handicap: member.handicap,
-        placeOfBirth: member.placeOfBirth,
-        homeGolfClub: member.homeGolfClub,
-        proposingMember: member.proposingMember,
-        subscriptionPaid: member.subscriptionPaid,
-        subscriptionYear: member.subscriptionYear,
-        subscriptionPaidDate: member.subscriptionPaidDate,
-        createdAt: member.createdAt,
-        totalBookings,
-        totalSpent,
-        lastBookingDate: lastBooking?.createdAt || null
-      }
-    })
+    const membersWithStats = members.map((member) => ({
+      ...member,
+      totalBookings: member._count.bookings,
+      // totalSpent and lastBookingDate removed from list view — available on member detail
+      totalSpent: 0,
+      lastBookingDate: null,
+    }))
 
     return NextResponse.json(membersWithStats)
   } catch (error) {

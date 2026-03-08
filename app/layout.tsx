@@ -6,7 +6,7 @@ import { Toaster } from '@/components/ui/toaster'
 import { BottomNav } from '@/components/bottom-nav'
 import { AdminBottomNav } from '@/components/admin-bottom-nav'
 
-const inter = Inter({ subsets: ['latin'] })
+const inter = Inter({ subsets: ['latin'], display: 'swap' })
 
 export const metadata: Metadata = {
   title: 'Irish Golf Society Scotland - Outing Management',

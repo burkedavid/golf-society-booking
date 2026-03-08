@@ -205,6 +205,20 @@ export default async function MembersPage({ searchParams }: PageProps) {
         </div>
       </div>
 
+      {/* Mobile-only action bar for year management buttons */}
+      <div className="sm:hidden bg-green-50 border-b border-green-200 px-4 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800 border border-green-200">
+            <CalendarDays className="w-3 h-3" />
+            Year: {currentSubscriptionYear}
+          </span>
+          <div className="flex items-center gap-2">
+            <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
+            <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
+          </div>
+        </div>
+      </div>
+
       {/* Main Content */}
       <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
         {/* Members List with Pagination */}
