@@ -51,7 +51,7 @@ function CountdownRing({ seconds, total }: { seconds: number; total: number }) {
           style={{ transition: 'stroke-dashoffset 1s linear' }}
         />
       </svg>
-      <span className="text-[8px] font-bold text-gray-500 tabular-nums">{seconds}</span>
+      <span className="text-[10px] font-bold text-gray-500 tabular-nums">{seconds}</span>
     </div>
   )
 }
@@ -113,37 +113,37 @@ function HoleScoreGrid({ holes }: { holes: HoleScoreData[] }) {
         <div className="min-w-[400px] px-1">
           {/* Hole numbers row */}
           <div className="grid grid-cols-[28px_repeat(18,1fr)_32px] gap-px text-center">
-            <div className="text-[7px] font-semibold text-gray-500 py-0.5">Hole</div>
+            <div className="text-[9px] font-semibold text-gray-500 py-0.5">Hole</div>
             {holes.map(h => (
-              <div key={`h${h.hole}`} className={`text-[7px] font-semibold py-0.5 ${h.hole === 10 ? 'border-l border-gray-200' : ''} text-gray-500`}>{h.hole}</div>
+              <div key={`h${h.hole}`} className={`text-[9px] font-semibold py-0.5 ${h.hole === 10 ? 'border-l border-gray-200' : ''} text-gray-500`}>{h.hole}</div>
             ))}
-            <div className="text-[7px] font-semibold text-gray-500 py-0.5">Tot</div>
+            <div className="text-[9px] font-semibold text-gray-500 py-0.5">Tot</div>
           </div>
           {/* Par row */}
           <div className="grid grid-cols-[28px_repeat(18,1fr)_32px] gap-px text-center">
-            <div className="text-[7px] text-gray-400 bg-gray-50 py-0.5">Par</div>
+            <div className="text-[9px] text-gray-400 bg-gray-50 py-0.5">Par</div>
             {holes.map(h => (
-              <div key={`p${h.hole}`} className={`text-[7px] text-gray-400 bg-gray-50 py-0.5 ${h.hole === 10 ? 'border-l border-gray-200' : ''}`}>{h.par}</div>
+              <div key={`p${h.hole}`} className={`text-[9px] text-gray-400 bg-gray-50 py-0.5 ${h.hole === 10 ? 'border-l border-gray-200' : ''}`}>{h.par}</div>
             ))}
-            <div className="text-[7px] text-gray-400 bg-gray-50 py-0.5">{holes.reduce((s, h) => s + h.par, 0)}</div>
+            <div className="text-[9px] text-gray-400 bg-gray-50 py-0.5">{holes.reduce((s, h) => s + h.par, 0)}</div>
           </div>
           {/* Points row */}
           <div className="grid grid-cols-[28px_repeat(18,1fr)_32px] gap-px text-center">
-            <div className="text-[8px] font-bold bg-green-50 text-green-700 py-1">Pts</div>
+            <div className="text-[10px] font-bold bg-green-50 text-green-700 py-1">Pts</div>
             {holes.map(h => (
-              <div key={`s${h.hole}`} className={`text-[8px] font-bold py-1 ${h.hole === 10 ? 'border-l border-gray-200' : ''} ${pointsColour(h.points, h.gross)}`}>
+              <div key={`s${h.hole}`} className={`text-[10px] font-bold py-1 ${h.hole === 10 ? 'border-l border-gray-200' : ''} ${pointsColour(h.points, h.gross)}`}>
                 {h.gross === null ? '-' : h.points ?? 0}
               </div>
             ))}
-            <div className="text-[8px] font-bold bg-green-50 text-green-700 py-1">{total}</div>
+            <div className="text-[10px] font-bold bg-green-50 text-green-700 py-1">{total}</div>
           </div>
         </div>
       </div>
       {/* Legend */}
       <div className="flex items-center gap-2 px-1 pt-1.5">
-        <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-sm bg-green-100 border border-green-200" /><span className="text-[7px] text-gray-400">Birdie+</span></span>
-        <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-sm bg-orange-50 border border-orange-200" /><span className="text-[7px] text-gray-400">Bogey</span></span>
-        <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-sm bg-red-50 border border-red-200" /><span className="text-[7px] text-gray-400">Dbl+</span></span>
+        <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-sm bg-green-100 border border-green-200" /><span className="text-[9px] text-gray-400">Birdie+</span></span>
+        <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-sm bg-orange-50 border border-orange-200" /><span className="text-[9px] text-gray-400">Bogey</span></span>
+        <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-sm bg-red-50 border border-red-200" /><span className="text-[9px] text-gray-400">Dbl+</span></span>
       </div>
     </div>
   )

@@ -121,3 +121,7 @@ specs/COMPETITIVE_ANALYSIS.md
 # Security audit docs
 docs/security-audit-*.md
 docs/security-review-prompt.md
+
+# Load test generated files
+tests/load/load-test-config.json
+tests/load/results.json

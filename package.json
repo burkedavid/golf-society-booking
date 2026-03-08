@@ -57,7 +57,10 @@
     "volume:cleanup": "node tests/scripts/cleanup-test-data.js && node -e \"require('./tests/scripts/generate-volume-data').cleanupVolumeData()\"",
     "volume:test": "node tests/scripts/run-volume-tests.js",
     "cleanup:all": "npm run test:cleanup && npm run volume:cleanup",
-    "reset:clean": "npm run db:reset"
+    "reset:clean": "npm run db:reset",
+    "load:setup": "node scripts/with-docker-env.cjs \"node tests/load/setup-load-test.cjs\"",
+    "load:run": "k6 run tests/load/scorecard-load-test.js",
+    "load:cleanup": "node scripts/with-docker-env.cjs \"node tests/load/cleanup-load-test.cjs\""
   },
   "prisma": {
     "seed": "node prisma/seed.cjs"
