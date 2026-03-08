@@ -64,11 +64,24 @@ export interface LeaderboardData {
 const POLL_INTERVAL = 30 // seconds — used when scores exist
 const IDLE_POLL_INTERVAL = 120 // seconds — used when no scores yet
 const CACHE_KEY_PREFIX = 'leaderboard-'
+const CACHE_MAX_AGE_MS = 10 * 60 * 1000 // 10 minutes — stale cache could show wrong notable scores
+
+interface CachedEntry {
+  data: LeaderboardData
+  timestamp: number
+}
 
 function getCached(outingId: string): LeaderboardData | null {
   try {
     const raw = localStorage.getItem(CACHE_KEY_PREFIX + outingId)
-    if (raw) return JSON.parse(raw)
+    if (!raw) return null
+    const entry: CachedEntry = JSON.parse(raw)
+    // Reject cache older than 10 minutes to prevent stale data leaks
+    if (entry.timestamp && Date.now() - entry.timestamp > CACHE_MAX_AGE_MS) {
+      localStorage.removeItem(CACHE_KEY_PREFIX + outingId)
+      return null
+    }
+    return entry.data || entry as unknown as LeaderboardData // backwards compat with old format
   } catch {
     // ignore parse errors
   }
@@ -77,7 +90,8 @@ function getCached(outingId: string): LeaderboardData | null {
 
 function setCache(outingId: string, data: LeaderboardData) {
   try {
-    localStorage.setItem(CACHE_KEY_PREFIX + outingId, JSON.stringify(data))
+    const entry: CachedEntry = { data, timestamp: Date.now() }
+    localStorage.setItem(CACHE_KEY_PREFIX + outingId, JSON.stringify(entry))
   } catch {
     // ignore storage errors
   }
@@ -89,17 +103,20 @@ export function useLeaderboardPolling(outingId: string) {
   const initialCacheLoaded = useRef(false)
 
   // Load from cache after mount (avoids SSR hydration mismatch)
+  // Strip notableScores from cache to prevent stale data leak —
+  // the ticker must only show data from fresh API responses
   useEffect(() => {
     if (!initialCacheLoaded.current) {
       initialCacheLoaded.current = true
       const cached = getCached(outingId)
-      if (cached) setData(cached)
+      if (cached) setData({ ...cached, notableScores: [] })
     }
   }, [outingId])
   const [isOnline, setIsOnline] = useState(true)
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
   const [secondsUntilRefresh, setSecondsUntilRefresh] = useState(POLL_INTERVAL)
   const [isRefreshing, setIsRefreshing] = useState(false)
+  const [authError, setAuthError] = useState(false)
 
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -115,6 +132,7 @@ export function useLeaderboardPolling(outingId: string) {
       const res = await fetch(`/api/outings/${outingId}/leaderboard`)
       if (res.ok) {
         const newData: LeaderboardData = await res.json()
+        setAuthError(false)
         setData(prev => {
           if (prev) setPreviousData(prev)
           return newData
@@ -132,8 +150,11 @@ export function useLeaderboardPolling(outingId: string) {
         } else if (newData.stats.scoresEntered > 0) {
           hasScoresRef.current = true
         }
+      } else if (res.status === 401) {
+        // Session expired — show banner instead of redirecting to login
+        setAuthError(true)
       }
-      // On failure, keep showing cached data silently
+      // On other failures, keep showing cached data silently
     } catch {
       // Network error — keep cached data
     } finally {
@@ -225,6 +246,7 @@ export function useLeaderboardPolling(outingId: string) {
     lastUpdated,
     secondsUntilRefresh,
     isRefreshing,
+    authError,
     refresh,
   }
 }

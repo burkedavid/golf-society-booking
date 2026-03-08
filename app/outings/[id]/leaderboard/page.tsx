@@ -32,11 +32,36 @@ export default async function LeaderboardPage({ params }: PageProps) {
     redirect('/dashboard')
   }
 
+  // Check if current user has a submitted/verified scorecard for this outing
+  const userScore = await prisma.score.findFirst({
+    where: {
+      outingId: id,
+      playerId: session.user.id,
+      isGuest: false,
+    },
+    select: {
+      isSubmitted: true,
+      isVerified: true,
+      totalPoints: true,
+    },
+  })
+
+  const scoreStatus = userScore
+    ? userScore.isVerified
+      ? 'verified'
+      : userScore.isSubmitted
+        ? 'submitted'
+        : userScore.totalPoints !== null
+          ? 'in_progress'
+          : 'not_started'
+    : 'no_score'
+
   return (
     <LiveLeaderboardPageClient
       outingId={outing.id}
       outingName={outing.name}
       currentUserId={session.user.id}
+      scoreStatus={scoreStatus}
     />
   )
 }

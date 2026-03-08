@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Trophy } from 'lucide-react'
+import { ArrowLeft, Trophy, CheckCircle, ClipboardList } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LiveLeaderboard } from '@/components/live-leaderboard'
 import type { LeaderboardData } from '@/hooks/use-leaderboard-polling'
@@ -11,18 +11,49 @@ interface LiveLeaderboardPageClientProps {
   outingId: string
   outingName: string
   currentUserId: string
+  scoreStatus: 'no_score' | 'not_started' | 'in_progress' | 'submitted' | 'verified'
 }
 
 export function LiveLeaderboardPageClient({
   outingId,
   outingName,
   currentUserId,
+  scoreStatus,
 }: LiveLeaderboardPageClientProps) {
   const [showScoreEntry, setShowScoreEntry] = useState(false)
 
   const handleDataUpdate = useCallback((data: LeaderboardData) => {
     setShowScoreEntry(!!data.outing.allowMemberScoreEntry)
   }, [])
+
+  // Determine button text and style based on score status
+  const getScoreButton = () => {
+    if (!showScoreEntry) return null
+
+    switch (scoreStatus) {
+      case 'submitted':
+      case 'verified':
+        return {
+          label: 'View My Scorecard',
+          icon: <CheckCircle className="w-5 h-5 mr-2" />,
+          className: 'w-full h-12 text-base font-semibold bg-gray-600 hover:bg-gray-700 text-white',
+        }
+      case 'in_progress':
+        return {
+          label: 'Continue My Scorecard',
+          icon: <ClipboardList className="w-5 h-5 mr-2" />,
+          className: 'w-full h-12 text-base font-semibold bg-amber-600 hover:bg-amber-700 text-white',
+        }
+      default:
+        return {
+          label: 'Enter My Score',
+          icon: null,
+          className: 'w-full h-12 text-base font-semibold bg-green-600 hover:bg-green-700 text-white',
+        }
+    }
+  }
+
+  const button = getScoreButton()
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex flex-col">
@@ -58,13 +89,14 @@ export function LiveLeaderboardPageClient({
         </div>
       </div>
 
-      {/* Fixed bottom bar - Enter My Score */}
-      {showScoreEntry && (
+      {/* Fixed bottom bar - contextual score button */}
+      {button && (
         <div className="sticky bottom-0 z-10 bg-white border-t border-gray-200 p-3 sm:p-4">
           <div className="max-w-4xl mx-auto">
             <Link href={`/member/scorecard/${outingId}`}>
-              <Button className="w-full h-12 text-base font-semibold bg-green-600 hover:bg-green-700">
-                Enter My Score
+              <Button className={button.className}>
+                {button.icon}
+                {button.label}
               </Button>
             </Link>
           </div>

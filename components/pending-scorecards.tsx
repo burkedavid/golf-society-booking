@@ -33,6 +33,7 @@ interface PendingScorecard {
   memberScore: {
     id: string
     totalPoints: number | null
+    isSubmitted: boolean
     isVerified: boolean
     enteredByMember: boolean
   } | null
@@ -40,6 +41,7 @@ interface PendingScorecard {
     id: string
     guestName: string
     totalPoints: number | null
+    isSubmitted: boolean
     isVerified: boolean
     enteredByMember: boolean
   }[]
@@ -239,21 +241,33 @@ export function PendingScorecards({ showCompact = false, initialData }: PendingS
                 <div className="space-y-2">
                   {/* Member Score Row */}
                   <div className={`flex items-center justify-between gap-2 p-3 rounded-lg ${
-                    scorecard.memberScore?.totalPoints
+                    scorecard.memberScore?.isSubmitted
                       ? 'bg-green-50 border border-green-200'
-                      : 'bg-yellow-50 border border-yellow-200'
+                      : scorecard.memberScore?.totalPoints
+                        ? 'bg-amber-50 border border-amber-200'
+                        : 'bg-yellow-50 border border-yellow-200'
                   }`}>
                     <div className="flex items-center gap-2 min-w-0">
-                      {scorecard.memberScore?.totalPoints ? (
+                      {scorecard.memberScore?.isSubmitted ? (
                         <>
                           <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
                           <div className="min-w-0">
                             <span className="text-sm font-medium text-green-800 block">
                               Your score: {scorecard.memberScore.totalPoints} pts
                             </span>
-                            {scorecard.memberScore.isVerified && (
-                              <span className="text-xs text-green-600">Verified by admin</span>
-                            )}
+                            <span className="text-xs text-green-600">
+                              {scorecard.memberScore.isVerified ? 'Verified by admin' : 'Submitted'}
+                            </span>
+                          </div>
+                        </>
+                      ) : scorecard.memberScore?.totalPoints ? (
+                        <>
+                          <Clock className="w-5 h-5 text-amber-500 flex-shrink-0" />
+                          <div className="min-w-0">
+                            <span className="text-sm font-medium text-amber-800 block">
+                              Your score: {scorecard.memberScore.totalPoints} pts
+                            </span>
+                            <span className="text-xs text-amber-600">In Progress</span>
                           </div>
                         </>
                       ) : (
@@ -270,7 +284,7 @@ export function PendingScorecards({ showCompact = false, initialData }: PendingS
                           variant={scorecard.memberScore?.totalPoints ? 'outline' : 'default'}
                           className={`h-10 px-4 ${!scorecard.memberScore?.totalPoints ? 'bg-green-600 hover:bg-green-700' : ''}`}
                         >
-                          {scorecard.memberScore?.totalPoints ? 'Edit Scorecard' : 'Enter Scorecard'}
+                          {scorecard.memberScore?.isSubmitted ? 'View Scorecard' : scorecard.memberScore?.totalPoints ? 'Edit Scorecard' : 'Enter Scorecard'}
                         </Button>
                       </Link>
                     )}
@@ -279,21 +293,33 @@ export function PendingScorecards({ showCompact = false, initialData }: PendingS
                   {/* Guest Score Rows */}
                   {scorecard.guestScores.map((guest, index) => (
                     <div key={guest.id} className={`flex items-center justify-between gap-2 p-3 rounded-lg ${
-                      guest.totalPoints
+                      guest.isSubmitted
                         ? 'bg-green-50 border border-green-200'
-                        : 'bg-yellow-50 border border-yellow-200'
+                        : guest.totalPoints
+                          ? 'bg-amber-50 border border-amber-200'
+                          : 'bg-yellow-50 border border-yellow-200'
                     }`}>
                       <div className="flex items-center gap-2 min-w-0">
-                        {guest.totalPoints ? (
+                        {guest.isSubmitted ? (
                           <>
                             <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
                             <div className="min-w-0">
                               <span className="text-sm font-medium text-green-800 block truncate">
                                 {guest.guestName}: {guest.totalPoints} pts
                               </span>
-                              {guest.isVerified && (
-                                <span className="text-xs text-green-600">Verified by admin</span>
-                              )}
+                              <span className="text-xs text-green-600">
+                                {guest.isVerified ? 'Verified by admin' : 'Submitted'}
+                              </span>
+                            </div>
+                          </>
+                        ) : guest.totalPoints ? (
+                          <>
+                            <Clock className="w-5 h-5 text-amber-500 flex-shrink-0" />
+                            <div className="min-w-0">
+                              <span className="text-sm font-medium text-amber-800 block truncate">
+                                {guest.guestName}: {guest.totalPoints} pts
+                              </span>
+                              <span className="text-xs text-amber-600">In Progress</span>
                             </div>
                           </>
                         ) : (
@@ -310,7 +336,7 @@ export function PendingScorecards({ showCompact = false, initialData }: PendingS
                             variant={guest.totalPoints ? 'outline' : 'default'}
                             className={`h-10 px-4 ${!guest.totalPoints ? 'bg-blue-600 hover:bg-blue-700' : ''}`}
                           >
-                            {guest.totalPoints ? 'Edit Scorecard' : 'Enter Scorecard'}
+                            {guest.isSubmitted ? 'View Scorecard' : guest.totalPoints ? 'Edit Scorecard' : 'Enter Scorecard'}
                           </Button>
                         </Link>
                       )}

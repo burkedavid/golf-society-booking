@@ -456,7 +456,7 @@ function CompactRow({ entry, position, isCurrentUser }: { entry: LeaderboardEntr
 }
 
 export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPausePolling, onDataUpdate }: LiveLeaderboardProps) {
-  const { data, previousData, isOnline, lastUpdated, secondsUntilRefresh, isRefreshing, refresh } = useLeaderboardPolling(outingId)
+  const { data, previousData, isOnline, lastUpdated, secondsUntilRefresh, isRefreshing, authError, refresh } = useLeaderboardPolling(outingId)
   const previousPositionsRef = useRef<Map<string, number>>(new Map())
   const [scoreChanges, setScoreChanges] = useState<Map<string, number>>(new Map())
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -685,6 +685,14 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
         <div className="flex items-center gap-2 mx-3 mb-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-amber-800">
           <WifiOff className="w-4 h-4 flex-shrink-0" />
           <span className="text-xs font-medium">Offline - scores from {timeAgo}</span>
+        </div>
+      )}
+
+      {/* Session expired banner — prevents redirect to login */}
+      {authError && (
+        <div className="flex items-center gap-2 mx-3 mb-2 px-3 py-2 bg-red-50 border border-red-200 rounded-lg text-red-800">
+          <WifiOff className="w-4 h-4 flex-shrink-0" />
+          <span className="text-xs font-medium">Session expired. Please refresh the page to reconnect.</span>
         </div>
       )}
 

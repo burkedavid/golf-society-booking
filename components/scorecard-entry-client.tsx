@@ -24,6 +24,9 @@ import {
   Clock,
   Trash2,
   Trophy,
+  Send,
+  Undo2,
+  Lock,
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 import {
@@ -85,6 +88,8 @@ interface ScorecardData {
     playingHandicap: number
     handicapConfirmedAt: string | null
     totalPoints: number | null
+    isSubmitted: boolean
+    submittedAt: string | null
     isVerified: boolean
     entryMethod: string
     version: number
@@ -116,6 +121,11 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   const [confirmClearDraft, setConfirmClearDraft] = useState(false)
   const [confirmResetCard, setConfirmResetCard] = useState(false)
   const [activeNine, setActiveNine] = useState<'front' | 'back'>('front')
+
+  // Submission state
+  const [isSubmitted, setIsSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [confirmWithdraw, setConfirmWithdraw] = useState(false)
 
   // Handicap confirmation state
   const [showHandicapConfirm, setShowHandicapConfirm] = useState(false)
@@ -154,6 +164,11 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
 
         setData(json)
 
+        // Initialize submission state
+        if (json.score?.isSubmitted) {
+          setIsSubmitted(true)
+        }
+
         // Check if handicap has been confirmed (skip for guest entries)
         const isGuestScore = guestIndex !== undefined && guestName !== undefined
         if (!isGuestScore) {
@@ -169,9 +184,10 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
         }
 
         // Load existing scores or draft
+        let loadedScores: (number | null)[] | null = null
         if (json.score?.holeScores?.length) {
-          const loadedScores = json.score.holeScores.map((h: HoleScore) => h.grossScore)
-          setScores(loadedScores)
+          loadedScores = json.score.holeScores.map((h: HoleScore) => h.grossScore)
+          setScores(loadedScores as (number | null)[])
           setVersion(json.score.version)
 
           // Scores loaded from server — no need to auto-save until user makes changes
@@ -181,11 +197,21 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
           if (draft) {
             try {
               const parsed = JSON.parse(draft)
+              loadedScores = parsed.scores
               setScores(parsed.scores)
               setHasDraft(true)
             } catch {
               localStorage.removeItem(draftKey)
             }
+          }
+        }
+
+        // Auto-select Back 9 tab if front 9 is complete and player has moved on
+        if (loadedScores) {
+          const front9Filled = loadedScores.slice(0, 9).every(s => s !== null)
+          const back9HasEntry = loadedScores.slice(9).some(s => s !== null)
+          if (front9Filled || back9HasEntry) {
+            setActiveNine('back')
           }
         }
       } catch (err: any) {
@@ -255,6 +281,8 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
             playingHandicap: json.member.playingHandicap,
             handicapConfirmedAt: json.score.handicapConfirmedAt,
             totalPoints: null,
+            isSubmitted: false,
+            submittedAt: null,
             isVerified: false,
             entryMethod: 'member',
             version: 0,
@@ -378,7 +406,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
 
   // Auto-save function (doesn't redirect)
   const autoSave = useCallback(async () => {
-    if (!data || data.score?.isVerified) return
+    if (!data || data.score?.isVerified || isSubmitted) return
     if (isSavingRef.current) return // Prevent overlapping saves
     isSavingRef.current = true
 
@@ -450,7 +478,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
     } finally {
       isSavingRef.current = false
     }
-  }, [data, outingId, scoreId, scores, version, getCompletedHoles, isGuestEntry, guestName, guestIndex, draftKey])
+  }, [data, outingId, scoreId, scores, version, getCompletedHoles, isGuestEntry, guestName, guestIndex, draftKey, isSubmitted])
 
   // Keep autoSave ref in sync (avoids re-triggering effect when version changes)
   useEffect(() => {
@@ -506,6 +534,76 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
     }
   }
 
+  const handleSubmitCard = async () => {
+    setSubmitting(true)
+    setError(null)
+    try {
+      const url = scoreId
+        ? `/api/outings/${outingId}/scorecard?scoreId=${scoreId}`
+        : `/api/outings/${outingId}/scorecard`
+
+      const response = await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'submit' })
+      })
+
+      const json = await response.json()
+
+      if (!response.ok) {
+        if (json.missingHoles) {
+          const missingStr = json.missingHoles.join(', ')
+          setError(`Missing scores for hole${json.missingHoles.length > 1 ? 's' : ''}: ${missingStr}`)
+          // Switch to the nine that has the first missing hole
+          if (json.missingHoles[0] <= 9) {
+            setActiveNine('front')
+          } else {
+            setActiveNine('back')
+          }
+        } else {
+          setError(json.error || 'Failed to submit scorecard')
+        }
+        return
+      }
+
+      setIsSubmitted(true)
+    } catch (err: any) {
+      setError(err.message || 'Failed to submit scorecard')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleWithdrawCard = async () => {
+    setSubmitting(true)
+    setError(null)
+    setConfirmWithdraw(false)
+    try {
+      const url = scoreId
+        ? `/api/outings/${outingId}/scorecard?scoreId=${scoreId}`
+        : `/api/outings/${outingId}/scorecard`
+
+      const response = await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'withdraw' })
+      })
+
+      const json = await response.json()
+
+      if (!response.ok) {
+        setError(json.error || 'Failed to withdraw scorecard')
+        return
+      }
+
+      setIsSubmitted(false)
+    } catch (err: any) {
+      setError(err.message || 'Failed to withdraw scorecard')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -534,7 +632,7 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   if (!data) return null
 
   const isVerified = data.score?.isVerified
-  const isEditable = !isVerified
+  const isEditable = !isVerified && !isSubmitted
 
   return (
     <div className="pb-40 sm:pb-24">
@@ -614,6 +712,13 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 flex items-center gap-2">
             <CheckCircle className="w-5 h-5 text-blue-500 flex-shrink-0" />
             <p className="text-blue-700 text-sm">This scorecard has been verified and cannot be modified</p>
+          </div>
+        )}
+
+        {isSubmitted && !isVerified && (
+          <div className="bg-green-50 border border-green-200 rounded-lg p-3 mb-4 flex items-center gap-2">
+            <Lock className="w-5 h-5 text-green-600 flex-shrink-0" />
+            <p className="text-green-700 text-sm font-medium">Card Submitted — scores are locked</p>
           </div>
         )}
 
@@ -783,19 +888,57 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
         </div>
       </div>
 
-      {/* Fixed bottom bar - View Leaderboard when available */}
-      {data.outing.showLiveLeaderboard && (
-        <div className="fixed bottom-16 left-0 right-0 bg-white border-t p-4 shadow-lg z-40 sm:bottom-0">
-          <div className="max-w-lg mx-auto">
+      {/* Fixed bottom bar - Submit/Withdraw/Leaderboard */}
+      <div className="fixed bottom-16 left-0 right-0 bg-white border-t p-4 shadow-lg z-40 sm:bottom-0">
+        <div className="max-w-lg mx-auto space-y-2">
+          {/* Submit button - show when all 18 holes filled and not yet submitted */}
+          {!isSubmitted && !isVerified && getCompletedHoles() === 18 && (
+            <Button
+              className="w-full h-12 text-base font-semibold bg-green-600 hover:bg-green-700"
+              onClick={handleSubmitCard}
+              disabled={submitting}
+            >
+              {submitting ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Submitting...
+                </>
+              ) : (
+                <>
+                  <Send className="w-5 h-5 mr-2" />
+                  Submit Scorecard
+                </>
+              )}
+            </Button>
+          )}
+
+          {/* Withdraw button - show when submitted but not verified */}
+          {isSubmitted && !isVerified && (
+            <Button
+              variant="outline"
+              className="w-full h-10 text-sm"
+              onClick={() => setConfirmWithdraw(true)}
+              disabled={submitting}
+            >
+              <Undo2 className="w-4 h-4 mr-2" />
+              Withdraw Card
+            </Button>
+          )}
+
+          {/* View Leaderboard */}
+          {data.outing.showLiveLeaderboard && (
             <Link href={`/outings/${outingId}/leaderboard`}>
-              <Button className="w-full h-12 text-base font-semibold bg-green-600 hover:bg-green-700">
+              <Button
+                variant={isSubmitted ? 'default' : 'outline'}
+                className={`w-full h-12 text-base font-semibold ${isSubmitted ? 'bg-green-600 hover:bg-green-700' : ''}`}
+              >
                 <Trophy className="w-5 h-5 mr-2" />
                 View Leaderboard
               </Button>
             </Link>
-          </div>
+          )}
         </div>
-      )}
+      </div>
 
       {/* Clear Draft Confirmation */}
       <Dialog open={confirmClearDraft} onOpenChange={setConfirmClearDraft}>
@@ -832,6 +975,33 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
             </Button>
             <Button variant="destructive" onClick={resetScorecard}>
               Clear All Scores
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Withdraw Confirmation */}
+      <Dialog open={confirmWithdraw} onOpenChange={setConfirmWithdraw}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Withdraw Scorecard?</DialogTitle>
+            <DialogDescription>
+              This will unlock your scorecard for editing. You can re-submit once you&apos;ve made your changes.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmWithdraw(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleWithdrawCard} disabled={submitting}>
+              {submitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                  Withdrawing...
+                </>
+              ) : (
+                'Withdraw'
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1105,11 +1275,14 @@ function HoleRow({
     setIsEditing(false)
   }
 
-  // Handle typing in edit mode
+  // Handle typing in edit mode — commit to parent immediately so auto-save picks it up
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value.replace(/[^0-9]/g, '') // Only digits
     if (value.length > 2) return // Max 2 digits
     setEditValue(value)
+    // Immediately push to parent state so the score is captured even if blur doesn't fire
+    // (e.g. user navigates away mid-typing)
+    onChange(value, false)
   }
 
   // Golf standard card background colors based on score

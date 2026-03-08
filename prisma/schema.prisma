@@ -254,6 +254,10 @@ model Score {
   memberEntryAt         DateTime?
   handicapConfirmedAt   DateTime?  // When member confirmed their handicap for this outing
 
+  // Submission (member says "I'm done")
+  isSubmitted     Boolean  @default(false)
+  submittedAt     DateTime?
+
   // Verification (admin cross-check against physical card)
   isVerified      Boolean  @default(false)
   verifiedById    String?

@@ -168,19 +168,29 @@ export const authOptions: NextAuthOptions = {
         token.profileImageUrl = user.profileImageUrl
         token.homeGolfClub = user.homeGolfClub
       } else if (token.sub) {
-        // Subsequent requests - fetch fresh data from database
-        const freshUser = await prisma.user.findUnique({
-          where: { id: token.sub },
-          select: { handicap: true, phone: true, email: true, profileImageUrl: true, homeGolfClub: true }
-        })
-        if (freshUser) {
-          token.handicap = freshUser.handicap
-          // Calculate effective cut from HandicapCut table (uses compound index)
-          token.handicapCut = await getEffectiveCut(token.sub)
-          token.phone = freshUser.phone
-          token.email = freshUser.email
-          token.profileImageUrl = freshUser.profileImageUrl
-          token.homeGolfClub = freshUser.homeGolfClub
+        // Subsequent requests - refresh from DB at most every 5 minutes
+        // With 40 phones polling, this reduces JWT DB queries from 80/min to ~8/5min
+        const lastRefresh = (token.lastDbRefresh as number) || 0
+        const fiveMinutes = 5 * 60 * 1000
+        if (Date.now() - lastRefresh > fiveMinutes) {
+          try {
+            const freshUser = await prisma.user.findUnique({
+              where: { id: token.sub },
+              select: { handicap: true, phone: true, email: true, profileImageUrl: true, homeGolfClub: true }
+            })
+            if (freshUser) {
+              token.handicap = freshUser.handicap
+              token.handicapCut = await getEffectiveCut(token.sub)
+              token.phone = freshUser.phone
+              token.email = freshUser.email
+              token.profileImageUrl = freshUser.profileImageUrl
+              token.homeGolfClub = freshUser.homeGolfClub
+            }
+            token.lastDbRefresh = Date.now()
+          } catch {
+            // DB unavailable (Neon cold start, connection limit) — keep existing token values
+            // User stays logged in with slightly stale data rather than being kicked out
+          }
         }
       }
       return token

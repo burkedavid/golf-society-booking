@@ -86,6 +86,7 @@ interface Score {
   isNearestPin: boolean
   entryMethod?: string
   enteredByMember?: boolean
+  isSubmitted?: boolean
   isVerified?: boolean
   verifiedBy?: { name: string } | null
 }
@@ -1334,6 +1335,11 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                             >
                               <CheckCircle className="w-2.5 h-2.5 mr-0.5" />
                               Verified
+                            </Badge>
+                          ) : player.score?.isSubmitted ? (
+                            <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 border-green-500 text-green-700 bg-green-50">
+                              <CheckCircle className="w-2.5 h-2.5 mr-0.5" />
+                              Submitted
                             </Badge>
                           ) : (
                             <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 border-yellow-500 text-yellow-700 bg-yellow-50">

@@ -13,6 +13,7 @@ import {
   HoleSetup
 } from '@/lib/stableford'
 import { getEffectiveCut } from '@/lib/handicap-cuts'
+import { invalidateLeaderboardCache } from '@/app/api/outings/[outingId]/leaderboard/route'
 
 // Schema for hole score entry
 // grossScore: 0 = blob (picked up), 1-20 = actual score, null = not entered
@@ -217,6 +218,8 @@ export async function GET(
         playingHandicap: score.playingHandicap,
         handicapConfirmedAt: score.handicapConfirmedAt,
         totalPoints: score.totalPoints,
+        isSubmitted: score.isSubmitted,
+        submittedAt: score.submittedAt,
         isVerified: score.isVerified,
         entryMethod: score.entryMethod,
         version: score.version,
@@ -348,6 +351,11 @@ export async function PUT(
       if (score.isVerified) {
         return NextResponse.json({ error: 'This scorecard has already been verified and cannot be modified' }, { status: 400 })
       }
+
+      // Check if already submitted by member
+      if (score.isSubmitted) {
+        return NextResponse.json({ error: 'Card has been submitted. Withdraw first to make changes.' }, { status: 400 })
+      }
     } else if (isGuestEntry && targetGuestName) {
       // Find existing guest score
       score = await prisma.score.findFirst({
@@ -374,6 +382,11 @@ export async function PUT(
           ]
         }
       })
+    }
+
+    // Guard: reject edits if submitted (for non-scoreId paths too)
+    if (score && score.isSubmitted) {
+      return NextResponse.json({ error: 'Card has been submitted. Withdraw first to make changes.' }, { status: 400 })
     }
 
     const tee = outing.courseSetup.tee
@@ -548,6 +561,9 @@ export async function PUT(
       }
     })
 
+    // Bust leaderboard cache so next poll picks up changes immediately
+    invalidateLeaderboardCache(outingId)
+
     // Reload with hole scores
     const finalScore = await prisma.score.findUnique({
       where: { id: updatedScore.id },
@@ -569,6 +585,166 @@ export async function PUT(
       }, { status: 409 })
     }
     console.error('Error saving scorecard:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
+// Schema for submit/withdraw action
+const submitActionSchema = z.object({
+  action: z.enum(['submit', 'withdraw']),
+})
+
+// PATCH - Submit or withdraw scorecard
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ outingId: string }> }
+) {
+  try {
+    const { outingId } = await params
+    const session = await getServerSession(authOptions)
+
+    if (!session?.user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { searchParams } = new URL(request.url)
+    const scoreId = searchParams.get('scoreId')
+
+    const body = await request.json()
+    const validation = submitActionSchema.safeParse(body)
+
+    if (!validation.success) {
+      return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
+    }
+
+    const { action } = validation.data
+
+    // Get outing
+    const outing = await prisma.outing.findUnique({
+      where: { id: outingId },
+      select: { id: true, allowMemberScoreEntry: true }
+    })
+
+    if (!outing) {
+      return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
+    }
+
+    if (!outing.allowMemberScoreEntry) {
+      return NextResponse.json({ error: 'Member score entry is not enabled for this outing' }, { status: 400 })
+    }
+
+    // Get member's booking
+    const booking = await prisma.booking.findFirst({
+      where: { outingId, userId: session.user.id },
+      select: { id: true }
+    })
+
+    if (!booking) {
+      return NextResponse.json({ error: 'You do not have a booking for this outing' }, { status: 403 })
+    }
+
+    // Find the score
+    let score
+    if (scoreId) {
+      score = await prisma.score.findUnique({
+        where: { id: scoreId },
+        include: { holeScores: { orderBy: { holeNumber: 'asc' } } }
+      })
+
+      if (!score) {
+        return NextResponse.json({ error: 'Score not found' }, { status: 404 })
+      }
+
+      // Verify access
+      const isMemberScore = score.playerId === session.user.id
+      const isGuestScore = !score.playerId && score.bookingId === booking.id
+      if (!isMemberScore && !isGuestScore) {
+        return NextResponse.json({ error: 'You do not have access to this scorecard' }, { status: 403 })
+      }
+    } else {
+      score = await prisma.score.findFirst({
+        where: { outingId, playerId: session.user.id, isGuest: false },
+        include: { holeScores: { orderBy: { holeNumber: 'asc' } } }
+      })
+    }
+
+    if (!score) {
+      return NextResponse.json({ error: 'Score not found' }, { status: 404 })
+    }
+
+    if (action === 'submit') {
+      // Cannot submit if already verified
+      if (score.isVerified) {
+        return NextResponse.json({ error: 'Card already verified by admin' }, { status: 400 })
+      }
+
+      // Cannot submit if already submitted
+      if (score.isSubmitted) {
+        return NextResponse.json({ error: 'Card already submitted' }, { status: 400 })
+      }
+
+      // Validate all 18 holes have scores
+      const missingHoles: number[] = []
+      for (let h = 1; h <= 18; h++) {
+        const holeScore = score.holeScores.find(hs => hs.holeNumber === h)
+        if (!holeScore || holeScore.grossScore === null) {
+          missingHoles.push(h)
+        }
+      }
+
+      if (missingHoles.length > 0) {
+        return NextResponse.json({
+          error: 'Missing scores for some holes',
+          missingHoles,
+        }, { status: 400 })
+      }
+
+      // Submit
+      const updated = await prisma.score.update({
+        where: { id: score.id },
+        data: {
+          isSubmitted: true,
+          submittedAt: new Date(),
+        }
+      })
+
+      invalidateLeaderboardCache(outingId)
+
+      return NextResponse.json({
+        message: 'Scorecard submitted successfully',
+        score: {
+          id: updated.id,
+          isSubmitted: updated.isSubmitted,
+          submittedAt: updated.submittedAt,
+        }
+      })
+    } else {
+      // Withdraw
+      if (score.isVerified) {
+        return NextResponse.json({ error: 'Card verified by admin, contact admin to make changes' }, { status: 400 })
+      }
+
+      const updated = await prisma.score.update({
+        where: { id: score.id },
+        data: {
+          isSubmitted: false,
+          submittedAt: null,
+        }
+      })
+
+      invalidateLeaderboardCache(outingId)
+
+      return NextResponse.json({
+        message: 'Scorecard withdrawn successfully',
+        score: {
+          id: updated.id,
+          isSubmitted: updated.isSubmitted,
+          submittedAt: updated.submittedAt,
+        }
+      })
+    }
+  } catch (error) {
+    console.error('Error submitting/withdrawing scorecard:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
@@ -702,11 +878,20 @@ export async function POST(
 
       if (score) {
         // Update existing score with confirmed handicap
+        // Clear old holeScores to prevent stale data from a previous round
+        // appearing on the leaderboard (e.g. old birdies in the ticker)
+        await tx.holeScore.deleteMany({ where: { scoreId: score.id } })
+
         score = await tx.score.update({
           where: { id: score.id },
           data: {
             playingHandicap: calculatedPlayingHandicap,
             handicapConfirmedAt: new Date(),
+            totalPoints: 0,
+            back9Points: null,
+            back6Points: null,
+            back3Points: null,
+            lastHolePoints: null,
           }
         })
       } else {
@@ -721,6 +906,7 @@ export async function POST(
             handicapConfirmedAt: new Date(),
             recordedById: session.user.id,
             entryMethod: 'member',
+            totalPoints: 0,
           }
         })
       }
@@ -731,6 +917,9 @@ export async function POST(
         playingHandicap: calculatedPlayingHandicap
       }
     })
+
+    // Bust leaderboard cache so new player appears immediately
+    invalidateLeaderboardCache(outingId)
 
     return NextResponse.json({
       message: confirmed ? 'Handicap confirmed' : 'Handicap updated',

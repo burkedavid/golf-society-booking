@@ -174,8 +174,8 @@ export function hasCompleteCountback(score: ScoreData): boolean {
  * @returns Sorted array (does not mutate original)
  */
 export function sortScoresForLeaderboard(scores: ScoreData[]): ScoreData[] {
-  // Filter out DNS players and those without scores
-  const scoredPlayers = scores.filter(s => !s.didNotPlay && s.totalPoints !== null)
+  // Filter out DNS players (totalPoints handled via ?? 0 in sort)
+  const scoredPlayers = scores.filter(s => !s.didNotPlay)
 
   return [...scoredPlayers].sort(compareScoresWithCountback)
 }

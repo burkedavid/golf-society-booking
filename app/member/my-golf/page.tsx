@@ -151,6 +151,7 @@ async function fetchPendingScorecards(userId: string) {
         id: guestScore?.id || `guest-${index}`,
         guestName: guest.name,
         totalPoints: guestScore?.totalPoints ?? null,
+        isSubmitted: guestScore?.isSubmitted || false,
         isVerified: guestScore?.isVerified || false,
         enteredByMember: guestScore?.enteredByMember || false,
       }
@@ -175,6 +176,7 @@ async function fetchPendingScorecards(userId: string) {
       memberScore: memberScore ? {
         id: memberScore.id,
         totalPoints: memberScore.totalPoints ?? null,
+        isSubmitted: memberScore.isSubmitted,
         isVerified: memberScore.isVerified,
         enteredByMember: memberScore.enteredByMember,
       } : null,

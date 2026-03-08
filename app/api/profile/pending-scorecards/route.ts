@@ -100,6 +100,7 @@ export async function GET() {
           id: guestScore?.id || `guest-${index}`,
           guestName: guest.name,
           totalPoints: guestScore?.totalPoints,
+          isSubmitted: guestScore?.isSubmitted || false,
           isVerified: guestScore?.isVerified || false,
           enteredByMember: guestScore?.enteredByMember || false,
         }
@@ -125,6 +126,7 @@ export async function GET() {
         memberScore: memberScore ? {
           id: memberScore.id,
           totalPoints: memberScore.totalPoints,
+          isSubmitted: memberScore.isSubmitted,
           isVerified: memberScore.isVerified,
           enteredByMember: memberScore.enteredByMember,
         } : null,

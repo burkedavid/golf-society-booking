@@ -29,6 +29,11 @@ function setCachedResponse(outingId: string, data: any) {
   })
 }
 
+// Allow scorecard writes to bust the cache (same Vercel instance only)
+export function invalidateLeaderboardCache(outingId: string) {
+  cache.delete(outingId)
+}
+
 // GET - Member-facing leaderboard
 export async function GET(
   request: NextRequest,
@@ -118,8 +123,9 @@ export async function GET(
       if (score?.isLongestDrive) prizes.push('Longest Drive')
       if (score?.isNearestPin) prizes.push('Nearest Pin')
 
-      // Count holes completed (non-null grossScore)
-      const holesCompleted = score?.holeScores?.filter(h => h.grossScore !== null).length || 0
+      // Count holes completed - grossScore is 0 for blob (picked up), null for not entered
+      // Also check points !== null as fallback since blob has points=0, not-entered has points=null
+      const holesCompleted = score?.holeScores?.filter(h => h.grossScore !== null || h.points !== null).length || 0
 
       // Find notable scores for this player
       if (score?.holeScores) {
@@ -159,7 +165,7 @@ export async function GET(
     const typeOrder = { hole_in_one: 0, eagle: 1, birdie: 2 }
     notableScores.sort((a, b) => typeOrder[a.type as keyof typeof typeOrder] - typeOrder[b.type as keyof typeof typeOrder] || b.holeNumber - a.holeNumber)
 
-    const scoredPlayers = outing.scores.filter(s => !s.didNotPlay && s.totalPoints != null)
+    const scoredPlayers = outing.scores.filter(s => !s.didNotPlay)
     const dnsCount = outing.scores.filter(s => s.didNotPlay).length
 
     const responseData = {
