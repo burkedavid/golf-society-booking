@@ -34,40 +34,58 @@ export default async function Dashboard() {
     redirect('/auth/signin')
   }
 
-  // Fetch all outings - only select fields needed for the dashboard
-  // Previously used `include: { bookings: { include: { user: true } } }` which
-  // fetched full User objects (including passwordHash) for every booking
-  const allOutings = await prisma.outing.findMany({
-    select: {
-      id: true,
-      name: true,
-      date: true,
-      status: true,
-      eventType: true,
-      capacity: true,
-      venue: true,
-      memberPrice: true,
-      guestPrice: true,
-      showLiveLeaderboard: true,
-      mealOrderingEnabled: true,
-      registrationDeadline: true,
-      time: true,
-      bookings: {
-        select: { guests: true }
-      },
-      _count: {
-        select: {
-          bookings: true
+  // Run both queries in parallel to save a full DB round-trip
+  const [allOutings, allUserBookings] = await Promise.all([
+    prisma.outing.findMany({
+      select: {
+        id: true,
+        name: true,
+        date: true,
+        status: true,
+        eventType: true,
+        capacity: true,
+        venue: true,
+        memberPrice: true,
+        guestPrice: true,
+        showLiveLeaderboard: true,
+        mealOrderingEnabled: true,
+        registrationDeadline: true,
+        time: true,
+        bookings: {
+          select: { guests: true }
+        },
+        _count: {
+          select: {
+            bookings: true
+          }
         }
+      },
+      orderBy: {
+        date: 'desc'
       }
-    },
-    orderBy: {
-      date: 'desc'
-    }
-  })
+    }),
+    prisma.booking.findMany({
+      where: {
+        userId: session.user.id
+      },
+      include: {
+        outing: {
+          include: {
+            courseSetup: {
+              include: {
+                tee: { select: { name: true, par: true, courseRating: true, slopeRating: true, course: { select: { name: true } } } }
+              }
+            }
+          }
+        }
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    })
+  ])
 
   // Find today's most recent outing with live leaderboard enabled
-  // Filter all today's leaderboard outings, then pick the one created last
   const todayLeaderboardOutings = allOutings.filter(o => {
     const today = new Date()
     today.setHours(0, 0, 0, 0)
@@ -77,33 +95,10 @@ export default async function Dashboard() {
     d.setHours(0, 0, 0, 0)
     return o.showLiveLeaderboard && d >= today && d < tomorrow
   })
-  // allOutings is ordered by date desc — for same-date outings, pick the last in array
-  // (earliest created) won't work; we want most recent, so pick by ID lexicographically
-  // Since cuid IDs are time-sortable, the "largest" ID is the most recent
+  // CUIDs are time-sortable — largest ID = most recently created
   const liveLeaderboardOuting = todayLeaderboardOutings.length > 0
     ? todayLeaderboardOutings.sort((a, b) => b.id.localeCompare(a.id))[0]
     : undefined
-
-  // Fetch user's bookings first
-  const allUserBookings = await prisma.booking.findMany({
-    where: {
-      userId: session.user.id
-    },
-    include: {
-      outing: {
-        include: {
-          courseSetup: {
-            include: {
-              tee: { select: { name: true, par: true, courseRating: true, slopeRating: true, course: { select: { name: true } } } }
-            }
-          }
-        }
-      }
-    },
-    orderBy: {
-      createdAt: 'desc'
-    }
-  })
 
   // Detect today's active outing where member has a booking and can enter scores
   const activeTodayStart = new Date()
