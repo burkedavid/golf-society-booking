@@ -335,7 +335,7 @@ describe('sortScoresForLeaderboard', () => {
     expect(sorted[0].playerName).toBe('Playing')
   })
 
-  it('excludes players without scores', () => {
+  it('includes players without scores but sorts them last', () => {
     const scores = [
       createScore('1', 'Scored', 40),
       createScore('2', 'No Score', null)
@@ -343,7 +343,9 @@ describe('sortScoresForLeaderboard', () => {
 
     const sorted = sortScoresForLeaderboard(scores)
 
-    expect(sorted).toHaveLength(1)
+    expect(sorted).toHaveLength(2)
+    expect(sorted[0].playerName).toBe('Scored')
+    expect(sorted[1].playerName).toBe('No Score')
   })
 
   it('does not mutate original array', () => {

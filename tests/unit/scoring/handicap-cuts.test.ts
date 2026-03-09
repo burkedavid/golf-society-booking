@@ -1,5 +1,28 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { getDaysUntilExpiry, isCutExpired } from '@/lib/handicap-cuts'
+
+// Mock prisma before importing the module
+vi.mock('@/lib/db', () => ({
+  prisma: {
+    handicapCut: {
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+      create: vi.fn(),
+      delete: vi.fn()
+    }
+  }
+}))
+
+import {
+  getDaysUntilExpiry,
+  isCutExpired,
+  getActiveCuts,
+  getAllCuts,
+  getEffectiveCut,
+  applyCut,
+  removeCut,
+  hasCutForOuting
+} from '@/lib/handicap-cuts'
+import { prisma } from '@/lib/db'
 
 describe('Handicap Cuts', () => {
   // Store original Date for restoration
@@ -445,6 +468,226 @@ describe('Integration Scenarios', () => {
       expect(activeCuts).toHaveLength(2)
       expect(totalCut).toBe(2)
       expect(baseHandicap - totalCut).toBe(16.5)
+    })
+  })
+
+  describe('getActiveCuts (DB)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2025-06-15T12:00:00.000Z'))
+      vi.mocked(prisma.handicapCut.findMany).mockReset()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('should query for cuts where expiresAt > now', async () => {
+      const mockCuts = [
+        { id: 'cut-1', amount: 1, expiresAt: new Date('2026-01-01'), outing: { id: 'o1', name: 'Spring Open', date: new Date() } }
+      ]
+      vi.mocked(prisma.handicapCut.findMany).mockResolvedValue(mockCuts as any)
+
+      const result = await getActiveCuts('user-123')
+
+      expect(prisma.handicapCut.findMany).toHaveBeenCalledWith({
+        where: {
+          userId: 'user-123',
+          expiresAt: { gt: expect.any(Date) }
+        },
+        orderBy: { expiresAt: 'asc' },
+        include: { outing: { select: { id: true, name: true, date: true } } }
+      })
+      expect(result).toEqual(mockCuts)
+    })
+
+    it('should return empty array when no active cuts', async () => {
+      vi.mocked(prisma.handicapCut.findMany).mockResolvedValue([])
+
+      const result = await getActiveCuts('user-no-cuts')
+      expect(result).toEqual([])
+    })
+  })
+
+  describe('getAllCuts (DB)', () => {
+    beforeEach(() => {
+      vi.mocked(prisma.handicapCut.findMany).mockReset()
+    })
+
+    it('should query all cuts for a user ordered by appliedAt desc', async () => {
+      const mockCuts = [
+        { id: 'cut-2', amount: 1, appliedAt: new Date('2025-06-01') },
+        { id: 'cut-1', amount: 1, appliedAt: new Date('2025-03-01') }
+      ]
+      vi.mocked(prisma.handicapCut.findMany).mockResolvedValue(mockCuts as any)
+
+      const result = await getAllCuts('user-123')
+
+      expect(prisma.handicapCut.findMany).toHaveBeenCalledWith({
+        where: { userId: 'user-123' },
+        orderBy: { appliedAt: 'desc' },
+        include: { outing: { select: { id: true, name: true, date: true } } }
+      })
+      expect(result).toHaveLength(2)
+    })
+  })
+
+  describe('getEffectiveCut (DB)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2025-06-15T12:00:00.000Z'))
+      vi.mocked(prisma.handicapCut.findMany).mockReset()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('should sum amounts of all active cuts', async () => {
+      vi.mocked(prisma.handicapCut.findMany).mockResolvedValue([
+        { id: '1', amount: 1 },
+        { id: '2', amount: 2 },
+        { id: '3', amount: 1 }
+      ] as any)
+
+      const result = await getEffectiveCut('user-123')
+      expect(result).toBe(4)
+    })
+
+    it('should return 0 when no active cuts exist', async () => {
+      vi.mocked(prisma.handicapCut.findMany).mockResolvedValue([])
+
+      const result = await getEffectiveCut('user-no-cuts')
+      expect(result).toBe(0)
+    })
+
+    it('should return single cut amount when only one active', async () => {
+      vi.mocked(prisma.handicapCut.findMany).mockResolvedValue([
+        { id: '1', amount: 3 }
+      ] as any)
+
+      const result = await getEffectiveCut('user-one-cut')
+      expect(result).toBe(3)
+    })
+  })
+
+  describe('applyCut (DB)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+      vi.setSystemTime(new Date('2025-06-15T12:00:00.000Z'))
+      vi.mocked(prisma.handicapCut.create).mockReset()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('should create a cut with default amount of 1', async () => {
+      const mockCreated = {
+        id: 'new-cut-1',
+        amount: 1,
+        expiresAt: new Date('2026-06-15T12:00:00.000Z')
+      }
+      vi.mocked(prisma.handicapCut.create).mockResolvedValue(mockCreated as any)
+
+      const result = await applyCut({
+        userId: 'user-123',
+        reason: 'Won Spring Open'
+      })
+
+      const createCall = vi.mocked(prisma.handicapCut.create).mock.calls[0][0]
+      expect((createCall as any).data.amount).toBe(1)
+      expect((createCall as any).data.userId).toBe('user-123')
+      expect((createCall as any).data.reason).toBe('Won Spring Open')
+      expect(result).toEqual({
+        id: 'new-cut-1',
+        amount: 1,
+        expiresAt: mockCreated.expiresAt
+      })
+    })
+
+    it('should use custom amount when provided', async () => {
+      vi.mocked(prisma.handicapCut.create).mockResolvedValue({
+        id: 'cut-2', amount: 3, expiresAt: new Date('2026-06-15')
+      } as any)
+
+      await applyCut({
+        userId: 'user-123',
+        reason: 'Special award',
+        amount: 3
+      })
+
+      const createCall = vi.mocked(prisma.handicapCut.create).mock.calls[0][0]
+      expect((createCall as any).data.amount).toBe(3)
+    })
+
+    it('should set expiresAt to 1 year from now', async () => {
+      vi.mocked(prisma.handicapCut.create).mockResolvedValue({
+        id: 'cut-3', amount: 1, expiresAt: new Date('2026-06-15T12:00:00.000Z')
+      } as any)
+
+      await applyCut({ userId: 'user-123', reason: 'Win' })
+
+      const createCall = vi.mocked(prisma.handicapCut.create).mock.calls[0][0]
+      const expiresAt = (createCall as any).data.expiresAt as Date
+      expect(expiresAt.getFullYear()).toBe(2026)
+      expect(expiresAt.getMonth()).toBe(5) // June
+      expect(expiresAt.getDate()).toBe(15)
+    })
+
+    it('should include outingId when provided', async () => {
+      vi.mocked(prisma.handicapCut.create).mockResolvedValue({
+        id: 'cut-4', amount: 1, expiresAt: new Date()
+      } as any)
+
+      await applyCut({
+        userId: 'user-123',
+        reason: 'Won outing',
+        outingId: 'outing-456'
+      })
+
+      const createCall = vi.mocked(prisma.handicapCut.create).mock.calls[0][0]
+      expect((createCall as any).data.outingId).toBe('outing-456')
+    })
+  })
+
+  describe('removeCut (DB)', () => {
+    beforeEach(() => {
+      vi.mocked(prisma.handicapCut.delete).mockReset()
+    })
+
+    it('should delete the cut by id', async () => {
+      vi.mocked(prisma.handicapCut.delete).mockResolvedValue({ id: 'cut-to-remove' } as any)
+
+      await removeCut('cut-to-remove')
+
+      expect(prisma.handicapCut.delete).toHaveBeenCalledWith({
+        where: { id: 'cut-to-remove' }
+      })
+    })
+  })
+
+  describe('hasCutForOuting (DB)', () => {
+    beforeEach(() => {
+      vi.mocked(prisma.handicapCut.findFirst).mockReset()
+    })
+
+    it('should return true when a cut exists for the outing', async () => {
+      vi.mocked(prisma.handicapCut.findFirst).mockResolvedValue({ id: 'existing-cut' } as any)
+
+      const result = await hasCutForOuting('user-123', 'outing-456')
+
+      expect(prisma.handicapCut.findFirst).toHaveBeenCalledWith({
+        where: { userId: 'user-123', outingId: 'outing-456' }
+      })
+      expect(result).toBe(true)
+    })
+
+    it('should return false when no cut exists for the outing', async () => {
+      vi.mocked(prisma.handicapCut.findFirst).mockResolvedValue(null)
+
+      const result = await hasCutForOuting('user-123', 'outing-789')
+      expect(result).toBe(false)
     })
   })
 

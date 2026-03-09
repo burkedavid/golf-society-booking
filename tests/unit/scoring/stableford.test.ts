@@ -802,3 +802,257 @@ describe('Blob Scoring Integration', () => {
     })
   })
 })
+
+// ============================================
+// getMaxScore (Net Double Bogey)
+// ============================================
+
+describe('getMaxScore', () => {
+  it('returns par + 2 + strokes for standard cases', () => {
+    expect(getMaxScore(4, 0)).toBe(6) // Par 4, no strokes: double bogey = 6
+    expect(getMaxScore(3, 0)).toBe(5) // Par 3, no strokes: double bogey = 5
+    expect(getMaxScore(5, 0)).toBe(7) // Par 5, no strokes: double bogey = 7
+  })
+
+  it('adds strokes received to max score', () => {
+    expect(getMaxScore(4, 1)).toBe(7) // Par 4 + 2 + 1 stroke
+    expect(getMaxScore(4, 2)).toBe(8) // Par 4 + 2 + 2 strokes
+    expect(getMaxScore(3, 1)).toBe(6) // Par 3 + 2 + 1 stroke
+    expect(getMaxScore(5, 2)).toBe(9) // Par 5 + 2 + 2 strokes
+  })
+
+  it('handles negative strokes (plus handicap)', () => {
+    expect(getMaxScore(4, -1)).toBe(5) // Par 4 + 2 - 1 = 5
+    expect(getMaxScore(3, -1)).toBe(4) // Par 3 + 2 - 1 = 4
+  })
+})
+
+// ============================================
+// getNetScoreDisplay
+// ============================================
+
+describe('getNetScoreDisplay', () => {
+  it('returns "Picked up" for null net score', () => {
+    expect(getNetScoreDisplay(null, 4)).toBe('Picked up')
+  })
+
+  it('returns correct display for net albatross or better', () => {
+    expect(getNetScoreDisplay(1, 4)).toBe('Net Albatross') // -3
+    expect(getNetScoreDisplay(0, 4)).toBe('Net Albatross') // -4
+  })
+
+  it('returns correct display for net eagle', () => {
+    expect(getNetScoreDisplay(2, 4)).toBe('Net Eagle') // -2
+    expect(getNetScoreDisplay(1, 3)).toBe('Net Eagle') // -2
+  })
+
+  it('returns correct display for net birdie', () => {
+    expect(getNetScoreDisplay(3, 4)).toBe('Net Birdie') // -1
+  })
+
+  it('returns correct display for net par', () => {
+    expect(getNetScoreDisplay(4, 4)).toBe('Net Par')
+    expect(getNetScoreDisplay(3, 3)).toBe('Net Par')
+    expect(getNetScoreDisplay(5, 5)).toBe('Net Par')
+  })
+
+  it('returns correct display for net bogey', () => {
+    expect(getNetScoreDisplay(5, 4)).toBe('Net Bogey') // +1
+  })
+
+  it('returns correct display for net double bogey', () => {
+    expect(getNetScoreDisplay(6, 4)).toBe('Net Double Bogey') // +2
+  })
+
+  it('returns "Net +N" for triple bogey or worse', () => {
+    expect(getNetScoreDisplay(7, 4)).toBe('Net +3')
+    expect(getNetScoreDisplay(8, 4)).toBe('Net +4')
+    expect(getNetScoreDisplay(10, 5)).toBe('Net +5')
+  })
+})
+
+// ============================================
+// getPointsClass
+// ============================================
+
+describe('getPointsClass', () => {
+  it('returns purple for eagle or better (4+ points)', () => {
+    expect(getPointsClass(4)).toBe('text-purple-600 font-bold')
+    expect(getPointsClass(5)).toBe('text-purple-600 font-bold')
+  })
+
+  it('returns green for birdie (3 points)', () => {
+    expect(getPointsClass(3)).toBe('text-green-600 font-semibold')
+  })
+
+  it('returns blue for par (2 points)', () => {
+    expect(getPointsClass(2)).toBe('text-blue-600')
+  })
+
+  it('returns gray for bogey (1 point)', () => {
+    expect(getPointsClass(1)).toBe('text-gray-600')
+  })
+
+  it('returns red for zero points', () => {
+    expect(getPointsClass(0)).toBe('text-red-500')
+  })
+})
+
+// ============================================
+// formatPoints
+// ============================================
+
+describe('formatPoints', () => {
+  it('uses singular "pt" for 1 point', () => {
+    expect(formatPoints(1)).toBe('1 pt')
+  })
+
+  it('uses plural "pts" for other values', () => {
+    expect(formatPoints(0)).toBe('0 pts')
+    expect(formatPoints(2)).toBe('2 pts')
+    expect(formatPoints(3)).toBe('3 pts')
+    expect(formatPoints(5)).toBe('5 pts')
+  })
+})
+
+// ============================================
+// getPointsDisplay
+// ============================================
+
+describe('getPointsDisplay', () => {
+  it('returns gray dash for null', () => {
+    const result = getPointsDisplay(null)
+    expect(result.colorClass).toBe('bg-gray-100 text-gray-400')
+    expect(result.text).toBe('-')
+  })
+
+  it('returns amber for eagle+ (4+ points)', () => {
+    const result4 = getPointsDisplay(4)
+    expect(result4.colorClass).toContain('amber')
+    expect(result4.text).toBe('4')
+
+    const result5 = getPointsDisplay(5)
+    expect(result5.colorClass).toContain('amber')
+    expect(result5.text).toBe('5')
+  })
+
+  it('returns red for birdie (3 points)', () => {
+    const result = getPointsDisplay(3)
+    expect(result.colorClass).toContain('red')
+    expect(result.text).toBe('3')
+  })
+
+  it('returns gray for par (2 points)', () => {
+    const result = getPointsDisplay(2)
+    expect(result.colorClass).toContain('gray')
+    expect(result.text).toBe('2')
+  })
+
+  it('returns sky for bogey (1 point)', () => {
+    const result = getPointsDisplay(1)
+    expect(result.colorClass).toContain('sky')
+    expect(result.text).toBe('1')
+  })
+
+  it('returns slate for zero points', () => {
+    const result = getPointsDisplay(0)
+    expect(result.colorClass).toContain('slate')
+    expect(result.text).toBe('0')
+  })
+})
+
+// ============================================
+// DEFAULT_PAR_TEMPLATE & Template Generators
+// ============================================
+
+describe('DEFAULT_PAR_TEMPLATE', () => {
+  it('has exactly 18 holes', () => {
+    expect(DEFAULT_PAR_TEMPLATE).toHaveLength(18)
+  })
+
+  it('has holes numbered 1-18', () => {
+    DEFAULT_PAR_TEMPLATE.forEach((hole, index) => {
+      expect(hole.hole).toBe(index + 1)
+    })
+  })
+
+  it('has unique stroke indexes 1-18', () => {
+    const sis = DEFAULT_PAR_TEMPLATE.map(h => h.strokeIndex).sort((a, b) => a - b)
+    expect(sis).toEqual(Array.from({ length: 18 }, (_, i) => i + 1))
+  })
+
+  it('sums to par 72', () => {
+    const totalPar = DEFAULT_PAR_TEMPLATE.reduce((sum, h) => sum + h.par, 0)
+    expect(totalPar).toBe(72)
+  })
+
+  it('has only valid par values (3, 4, 5)', () => {
+    DEFAULT_PAR_TEMPLATE.forEach(hole => {
+      expect([3, 4, 5]).toContain(hole.par)
+    })
+  })
+
+  it('passes validateHoleSetup', () => {
+    const result = validateHoleSetup(DEFAULT_PAR_TEMPLATE)
+    expect(result.valid).toBe(true)
+  })
+})
+
+describe('generatePar72Template', () => {
+  it('generates a valid 18-hole setup', () => {
+    const template = generatePar72Template()
+    expect(template).toHaveLength(18)
+    const result = validateHoleSetup(template)
+    expect(result.valid).toBe(true)
+  })
+
+  it('sums to par 72', () => {
+    const template = generatePar72Template()
+    const totalPar = template.reduce((sum, h) => sum + h.par, 0)
+    expect(totalPar).toBe(72)
+  })
+
+  it('matches DEFAULT_PAR_TEMPLATE', () => {
+    const template = generatePar72Template()
+    expect(template).toEqual(DEFAULT_PAR_TEMPLATE)
+  })
+})
+
+describe('generatePar70Template', () => {
+  it('generates a valid 18-hole setup', () => {
+    const template = generatePar70Template()
+    expect(template).toHaveLength(18)
+    const result = validateHoleSetup(template)
+    expect(result.valid).toBe(true)
+  })
+
+  it('sums to par 70', () => {
+    const template = generatePar70Template()
+    const totalPar = template.reduce((sum, h) => sum + h.par, 0)
+    expect(totalPar).toBe(70)
+  })
+
+  it('has correct par distribution (4 par 3s, 12 par 4s, 2 par 5s)', () => {
+    const template = generatePar70Template()
+    const par3s = template.filter(h => h.par === 3).length
+    const par4s = template.filter(h => h.par === 4).length
+    const par5s = template.filter(h => h.par === 5).length
+    expect(par3s).toBe(4)
+    expect(par4s).toBe(12)
+    expect(par5s).toBe(2)
+  })
+})
+
+// ============================================
+// calculateTotalPoints (additional edge cases)
+// ============================================
+
+describe('calculateTotalPoints additional', () => {
+  it('returns 0 for empty array', () => {
+    expect(calculateTotalPoints([])).toBe(0)
+  })
+
+  it('works with a plain number array', () => {
+    expect(calculateTotalPoints([2, 3, 0, 1, 2])).toBe(8)
+  })
+})

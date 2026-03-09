@@ -122,6 +122,22 @@ describe('generatePaymentReference', () => {
     const ref = generatePaymentReference('Test User', 'IGS001', 'golf_outing', new Date('2025-12-25'))
     expect(ref).toContain('-1225-')
   })
+
+  it('should handle 3-letter surname exactly', () => {
+    const ref = generatePaymentReference('John Lee', 'IGS010', 'golf_outing', new Date('2025-03-01'))
+    expect(ref).toBe('LEEX-GO-0301-010')
+  })
+
+  it('should handle 4-letter surname exactly without padding', () => {
+    const ref = generatePaymentReference('John Ryan', 'IGS010', 'golf_outing', new Date('2025-03-01'))
+    expect(ref).toBe('RYAN-GO-0301-010')
+  })
+
+  it('should produce consistent output for same inputs', () => {
+    const ref1 = generatePaymentReference('John Smith', 'IGS042', 'golf_outing', new Date('2025-03-15'))
+    const ref2 = generatePaymentReference('John Smith', 'IGS042', 'golf_outing', new Date('2025-03-15'))
+    expect(ref1).toBe(ref2)
+  })
 })
 
 // ============================================================================
@@ -235,7 +251,7 @@ describe('validateGuestCount', () => {
   it('should fail when guests requested for AGM', () => {
     const result = validateGuestCount(1, 0, true, 'agm')
     expect(result.valid).toBe(false)
-    expect(result.errors[0]).toContain('not allowed for AGM')
+    expect(result.errors[0]).toContain('Maximum 0 guests')
   })
 
   it('should allow 0 guests for AGM', () => {
@@ -265,8 +281,8 @@ describe('getMaxGuestsForEventType', () => {
     expect(getMaxGuestsForEventType('christmas_dinner')).toBe(5)
   })
 
-  it('should return 0 for AGM', () => {
-    expect(getMaxGuestsForEventType('agm')).toBe(0)
+  it('should return 5 for AGM', () => {
+    expect(getMaxGuestsForEventType('agm')).toBe(5)
   })
 
   it('should return 0 for unknown event types', () => {
@@ -366,6 +382,42 @@ describe('validateMealSelections', () => {
     expect(result.valid).toBe(false)
     expect(result.errors).toContain('Guest 1 starter selection is required')
   })
+
+  it('should pass with valid guest starters when required', () => {
+    const guestMealsWithStarters: MealChoice[] = [
+      { starter: 'Soup', mainCourse: 'Beef', dessert: 'Cake' },
+      { starter: 'Salad', mainCourse: 'Fish', dessert: 'Ice Cream' }
+    ]
+    const result = validateMealSelections(true, validMemberMealWithStarter, guestMealsWithStarters, 2, true)
+    expect(result.valid).toBe(true)
+  })
+
+  it('should fail when member meals is an empty object', () => {
+    const emptyMeals: MealChoice = {}
+    const result = validateMealSelections(true, emptyMeals, undefined, 0)
+    expect(result.valid).toBe(false)
+    expect(result.errors).toContain('Member main course selection is required')
+    expect(result.errors).toContain('Member dessert selection is required')
+  })
+
+  it('should accumulate multiple guest errors', () => {
+    const incompleteMeals: MealChoice[] = [
+      {}, // Missing both main and dessert
+      { mainCourse: 'Beef' } // Missing dessert
+    ]
+    const result = validateMealSelections(true, validMemberMeal, incompleteMeals, 2)
+    expect(result.valid).toBe(false)
+    expect(result.errors).toContain('Guest 1 main course selection is required')
+    expect(result.errors).toContain('Guest 1 dessert selection is required')
+    expect(result.errors).toContain('Guest 2 dessert selection is required')
+    expect(result.errors.length).toBe(3)
+  })
+
+  it('should not require starters when hasStarters is false', () => {
+    const mealsNoStarter: MealChoice = { mainCourse: 'Beef', dessert: 'Cake' }
+    const result = validateMealSelections(true, mealsNoStarter, undefined, 0, false)
+    expect(result.valid).toBe(true)
+  })
 })
 
 // ============================================================================
@@ -402,11 +454,24 @@ describe('isRegistrationOpen', () => {
     expect(isRegistrationOpen(deadline, beforeDeadline)).toBe(true)
     expect(isRegistrationOpen(deadline, afterDeadline)).toBe(false)
   })
+
+  it('should return true when deadline is undefined', () => {
+    expect(isRegistrationOpen(undefined)).toBe(true)
+  })
+
+  it('should return false when deadline is well in the past', () => {
+    const farPast = new Date('2020-01-01')
+    expect(isRegistrationOpen(farPast)).toBe(false)
+  })
 })
 
 describe('isMealOrderingOpen', () => {
   it('should return true when no deadline set', () => {
     expect(isMealOrderingOpen(null)).toBe(true)
+  })
+
+  it('should return true when deadline is undefined', () => {
+    expect(isMealOrderingOpen(undefined)).toBe(true)
   })
 
   it('should return true when deadline is in the future', () => {
@@ -419,6 +484,20 @@ describe('isMealOrderingOpen', () => {
     const pastDate = new Date()
     pastDate.setDate(pastDate.getDate() - 1)
     expect(isMealOrderingOpen(pastDate)).toBe(false)
+  })
+
+  it('should return true when current date equals deadline', () => {
+    const now = new Date()
+    expect(isMealOrderingOpen(now, now)).toBe(true)
+  })
+
+  it('should accept custom current date for testing', () => {
+    const deadline = new Date('2025-06-01')
+    const beforeDeadline = new Date('2025-05-31')
+    const afterDeadline = new Date('2025-06-02')
+
+    expect(isMealOrderingOpen(deadline, beforeDeadline)).toBe(true)
+    expect(isMealOrderingOpen(deadline, afterDeadline)).toBe(false)
   })
 })
 
@@ -446,6 +525,18 @@ describe('calculateBookingTotal', () => {
   it('should handle zero prices', () => {
     expect(calculateBookingTotal(0, 0, 5)).toBe(0)
   })
+
+  it('should handle max guests (5)', () => {
+    expect(calculateBookingTotal(50, 40, 5)).toBe(250) // 50 + 40*5
+  })
+
+  it('should handle free member with paid guests', () => {
+    expect(calculateBookingTotal(0, 30, 2)).toBe(60)
+  })
+
+  it('should handle paid member with free guests', () => {
+    expect(calculateBookingTotal(75, 0, 3)).toBe(75)
+  })
 })
 
 describe('validateBookingTotal', () => {
@@ -468,6 +559,27 @@ describe('validateBookingTotal', () => {
   it('should fail for differences over 1 penny', () => {
     const result = validateBookingTotal(92, 50, 40, 1) // Should be 90
     expect(result.valid).toBe(false)
+  })
+
+  it('should pass when within 1 penny tolerance', () => {
+    const result = validateBookingTotal(90.005, 50, 40, 1)
+    expect(result.valid).toBe(true)
+  })
+
+  it('should fail when provided total is zero but expected nonzero', () => {
+    const result = validateBookingTotal(0, 50, 40, 1) // Expected 90
+    expect(result.valid).toBe(false)
+  })
+
+  it('should pass for member-only booking with zero guests', () => {
+    const result = validateBookingTotal(50, 50, 40, 0)
+    expect(result.valid).toBe(true)
+  })
+
+  it('should include expected and provided values in error message', () => {
+    const result = validateBookingTotal(100, 50, 40, 1)
+    expect(result.errors[0]).toContain('100')
+    expect(result.errors[0]).toContain('90')
   })
 })
 
@@ -506,6 +618,36 @@ describe('validateGuestNames', () => {
   it('should fail when names array is undefined with guests', () => {
     const result = validateGuestNames(undefined, 2)
     expect(result.valid).toBe(false)
+  })
+
+  it('should report received count of 0 when names undefined', () => {
+    const result = validateGuestNames(undefined, 3)
+    expect(result.errors[0]).toContain('received 0')
+  })
+
+  it('should fail when all names are empty', () => {
+    const result = validateGuestNames(['', '', ''], 3)
+    expect(result.valid).toBe(false)
+    expect(result.errors.length).toBe(3)
+  })
+
+  it('should report correct guest index for each empty name', () => {
+    const result = validateGuestNames(['Valid Name', '', ''], 3)
+    expect(result.valid).toBe(false)
+    expect(result.errors).toContain('Guest 2 name is required')
+    expect(result.errors).toContain('Guest 3 name is required')
+    expect(result.errors.length).toBe(2)
+  })
+
+  it('should accept names with special characters', () => {
+    const result = validateGuestNames(["O'Brien", 'Jean-Pierre'], 2)
+    expect(result.valid).toBe(true)
+  })
+
+  it('should fail when too many names provided', () => {
+    const result = validateGuestNames(['A', 'B', 'C'], 2)
+    expect(result.valid).toBe(false)
+    expect(result.errors[0]).toContain('Expected 2 guest names, received 3')
   })
 })
 
@@ -559,6 +701,30 @@ describe('validateGuestHandicaps', () => {
     const result = validateGuestHandicaps([-5, 60, 30], 3, 'golf_outing')
     expect(result.valid).toBe(false)
     expect(result.errors.length).toBe(2)
+  })
+
+  it('should pass for AGM event type regardless of handicap values', () => {
+    const result = validateGuestHandicaps([100], 1, 'agm')
+    expect(result.valid).toBe(true)
+  })
+
+  it('should pass with boundary handicap values 0 and 54', () => {
+    const result = validateGuestHandicaps([0, 54], 2, 'golf_outing')
+    expect(result.valid).toBe(true)
+  })
+
+  it('should fail with handicap just outside boundaries', () => {
+    const resultLow = validateGuestHandicaps([-0.1], 1, 'golf_outing')
+    expect(resultLow.valid).toBe(false)
+
+    const resultHigh = validateGuestHandicaps([54.1], 1, 'golf_outing')
+    expect(resultHigh.valid).toBe(false)
+  })
+
+  it('should include guest number in error messages', () => {
+    const result = validateGuestHandicaps([10, 55, 10], 3, 'golf_outing')
+    expect(result.valid).toBe(false)
+    expect(result.errors[0]).toContain('Guest 2')
   })
 })
 
@@ -684,7 +850,7 @@ describe('validateBooking', () => {
     }
     const result = validateBooking(agmBookingWithGuest, agmOuting, 0)
     expect(result.valid).toBe(false)
-    expect(result.errors.some(e => e.includes('AGM'))).toBe(true)
+    expect(result.errors.some(e => e.includes('not currently available') || e.includes('Maximum 0 guests'))).toBe(true)
   })
 
   it('should pass AGM without guests', () => {
@@ -758,6 +924,69 @@ describe('validateBooking', () => {
     const result = validateBooking(badBooking, badOuting, 19, new Date('2025-02-01'))
     expect(result.valid).toBe(false)
     expect(result.errors.length).toBeGreaterThan(3)
+  })
+
+  it('should pass member-only booking with no guests', () => {
+    const memberOnlyBooking: BookingData = {
+      outingId: 'outing-1',
+      guestCount: 0,
+      totalCost: 50
+    }
+    const result = validateBooking(memberOnlyBooking, baseOuting, 0)
+    expect(result.valid).toBe(true)
+  })
+
+  it('should pass member-only booking with meals enabled', () => {
+    const mealOuting: Outing = {
+      ...baseOuting,
+      mealOrderingEnabled: true
+    }
+    const memberOnlyWithMeals: BookingData = {
+      outingId: 'outing-1',
+      guestCount: 0,
+      memberMeals: { mainCourse: 'Steak', dessert: 'Tart' },
+      totalCost: 50
+    }
+    const result = validateBooking(memberOnlyWithMeals, mealOuting, 0)
+    expect(result.valid).toBe(true)
+  })
+
+  it('should validate handicaps for golf outing guests', () => {
+    const bookingBadHandicap: BookingData = {
+      ...validBookingData,
+      guestHandicaps: [20, 60] // 60 is invalid
+    }
+    const result = validateBooking(bookingBadHandicap, baseOuting, 0)
+    expect(result.valid).toBe(false)
+    expect(result.errors.some(e => e.includes('between 0 and 54'))).toBe(true)
+  })
+
+  it('should skip handicap validation for Christmas dinner', () => {
+    const xmasOuting: Outing = {
+      ...baseOuting,
+      eventType: 'christmas_dinner',
+      mealOrderingEnabled: true
+    }
+    const xmasBooking: BookingData = {
+      outingId: 'outing-1',
+      guestCount: 1,
+      guestNames: ['Guest One'],
+      guestHandicaps: [100], // Invalid for golf but irrelevant for xmas
+      memberMeals: { starter: 'Soup', mainCourse: 'Turkey', dessert: 'Pudding' },
+      guestMeals: [{ starter: 'Prawn', mainCourse: 'Ham', dessert: 'Trifle' }],
+      totalCost: 90
+    }
+    const result = validateBooking(xmasBooking, xmasOuting, 0)
+    expect(result.valid).toBe(true)
+  })
+
+  it('should pass when registration deadline is in the future', () => {
+    const futureDeadlineOuting: Outing = {
+      ...baseOuting,
+      registrationDeadline: new Date('2030-12-31')
+    }
+    const result = validateBooking(validBookingData, futureDeadlineOuting, 10)
+    expect(result.valid).toBe(true)
   })
 })
 

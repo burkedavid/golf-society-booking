@@ -711,7 +711,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                                         if (isNaN(val) || val < 0 || val > 54 || e.target.value.trim() === '') {
                                           handleGuestHandicapChange(i, '28')
                                         }
-                                      }
+                                      }}
                                       enterKeyHint="next"
                                       placeholder="e.g., 17.2"
                                       className="mt-1 h-12 text-base"
