@@ -104,11 +104,12 @@ interface ScorecardEntryClientProps {
   guestName?: string
   onBack?: () => void
   onCardSubmitted?: (scoreId: string, totalPoints: number) => void
+  hideHeader?: boolean
 }
 
 const DRAFT_KEY_PREFIX = 'scorecard-draft-'
 
-export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestIndex, guestName, onBack, onCardSubmitted }: ScorecardEntryClientProps) {
+export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestIndex, guestName, onBack, onCardSubmitted, hideHeader }: ScorecardEntryClientProps) {
   const isGuestEntry = guestIndex !== undefined && guestName !== undefined
   const router = useRouter()
   const [loading, setLoading] = useState(true)
@@ -772,44 +773,47 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
 
   return (
     <div className="pb-40 sm:pb-24">
-      {/* Header */}
-      <div className={`shadow-xl ${isGuestEntry ? 'bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-800' : 'bg-gradient-to-r from-green-800 via-green-700 to-emerald-800'}`}>
-        <div className="max-w-lg mx-auto px-4 py-4">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              className={`text-white ${isGuestEntry ? 'hover:bg-blue-700' : 'hover:bg-green-700'}`}
-              onClick={async () => {
-                await flushSave()
-                if (onBack) {
-                  onBack()
-                } else {
-                  router.push('/member/my-golf')
-                }
-              }}
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <div className="flex-1">
-              <h1 className="text-lg font-bold text-white truncate">{data.outing.title}</h1>
-              <div className="flex items-center gap-2">
-                <p className={`text-sm ${isGuestEntry ? 'text-blue-100' : 'text-green-100'}`}>
-                  {formatDateUK(new Date(data.outing.date))}
-                </p>
-                {isGuestEntry ? (
-                  <Badge className="bg-blue-600 text-white text-xs">Guest: {guestName}</Badge>
-                ) : (
-                  <Badge className="bg-green-600 text-white text-xs">Your Score</Badge>
-                )}
+      {/* Header — hidden when embedded in scoring hub */}
+      {!hideHeader && (
+        <div className={`shadow-xl ${isGuestEntry ? 'bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-800' : 'bg-gradient-to-r from-green-800 via-green-700 to-emerald-800'}`}>
+          <div className="max-w-lg mx-auto px-4 py-4">
+            <div className="flex items-center gap-3">
+              <Button
+                variant="ghost"
+                size="icon"
+                className={`text-white ${isGuestEntry ? 'hover:bg-blue-700' : 'hover:bg-green-700'}`}
+                onClick={async () => {
+                  await flushSave()
+                  if (onBack) {
+                    onBack()
+                  } else {
+                    router.push('/member/my-golf')
+                  }
+                }}
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+              <div className="flex-1">
+                <h1 className="text-lg font-bold text-white truncate">{data.outing.title}</h1>
+                <div className="flex items-center gap-2">
+                  <p className={`text-sm ${isGuestEntry ? 'text-blue-100' : 'text-green-100'}`}>
+                    {formatDateUK(new Date(data.outing.date))}
+                  </p>
+                  {isGuestEntry ? (
+                    <Badge className="bg-blue-600 text-white text-xs">Guest: {guestName}</Badge>
+                  ) : (
+                    <Badge className="bg-green-600 text-white text-xs">Your Score</Badge>
+                  )}
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Course Info */}
+      {/* Course Info — hidden when embedded in scoring hub */}
       <div className="max-w-lg mx-auto px-4 py-4">
+        {!hideHeader && (
         <Card className={`mb-4 ${data.member.handicapCut > 0 ? 'border-amber-200 bg-gradient-to-r from-amber-50/50 to-white' : ''}`}>
           <CardContent className="py-4">
             <div className="flex items-center justify-between">
@@ -852,6 +856,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
             </div>
           </CardContent>
         </Card>
+        )}
 
         {/* Status Messages */}
         {isVerified && (
@@ -904,7 +909,13 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
 
 
         {/* Score Summary - Sticky Header */}
-        <div className="sticky top-0 z-10 bg-white -mx-4 px-4 py-2 border-b border-gray-100 shadow-sm">
+        <div className={`sticky ${hideHeader ? 'top-[52px]' : 'top-0'} z-10 bg-white -mx-4 px-4 py-2 border-b border-gray-100 shadow-sm`}>
+          {/* Player name banner — prominent when in group scoring */}
+          {hideHeader && (
+            <div className={`-mx-4 -mt-2 px-4 py-1.5 mb-2 text-center font-bold text-sm text-white ${isGuestEntry ? 'bg-blue-600' : 'bg-green-700'}`}>
+              {isGuestEntry ? `${guestName}` : 'Your Card'} — H/cap {data.score?.playingHandicap ?? data.member.playingHandicap}
+            </div>
+          )}
           <Card className="bg-green-50 border-green-200">
             <CardContent className="py-3">
               <div className="flex items-center justify-between">

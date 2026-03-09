@@ -254,9 +254,9 @@ export function ScoringHubClient({ outingId }: ScoringHubClientProps) {
         </div>
       </div>
 
-      {/* Player pill row */}
-      <div className="bg-white border-b border-gray-200 shadow-sm">
-        <div className="max-w-lg mx-auto px-4 py-3">
+      {/* Player pill row — sticky so it's always accessible */}
+      <div className="sticky top-0 z-20 bg-white border-b border-gray-200 shadow-sm">
+        <div className="max-w-lg mx-auto px-4 py-2">
           <div className="flex gap-2 overflow-x-auto pb-1 -mb-1 scrollbar-hide">
             {players.map((player, index) => {
               const isActive = index === activeIndex
@@ -317,6 +317,7 @@ export function ScoringHubClient({ outingId }: ScoringHubClientProps) {
           onCardSubmitted={(scoreId, totalPoints) => {
             handleCardSubmitted(activeIndex, scoreId, totalPoints)
           }}
+          hideHeader
         />
       </div>
     </div>
