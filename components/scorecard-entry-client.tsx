@@ -912,37 +912,39 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
         <div className={`sticky ${hideHeader ? 'top-[52px]' : 'top-0'} z-10 bg-white -mx-4 px-4 py-2 border-b border-gray-100 shadow-sm`}>
           {/* Player name banner — prominent when in group scoring */}
           {hideHeader && (
-            <div className={`-mx-4 -mt-2 px-4 py-1.5 mb-2 text-center font-bold text-sm text-white ${isGuestEntry ? 'bg-blue-600' : 'bg-green-700'}`}>
-              {isGuestEntry ? `${guestName}` : 'Your Card'} — H/cap {data.score?.playingHandicap ?? data.member.playingHandicap}
-            </div>
-          )}
-          <Card className="bg-green-50 border-green-200">
-            <CardContent className="py-3">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-green-700">Total Points</p>
-                  <p className="text-2xl font-bold text-green-800">{getTotalPoints()}</p>
-                </div>
-                <div className="text-right">
-                  <p className="text-xs text-green-700">Completed</p>
-                  <p className="text-lg font-semibold text-green-800">{getCompletedHoles()} / 18</p>
-                </div>
+            <div className={`-mx-4 -mt-2 px-4 py-1.5 mb-2 flex items-center justify-between text-white ${isGuestEntry ? 'bg-blue-600' : 'bg-green-700'}`}>
+              <span className="font-bold text-sm">
+                {isGuestEntry ? guestName : 'Your Card'}
+              </span>
+              <div className="flex items-center gap-3 text-xs">
+                <span className="opacity-75">H/I: {data.member.handicapIndex}</span>
+                <span className="bg-white/20 rounded-full px-2 py-0.5 font-bold text-sm">
+                  Playing: {data.score?.playingHandicap ?? data.member.playingHandicap}
+                </span>
               </div>
-            </CardContent>
-          </Card>
-          {/* Subtle reset option - only show when editable and has scores */}
-          {isEditable && getCompletedHoles() > 0 && (
-            <div className="flex justify-center mt-2">
-              <button
-                type="button"
-                onClick={() => setConfirmResetCard(true)}
-                className="text-xs text-gray-400 hover:text-red-500 transition-colors flex items-center gap-1"
-              >
-                <Trash2 className="w-3 h-3" />
-                Start over
-              </button>
             </div>
           )}
+          <div className="flex items-center justify-between bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-green-700">Pts</span>
+              <span className="text-xl font-bold text-green-800 tabular-nums">{getTotalPoints()}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-green-700">{getCompletedHoles()}/18</span>
+              </div>
+              {isEditable && getCompletedHoles() > 0 && (
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setConfirmResetCard(true) }}
+                  className="p-1 rounded text-gray-300 hover:text-red-500 transition-colors"
+                  title="Start over"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Front 9 / Back 9 Tabs */}
@@ -1094,7 +1096,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
           {data.outing.showLiveLeaderboard && (
             <Button
               variant={isSubmitted ? 'default' : 'outline'}
-              className={`w-full h-12 text-base font-semibold ${isSubmitted ? 'bg-green-600 hover:bg-green-700' : ''}`}
+              className={`w-full h-10 text-sm font-medium ${isSubmitted ? 'bg-green-600 hover:bg-green-700' : ''}`}
               disabled={navigating}
               onClick={async () => {
                 setNavigating(true)
@@ -1108,12 +1110,12 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
             >
               {navigating ? (
                 <>
-                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Saving &amp; Loading...
+                  <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+                  Saving...
                 </>
               ) : (
                 <>
-                  <Trophy className="w-5 h-5 mr-2" />
+                  <Trophy className="w-4 h-4 mr-1.5" />
                   View Leaderboard
                 </>
               )}
