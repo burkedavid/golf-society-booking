@@ -323,7 +323,7 @@ test.describe('Full Round E2E Simulation', () => {
   test.afterAll(async () => {
     console.log('=== Cleaning up ===')
 
-    for (const ctx of memberContexts.values()) {
+    for (const ctx of Array.from(memberContexts.values())) {
       await ctx.close()
     }
 
