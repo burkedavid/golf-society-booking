@@ -558,7 +558,7 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
           <div className="px-3 py-6 text-center text-sm text-gray-400">No scores yet</div>
         ) : (
           <div className="divide-y divide-gray-100 py-1">
-            {top3.map((entry, i) => (
+            {top3.map((entry) => (
               <CompactRow
                 key={entry.id}
                 entry={entry}
@@ -566,11 +566,6 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
                 isCurrentUser={!!currentUserId && entry.playerId === currentUserId}
               />
             ))}
-          </div>
-        )}
-        {activePlayers.length > 3 && (
-          <div className="px-3 py-2 text-center border-t border-gray-100">
-            <span className="text-xs text-gray-400">+{activePlayers.length - 3} more</span>
           </div>
         )}
       </div>

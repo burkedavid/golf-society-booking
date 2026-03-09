@@ -555,6 +555,10 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
   useEffect(() => {
     if (!initialLoadComplete.current) return
 
+    // Skip auto-save when all scores are null (e.g. after reset)
+    const hasAnyScore = scores.some(s => s !== null)
+    if (!hasAnyScore) return
+
     setIsDirty(true)
 
     if (autoSaveTimer.current) {
@@ -642,13 +646,19 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
   }
 
   const resetScorecard = async () => {
-    // Clear local state first
+    // Cancel any pending auto-save FIRST to prevent stale scores being saved
+    if (autoSaveTimer.current) {
+      clearTimeout(autoSaveTimer.current)
+      autoSaveTimer.current = null
+    }
+    // Clear local state
     localStorage.removeItem(draftKey)
-    setScores(Array(18).fill(null))
     setHasDraft(false)
     setConfirmResetCard(false)
     setActiveNine('front')
-    // Also clear from database so admin leaderboard updates
+    setIsDirty(false)
+    // Delete from database BEFORE clearing local scores
+    // (prevents auto-save effect from re-saving stale data)
     try {
       const url = scoreId
         ? `/api/outings/${outingId}/scorecard?scoreId=${scoreId}`
@@ -659,8 +669,11 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
         if (json.version) setVersion(json.version)
       }
     } catch {
-      // Local state already cleared, DB error is non-critical
+      // DB error is non-critical — local state will still be cleared
     }
+    // Clear scores last — the auto-save effect will fire but isDirty is false
+    // and the timer is cancelled, so no stale save will occur
+    setScores(Array(18).fill(null))
   }
 
   const handleSubmitCard = async () => {
