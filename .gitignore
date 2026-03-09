@@ -125,3 +125,11 @@ docs/security-review-prompt.md
 # Load test generated files
 tests/load/load-test-config.json
 tests/load/results.json
+
+# PWA service worker (generated at build time)
+public/sw.js
+public/sw.js.map
+public/workbox-*.js
+public/workbox-*.js.map
+public/worker-*.js
+public/worker-*.js.map
