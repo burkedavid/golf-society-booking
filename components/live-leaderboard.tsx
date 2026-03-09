@@ -168,7 +168,7 @@ function LeaderCard({
       }`}
       onClick={onToggle}
     >
-      <div className="flex items-center gap-2.5 px-3 py-2.5">
+      <div className="flex items-center gap-2.5 px-3 py-2.5 ">
         {/* Gold position circle */}
         <div className="w-7 h-7 rounded-full bg-gradient-to-br from-yellow-400 to-amber-500 flex items-center justify-center shadow-sm flex-shrink-0">
           <Trophy className="w-3.5 h-3.5 text-white" />
@@ -202,15 +202,14 @@ function LeaderCard({
             </div>
           )}
         </div>
-        {/* Points + holes */}
-        <div className="flex-shrink-0 text-right">
-          <div className="flex items-center gap-1 justify-end">
-            <span className="text-lg font-bold text-gray-900 tabular-nums">{entry.totalPoints ?? '-'}<span className="text-[10px] text-amber-700 ml-0.5 font-medium">pts</span></span>
-          </div>
-          {entry.holesCompleted > 0 && entry.holesCompleted < 18 && (
-            <p className="text-[10px] text-amber-600 tabular-nums">{entry.holesCompleted}/18</p>
-          )}
-        </div>
+        {/* Points column */}
+        <span className="w-[60px] text-right flex-shrink-0 text-lg font-bold text-gray-900 tabular-nums">{entry.totalPoints ?? '-'}<span className="text-[10px] text-amber-700 ml-0.5 font-medium">pts</span></span>
+        {/* Holes column */}
+        <span className="w-[28px] text-right flex-shrink-0 text-[10px] text-amber-600 tabular-nums">
+          {entry.holesCompleted > 0 && entry.holesCompleted < 18 ? `${entry.holesCompleted}/18` : ''}
+        </span>
+        {/* Score change column (placeholder for alignment) */}
+        <span className="w-[32px] flex-shrink-0" />
         <ChevronDown className={`w-4 h-4 text-amber-400 transition-transform flex-shrink-0 ${expanded ? 'rotate-180' : ''}`} />
       </div>
 
@@ -267,7 +266,7 @@ function PodiumRow({
       } ${isCurrentUser ? 'ring-2 ring-green-500' : ''}`}
       onClick={onToggle}
     >
-      <div className="flex items-center gap-2.5 px-3 py-2.5">
+      <div className="flex items-center gap-2.5 px-3 py-2.5 ">
         {/* Position badge */}
         <div className={`w-7 h-7 rounded-full bg-gradient-to-br ${badgeConfig} flex items-center justify-center text-white font-bold text-xs shadow-sm flex-shrink-0`}>
           {position}
@@ -301,20 +300,18 @@ function PodiumRow({
             </div>
           )}
         </div>
-        {/* Points + holes */}
-        <div className="flex-shrink-0 text-right">
-          <div className="flex items-center gap-1 justify-end">
-            <span className="text-lg font-bold text-gray-900 tabular-nums">{entry.totalPoints ?? '-'}<span className="text-[10px] text-gray-500 ml-0.5 font-medium">pts</span></span>
-            {scoreChange && (
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-green-500 text-white animate-pulse">
-                +{scoreChange}
-              </span>
-            )}
-          </div>
-          {entry.holesCompleted > 0 && entry.holesCompleted < 18 && (
-            <p className="text-[10px] text-gray-400 tabular-nums">{entry.holesCompleted}/18</p>
-          )}
-        </div>
+        {/* Points column */}
+        <span className="w-[60px] text-right flex-shrink-0 text-lg font-bold text-gray-900 tabular-nums">{entry.totalPoints ?? '-'}<span className="text-[10px] text-gray-500 ml-0.5 font-medium">pts</span></span>
+        {/* Holes column */}
+        <span className="w-[28px] text-right flex-shrink-0 text-[10px] text-gray-400 tabular-nums">
+          {entry.holesCompleted > 0 && entry.holesCompleted < 18 ? `${entry.holesCompleted}/18` : ''}
+        </span>
+        {/* Score change column */}
+        <span className="w-[32px] flex-shrink-0 text-right">
+          {scoreChange ? (
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-green-500 text-white animate-pulse">+{scoreChange}</span>
+          ) : null}
+        </span>
         <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${expanded ? 'rotate-180' : ''}`} />
       </div>
       {/* Expanded hole scores */}
@@ -376,7 +373,7 @@ function PlayerRow({
       } ${isCurrentUser ? 'ring-2 ring-green-500 bg-green-50 !bg-green-50' : ''}`}
       onClick={onToggle}
     >
-      <div className="flex items-center gap-2.5 px-3 py-2.5">
+      <div className="flex items-center gap-2.5 px-3 py-2.5 ">
         {/* Position */}
         <div className={`w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center font-bold text-gray-600 flex-shrink-0 ${entry.isTied ? 'text-[10px]' : 'text-xs'}`}>
           {entry.isTied ? `T${entry.position}` : entry.position}
@@ -407,20 +404,18 @@ function PlayerRow({
             </div>
           )}
         </div>
-        {/* Points + holes */}
-        <div className="flex-shrink-0 text-right">
-          <div className="flex items-center gap-1 justify-end">
-            <span className="text-lg font-bold text-gray-900 tabular-nums">{entry.totalPoints ?? '-'}<span className="text-[10px] text-gray-400 ml-0.5 font-medium">pts</span></span>
-            {scoreChange && (
-              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-green-500 text-white animate-pulse">
-                +{scoreChange}
-              </span>
-            )}
-          </div>
-          {entry.holesCompleted > 0 && entry.holesCompleted < 18 && (
-            <p className="text-[10px] text-gray-400 tabular-nums">{entry.holesCompleted}/18</p>
-          )}
-        </div>
+        {/* Points column */}
+        <span className="w-[60px] text-right flex-shrink-0 text-lg font-bold text-gray-900 tabular-nums">{entry.totalPoints ?? '-'}<span className="text-[10px] text-gray-400 ml-0.5 font-medium">pts</span></span>
+        {/* Holes column */}
+        <span className="w-[28px] text-right flex-shrink-0 text-[10px] text-gray-400 tabular-nums">
+          {entry.holesCompleted > 0 && entry.holesCompleted < 18 ? `${entry.holesCompleted}/18` : ''}
+        </span>
+        {/* Score change column */}
+        <span className="w-[32px] flex-shrink-0 text-right">
+          {scoreChange ? (
+            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-green-500 text-white animate-pulse">+{scoreChange}</span>
+          ) : null}
+        </span>
         <ChevronDown className={`w-4 h-4 text-gray-300 transition-transform flex-shrink-0 ${expanded ? 'rotate-180' : ''}`} />
       </div>
       {/* Expanded hole scores */}

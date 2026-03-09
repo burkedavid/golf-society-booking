@@ -102,17 +102,24 @@ interface ScorecardEntryClientProps {
   scoreId?: string
   guestIndex?: number
   guestName?: string
+  onBack?: () => void
+  onCardSubmitted?: (scoreId: string, totalPoints: number) => void
 }
 
 const DRAFT_KEY_PREFIX = 'scorecard-draft-'
 
-export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName }: ScorecardEntryClientProps) {
+export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestIndex, guestName, onBack, onCardSubmitted }: ScorecardEntryClientProps) {
   const isGuestEntry = guestIndex !== undefined && guestName !== undefined
   const router = useRouter()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const [data, setData] = useState<ScorecardData | null>(null)
+
+  // Effective scoreId: use prop if given, otherwise fall back to score ID from data
+  // This is critical for guests whose score records are created during auto-save —
+  // the prop starts as undefined but data.score.id gets set after the first PUT.
+  const scoreId = scoreIdProp ?? data?.score?.id
 
   // Local score state
   const [scores, setScores] = useState<(number | null)[]>(Array(18).fill(null))
@@ -164,9 +171,12 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const url = scoreId
-          ? `/api/outings/${outingId}/scorecard?scoreId=${scoreId}`
-          : `/api/outings/${outingId}/scorecard`
+        let url = `/api/outings/${outingId}/scorecard`
+        if (scoreId) {
+          url += `?scoreId=${scoreId}`
+        } else if (isGuestEntry) {
+          url += `?guestName=${encodeURIComponent(guestName!)}&guestIndex=${guestIndex}`
+        }
 
         const response = await fetch(url)
         const json = await response.json()
@@ -470,7 +480,11 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
         console.log('Auto-save version conflict, refetching...')
         try {
           let refetchUrl = `/api/outings/${outingId}/scorecard`
-          if (scoreId) refetchUrl += `?scoreId=${scoreId}`
+          if (scoreId) {
+            refetchUrl += `?scoreId=${scoreId}`
+          } else if (isGuestEntry) {
+            refetchUrl += `?guestName=${encodeURIComponent(guestName!)}&guestIndex=${guestIndex}`
+          }
           const refetch = await fetch(refetchUrl)
           if (refetch.ok) {
             const latest = await refetch.json()
@@ -684,6 +698,11 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
       }
 
       setIsSubmitted(true)
+
+      // Notify parent hub if callback provided
+      if (onCardSubmitted && json.score?.id) {
+        onCardSubmitted(json.score.id, json.totalPoints ?? 0)
+      }
     } catch (err: any) {
       setError(err.message || 'Failed to submit scorecard')
     } finally {
@@ -763,7 +782,11 @@ export function ScorecardEntryClient({ outingId, scoreId, guestIndex, guestName 
               className={`text-white ${isGuestEntry ? 'hover:bg-blue-700' : 'hover:bg-green-700'}`}
               onClick={async () => {
                 await flushSave()
-                router.push('/member/my-golf')
+                if (onBack) {
+                  onBack()
+                } else {
+                  router.push('/member/my-golf')
+                }
               }}
             >
               <ArrowLeft className="w-5 h-5" />

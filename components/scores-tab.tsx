@@ -856,7 +856,10 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
         body: JSON.stringify(prizeAssignments)
       })
 
-      if (!response.ok) throw new Error('Failed to save prizes')
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}))
+        throw new Error(data.error || 'Failed to save prizes')
+      }
 
       toast({
         title: 'Prizes assigned',
@@ -875,11 +878,11 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
           }, 300)
         }
       }
-    } catch (error) {
+    } catch (error: any) {
       toast({
         variant: 'destructive',
         title: 'Error',
-        description: 'Failed to save prize assignments'
+        description: error.message || 'Failed to save prize assignments'
       })
     } finally {
       setSaving(false)

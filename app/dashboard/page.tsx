@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
 import { ScrollToTop } from '@/components/scroll-to-top'
 import { DashboardTabsClient } from '@/components/dashboard-tabs-client'
-import { CalendarDays, Users, Clock, Trophy, Star, Shield } from 'lucide-react'
+import { CalendarDays, Users, Clock, Trophy, Star, Shield, Flag, ClipboardList } from 'lucide-react'
 
 // Force dynamic rendering — booking state is per-user and changes frequently
 export const dynamic = 'force-dynamic'
@@ -66,8 +66,9 @@ export default async function Dashboard() {
     }
   })
 
-  // Find today's outing with live leaderboard enabled
-  const liveLeaderboardOuting = allOutings.find(o => {
+  // Find today's most recent outing with live leaderboard enabled
+  // Filter all today's leaderboard outings, then pick the one created last
+  const todayLeaderboardOutings = allOutings.filter(o => {
     const today = new Date()
     today.setHours(0, 0, 0, 0)
     const tomorrow = new Date(today)
@@ -76,6 +77,12 @@ export default async function Dashboard() {
     d.setHours(0, 0, 0, 0)
     return o.showLiveLeaderboard && d >= today && d < tomorrow
   })
+  // allOutings is ordered by date desc — for same-date outings, pick the last in array
+  // (earliest created) won't work; we want most recent, so pick by ID lexicographically
+  // Since cuid IDs are time-sortable, the "largest" ID is the most recent
+  const liveLeaderboardOuting = todayLeaderboardOutings.length > 0
+    ? todayLeaderboardOutings.sort((a, b) => b.id.localeCompare(a.id))[0]
+    : undefined
 
   // Fetch user's bookings first
   const allUserBookings = await prisma.booking.findMany({
@@ -97,6 +104,48 @@ export default async function Dashboard() {
       createdAt: 'desc'
     }
   })
+
+  // Detect today's active outing where member has a booking and can enter scores
+  const activeTodayStart = new Date()
+  activeTodayStart.setHours(0, 0, 0, 0)
+  const activeTodayEnd = new Date(activeTodayStart)
+  activeTodayEnd.setDate(activeTodayEnd.getDate() + 1)
+
+  const todayActiveBookings = allUserBookings.filter(booking => {
+    const d = new Date(booking.outing.date)
+    d.setHours(0, 0, 0, 0)
+    return d >= activeTodayStart && d < activeTodayEnd
+      && booking.outing.eventType === 'golf_outing'
+      && booking.outing.allowMemberScoreEntry
+      && booking.outing.courseSetup
+  })
+  // Pick the most recently created outing (cuid IDs are time-sortable)
+  const activeOutingBooking = todayActiveBookings.length > 0
+    ? todayActiveBookings.sort((a, b) => b.outing.id.localeCompare(a.outing.id))[0]
+    : undefined
+
+  let activeOuting: {
+    id: string
+    name: string
+    venue: string | null
+    hasGuests: boolean
+    showLiveLeaderboard: boolean
+  } | null = null
+
+  if (activeOutingBooking) {
+    let hasGuests = false
+    try {
+      const guests = JSON.parse(activeOutingBooking.guests as string || '[]')
+      hasGuests = Array.isArray(guests) && guests.length > 0
+    } catch {}
+    activeOuting = {
+      id: activeOutingBooking.outing.id,
+      name: activeOutingBooking.outing.name,
+      venue: activeOutingBooking.outing.venue,
+      hasGuests,
+      showLiveLeaderboard: !!activeOutingBooking.outing.showLiveLeaderboard,
+    }
+  }
 
   // Filter user bookings to only show current events (today or future)
   // Past events are shown in Previous Events section - events move to "past" at midnight AFTER the event day
@@ -197,6 +246,37 @@ export default async function Dashboard() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-6">
+        {/* Active Outing Banner — shown on outing day */}
+        {activeOuting && (
+          <div className="mb-4 sm:mb-6 rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 text-white p-4 shadow-lg">
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
+                <Flag className="w-5 h-5 text-white" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-bold text-lg truncate">{activeOuting.name}</h3>
+                <p className="text-green-100 text-sm">You&apos;re playing today{activeOuting.venue ? ` at ${activeOuting.venue}` : ''}</p>
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <Link href={activeOuting.hasGuests ? `/outings/${activeOuting.id}/scoring-group` : `/member/scorecard/${activeOuting.id}`} className="flex-1">
+                <Button className="w-full bg-white text-green-700 hover:bg-green-50 font-semibold h-11">
+                  <ClipboardList className="w-4 h-4 mr-2" />
+                  {activeOuting.hasGuests ? 'Score Group' : 'Enter Scores'}
+                </Button>
+              </Link>
+              {activeOuting.showLiveLeaderboard && (
+                <Link href={`/outings/${activeOuting.id}/leaderboard`} className="flex-1">
+                  <Button className="w-full bg-white/20 hover:bg-white/30 text-white font-semibold h-11 border border-white/30">
+                    <Trophy className="w-4 h-4 mr-2" />
+                    Leaderboard
+                  </Button>
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Ultra-Compact Stats Cards for Mobile - 4 columns on mobile */}
         <div className="grid grid-cols-4 gap-1.5 sm:gap-3 lg:gap-6 mb-4 sm:mb-8 lg:mb-12">
           {/* Available - Green (action/go) */}

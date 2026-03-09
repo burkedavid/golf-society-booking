@@ -13,6 +13,7 @@ interface LiveLeaderboardPageClientProps {
   currentUserId: string
   scoreStatus: 'no_score' | 'not_started' | 'in_progress' | 'submitted' | 'verified'
   isLive?: boolean
+  hasGuests?: boolean
 }
 
 export function LiveLeaderboardPageClient({
@@ -21,6 +22,7 @@ export function LiveLeaderboardPageClient({
   currentUserId,
   scoreStatus,
   isLive = true,
+  hasGuests = false,
 }: LiveLeaderboardPageClientProps) {
   const [showScoreEntry, setShowScoreEntry] = useState(false)
 
@@ -95,7 +97,7 @@ export function LiveLeaderboardPageClient({
       {button && (
         <div className="sticky bottom-0 z-10 bg-white border-t border-gray-200 p-3 sm:p-4">
           <div className="max-w-4xl mx-auto">
-            <Link href={`/member/scorecard/${outingId}`}>
+            <Link href={hasGuests ? `/outings/${outingId}/scoring-group` : `/member/scorecard/${outingId}`}>
               <Button className={button.className}>
                 {button.icon}
                 {button.label}

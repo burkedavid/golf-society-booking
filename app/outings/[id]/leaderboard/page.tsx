@@ -59,6 +59,19 @@ export default async function LeaderboardPage({ params }: PageProps) {
           : 'not_started'
     : 'no_score'
 
+  // Check if member has guests (to link to scoring group hub instead of individual scorecard)
+  const booking = await prisma.booking.findFirst({
+    where: { outingId: id, userId: session.user.id },
+    select: { guests: true },
+  })
+  let hasGuests = false
+  if (booking?.guests) {
+    try {
+      const guests = JSON.parse(booking.guests as string || '[]')
+      hasGuests = Array.isArray(guests) && guests.length > 0
+    } catch {}
+  }
+
   // If live leaderboard is off, this is a past results view
   const isLive = !!outing.showLiveLeaderboard
 
@@ -69,6 +82,7 @@ export default async function LeaderboardPage({ params }: PageProps) {
       currentUserId={session.user.id}
       scoreStatus={scoreStatus}
       isLive={isLive}
+      hasGuests={hasGuests}
     />
   )
 }

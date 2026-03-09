@@ -142,6 +142,13 @@ const apiSections: ApiSection[] = [
       },
       {
         method: 'GET',
+        path: '/api/outings/[outingId]/scoring-group',
+        description: 'Get member + guest score status for group scoring hub',
+        auth: 'authenticated',
+        responseExample: '{ "outingName": "string", "member": { "scoreId": "string?", "name": "string", "isSubmitted": false, "totalPoints": null }, "guests": [{ "scoreId": "string?", "guestIndex": 0, "guestName": "string", "isSubmitted": false, "totalPoints": null }] }',
+      },
+      {
+        method: 'GET',
         path: '/api/outings/[outingId]/leaderboard',
         description: 'Get live leaderboard for an outing (member-facing)',
         auth: 'authenticated',

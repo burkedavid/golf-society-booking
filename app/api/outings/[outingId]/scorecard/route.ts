@@ -47,6 +47,7 @@ export async function GET(
 
     const { searchParams } = new URL(request.url)
     const scoreId = searchParams.get('scoreId')
+    const queryGuestName = searchParams.get('guestName')
 
     // Get outing with course setup - only fetch needed fields for performance
     const outing = await prisma.outing.findUnique({
@@ -140,6 +141,24 @@ export async function GET(
       if (!isMemberScore && !isGuestScore) {
         return NextResponse.json({ error: 'You do not have access to this scorecard' }, { status: 403 })
       }
+    } else if (queryGuestName) {
+      // Get guest's score by name (for scoring hub when no scoreId exists yet)
+      score = await prisma.score.findFirst({
+        where: {
+          outingId,
+          bookingId: booking.id,
+          guestName: queryGuestName,
+          isGuest: true,
+        },
+        include: {
+          holeScores: {
+            orderBy: { holeNumber: 'asc' }
+          },
+          player: {
+            select: { id: true, name: true }
+          }
+        }
+      })
     } else {
       // Get member's own score
       score = await prisma.score.findFirst({
@@ -707,7 +726,8 @@ export async function PATCH(
           id: updated.id,
           isSubmitted: updated.isSubmitted,
           submittedAt: updated.submittedAt,
-        }
+        },
+        totalPoints: score.totalPoints,
       })
     } else {
       // Withdraw

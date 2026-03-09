@@ -13,7 +13,8 @@ import {
   Loader2,
   AlertCircle,
   Calendar,
-  MapPin
+  MapPin,
+  Users,
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 
@@ -234,6 +235,20 @@ export function PendingScorecards({ showCompact = false, initialData }: PendingS
                   }`}>
                     <Clock className="w-3.5 h-3.5" />
                     {scorecard.isDeadlinePassed ? 'Deadline passed' : `Enter by ${formatDateUK(new Date(scorecard.memberEntryDeadline))}`}
+                  </div>
+                )}
+
+                {/* Score Group button for outings with guests */}
+                {scorecard.guestScores.length > 0 && !scorecard.isDeadlinePassed && (
+                  <div className="mb-3">
+                    <Link href={`/outings/${scorecard.outingId}/scoring-group`}>
+                      <Button
+                        className="w-full bg-green-600 hover:bg-green-700 h-11"
+                      >
+                        <Users className="w-4 h-4 mr-2" />
+                        Score Group ({1 + scorecard.guestScores.length} players)
+                      </Button>
+                    </Link>
                   </div>
                 )}
 
