@@ -38,7 +38,11 @@ import {
   ClipboardCheck,
   TrendingDown,
   RotateCcw,
-  Activity
+  Activity,
+  Megaphone,
+  Eye,
+  UsersRound,
+  Pencil
 } from 'lucide-react'
 
 interface HelpSection {
@@ -594,6 +598,141 @@ export default function AdminHelpPage() {
       )
     },
     {
+      id: 'scoring-groups',
+      title: 'Group Scoring & Live Leaderboard',
+      icon: <Eye className="w-5 h-5" />,
+      description: 'Members score for themselves and guests, with a live leaderboard during events',
+      content: (
+        <div className="space-y-4">
+          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
+            <h4 className="font-semibold text-emerald-800 mb-2">Scoring Hub</h4>
+            <p className="text-sm text-emerald-700">
+              When member scorecard entry is enabled, each member sees a <strong>Scoring Hub</strong> that shows their own scorecard
+              plus separate scorecards for each of their guests. This lets one person enter scores for their entire group.
+            </p>
+          </div>
+
+          <h4 className="font-semibold">How the Scoring Hub Works</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Members tap <strong>Enter Scores</strong> on their dashboard for an active outing</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>The hub shows a card for the member and one for each guest they booked</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Each card shows status: <strong>Not Started</strong>, <strong>In Progress</strong>, or <strong>Submitted</strong></span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Tap a card to open the full hole-by-hole scorecard for that player</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Guest scorecards have a blue header to distinguish from the member's own card</span>
+            </li>
+          </ul>
+
+          <h4 className="font-semibold mt-6">Live Leaderboard</h4>
+          <p className="text-sm text-gray-600 mb-2">
+            Members can view a live leaderboard during an outing that updates as scores are submitted.
+          </p>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Enable</strong> - Toggle <strong>Show Live Leaderboard</strong> in the outing's Scores tab settings</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Auto-refresh</strong> - The leaderboard polls for updates every 30 seconds</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Real-time stats</strong> - Shows total scorecards submitted, holes completed, and average points</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Positions</strong> - Automatic ranking with tie handling using countback data</span>
+            </li>
+          </ul>
+
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-blue-800 mb-2">Member Access</h4>
+            <p className="text-sm text-blue-700">
+              Members see a <strong>View Leaderboard</strong> link on their dashboard and from the scoring hub.
+              The leaderboard shows all submitted scores with positions, points, and completion status.
+              It's also accessible from the outing detail page.
+            </p>
+          </div>
+        </div>
+      )
+    },
+    {
+      id: 'four-balls',
+      title: '4-Ball Playing Groups',
+      icon: <UsersRound className="w-5 h-5" />,
+      description: 'Generate and manage 4-ball groups for golf outings',
+      content: (
+        <div className="space-y-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <p className="text-sm text-blue-700">
+              Automatically generate balanced 4-ball playing groups for golf outings, with options to rearrange
+              and print group sheets and scorecard labels.
+            </p>
+          </div>
+
+          <h4 className="font-semibold">Generating Groups</h4>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Go to the outing's booking management page</li>
+            <li>Click the <strong>4-Balls</strong> tab</li>
+            <li>Click <strong>Generate Groups</strong> to auto-create balanced groups</li>
+            <li>The algorithm distributes members and guests evenly, keeping guests with their host member where possible</li>
+          </ol>
+
+          <h4 className="font-semibold mt-6">Rearranging Groups</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Drag & Drop</strong> - Move players between groups by dragging their name card</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Save</strong> - Click Save to lock in your arrangement</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Regenerate</strong> - Click Generate again to create new random groups</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Clear</strong> - Remove all saved groups and start fresh</span>
+            </li>
+          </ul>
+
+          <h4 className="font-semibold mt-6">Printing</h4>
+          <div className="grid gap-2 text-sm">
+            <div className="flex items-start gap-3 p-3 bg-red-50 rounded-lg border border-red-200">
+              <FileText className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <strong className="text-red-800">4-Ball Groups PDF</strong>
+                <p className="text-sm text-red-700">Printable sheet showing all groups with player names, handicaps, and tee times.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3 bg-purple-50 rounded-lg border border-purple-200">
+              <FileText className="w-4 h-4 text-purple-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <strong className="text-purple-800">Scorecard Labels PDF</strong>
+                <p className="text-sm text-purple-700">Print-ready labels to stick on physical scorecards with player names, handicaps, and playing handicap.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )
+    },
+    {
       id: 'courses',
       title: 'Course Management',
       icon: <MapPin className="w-5 h-5" />,
@@ -888,19 +1027,76 @@ export default function AdminHelpPage() {
       id: 'emails',
       title: 'Email Communications',
       icon: <Mail className="w-5 h-5" />,
-      description: 'Send subscription and payment reminder emails to members',
+      description: 'Announce events, send reminders, and manage bulk subscription emails',
       content: (
         <div className="space-y-4">
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <p className="text-sm text-blue-700">
-              The system can send professional HTML emails to members for subscription reminders and booking payment reminders.
-              Emails include society branding and payment references.
+              The system can send professional HTML emails to members for event announcements, booking reminders,
+              subscription reminders, and payment reminders. All announcement emails support preview and customisation before sending.
             </p>
           </div>
 
-          <h4 className="font-semibold">Subscription Emails</h4>
+          <h4 className="font-semibold">Event Announcements</h4>
           <p className="text-sm text-gray-600 mb-2">
-            Send subscription reminder emails from the <strong>Members</strong> page. Click the <strong>Email</strong> button on any member card.
+            Announce a new event to all members from the outing's booking management page.
+          </p>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Go to an outing's booking management page</li>
+            <li>Click the <strong>Announce Event</strong> button (megaphone icon)</li>
+            <li>Preview shows how many members will receive the email</li>
+            <li>Optionally customise the subject line and add a personal message</li>
+            <li>Use the <strong>Preview</strong> tab to see exactly what the email will look like</li>
+            <li>Use <strong>Test Mode</strong> to send a test to yourself first</li>
+            <li>Click <strong>Send</strong> to email all members</li>
+          </ol>
+          <p className="text-sm text-gray-600 mt-2">
+            Members who have already been notified are tracked and skipped. Use <strong>Reset</strong> to re-send to all.
+          </p>
+
+          <h4 className="font-semibold mt-6">Booking Reminders</h4>
+          <p className="text-sm text-gray-600 mb-2">
+            Remind members who haven't booked yet from the outing's booking management page.
+          </p>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Click the <strong>Remind</strong> button (bell icon)</li>
+            <li>Preview shows booked vs unbooked member counts and available spaces</li>
+            <li>Optionally customise subject and add a personal message</li>
+            <li>Already-booked and previously-reminded members are automatically skipped</li>
+            <li>Use <strong>Test Mode</strong> to preview the email first</li>
+          </ol>
+
+          <h4 className="font-semibold mt-6">Competition Announcements</h4>
+          <p className="text-sm text-gray-600 mb-2">
+            Send competition-related emails from the competition management page.
+          </p>
+          <div className="grid gap-2 text-sm">
+            <div className="flex items-start gap-3 p-3 bg-green-50 rounded-lg border border-green-200">
+              <Megaphone className="w-4 h-4 text-green-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <strong className="text-green-800">Announcement</strong>
+                <p className="text-sm text-green-700">Tell members about a new competition and how to enter.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3 bg-amber-50 rounded-lg border border-amber-200">
+              <Clock className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <strong className="text-amber-800">Reminder</strong>
+                <p className="text-sm text-amber-700">Remind members about the entry deadline.</p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
+              <GitBranch className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+              <div>
+                <strong className="text-blue-800">Draw Made</strong>
+                <p className="text-sm text-blue-700">Personalised emails to each player with their opponent details and contact info.</p>
+              </div>
+            </div>
+          </div>
+
+          <h4 className="font-semibold mt-6">Bulk Subscription Emails</h4>
+          <p className="text-sm text-gray-600 mb-2">
+            Send subscription emails to all unpaid members at once from the <strong>Members</strong> page using the <strong>Bulk Email</strong> button.
           </p>
           <div className="grid gap-2 text-sm">
             <div className="flex items-start gap-3 p-3 bg-green-50 rounded-lg border border-green-200">
@@ -931,45 +1127,51 @@ export default function AdminHelpPage() {
               </div>
             </div>
           </div>
+          <p className="text-sm text-gray-600 mt-2">
+            Members who have already received a specific email type this year are tracked and skipped to prevent duplicates.
+          </p>
+
+          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 mt-6">
+            <h4 className="font-semibold text-emerald-800 mb-2">
+              <Pencil className="w-4 h-4 inline mr-1" />
+              Email Preview & Editor
+            </h4>
+            <p className="text-sm text-emerald-700 mb-2">
+              All announcement dialogs (event announce, booking remind, competition announce, bulk subscription) include an email preview and editor:
+            </p>
+            <ul className="space-y-1 text-sm text-emerald-700">
+              <li className="flex items-start gap-2">
+                <ChevronRight className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span><strong>Edit tab</strong> - Customise the email subject line and add an optional personal message</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <ChevronRight className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span><strong>Preview tab</strong> - See exactly how the email will look before sending</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <ChevronRight className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span><strong>Test mode</strong> - Send a single test email to yourself (no logging, won't affect member counts)</span>
+              </li>
+            </ul>
+            <p className="text-sm text-emerald-700 mt-2">
+              Custom messages appear as a highlighted note block in the email, below the greeting. If left blank, the default template is sent unchanged.
+            </p>
+          </div>
 
           <h4 className="font-semibold mt-6">Booking Payment Reminders</h4>
           <p className="text-sm text-gray-600 mb-2">
-            Send payment reminders for unpaid bookings from the booking management page.
+            Send individual payment reminders for unpaid bookings from the booking management page.
           </p>
           <ol className="space-y-2 text-sm list-decimal list-inside">
-            <li>Go to an outing's booking management page</li>
             <li>Find bookings with <strong>Pending</strong> payment status</li>
-            <li>Click the <strong>Remind</strong> button (amber mail icon)</li>
+            <li>Click the <strong>Remind</strong> button (amber mail icon) on the booking card</li>
             <li>Confirm to send the reminder email</li>
           </ol>
-
-          <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 mt-4">
-            <h4 className="font-semibold text-gray-800 mb-2">Email Contents</h4>
-            <p className="text-sm text-gray-600">Payment reminder emails include:</p>
-            <ul className="mt-2 space-y-1 text-sm">
-              <li className="flex items-start gap-2">
-                <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-                <span>Event name, type, date, and venue</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-                <span>Amount due prominently displayed</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-                <span>Payment reference for bank transfer</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-                <span>Friendly note about contacting you if it's a mistake</span>
-              </li>
-            </ul>
-          </div>
 
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
             <h4 className="font-semibold text-amber-800 mb-2">Email Configuration</h4>
             <p className="text-sm text-amber-700">
-              Emails are sent from <strong>noreply@irishgolfsocietyscotland.com</strong>.
+              Emails are sent from <strong>notifications@irishgolfsocietyscotland.com</strong>.
               Members can reply to emails and they will go to the configured secretary email address.
             </p>
           </div>
