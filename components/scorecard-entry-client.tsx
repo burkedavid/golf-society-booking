@@ -581,6 +581,8 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
       clearTimeout(autoSaveTimer.current)
       autoSaveTimer.current = null
     }
+    // Sync ref from latest state in case useEffect hasn't fired yet
+    scoresRef.current = scores
     // If a save is already in progress, wait for it + any queued save
     if (isSavingRef.current) {
       saveQueuedRef.current = true
@@ -592,7 +594,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
       return
     }
     await autoSaveRef.current()
-  }, [])
+  }, [scores])
 
   // Auto-save on every score change (debounced 800ms — fast enough for mobile)
   // Only depends on `scores` — uses ref for autoSave to avoid version-change loops
