@@ -52,6 +52,8 @@ const LAST_NAMES = [
 test.describe.configure({ mode: 'serial' })
 
 test.describe('4-Ball Group Generator', () => {
+  test.setTimeout(180000) // 3 min — creating 50 members + bookings against remote DB
+
   let adminContext: BrowserContext
   let testOuting: TestOuting
   let testCourse: TestCourse

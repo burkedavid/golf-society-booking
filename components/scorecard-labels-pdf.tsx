@@ -192,23 +192,17 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
         labelIndex++
       }
 
-      // iOS-compatible download
+      // Download / share
       const fileName = `${outingName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_scorecard_labels_${new Date().toISOString().split('T')[0]}.pdf`
       const blob = doc.output('blob')
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = fileName
-      link.style.display = 'none'
-      document.body.appendChild(link)
+      const file = new File([blob], fileName, { type: 'application/pdf' })
 
-      setTimeout(() => {
-        link.click()
-        setTimeout(() => {
-          document.body.removeChild(link)
-          URL.revokeObjectURL(url)
-        }, 100)
-      }, 10)
+      // Use native share on mobile if available (WhatsApp, etc.)
+      if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Scorecard Labels' })
+      } else {
+        doc.save(fileName)
+      }
 
     } catch (error) {
       console.error('Error generating labels PDF:', error)

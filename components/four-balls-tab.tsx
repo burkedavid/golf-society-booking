@@ -24,11 +24,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { calculatePlayingHandicap } from '@/lib/stableford'
 import {
   Users,
   Shuffle,
   Save,
-  Share2,
+
   Clock,
   AlertTriangle,
   Check,
@@ -86,7 +87,7 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
   const [confirmRegenerate, setConfirmRegenerate] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
   const [startTime, setStartTime] = useState('08:00')
-  const [teeInterval, setTeeInterval] = useState(10)
+  const [teeIntervalStr, setTeeIntervalStr] = useState('10')
   const [courseSetup, setCourseSetup] = useState<{
     courseName: string
     teeName: string
@@ -227,7 +228,8 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
     if (!groups) return
     const [hours, minutes] = startTime.split(':').map(Number)
     const newGroups = groups.map((g, i) => {
-      const totalMinutes = hours * 60 + minutes + i * teeInterval
+      const interval = parseInt(teeIntervalStr) || 10
+      const totalMinutes = hours * 60 + minutes + i * interval
       const h = Math.floor(totalMinutes / 60) % 24
       const m = totalMinutes % 60
       const teeTime = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
@@ -237,37 +239,6 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
     setHasChanges(true)
   }
 
-  const handleShare = async () => {
-    if (!groups) return
-
-    let text = `${outingName} - Playing Groups\n${'='.repeat(40)}\n\n`
-    groups.forEach((group, i) => {
-      text += `Group ${i + 1}`
-      if (group.teeTime) text += ` (${group.teeTime})`
-      text += '\n'
-      group.players.forEach(p => {
-        const badge = p.isGuest ? ' (Guest)' : ''
-        text += `  ${p.name} - Hcp ${p.handicap}${badge}\n`
-      })
-      text += '\n'
-    })
-
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: `${outingName} - Groups`, text })
-        return
-      } catch {
-        // Fall through to clipboard
-      }
-    }
-
-    try {
-      await navigator.clipboard.writeText(text)
-      toast({ title: 'Copied', description: 'Groups copied to clipboard' })
-    } catch {
-      toast({ title: 'Error', description: 'Failed to copy', variant: 'destructive' })
-    }
-  }
 
   if (loading) {
     return (
@@ -279,12 +250,12 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-20">
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-2">
         <Badge variant="secondary" className="text-sm">
           <Users className="w-3 h-3 mr-1" />
-          {allPlayers.length} players
+          {allPlayers.length}
         </Badge>
 
         {!groups ? (
@@ -305,8 +276,8 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
               variant="outline"
               size="sm"
             >
-              <Shuffle className="w-4 h-4 mr-1" />
-              Re-generate
+              <Shuffle className="w-4 h-4 sm:mr-1" />
+              <span className="hidden sm:inline">Re-generate</span>
             </Button>
             <Button
               onClick={() => setConfirmClear(true)}
@@ -314,8 +285,8 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
               size="sm"
               className="text-red-600 hover:text-red-700"
             >
-              <Trash2 className="w-4 h-4 mr-1" />
-              Clear
+              <Trash2 className="w-4 h-4 sm:mr-1" />
+              <span className="hidden sm:inline">Clear</span>
             </Button>
           </>
         )}
@@ -376,33 +347,33 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
       {groups && (
         <Card className="border-blue-200 bg-blue-50/50">
           <CardContent className="p-3">
-            <div className="flex flex-wrap items-end gap-3">
-              <div className="flex-1 min-w-[120px]">
+            <div className="grid grid-cols-[1fr_80px] gap-2 sm:flex sm:items-end sm:gap-3">
+              <div>
                 <label className="text-xs font-medium text-gray-600 mb-1 block">Start time</label>
                 <Input
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="h-9 bg-white"
+                  className="h-9 bg-white w-full"
                   style={{ fontSize: '16px' }}
                 />
               </div>
-              <div className="w-24">
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Interval (min)</label>
+              <div>
+                <label className="text-xs font-medium text-gray-600 mb-1 block">Mins gap</label>
                 <Input
-                  type="number"
-                  min={5}
-                  max={30}
-                  value={teeInterval}
-                  onChange={(e) => setTeeInterval(Number(e.target.value) || 10)}
-                  className="h-9 bg-white"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  value={teeIntervalStr}
+                  onChange={(e) => setTeeIntervalStr(e.target.value.replace(/[^0-9]/g, ''))}
+                  className="h-9 bg-white w-full"
                   style={{ fontSize: '16px' }}
                 />
               </div>
               <Button
                 onClick={applyTeeTimes}
                 size="sm"
-                className="h-9 bg-blue-600 hover:bg-blue-700"
+                className="h-9 bg-blue-600 hover:bg-blue-700 col-span-2 sm:col-span-1"
               >
                 <Clock className="w-4 h-4 mr-1" />
                 Apply Tee Times
@@ -477,16 +448,35 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
                       <span className="text-xs text-gray-400 flex-shrink-0">{player.memberNumber}</span>
                     )}
                   </div>
-                  <Badge
-                    variant="secondary"
-                    className={`text-xs flex-shrink-0 ml-2 ${
-                      player.handicap <= 10 ? 'bg-green-100 text-green-800' :
-                      player.handicap <= 20 ? 'bg-blue-100 text-blue-800' :
-                      'bg-orange-100 text-orange-800'
-                    }`}
-                  >
-                    {player.handicap}
-                  </Badge>
+                  <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
+                    <Badge
+                      variant="secondary"
+                      className="text-xs bg-gray-100 text-gray-600"
+                      title="Official Handicap Index"
+                    >
+                      {player.handicap.toFixed(1)}
+                    </Badge>
+                    {courseSetup && (() => {
+                      const ph = calculatePlayingHandicap(
+                        player.handicap,
+                        courseSetup.courseRating || courseSetup.par,
+                        courseSetup.slopeRating || 113,
+                        courseSetup.par
+                      )
+                      return (
+                        <Badge
+                          className={`text-xs font-bold ${
+                            ph <= 10 ? 'bg-green-100 text-green-800' :
+                            ph <= 20 ? 'bg-blue-100 text-blue-800' :
+                            'bg-orange-100 text-orange-800'
+                          }`}
+                          title="Playing Handicap"
+                        >
+                          PH {ph}
+                        </Badge>
+                      )
+                    })()}
+                  </div>
                 </button>
               )
             })}
@@ -514,9 +504,9 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
         </Card>
       )}
 
-      {/* Sticky bottom bar */}
+      {/* Fixed bottom bar */}
       {groups && (
-        <div className="sticky bottom-0 bg-white/95 backdrop-blur-sm border-t p-3 -mx-4 sm:-mx-6 px-4 sm:px-6 flex gap-2 z-10">
+        <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-sm border-t p-3 px-4 sm:px-6 flex gap-2 z-50">
           <Button
             onClick={handleSave}
             disabled={!hasChanges || saving}
@@ -529,23 +519,12 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1">
                 <Download className="w-4 h-4" />
-                <span className="hidden sm:inline">Share & Export</span>
+                <span className="hidden sm:inline">Export</span>
                 <span className="sm:hidden">Export</span>
                 <ChevronUp className="w-3 h-3 ml-0.5 opacity-50" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" side="top" className="w-64">
-              <button
-                onClick={handleShare}
-                className="relative flex cursor-default select-none items-center rounded-sm px-2 py-2.5 text-sm outline-none transition-colors hover:bg-accent focus:bg-accent w-full min-h-[44px]"
-              >
-                <Share2 className="w-4 h-4 mr-3 flex-shrink-0" />
-                <div className="text-left">
-                  <div className="font-medium">Share Groups</div>
-                  <div className="text-xs text-muted-foreground">Copy or share as text</div>
-                </div>
-              </button>
-              <DropdownMenuSeparator />
               <FourBallsPDF
                 groups={groups}
                 outingName={outingName}
