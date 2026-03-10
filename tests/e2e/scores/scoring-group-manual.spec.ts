@@ -75,6 +75,7 @@ test.describe('Scoring Group — Manual UI Setup', () => {
       venue: course.name,
       status: 'open',
       allowMemberScoreEntry: true,
+      showLiveLeaderboard: true,
       guestsEnabled: true,
       maxGuests: 5,
     })

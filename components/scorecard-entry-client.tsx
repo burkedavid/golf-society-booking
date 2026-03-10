@@ -965,10 +965,10 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
               </span>
               <div className="flex items-center gap-2 text-sm">
                 <span className="bg-white/15 rounded-full px-2 py-0.5 font-medium">
-                  H/I: {isGuestEntry ? (data.guest?.handicapIndex ?? '—') : data.member.handicapIndex}
+                  H/I: {isGuestEntry ? data.guest!.handicapIndex : data.member.handicapIndex}
                 </span>
                 <span className="bg-white/25 rounded-full px-2.5 py-0.5 font-bold">
-                  PH: {data.score?.playingHandicap ?? (isGuestEntry ? (data.guest?.playingHandicap ?? '—') : data.member.playingHandicap) ?? 0}
+                  PH: {isGuestEntry ? (data.score?.playingHandicap ?? data.guest!.playingHandicap) : (data.score?.playingHandicap ?? data.member.playingHandicap)}
                 </span>
               </div>
             </div>
