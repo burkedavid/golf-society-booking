@@ -963,10 +963,12 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
               <span className="font-bold text-sm">
                 {isGuestEntry ? guestName : 'Your Card'}
               </span>
-              <div className="flex items-center gap-3 text-xs">
-                <span className="opacity-75">H/I: {data.member.handicapIndex}</span>
-                <span className="bg-white/20 rounded-full px-2 py-0.5 font-bold text-sm">
-                  Playing: {data.score?.playingHandicap ?? data.member.playingHandicap}
+              <div className="flex items-center gap-2 text-sm">
+                <span className="bg-white/15 rounded-full px-2 py-0.5 font-medium">
+                  H/I: {isGuestEntry ? (data.guest?.handicapIndex ?? '—') : data.member.handicapIndex}
+                </span>
+                <span className="bg-white/25 rounded-full px-2.5 py-0.5 font-bold">
+                  PH: {data.score?.playingHandicap ?? (isGuestEntry ? (data.guest?.playingHandicap ?? '—') : data.member.playingHandicap) ?? 0}
                 </span>
               </div>
             </div>
