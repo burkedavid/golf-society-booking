@@ -82,6 +82,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'This outing is fully booked' }, { status: 400 })
     }
 
+    // Verify admin user exists in DB before using as FK
+    const adminUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { id: true }
+    })
+
     // Create booking with admin tracking in a transaction
     const booking = await prisma.$transaction(async (tx) => {
       const newBooking = await tx.booking.create({
@@ -96,7 +102,7 @@ export async function POST(request: NextRequest) {
           totalCost: validatedData.totalCost,
           paymentStatus: validatedData.paymentStatus,
           status: 'confirmed',
-          bookedByAdminId: session.user.id,
+          bookedByAdminId: adminUser ? session.user.id : null,
           adminNotes: validatedData.adminNotes
         },
         include: {
