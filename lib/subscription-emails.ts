@@ -145,7 +145,7 @@ export function getSubscriptionEmailContent(
 
       <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
 
-      <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Happy New Year! It's time to renew your membership for ${year}. The earlier you pay, the more you save:</p>
+      <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">The season is almost here! It's time to renew your membership for ${year}. The earlier you pay, the more you save:</p>
 
       ${pricingTable}
 
