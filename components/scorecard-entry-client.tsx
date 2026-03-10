@@ -172,14 +172,18 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
 
   const draftKey = `${DRAFT_KEY_PREFIX}${outingId}${isGuestEntry ? `-guest-${guestIndex}` : ''}${scoreId ? `-${scoreId}` : ''}`
 
-  // Load scorecard data
+  // Track whether initial data has been loaded (prevents re-fetch when scoreId
+  // changes after handicap confirmation — the confirmation already updates data)
+  const dataLoadedRef = useRef(false)
+
+  // Load scorecard data — only on mount
   useEffect(() => {
+    if (dataLoadedRef.current) return
     const fetchData = async () => {
       try {
         let url = `/api/outings/${outingId}/scorecard`
-        if (scoreId) {
-          url += `?scoreId=${scoreId}`
-          // Always include guest params so the API returns guest handicap data
+        if (scoreIdProp) {
+          url += `?scoreId=${scoreIdProp}`
           if (isGuestEntry) {
             url += `&guestName=${encodeURIComponent(guestName!)}&guestIndex=${guestIndex}`
           }
@@ -194,6 +198,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
           throw new Error(json.error || 'Failed to load scorecard')
         }
 
+        dataLoadedRef.current = true
         setData(json)
 
         // Initialize submission state
@@ -250,7 +255,8 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
     }
 
     fetchData()
-  }, [outingId, scoreId, draftKey])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outingId, scoreIdProp])
 
   // Auto-save draft to localStorage
   useEffect(() => {
