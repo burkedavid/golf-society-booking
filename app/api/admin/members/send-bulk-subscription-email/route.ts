@@ -10,7 +10,8 @@ const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KE
 
 const sendBulkEmailSchema = z.object({
   emailType: z.enum(['welcome', 'reminder', 'final']),
-  skipAlreadySent: z.boolean().default(true)
+  skipAlreadySent: z.boolean().default(true),
+  testEmail: z.string().email().optional()
 })
 
 /**
@@ -90,7 +91,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { emailType, skipAlreadySent } = sendBulkEmailSchema.parse(body)
+    const { emailType, skipAlreadySent, testEmail } = sendBulkEmailSchema.parse(body)
 
     if (!resend) {
       console.log('⚠️ Resend not configured - emails not sent')
@@ -98,6 +99,29 @@ export async function POST(request: NextRequest) {
         success: false,
         error: 'Email service not configured'
       }, { status: 500 })
+    }
+
+    const replyTo = process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL
+
+    // Test mode — send a single sample email, no logging
+    if (testEmail) {
+      const sampleMember = { id: 'test', name: 'Test Member', email: testEmail, subscriptionReference: 'TEST-REF-2026' }
+      const { subject, html } = getSubscriptionEmailContent(emailType, sampleMember)
+
+      await resend.emails.send({
+        from: 'Irish Golf Society Scotland <notifications@irishgolfsocietyscotland.com>',
+        to: [testEmail],
+        replyTo: replyTo ? [replyTo] : undefined,
+        subject: `[TEST] ${subject}`,
+        html
+      })
+
+      console.log(`🧪 Test ${emailType} email sent to ${testEmail}`)
+      return NextResponse.json({
+        success: true,
+        isTest: true,
+        results: { sent: 1, failed: 0, skipped: 0 }
+      })
     }
 
     const currentYear = new Date().getFullYear()
@@ -141,8 +165,6 @@ export async function POST(request: NextRequest) {
       failed: 0,
       skipped: alreadySentUserIds.size
     }
-
-    const replyTo = process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL
 
     // Send emails with rate limiting (100ms between sends)
     for (const member of recipients) {

@@ -27,7 +27,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { Mail, Loader2, CheckCircle, AlertTriangle, Send } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import { Mail, Loader2, CheckCircle, AlertTriangle, Send, FlaskConical } from 'lucide-react'
 import { EMAIL_TYPE_INFO, type SubscriptionEmailType } from '@/lib/subscription-emails'
 
 interface BulkSubscriptionEmailButtonProps {
@@ -47,6 +48,7 @@ interface SendResult {
   sent: number
   failed: number
   skipped: number
+  isTest?: boolean
 }
 
 export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEmailButtonProps) {
@@ -58,6 +60,8 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
   const [preview, setPreview] = useState<PreviewData | null>(null)
   const [result, setResult] = useState<SendResult | null>(null)
   const [error, setError] = useState('')
+  const [isTestMode, setIsTestMode] = useState(false)
+  const [testEmail, setTestEmail] = useState('')
   const router = useRouter()
 
   // Fetch preview when dialog opens or parameters change
@@ -92,15 +96,19 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
     setError('')
 
     try {
+      const payload = isTestMode
+        ? { emailType, skipAlreadySent, testEmail }
+        : { emailType, skipAlreadySent }
+
       const response = await fetch('/api/admin/members/send-bulk-subscription-email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ emailType, skipAlreadySent })
+        body: JSON.stringify(payload)
       })
 
       if (response.ok) {
         const data = await response.json()
-        setResult(data.results)
+        setResult({ ...data.results, isTest: data.isTest })
 
         // Auto-close after success
         setTimeout(() => {
@@ -121,12 +129,13 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open)
     if (!open) {
-      // Reset state when closing
       setEmailType('welcome')
       setSkipAlreadySent(true)
       setPreview(null)
       setResult(null)
       setError('')
+      setIsTestMode(false)
+      setTestEmail('')
     }
   }
 
@@ -165,12 +174,20 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
                 {result ? (
                   // Success state
                   <div className="space-y-4">
-                    <div className="bg-green-50 border border-green-200 rounded-lg p-4 flex items-start gap-3">
-                      <CheckCircle className="w-5 h-5 text-green-600 mt-0.5" />
+                    <div className={`${result.isTest ? 'bg-purple-50 border-purple-200' : 'bg-green-50 border-green-200'} border rounded-lg p-4 flex items-start gap-3`}>
+                      <CheckCircle className={`w-5 h-5 ${result.isTest ? 'text-purple-600' : 'text-green-600'} mt-0.5`} />
                       <div>
-                        <p className="text-green-800 font-semibold">Emails Sent Successfully!</p>
-                        <p className="text-green-700 text-sm mt-1">
-                          {result.sent} emails sent{result.failed > 0 ? `, ${result.failed} failed` : ''}{result.skipped > 0 ? `, ${result.skipped} skipped` : ''}
+                        <p className={`${result.isTest ? 'text-purple-800' : 'text-green-800'} font-semibold`}>
+                          {result.isTest ? 'Test Email Sent!' : 'Emails Sent Successfully!'}
+                        </p>
+                        <p className={`${result.isTest ? 'text-purple-700' : 'text-green-700'} text-sm mt-1`}>
+                          {result.isTest ? (
+                            <>Test email sent to {testEmail}</>
+                          ) : (
+                            <>
+                              {result.sent} emails sent{result.failed > 0 ? `, ${result.failed} failed` : ''}{result.skipped > 0 ? `, ${result.skipped} skipped` : ''}
+                            </>
+                          )}
                         </p>
                       </div>
                     </div>
@@ -269,6 +286,50 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
                       </div>
                     ) : null}
 
+                    {/* Test Mode Toggle */}
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <FlaskConical className="w-4 h-4 text-purple-600" />
+                          <Label htmlFor="test-mode-sub" className="text-sm font-medium text-gray-700 cursor-pointer">
+                            Test Mode
+                          </Label>
+                        </div>
+                        <button
+                          type="button"
+                          id="test-mode-sub"
+                          role="switch"
+                          aria-checked={isTestMode}
+                          onClick={() => setIsTestMode(!isTestMode)}
+                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                            isTestMode ? 'bg-purple-600' : 'bg-gray-300'
+                          }`}
+                        >
+                          <span
+                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                              isTestMode ? 'translate-x-6' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                      {isTestMode && (
+                        <div className="space-y-2">
+                          <Label htmlFor="test-email-sub" className="text-xs text-gray-500">
+                            Send to single email (no logging):
+                          </Label>
+                          <Input
+                            id="test-email-sub"
+                            type="email"
+                            placeholder="test@example.com"
+                            value={testEmail}
+                            onChange={(e) => setTestEmail(e.target.value)}
+                            className="text-sm"
+                            style={{ fontSize: '16px' }}
+                          />
+                        </div>
+                      )}
+                    </div>
+
                     {error && (
                       <div className="bg-red-50 border border-red-200 rounded-lg p-3">
                         <p className="text-red-700 text-sm font-medium">{error}</p>
@@ -285,8 +346,12 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
               <AlertDialogCancel disabled={isSending}>Cancel</AlertDialogCancel>
               <Button
                 onClick={handleSend}
-                disabled={isSending || isLoadingPreview || !preview || preview.willReceiveCount === 0}
-                className={`text-white ${
+                disabled={
+                  isSending ||
+                  isLoadingPreview ||
+                  (isTestMode ? !testEmail || !testEmail.includes('@') : (!preview || preview.willReceiveCount === 0))
+                }
+                className={isTestMode ? 'bg-purple-600 hover:bg-purple-700 text-white' : `text-white ${
                   emailType === 'welcome' ? 'bg-green-600 hover:bg-green-700' :
                   emailType === 'reminder' ? 'bg-amber-600 hover:bg-amber-700' :
                   'bg-red-600 hover:bg-red-700'
@@ -296,6 +361,11 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                     Sending...
+                  </>
+                ) : isTestMode ? (
+                  <>
+                    <FlaskConical className="w-4 h-4 mr-2" />
+                    Send Test Email
                   </>
                 ) : (
                   <>
