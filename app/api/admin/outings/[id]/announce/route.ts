@@ -76,6 +76,24 @@ export async function GET(
       return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
     }
 
+    // Get outing full details for email preview
+    const outingFull = await prisma.outing.findUnique({
+      where: { id: outingId },
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        eventType: true,
+        date: true,
+        time: true,
+        venue: true,
+        memberPrice: true,
+        guestPrice: true,
+        guestsEnabled: true,
+        registrationDeadline: true
+      }
+    })
+
     // Get all members (excluding service account)
     const allMembers = await prisma.user.findMany({
       where: {
@@ -95,6 +113,24 @@ export async function GET(
     const totalMembers = allMembers.length
     const willReceiveCount = totalMembers - alreadySentCount
 
+    // Generate initial email preview
+    const emailPreview = outingFull ? getEventAnnouncementEmailContent({
+      memberName: 'John Smith',
+      memberEmail: 'preview@example.com',
+      outing: {
+        name: outingFull.name,
+        description: outingFull.description,
+        eventType: outingFull.eventType,
+        date: outingFull.date,
+        time: outingFull.time,
+        venue: outingFull.venue,
+        memberPrice: outingFull.memberPrice,
+        guestPrice: outingFull.guestPrice,
+        guestsEnabled: outingFull.guestsEnabled,
+        registrationDeadline: outingFull.registrationDeadline
+      }
+    }) : null
+
     return NextResponse.json({
       outing: {
         id: outing.id,
@@ -105,7 +141,8 @@ export async function GET(
       },
       totalMembers,
       alreadySentCount,
-      willReceiveCount
+      willReceiveCount,
+      emailPreview
     })
 
   } catch (error) {
@@ -130,6 +167,10 @@ export async function POST(
     const { id: outingId } = await params
     const body = await request.json().catch(() => ({}))
     const testEmail = body.testEmail as string | undefined
+    const overrides = {
+      customSubject: body.customSubject as string | undefined,
+      customMessage: body.customMessage as string | undefined,
+    }
 
     if (!resend) {
       console.log('Resend not configured - emails not sent')
@@ -188,7 +229,7 @@ export async function POST(
             guestsEnabled: outing.guestsEnabled,
             registrationDeadline: outing.registrationDeadline
           }
-        })
+        }, overrides)
 
         const replyTo = process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL
 
@@ -262,7 +303,7 @@ export async function POST(
           guestsEnabled: outing.guestsEnabled,
           registrationDeadline: outing.registrationDeadline
         }
-      })
+      }, overrides)
 
       return {
         from: 'Irish Golf Society Scotland <notifications@irishgolfsocietyscotland.com>',

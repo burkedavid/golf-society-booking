@@ -2,6 +2,9 @@
  * Shared subscription email templates and utilities
  */
 
+import { escapeHtml } from '@/lib/utils'
+import type { EmailOverrides } from '@/lib/event-announcement-email'
+
 export type SubscriptionEmailType = 'welcome' | 'reminder' | 'final'
 
 export interface SubscriptionEmailMember {
@@ -20,7 +23,8 @@ export interface SubscriptionEmailContent {
  */
 export function getSubscriptionEmailContent(
   emailType: SubscriptionEmailType,
-  member: SubscriptionEmailMember
+  member: SubscriptionEmailMember,
+  overrides?: EmailOverrides
 ): SubscriptionEmailContent {
   const firstName = member.name.split(' ')[0]
   const reference = member.subscriptionReference || 'Contact Secretary'
@@ -33,6 +37,10 @@ export function getSubscriptionEmailContent(
     final: { accent: '#dc2626', accentLight: '#fee2e2', badge: 'ACTION REQUIRED' }
   }
   const theme = themes[emailType]
+
+  const customMessageBlock = overrides?.customMessage
+    ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${theme.accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>`
+    : ''
 
   const emailWrapper = `
     <!DOCTYPE html>
@@ -145,6 +153,8 @@ export function getSubscriptionEmailContent(
 
       <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
 
+      ${customMessageBlock}
+
       <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">The season is almost here! It's time to renew your membership for ${year}. The earlier you pay, the more you save:</p>
 
       ${pricingTable}
@@ -156,7 +166,7 @@ export function getSubscriptionEmailContent(
       <p style="margin: 0; color: #374151; font-size: 15px; line-height: 1.6;">Looking forward to seeing you on the course!</p>
     `
     return {
-      subject: `${year} Membership - Early Bird Prices Now Open`,
+      subject: overrides?.customSubject || `${year} Membership - Early Bird Prices Now Open`,
       html: emailWrapper.replace('{{CONTENT}}', content)
     }
   }
@@ -168,6 +178,8 @@ export function getSubscriptionEmailContent(
 
       <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
 
+      ${customMessageBlock}
+
       <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Just a friendly nudge — the early bird deadline is coming up! Pay soon to lock in the best price for your ${year} membership:</p>
 
       ${pricingTable}
@@ -177,7 +189,7 @@ export function getSubscriptionEmailContent(
       ${referenceBox}
     `
     return {
-      subject: 'Reminder: Early Bird Deadline Approaching',
+      subject: overrides?.customSubject || 'Reminder: Early Bird Deadline Approaching',
       html: emailWrapper.replace('{{CONTENT}}', content)
     }
   }
@@ -188,6 +200,8 @@ export function getSubscriptionEmailContent(
     <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">Your ${year} membership fee is due</p>
 
     <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+
+    ${customMessageBlock}
 
     <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Our records show your ${year} membership fee is still outstanding.</p>
 
@@ -209,7 +223,7 @@ export function getSubscriptionEmailContent(
     </p>
   `
   return {
-    subject: `${year} Membership - Payment Outstanding`,
+    subject: overrides?.customSubject || `${year} Membership - Payment Outstanding`,
     html: emailWrapper.replace('{{CONTENT}}', finalContent)
   }
 }

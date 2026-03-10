@@ -3,6 +3,9 @@
  * Sent to members who haven't booked on an outing yet
  */
 
+import { escapeHtml } from '@/lib/utils'
+import type { EmailOverrides } from '@/lib/event-announcement-email'
+
 export interface BookingReminderData {
   memberName: string
   memberEmail: string
@@ -32,7 +35,8 @@ export interface BookingReminderEmailContent {
  * Generate booking reminder email content
  */
 export function getBookingReminderEmailContent(
-  data: BookingReminderData
+  data: BookingReminderData,
+  overrides?: EmailOverrides
 ): BookingReminderEmailContent {
   const firstName = data.memberName.split(' ')[0]
   const { outing } = data
@@ -154,6 +158,8 @@ export function getBookingReminderEmailContent(
 
                     <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
 
+                    ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${config.accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
+
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">
                       Just a wee reminder that we haven't seen a booking from you yet for our upcoming ${config.name.toLowerCase()}. Here are the details in case you missed the announcement:
                     </p>
@@ -230,7 +236,7 @@ export function getBookingReminderEmailContent(
   `
 
   return {
-    subject: `${config.emoji} Reminder: ${outing.name} - Have You Booked Yet?`,
+    subject: overrides?.customSubject || `${config.emoji} Reminder: ${outing.name} - Have You Booked Yet?`,
     html: emailHtml
   }
 }

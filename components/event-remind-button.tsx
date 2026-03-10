@@ -23,6 +23,7 @@ import { Bell, Loader2, CheckCircle, AlertTriangle, Send, Users, Calendar, MapPi
 import { formatDateUK } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { EmailPreviewEditor } from '@/components/email-preview-editor'
 
 interface EventRemindButtonProps {
   outing: {
@@ -68,6 +69,10 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
   const [isTestMode, setIsTestMode] = useState(false)
   const [testEmail, setTestEmail] = useState('')
   const [isResetting, setIsResetting] = useState(false)
+  const [customSubject, setCustomSubject] = useState('')
+  const [customMessage, setCustomMessage] = useState('')
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null)
+  const [isLoadingEmailPreview, setIsLoadingEmailPreview] = useState(false)
   const router = useRouter()
 
   // Event type colors
@@ -93,6 +98,10 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
       if (response.ok) {
         const data = await response.json()
         setPreview(data)
+        if (data.emailPreview) {
+          setPreviewHtml(data.emailPreview.html)
+          setCustomSubject(data.emailPreview.subject)
+        }
       } else {
         const errorData = await response.json()
         setError(errorData.error || 'Failed to load preview')
@@ -104,6 +113,27 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
     }
   }
 
+  const handleRequestPreview = async () => {
+    setIsLoadingEmailPreview(true)
+    try {
+      const response = await fetch('/api/admin/email-preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          templateType: 'event_remind',
+          entityId: outing.id,
+          customSubject: customSubject || undefined,
+          customMessage: customMessage || undefined,
+        })
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setPreviewHtml(data.html)
+      }
+    } catch {}
+    finally { setIsLoadingEmailPreview(false) }
+  }
+
   const handleSend = async () => {
     setIsSending(true)
     setError('')
@@ -112,7 +142,7 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
       const response = await fetch(`/api/admin/outings/${outing.id}/remind`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(isTestMode ? { testEmail } : {})
+        body: JSON.stringify({ ...(isTestMode ? { testEmail } : {}), customSubject: customSubject || undefined, customMessage: customMessage || undefined })
       })
 
       if (response.ok) {
@@ -163,6 +193,9 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
       setError('')
       setIsTestMode(false)
       setTestEmail('')
+      setCustomSubject('')
+      setCustomMessage('')
+      setPreviewHtml(null)
     }
   }
 
@@ -188,7 +221,7 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
           </TooltipContent>
         </Tooltip>
 
-        <AlertDialogContent className="sm:max-w-[500px]">
+        <AlertDialogContent className="sm:max-w-[600px]">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center text-xl">
               <Bell className="w-5 h-5 mr-2 text-amber-600" />
@@ -239,6 +272,16 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
                         )}
                       </div>
                     </div>
+
+                    <EmailPreviewEditor
+                      subject={customSubject}
+                      onSubjectChange={setCustomSubject}
+                      customMessage={customMessage}
+                      onMessageChange={setCustomMessage}
+                      previewHtml={previewHtml}
+                      isLoadingPreview={isLoadingEmailPreview}
+                      onRequestPreview={handleRequestPreview}
+                    />
 
                     {/* Preview Section */}
                     {isLoadingPreview ? (

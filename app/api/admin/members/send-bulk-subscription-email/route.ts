@@ -11,7 +11,9 @@ const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KE
 const sendBulkEmailSchema = z.object({
   emailType: z.enum(['welcome', 'reminder', 'final']),
   skipAlreadySent: z.boolean().default(true),
-  testEmail: z.string().email().optional()
+  testEmail: z.string().email().optional(),
+  customSubject: z.string().optional(),
+  customMessage: z.string().optional()
 })
 
 /**
@@ -64,13 +66,20 @@ export async function GET(request: NextRequest) {
       ? totalUnpaid - alreadySentCount
       : totalUnpaid
 
+    // Generate initial email preview
+    const emailPreview = getSubscriptionEmailContent(
+      emailType,
+      { name: 'John Smith', email: 'preview@example.com', subscriptionReference: 'SMITH-SUB-2026' }
+    )
+
     return NextResponse.json({
       currentYear,
       emailType,
       totalUnpaid,
       alreadySentCount,
       willReceiveCount,
-      skipAlreadySent
+      skipAlreadySent,
+      emailPreview
     })
 
   } catch (error) {
@@ -91,7 +100,11 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { emailType, skipAlreadySent, testEmail } = sendBulkEmailSchema.parse(body)
+    const { emailType, skipAlreadySent, testEmail, customSubject, customMessage } = sendBulkEmailSchema.parse(body)
+    const overrides = {
+      customSubject: customSubject || undefined,
+      customMessage: customMessage || undefined,
+    }
 
     if (!resend) {
       console.log('⚠️ Resend not configured - emails not sent')
@@ -106,7 +119,7 @@ export async function POST(request: NextRequest) {
     // Test mode — send a single sample email, no logging
     if (testEmail) {
       const sampleMember = { id: 'test', name: 'Test Member', email: testEmail, subscriptionReference: 'TEST-REF-2026' }
-      const { subject, html } = getSubscriptionEmailContent(emailType, sampleMember)
+      const { subject, html } = getSubscriptionEmailContent(emailType, sampleMember, overrides)
 
       await resend.emails.send({
         from: 'Irish Golf Society Scotland <notifications@irishgolfsocietyscotland.com>',
@@ -169,7 +182,7 @@ export async function POST(request: NextRequest) {
     // Send emails with rate limiting (100ms between sends)
     for (const member of recipients) {
       try {
-        const { subject, html } = getSubscriptionEmailContent(emailType, member)
+        const { subject, html } = getSubscriptionEmailContent(emailType, member, overrides)
 
         await resend.emails.send({
           from: 'Irish Golf Society Scotland <notifications@irishgolfsocietyscotland.com>',

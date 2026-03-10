@@ -64,6 +64,18 @@ export function parseDeadlineDate(dateString: string | null | undefined): Date |
   return date
 }
 
+/**
+ * Escape HTML special characters to prevent XSS in email templates
+ */
+export function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
 // Generic error handler for API responses
 export function handleApiError(error: unknown): { message: string; status: number } {
   if (error instanceof Error) {

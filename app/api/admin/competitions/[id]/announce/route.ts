@@ -67,6 +67,7 @@ export async function GET(
       select: {
         id: true,
         name: true,
+        description: true,
         status: true,
         startDate: true,
         entryDeadline: true,
@@ -118,6 +119,16 @@ export async function GET(
       const totalPlayers = registeredIds.size
       const willReceiveCount = Array.from(registeredIds).filter(id => !alreadySentUserIds.has(id)).length
 
+      // Generate draw email preview
+      const drawEmailPreview = getCompetitionDrawEmailContent({
+        memberName: 'John Smith',
+        memberEmail: 'preview@example.com',
+        competition: { id: competition.id, name: competition.name, startDate: competition.startDate },
+        opponent: { name: 'Sean Murphy', handicap: 18, profileImageUrl: null, phone: '+44 7700 900000', email: 'opponent@example.com' },
+        isHome: true,
+        roundDeadline: null
+      })
+
       return NextResponse.json({
         competition: {
           id: competition.id,
@@ -130,7 +141,8 @@ export async function GET(
         alreadySentCount,
         willReceiveCount,
         currentEntries: competition.entries.length,
-        enteredCount: competition.entries.length
+        enteredCount: competition.entries.length,
+        emailPreview: drawEmailPreview
       })
     }
 
@@ -154,6 +166,24 @@ export async function GET(
       willReceiveCount = totalMembers - alreadySentCount
     }
 
+    // Generate email preview based on type
+    const getPreviewContent = emailType === 'reminder'
+      ? getCompetitionReminderEmailContent
+      : getCompetitionAnnouncementEmailContent
+
+    const emailPreview = getPreviewContent({
+      memberName: 'John Smith',
+      memberEmail: 'preview@example.com',
+      competition: {
+        name: competition.name,
+        description: competition.description || null,
+        startDate: competition.startDate,
+        entryDeadline: competition.entryDeadline,
+        maxEntries: competition.maxEntries,
+        currentEntries: competition.entries.length
+      }
+    })
+
     return NextResponse.json({
       competition: {
         id: competition.id,
@@ -166,7 +196,8 @@ export async function GET(
       alreadySentCount,
       willReceiveCount,
       currentEntries: competition.entries.length,
-      enteredCount: enteredUserIds.size
+      enteredCount: enteredUserIds.size,
+      emailPreview
     })
   } catch (error) {
     console.error('Error previewing competition announcement:', error)
@@ -191,6 +222,10 @@ export async function POST(
     const body = await request.json().catch(() => ({}))
     const emailType = (body.type as string) || 'announcement'
     const testEmail = body.testEmail as string | undefined
+    const overrides = {
+      customSubject: body.customSubject as string | undefined,
+      customMessage: body.customMessage as string | undefined,
+    }
 
     if (!resend) {
       return NextResponse.json({
@@ -333,7 +368,7 @@ export async function POST(
             opponent,
             isHome: true,
             roundDeadline: match.roundDeadline
-          })
+          }, overrides)
 
           drawEmails.push({
             playerId: player1.id,
@@ -364,7 +399,7 @@ export async function POST(
             opponent,
             isHome: false,
             roundDeadline: match.roundDeadline
-          })
+          }, overrides)
 
           drawEmails.push({
             playerId: player2.id,
@@ -487,7 +522,7 @@ export async function POST(
             maxEntries: competition.maxEntries,
             currentEntries
           }
-        })
+        }, overrides)
 
         await resend.emails.send({
           from: 'Irish Golf Society Scotland <notifications@irishgolfsocietyscotland.com>',
@@ -555,7 +590,7 @@ export async function POST(
           maxEntries: competition.maxEntries,
           currentEntries
         }
-      })
+      }, overrides)
 
       return {
         from: 'Irish Golf Society Scotland <notifications@irishgolfsocietyscotland.com>',

@@ -3,6 +3,9 @@
  * Sent to members when a new matchplay competition opens, deadline approaches, or draw is made
  */
 
+import { escapeHtml } from '@/lib/utils'
+import type { EmailOverrides } from '@/lib/event-announcement-email'
+
 export interface CompetitionEmailData {
   memberName: string
   memberEmail: string
@@ -47,7 +50,8 @@ export interface CompetitionEmailContent {
  * Generate competition announcement email content
  */
 export function getCompetitionAnnouncementEmailContent(
-  data: CompetitionEmailData
+  data: CompetitionEmailData,
+  overrides?: EmailOverrides
 ): CompetitionEmailContent {
   const firstName = data.memberName.split(' ')[0]
   const { competition } = data
@@ -121,6 +125,8 @@ export function getCompetitionAnnouncementEmailContent(
                     <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">Entries are now open!</p>
 
                     <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+
+                    ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
 
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">
                       We're excited to announce a new matchplay competition. Get your name in early to secure your place!
@@ -213,7 +219,7 @@ export function getCompetitionAnnouncementEmailContent(
   `
 
   return {
-    subject: `\ud83c\udfc6 ${competition.name} - Entries Now Open!`,
+    subject: overrides?.customSubject || `\ud83c\udfc6 ${competition.name} - Entries Now Open!`,
     html: emailHtml
   }
 }
@@ -222,7 +228,8 @@ export function getCompetitionAnnouncementEmailContent(
  * Generate competition reminder email content
  */
 export function getCompetitionReminderEmailContent(
-  data: CompetitionEmailData
+  data: CompetitionEmailData,
+  overrides?: EmailOverrides
 ): CompetitionEmailContent {
   const firstName = data.memberName.split(' ')[0]
   const { competition } = data
@@ -294,6 +301,8 @@ export function getCompetitionReminderEmailContent(
                     </p>
 
                     <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+
+                    ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
 
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">
                       Just a reminder that the entry deadline for <strong>${competition.name}</strong> is approaching. Don't miss out!
@@ -382,7 +391,7 @@ export function getCompetitionReminderEmailContent(
   `
 
   return {
-    subject: `\u23f0 ${competition.name} - Entry Closing ${deadlineDate}!`,
+    subject: overrides?.customSubject || `\u23f0 ${competition.name} - Entry Closing ${deadlineDate}!`,
     html: emailHtml
   }
 }
@@ -392,7 +401,8 @@ export function getCompetitionReminderEmailContent(
  * Personalised per player with their Round 1 opponent details
  */
 export function getCompetitionDrawEmailContent(
-  data: DrawEmailData
+  data: DrawEmailData,
+  overrides?: EmailOverrides
 ): CompetitionEmailContent {
   const firstName = data.memberName.split(' ')[0]
   const { competition, opponent } = data
@@ -452,6 +462,8 @@ export function getCompetitionDrawEmailContent(
 
                     <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
 
+                    ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
+
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">
                       You have a <strong>BYE</strong> in Round 1 and advance automatically to Round 2. Sit tight and wait for your next opponent!
                     </p>
@@ -497,7 +509,7 @@ export function getCompetitionDrawEmailContent(
     `
 
     return {
-      subject: `${competition.name} - You Have a BYE in Round 1`,
+      subject: overrides?.customSubject || `${competition.name} - You Have a BYE in Round 1`,
       html: emailHtml
     }
   }
@@ -573,6 +585,8 @@ export function getCompetitionDrawEmailContent(
 
                     <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
 
+                    ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
+
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">
                       Your Round 1 opponent has been drawn. Here are the details:
                     </p>
@@ -640,7 +654,7 @@ export function getCompetitionDrawEmailContent(
   `
 
   return {
-    subject: `${competition.name} - Round 1 Draw: You vs ${opponent.name}`,
+    subject: overrides?.customSubject || `${competition.name} - Round 1 Draw: You vs ${opponent.name}`,
     html: emailHtml
   }
 }
@@ -649,7 +663,8 @@ export function getCompetitionDrawEmailContent(
  * Generate champion announcement email sent to all members when the final is completed
  */
 export function getChampionAnnouncementEmailContent(
-  data: ChampionEmailData
+  data: ChampionEmailData,
+  overrides?: EmailOverrides
 ): CompetitionEmailContent {
   const firstName = data.memberName.split(' ')[0]
   const { competition } = data
@@ -697,6 +712,8 @@ export function getChampionAnnouncementEmailContent(
                     <p style="margin: 0 0 24px 0; color: ${accent}; font-size: 15px; font-weight: 600;">We have a champion!</p>
 
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+
+                    ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
 
                     <!-- Winner Card -->
                     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 24px 0; border-radius: 12px; overflow: hidden; border: 2px solid ${accent};">
@@ -756,7 +773,7 @@ export function getChampionAnnouncementEmailContent(
   `
 
   return {
-    subject: `\u{1F3C6} ${competition.name} - ${data.winnerName} is the Champion!`,
+    subject: overrides?.customSubject || `\u{1F3C6} ${competition.name} - ${data.winnerName} is the Champion!`,
     html: emailHtml
   }
 }

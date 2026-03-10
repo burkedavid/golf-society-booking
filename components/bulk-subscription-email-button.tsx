@@ -30,6 +30,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Mail, Loader2, CheckCircle, AlertTriangle, Send, FlaskConical } from 'lucide-react'
 import { EMAIL_TYPE_INFO, type SubscriptionEmailType } from '@/lib/subscription-emails'
+import { EmailPreviewEditor } from '@/components/email-preview-editor'
 
 interface BulkSubscriptionEmailButtonProps {
   unpaidCount: number
@@ -62,6 +63,10 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
   const [error, setError] = useState('')
   const [isTestMode, setIsTestMode] = useState(false)
   const [testEmail, setTestEmail] = useState('')
+  const [customSubject, setCustomSubject] = useState('')
+  const [customMessage, setCustomMessage] = useState('')
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null)
+  const [isLoadingEmailPreview, setIsLoadingEmailPreview] = useState(false)
   const router = useRouter()
 
   // Fetch preview when dialog opens or parameters change
@@ -70,6 +75,10 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
       fetchPreview()
     }
   }, [isOpen, emailType, skipAlreadySent])
+
+  useEffect(() => {
+    setPreviewHtml(null)
+  }, [emailType])
 
   const fetchPreview = async () => {
     setIsLoadingPreview(true)
@@ -81,6 +90,10 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
       if (response.ok) {
         const data = await response.json()
         setPreview(data)
+        if (data.emailPreview) {
+          setPreviewHtml(data.emailPreview.html)
+          setCustomSubject(data.emailPreview.subject)
+        }
       } else {
         setError('Failed to load preview')
       }
@@ -91,14 +104,40 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
     }
   }
 
+  const handleRequestPreview = async () => {
+    setIsLoadingEmailPreview(true)
+    try {
+      const response = await fetch('/api/admin/email-preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          templateType: 'subscription',
+          entityId: 'n/a',
+          emailSubType: emailType,
+          customSubject: customSubject || undefined,
+          customMessage: customMessage || undefined,
+        })
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setPreviewHtml(data.html)
+      }
+    } catch {}
+    finally { setIsLoadingEmailPreview(false) }
+  }
+
   const handleSend = async () => {
     setIsSending(true)
     setError('')
 
     try {
-      const payload = isTestMode
-        ? { emailType, skipAlreadySent, testEmail }
-        : { emailType, skipAlreadySent }
+      const payload = {
+        emailType,
+        skipAlreadySent,
+        ...(isTestMode ? { testEmail } : {}),
+        customSubject: customSubject || undefined,
+        customMessage: customMessage || undefined,
+      }
 
       const response = await fetch('/api/admin/members/send-bulk-subscription-email', {
         method: 'POST',
@@ -136,6 +175,9 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
       setError('')
       setIsTestMode(false)
       setTestEmail('')
+      setCustomSubject('')
+      setCustomMessage('')
+      setPreviewHtml(null)
     }
   }
 
@@ -163,7 +205,7 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
           </TooltipContent>
         </Tooltip>
 
-        <AlertDialogContent className="sm:max-w-[500px]">
+        <AlertDialogContent className="sm:max-w-[600px]">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center text-xl">
               <Mail className="w-5 h-5 mr-2 text-emerald-600" />
@@ -239,6 +281,16 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
                         Skip members who already received this email
                       </Label>
                     </div>
+
+                    <EmailPreviewEditor
+                      subject={customSubject}
+                      onSubjectChange={setCustomSubject}
+                      customMessage={customMessage}
+                      onMessageChange={setCustomMessage}
+                      previewHtml={previewHtml}
+                      isLoadingPreview={isLoadingEmailPreview}
+                      onRequestPreview={handleRequestPreview}
+                    />
 
                     {/* Preview Section */}
                     {isLoadingPreview ? (

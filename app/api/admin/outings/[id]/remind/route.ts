@@ -65,9 +65,16 @@ export async function GET(
       select: {
         id: true,
         name: true,
+        description: true,
         status: true,
         eventType: true,
         date: true,
+        time: true,
+        venue: true,
+        memberPrice: true,
+        guestPrice: true,
+        guestsEnabled: true,
+        registrationDeadline: true,
         capacity: true
       }
     })
@@ -110,6 +117,27 @@ export async function GET(
     const unbookedMembers = allMembers.filter(m => !bookedUserIds.has(m.id))
     const willReceiveCount = unbookedMembers.filter(m => !alreadyRemindedUserIds.has(m.id)).length
 
+    // Generate initial email preview
+    const emailPreview = getBookingReminderEmailContent({
+      memberName: 'John Smith',
+      memberEmail: 'preview@example.com',
+      outing: {
+        id: outing.id,
+        name: outing.name,
+        description: outing.description,
+        eventType: outing.eventType,
+        date: outing.date,
+        time: outing.time,
+        venue: outing.venue,
+        memberPrice: outing.memberPrice,
+        guestPrice: outing.guestPrice,
+        guestsEnabled: outing.guestsEnabled,
+        registrationDeadline: outing.registrationDeadline,
+        capacity: outing.capacity
+      },
+      availableSpaces
+    })
+
     return NextResponse.json({
       outing: {
         id: outing.id,
@@ -123,7 +151,8 @@ export async function GET(
       unbookedCount: unbookedMembers.length,
       alreadyRemindedCount: alreadyRemindedUserIds.size,
       willReceiveCount,
-      availableSpaces
+      availableSpaces,
+      emailPreview
     })
 
   } catch (error) {
@@ -148,6 +177,10 @@ export async function POST(
     const { id: outingId } = await params
     const body = await request.json().catch(() => ({}))
     const testEmail = body.testEmail as string | undefined
+    const overrides = {
+      customSubject: body.customSubject as string | undefined,
+      customMessage: body.customMessage as string | undefined,
+    }
 
     if (!resend) {
       console.log('Resend not configured - emails not sent')
@@ -221,7 +254,7 @@ export async function POST(
             capacity: outing.capacity
           },
           availableSpaces
-        })
+        }, overrides)
 
         const replyTo = process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL
 
@@ -298,7 +331,7 @@ export async function POST(
           capacity: outing.capacity
         },
         availableSpaces
-      })
+      }, overrides)
 
       return {
         from: 'Irish Golf Society Scotland <notifications@irishgolfsocietyscotland.com>',

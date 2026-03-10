@@ -23,6 +23,7 @@ import { Megaphone, Loader2, CheckCircle, AlertTriangle, Send, Users, Calendar, 
 import { formatDateUK } from '@/lib/utils'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { EmailPreviewEditor } from '@/components/email-preview-editor'
 
 interface CompetitionAnnounceButtonProps {
   competition: {
@@ -68,6 +69,10 @@ export function CompetitionAnnounceButton({ competition }: CompetitionAnnounceBu
   const [testEmail, setTestEmail] = useState('')
   const [isResetting, setIsResetting] = useState(false)
   const [emailType, setEmailType] = useState<'announcement' | 'reminder' | 'draw_made'>('announcement')
+  const [customSubject, setCustomSubject] = useState('')
+  const [customMessage, setCustomMessage] = useState('')
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null)
+  const [isLoadingEmailPreview, setIsLoadingEmailPreview] = useState(false)
   const router = useRouter()
 
   // Fetch preview when dialog opens or type changes
@@ -77,6 +82,10 @@ export function CompetitionAnnounceButton({ competition }: CompetitionAnnounceBu
     }
   }, [isOpen, emailType])
 
+  useEffect(() => {
+    setPreviewHtml(null)
+  }, [emailType])
+
   const fetchPreview = async () => {
     setIsLoadingPreview(true)
     setError('')
@@ -85,6 +94,10 @@ export function CompetitionAnnounceButton({ competition }: CompetitionAnnounceBu
       if (response.ok) {
         const data = await response.json()
         setPreview(data)
+        if (data.emailPreview) {
+          setPreviewHtml(data.emailPreview.html)
+          setCustomSubject(data.emailPreview.subject)
+        }
       } else {
         const errorData = await response.json()
         setError(errorData.error || 'Failed to load preview')
@@ -94,6 +107,32 @@ export function CompetitionAnnounceButton({ competition }: CompetitionAnnounceBu
     } finally {
       setIsLoadingPreview(false)
     }
+  }
+
+  const handleRequestPreview = async () => {
+    setIsLoadingEmailPreview(true)
+    try {
+      const templateMap: Record<string, string> = {
+        announcement: 'competition_announce',
+        reminder: 'competition_remind',
+        draw_made: 'competition_draw',
+      }
+      const response = await fetch('/api/admin/email-preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          templateType: templateMap[emailType],
+          entityId: competition.id,
+          customSubject: customSubject || undefined,
+          customMessage: customMessage || undefined,
+        })
+      })
+      if (response.ok) {
+        const data = await response.json()
+        setPreviewHtml(data.html)
+      }
+    } catch {}
+    finally { setIsLoadingEmailPreview(false) }
   }
 
   const handleSend = async () => {
@@ -106,7 +145,9 @@ export function CompetitionAnnounceButton({ competition }: CompetitionAnnounceBu
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           type: emailType,
-          ...(isTestMode ? { testEmail } : {})
+          ...(isTestMode ? { testEmail } : {}),
+          customSubject: customSubject || undefined,
+          customMessage: customMessage || undefined,
         })
       })
 
@@ -160,6 +201,9 @@ export function CompetitionAnnounceButton({ competition }: CompetitionAnnounceBu
       setIsTestMode(false)
       setTestEmail('')
       setEmailType('announcement')
+      setCustomSubject('')
+      setCustomMessage('')
+      setPreviewHtml(null)
     }
   }
 
@@ -188,7 +232,7 @@ export function CompetitionAnnounceButton({ competition }: CompetitionAnnounceBu
           </TooltipContent>
         </Tooltip>
 
-        <AlertDialogContent className="sm:max-w-[500px]">
+        <AlertDialogContent className="sm:max-w-[600px]">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center text-xl">
               <Megaphone className="w-5 h-5 mr-2 text-indigo-600" />
@@ -297,6 +341,16 @@ export function CompetitionAnnounceButton({ competition }: CompetitionAnnounceBu
                         </p>
                       </div>
                     )}
+
+                    <EmailPreviewEditor
+                      subject={customSubject}
+                      onSubjectChange={setCustomSubject}
+                      customMessage={customMessage}
+                      onMessageChange={setCustomMessage}
+                      previewHtml={previewHtml}
+                      isLoadingPreview={isLoadingEmailPreview}
+                      onRequestPreview={handleRequestPreview}
+                    />
 
                     {/* Preview Section */}
                     {isLoadingPreview ? (

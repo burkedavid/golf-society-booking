@@ -3,6 +3,13 @@
  * Sent to all members when a new outing is ready for booking
  */
 
+import { escapeHtml } from '@/lib/utils'
+
+export interface EmailOverrides {
+  customSubject?: string
+  customMessage?: string
+}
+
 export interface EventAnnouncementData {
   memberName: string
   memberEmail: string
@@ -29,7 +36,8 @@ export interface EventAnnouncementEmailContent {
  * Generate event announcement email content
  */
 export function getEventAnnouncementEmailContent(
-  data: EventAnnouncementData
+  data: EventAnnouncementData,
+  overrides?: EmailOverrides
 ): EventAnnouncementEmailContent {
   const firstName = data.memberName.split(' ')[0]
   const { outing } = data
@@ -153,6 +161,8 @@ export function getEventAnnouncementEmailContent(
 
                     <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
 
+                    ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${config.accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
+
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">
                       We're excited to announce that booking is now open for our upcoming ${config.name.toLowerCase()}. Here are the details:
                     </p>
@@ -229,7 +239,7 @@ export function getEventAnnouncementEmailContent(
   `
 
   return {
-    subject: `${config.emoji} ${outing.name} - Booking Now Open!`,
+    subject: overrides?.customSubject || `${config.emoji} ${outing.name} - Booking Now Open!`,
     html: emailHtml
   }
 }
