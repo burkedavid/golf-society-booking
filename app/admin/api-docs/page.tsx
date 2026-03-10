@@ -543,6 +543,31 @@ const apiSections: ApiSection[] = [
     ],
   },
   {
+    name: 'Admin - 4-Ball Groups',
+    description: 'Generate and manage 4-ball playing groups for golf outings',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/api/admin/outings/[id]/four-balls',
+        description: 'Get all players and saved groups for an outing',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/admin/outings/[id]/four-balls',
+        description: 'Generate new groups or save rearranged groups',
+        auth: 'admin',
+        requestBody: '{ "action": "generate" } or { "action": "save", "groups": [...] }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/outings/[id]/four-balls',
+        description: 'Clear saved groups',
+        auth: 'admin',
+      },
+    ],
+  },
+  {
     name: 'Admin - Competitions',
     description: 'Admin matchplay competition management',
     endpoints: [

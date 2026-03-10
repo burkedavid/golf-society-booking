@@ -13,7 +13,8 @@ import { AdminBookingClient } from '@/components/admin-booking-client'
 import { BookingDeleteButton } from '@/components/booking-delete-button'
 import { ProfileAvatar } from '@/components/profile-avatar'
 import { ScoresTab } from '@/components/scores-tab'
-import { Home, Users, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail, FileText, FileSpreadsheet } from 'lucide-react'
+import { FourBallsTab } from '@/components/four-balls-tab'
+import { Home, Users, UsersRound, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail, FileText, FileSpreadsheet } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK, formatDateShort } from '@/lib/utils'
 import { calculatePlayingHandicap } from '@/lib/stableford'
@@ -110,7 +111,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
   const [expandedBookings, setExpandedBookings] = useState<Set<string>>(new Set())
   const [updatingPayment, setUpdatingPayment] = useState<string | null>(null)
   const [sendingReminder, setSendingReminder] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<'bookings' | 'scores'>('bookings')
+  const [activeTab, setActiveTab] = useState<'bookings' | 'scores' | 'groups'>('bookings')
 
   // Reminder dialog states
   const [reminderConfirm, setReminderConfirm] = useState<{ open: boolean; bookingId: string; memberName: string; email: string } | null>(null)
@@ -372,6 +373,14 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
               <Trophy className="w-4 h-4 mr-2" />
               Scores
             </Button>
+            <Button
+              variant={activeTab === 'groups' ? 'default' : 'outline'}
+              onClick={() => setActiveTab('groups')}
+              className={activeTab === 'groups' ? 'bg-purple-600 hover:bg-purple-700' : ''}
+            >
+              <UsersRound className="w-4 h-4 mr-2" />
+              Groups
+            </Button>
           </div>
         )}
 
@@ -393,6 +402,29 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                 outingName={outing.name}
                 eventDate={new Date(outing.date)}
                 eventType={outing.eventType}
+              />
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Groups Tab Content */}
+        {showScoresTab && activeTab === 'groups' && (
+          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
+            <CardHeader className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-t-lg p-4 sm:p-6">
+              <CardTitle className="flex items-center text-lg sm:text-xl">
+                <UsersRound className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                4-Ball Groups
+              </CardTitle>
+              <CardDescription className="text-purple-100 text-sm">
+                Generate and manage playing groups by handicap
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-4 sm:p-6">
+              <FourBallsTab
+                outingId={outing.id}
+                outingName={outing.name}
+                outingDate={outing.date?.toString()}
+                outingVenue={outing.venue || undefined}
               />
             </CardContent>
           </Card>

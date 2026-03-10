@@ -99,6 +99,7 @@ model Outing {
   menu                 Menu?
   scores               Score[]
   courseSetup          CourseSetup?
+  fourBallGroups       Json?         // 4-ball playing groups (generated or manually arranged)
   handicapCuts         HandicapCut[] // Cuts awarded at this outing
   announcementLogs     EventAnnouncementLog[]
   bookingReminderLogs  BookingReminderLog[]
