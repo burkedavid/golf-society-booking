@@ -82,6 +82,10 @@ interface ScorecardData {
     handicapIndex: number
     playingHandicap: number
   }
+  guest: {
+    handicapIndex: number
+    playingHandicap: number
+  } | null
   score: {
     id: string
     playerName: string
@@ -193,18 +197,12 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
           setIsSubmitted(true)
         }
 
-        // Check if handicap has been confirmed (skip for guest entries)
-        const isGuestScore = guestIndex !== undefined && guestName !== undefined
-        if (!isGuestScore) {
-          if (json.score?.handicapConfirmedAt) {
-            setHandicapConfirmed(true)
-          } else {
-            // Show confirmation modal
-            setShowHandicapConfirm(true)
-          }
-        } else {
-          // Guests don't need to confirm handicap
+        // Check if handicap has been confirmed (for both members and guests)
+        if (json.score?.handicapConfirmedAt) {
           setHandicapConfirmed(true)
+        } else {
+          // Show confirmation modal
+          setShowHandicapConfirm(true)
         }
 
         // Load existing scores or draft
@@ -263,17 +261,24 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
     }
   }, [scores, data, draftKey])
 
-  // Handle handicap confirmation
+  // Handle handicap confirmation (works for both members and guests)
   const handleConfirmHandicap = async (confirmed: boolean, updatedHandicap?: number) => {
     setConfirmingHandicap(true)
     try {
+      const bodyPayload: Record<string, unknown> = {
+        confirmed,
+        newHandicap: updatedHandicap,
+      }
+      // If confirming for a guest, include guest identity
+      if (isGuestEntry) {
+        bodyPayload.guestName = guestName
+        bodyPayload.guestIndex = guestIndex
+      }
+
       const response = await fetch(`/api/outings/${outingId}/scorecard`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          confirmed,
-          newHandicap: updatedHandicap,
-        }),
+        body: JSON.stringify(bodyPayload),
       })
 
       const json = await response.json()
@@ -288,31 +293,60 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
 
       // Update data with new handicap info
       if (data && json.member) {
-        setData({
-          ...data,
-          member: {
-            ...data.member,
-            handicapIndex: json.member.handicapIndex,
-            playingHandicap: json.member.playingHandicap,
-          },
-          score: data.score ? {
-            ...data.score,
-            playingHandicap: json.member.playingHandicap,
-            handicapConfirmedAt: json.score.handicapConfirmedAt,
-          } : {
-            id: json.score.id,
-            playerName: data.member.name,
-            playingHandicap: json.member.playingHandicap,
-            handicapConfirmedAt: json.score.handicapConfirmedAt,
-            totalPoints: null,
-            isSubmitted: false,
-            submittedAt: null,
-            isVerified: false,
-            entryMethod: 'member',
-            version: 0,
-            holeScores: [],
-          },
-        })
+        if (isGuestEntry) {
+          // For guests, update the guest info and score
+          setData({
+            ...data,
+            guest: {
+              handicapIndex: json.member.handicapIndex,
+              playingHandicap: json.member.playingHandicap,
+            },
+            score: data.score ? {
+              ...data.score,
+              playingHandicap: json.member.playingHandicap,
+              handicapConfirmedAt: json.score.handicapConfirmedAt,
+            } : {
+              id: json.score.id,
+              playerName: guestName!,
+              playingHandicap: json.member.playingHandicap,
+              handicapConfirmedAt: json.score.handicapConfirmedAt,
+              totalPoints: null,
+              isSubmitted: false,
+              submittedAt: null,
+              isVerified: false,
+              entryMethod: 'member',
+              version: 0,
+              holeScores: [],
+            },
+          })
+        } else {
+          // For members, update member info and score
+          setData({
+            ...data,
+            member: {
+              ...data.member,
+              handicapIndex: json.member.handicapIndex,
+              playingHandicap: json.member.playingHandicap,
+            },
+            score: data.score ? {
+              ...data.score,
+              playingHandicap: json.member.playingHandicap,
+              handicapConfirmedAt: json.score.handicapConfirmedAt,
+            } : {
+              id: json.score.id,
+              playerName: data.member.name,
+              playingHandicap: json.member.playingHandicap,
+              handicapConfirmedAt: json.score.handicapConfirmedAt,
+              totalPoints: null,
+              isSubmitted: false,
+              submittedAt: null,
+              isVerified: false,
+              entryMethod: 'member',
+              version: 0,
+              holeScores: [],
+            },
+          })
+        }
       }
     } catch (err: any) {
       setError(err.message)
@@ -1208,19 +1242,26 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
       <Dialog open={showHandicapConfirm} onOpenChange={() => {}}>
         <DialogContent className="sm:max-w-md p-0 overflow-hidden">
           <DialogTitle className="sr-only">
-            {showHandicapEdit ? 'Update Your Handicap' : 'Is This Your Handicap?'}
+            {showHandicapEdit
+              ? (isGuestEntry ? `Update ${guestName}'s Handicap` : 'Update Your Handicap')
+              : (isGuestEntry ? `Confirm ${guestName}'s Handicap` : 'Is This Your Handicap?')
+            }
           </DialogTitle>
           {!showHandicapEdit ? (
             <>
               {/* Header with gradient */}
-              <div className="bg-gradient-to-br from-green-600 to-green-700 px-6 py-5 text-white">
+              <div className={`px-6 py-5 text-white ${isGuestEntry ? 'bg-gradient-to-br from-blue-600 to-blue-700' : 'bg-gradient-to-br from-green-600 to-green-700'}`}>
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
                     <Flag className="h-6 w-6" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold">Is This Your Handicap?</h2>
-                    <p className="text-green-100 text-sm">Check this before you start</p>
+                    <h2 className="text-xl font-bold">
+                      {isGuestEntry ? `${guestName}'s Handicap` : 'Is This Your Handicap?'}
+                    </h2>
+                    <p className={`text-sm ${isGuestEntry ? 'text-blue-100' : 'text-green-100'}`}>
+                      {isGuestEntry ? 'Confirm before entering scores' : 'Check this before you start'}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -1229,8 +1270,8 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
               <div className="px-6 py-6">
                 {/* Handicap display card */}
                 <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-5 border border-gray-200 shadow-sm mb-5">
-                  {/* Show winner's cut badge if applicable */}
-                  {(data?.member.handicapCut ?? 0) > 0 && (
+                  {/* Show winner's cut badge if applicable (members only) */}
+                  {!isGuestEntry && (data?.member.handicapCut ?? 0) > 0 && (
                     <div className="flex justify-center mb-3">
                       <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold bg-amber-100 text-amber-800 border border-amber-200">
                         <Trophy className="w-4 h-4" />
@@ -1242,13 +1283,19 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
                   {/* Main handicap display */}
                   <div className="text-center">
                     <p className="text-xs uppercase tracking-wider text-gray-500 font-medium mb-1">
-                      {(data?.member.handicapCut ?? 0) > 0 ? 'Playing Handicap Index' : 'Handicap Index'}
+                      {isGuestEntry
+                        ? 'Handicap Index'
+                        : (data?.member.handicapCut ?? 0) > 0 ? 'Playing Handicap Index' : 'Handicap Index'
+                      }
                     </p>
                     <p className="text-5xl font-bold text-gray-900">
-                      {data?.member.handicapIndex?.toFixed(1) ?? '0.0'}
+                      {isGuestEntry
+                        ? (data?.guest?.handicapIndex?.toFixed(1) ?? '28.0')
+                        : (data?.member.handicapIndex?.toFixed(1) ?? '0.0')
+                      }
                     </p>
-                    {/* Show official handicap if there's a cut */}
-                    {(data?.member.handicapCut ?? 0) > 0 && (
+                    {/* Show official handicap if there's a cut (members only) */}
+                    {!isGuestEntry && (data?.member.handicapCut ?? 0) > 0 && (
                       <p className="text-sm text-gray-500 mt-1">
                         Official: {data?.member.officialHandicap?.toFixed(1)}
                       </p>
@@ -1266,13 +1313,21 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
                     </div>
                     <div className="flex justify-between items-center">
                       <span className="text-gray-500 text-sm">Playing Handicap</span>
-                      <span className="text-2xl font-bold text-green-700">{data?.member.playingHandicap ?? 0}</span>
+                      <span className={`text-2xl font-bold ${isGuestEntry ? 'text-blue-700' : 'text-green-700'}`}>
+                        {isGuestEntry
+                          ? (data?.guest?.playingHandicap ?? 0)
+                          : (data?.member.playingHandicap ?? 0)
+                        }
+                      </span>
                     </div>
                   </div>
                 </div>
 
                 <p className="text-center text-gray-600 mb-5 text-sm">
-                  Is this handicap correct for today&apos;s round?
+                  {isGuestEntry
+                    ? `Is this handicap correct for ${guestName}?`
+                    : 'Is this handicap correct for today\u0027s round?'
+                  }
                 </p>
 
                 {/* Buttons */}
@@ -1281,7 +1336,9 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
                     type="button"
                     onClick={() => handleConfirmHandicap(true)}
                     disabled={confirmingHandicap}
-                    className="w-full h-14 rounded-lg bg-green-600 hover:bg-green-700 text-white text-base font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
+                    className={`w-full h-14 rounded-lg text-white text-base font-semibold flex items-center justify-center gap-2 disabled:opacity-50 ${
+                      isGuestEntry ? 'bg-blue-600 hover:bg-blue-700' : 'bg-green-600 hover:bg-green-700'
+                    }`}
                   >
                     {confirmingHandicap ? (
                       <>
@@ -1301,7 +1358,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
                     disabled={confirmingHandicap}
                     className="w-full h-14 rounded-lg border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 text-base font-medium flex items-center justify-center disabled:opacity-50"
                   >
-                    My Handicap Has Changed
+                    {isGuestEntry ? 'Handicap Has Changed' : 'My Handicap Has Changed'}
                   </button>
                 </div>
               </div>
@@ -1315,8 +1372,12 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
                     <Flag className="h-6 w-6" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold">Update Your Handicap</h2>
-                    <p className="text-blue-100 text-sm">Enter your current handicap index</p>
+                    <h2 className="text-xl font-bold">
+                      {isGuestEntry ? `Update ${guestName}'s Handicap` : 'Update Your Handicap'}
+                    </h2>
+                    <p className="text-blue-100 text-sm">
+                      {isGuestEntry ? 'Enter their current handicap index' : 'Enter your current handicap index'}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -1326,7 +1387,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
                 <div className="space-y-4">
                   <div>
                     <label className="text-sm font-medium text-gray-700 block mb-2">
-                      New Official Handicap Index
+                      {isGuestEntry ? 'New Handicap Index' : 'New Official Handicap Index'}
                     </label>
                     <Input
                       type="text"
@@ -1339,14 +1400,17 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
                       style={{ fontSize: '24px' }}
                       autoFocus
                     />
-                    {(data?.member.handicapCut ?? 0) > 0 && (
+                    {!isGuestEntry && (data?.member.handicapCut ?? 0) > 0 && (
                       <p className="text-sm text-amber-700 mt-2 text-center">
                         Your winner&apos;s cut (-{data?.member.handicapCut}) will still be applied
                       </p>
                     )}
                   </div>
                   <p className="text-sm text-gray-500 bg-gray-50 border border-gray-200 rounded-lg p-3">
-                    Enter your handicap index from your golf union (e.g., England Golf, GUI, Scottish Golf). This will also update your profile.
+                    {isGuestEntry
+                      ? `Enter ${guestName}'s current handicap index. This will update their booking details.`
+                      : 'Enter your handicap index from your golf union (e.g., England Golf, GUI, Scottish Golf). This will also update your profile.'
+                    }
                   </p>
                 </div>
 

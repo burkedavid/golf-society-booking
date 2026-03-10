@@ -220,6 +220,25 @@ export async function GET(
       tee.par
     )
 
+    // For guest entries, get the guest's handicap from the booking JSON
+    let guestInfo: { handicapIndex: number; playingHandicap: number } | null = null
+    if (queryGuestName) {
+      const fullBooking = await prisma.booking.findFirst({
+        where: { outingId, userId: session.user.id },
+        select: { guests: true }
+      })
+      const guests = JSON.parse(fullBooking?.guests as string || '[]') as Array<{ name: string; handicap?: number }>
+      const guest = guests.find(g => g.name === queryGuestName)
+      const guestHandicapIndex = guest?.handicap ?? 28
+      const guestPlayingHandicap = calculatePlayingHandicap(
+        guestHandicapIndex,
+        tee.courseRating || tee.par,
+        tee.slopeRating || 113,
+        tee.par
+      )
+      guestInfo = { handicapIndex: guestHandicapIndex, playingHandicap: guestPlayingHandicap }
+    }
+
     return NextResponse.json({
       outing: {
         id: outing.id,
@@ -251,6 +270,8 @@ export async function GET(
         handicapIndex: memberHandicapIndex,  // Cut-adjusted (official - cut)
         playingHandicap: calculatedPlayingHandicap,
       },
+      // Guest handicap info (only present for guest scorecard requests)
+      guest: guestInfo,
       score: score ? {
         id: score.id,
         playerName: score.guestName || score.player?.name || 'Unknown',
@@ -789,6 +810,9 @@ export async function PATCH(
 const handicapConfirmSchema = z.object({
   confirmed: z.boolean(),
   newHandicap: z.number().min(-10).max(54).optional(), // Optional: only if updating
+  // Guest fields — when confirming on behalf of a guest
+  guestName: z.string().optional(),
+  guestIndex: z.number().optional(),
 })
 
 // POST - Confirm handicap (and optionally update it)
@@ -816,7 +840,8 @@ export async function POST(
       }, { status: 400 })
     }
 
-    const { confirmed, newHandicap } = validation.data
+    const { confirmed, newHandicap, guestName: targetGuestName, guestIndex: targetGuestIndex } = validation.data
+    const isGuestConfirm = targetGuestName !== undefined
 
     // Get outing with course setup - only fetch needed fields for performance
     const outing = await prisma.outing.findUnique({
@@ -850,20 +875,114 @@ export async function POST(
       return NextResponse.json({ error: 'Course setup not configured for this outing' }, { status: 400 })
     }
 
-    // Get member's booking - only fetch id
+    // Get member's booking
     const booking = await prisma.booking.findFirst({
       where: {
         outingId,
         userId: session.user.id
       },
-      select: { id: true }
+      select: { id: true, guests: true }
     })
 
     if (!booking) {
       return NextResponse.json({ error: 'You do not have a booking for this outing' }, { status: 403 })
     }
 
-    // Get current member data
+    const tee = outing.courseSetup.tee
+
+    // ── GUEST HANDICAP CONFIRMATION ──
+    if (isGuestConfirm) {
+      // Validate guest is in this booking
+      const guests = JSON.parse(booking.guests as string || '[]') as Array<{ name: string; handicap?: number }>
+      const guestInfo = guests.find(g => g.name === targetGuestName)
+      if (!guestInfo) {
+        return NextResponse.json({ error: 'Guest not found in your booking' }, { status: 404 })
+      }
+
+      // Use newHandicap if provided, otherwise use booking handicap
+      const guestHandicapIndex = newHandicap !== undefined ? newHandicap : (guestInfo.handicap ?? 28)
+
+      const calculatedPlayingHandicap = calculatePlayingHandicap(
+        guestHandicapIndex,
+        tee.courseRating || tee.par,
+        tee.slopeRating || 113,
+        tee.par
+      )
+
+      const result = await prisma.$transaction(async (tx) => {
+        // If handicap changed, update it in the booking guests JSON
+        if (newHandicap !== undefined && newHandicap !== guestInfo.handicap) {
+          const updatedGuests = guests.map(g =>
+            g.name === targetGuestName ? { ...g, handicap: newHandicap } : g
+          )
+          await tx.booking.update({
+            where: { id: booking.id },
+            data: { guests: JSON.stringify(updatedGuests) }
+          })
+        }
+
+        // Find or create guest score record
+        let score = await tx.score.findFirst({
+          where: {
+            outingId,
+            bookingId: booking.id,
+            guestName: targetGuestName,
+            isGuest: true,
+          }
+        })
+
+        if (score) {
+          // Update existing — clear stale hole data
+          await tx.holeScore.deleteMany({ where: { scoreId: score.id } })
+          score = await tx.score.update({
+            where: { id: score.id },
+            data: {
+              playingHandicap: calculatedPlayingHandicap,
+              handicapConfirmedAt: new Date(),
+              totalPoints: 0,
+              back9Points: null,
+              back6Points: null,
+              back3Points: null,
+              lastHolePoints: null,
+            }
+          })
+        } else {
+          score = await tx.score.create({
+            data: {
+              outingId,
+              playerId: null,
+              bookingId: booking.id,
+              guestName: targetGuestName,
+              isGuest: true,
+              playingHandicap: calculatedPlayingHandicap,
+              handicapConfirmedAt: new Date(),
+              recordedById: session.user.id,
+              entryMethod: 'member',
+              totalPoints: 0,
+            }
+          })
+        }
+
+        return { score, handicapIndex: guestHandicapIndex, playingHandicap: calculatedPlayingHandicap }
+      })
+
+      invalidateLeaderboardCache(outingId)
+
+      return NextResponse.json({
+        message: confirmed ? 'Guest handicap confirmed' : 'Guest handicap updated',
+        score: {
+          id: result.score.id,
+          playingHandicap: result.playingHandicap,
+          handicapConfirmedAt: result.score.handicapConfirmedAt,
+        },
+        member: {
+          handicapIndex: result.handicapIndex,
+          playingHandicap: result.playingHandicap,
+        }
+      })
+    }
+
+    // ── MEMBER HANDICAP CONFIRMATION ──
     const member = await prisma.user.findUnique({
       where: { id: session.user.id },
       select: { id: true, name: true, handicap: true }
@@ -873,19 +992,14 @@ export async function POST(
       return NextResponse.json({ error: 'Member not found' }, { status: 404 })
     }
 
-    const tee = outing.courseSetup.tee
-
     // Get effective handicap cut from database (not session - session may be stale)
     const effectiveCut = await getEffectiveCut(member.id)
 
     // Determine the handicap to use (new value or existing, adjusted for cut)
-    // If new handicap provided, update their official handicap but STILL apply cuts
-    // Otherwise use existing handicap minus any active cuts
     const handicapToUse = newHandicap !== undefined
-      ? newHandicap - effectiveCut  // Apply cut to new handicap too!
+      ? newHandicap - effectiveCut
       : (member.handicap || 0) - effectiveCut
 
-    // Calculate playing handicap
     const calculatedPlayingHandicap = calculatePlayingHandicap(
       handicapToUse,
       tee.courseRating || tee.par,
@@ -893,7 +1007,6 @@ export async function POST(
       tee.par
     )
 
-    // Use transaction to update member handicap (if changed) and score record
     const result = await prisma.$transaction(async (tx) => {
       // Update member's handicap if a new value was provided
       if (newHandicap !== undefined && newHandicap !== member.handicap) {
@@ -913,11 +1026,7 @@ export async function POST(
       })
 
       if (score) {
-        // Update existing score with confirmed handicap
-        // Clear old holeScores to prevent stale data from a previous round
-        // appearing on the leaderboard (e.g. old birdies in the ticker)
         await tx.holeScore.deleteMany({ where: { scoreId: score.id } })
-
         score = await tx.score.update({
           where: { id: score.id },
           data: {
@@ -931,7 +1040,6 @@ export async function POST(
           }
         })
       } else {
-        // Create new score record with confirmed handicap
         score = await tx.score.create({
           data: {
             outingId,
@@ -954,7 +1062,6 @@ export async function POST(
       }
     })
 
-    // Bust leaderboard cache so new player appears immediately
     invalidateLeaderboardCache(outingId)
 
     return NextResponse.json({

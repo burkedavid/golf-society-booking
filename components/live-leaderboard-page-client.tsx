@@ -131,7 +131,13 @@ export function LiveLeaderboardPageClient({
       {button && (
         <div className="sticky bottom-0 z-10 bg-white border-t border-gray-200 p-3 sm:p-4">
           <div className="max-w-4xl mx-auto">
-            <Link href={hasGuests ? `/outings/${outingId}/scoring-group` : `/member/scorecard/${outingId}`}>
+            <Link href={
+              scoreStatus === 'submitted' || scoreStatus === 'verified'
+                ? `/member/my-golf`
+                : hasGuests
+                  ? `/outings/${outingId}/scoring-group`
+                  : `/member/scorecard/${outingId}`
+            }>
               <Button className={button.className}>
                 {button.icon}
                 {button.label}
