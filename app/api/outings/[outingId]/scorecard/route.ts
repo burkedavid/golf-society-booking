@@ -15,6 +15,26 @@ import {
 import { getEffectiveCut } from '@/lib/handicap-cuts'
 import { invalidateLeaderboardCache } from '@/app/api/outings/[outingId]/leaderboard/route'
 
+// Update outing scoresStatus based on how many scores have data
+async function updateScoresStatus(outingId: string) {
+  const [totalPlayers, scoresEntered] = await Promise.all([
+    prisma.score.count({ where: { outingId } }),
+    prisma.score.count({ where: { outingId, OR: [{ totalPoints: { not: null } }, { didNotPlay: true }] } }),
+  ])
+
+  let scoresStatus = 'no_scores'
+  if (scoresEntered > 0 && scoresEntered < totalPlayers) {
+    scoresStatus = 'partial'
+  } else if (scoresEntered > 0 && scoresEntered >= totalPlayers) {
+    scoresStatus = 'complete'
+  }
+
+  await prisma.outing.update({
+    where: { id: outingId },
+    data: { scoresStatus }
+  })
+}
+
 // Schema for hole score entry
 // grossScore: 0 = blob (picked up), 1-20 = actual score, null = not entered
 const holeScoreSchema = z.object({
@@ -571,6 +591,9 @@ export async function PUT(
       }
     })
 
+    // Update outing scoresStatus based on current score counts
+    await updateScoresStatus(outingId)
+
     // Bust leaderboard cache so next poll picks up changes immediately
     invalidateLeaderboardCache(outingId)
 
@@ -718,6 +741,7 @@ export async function PATCH(
         }
       })
 
+      await updateScoresStatus(outingId)
       invalidateLeaderboardCache(outingId)
 
       return NextResponse.json({
@@ -743,6 +767,7 @@ export async function PATCH(
         }
       })
 
+      await updateScoresStatus(outingId)
       invalidateLeaderboardCache(outingId)
 
       return NextResponse.json({

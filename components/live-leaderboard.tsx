@@ -22,6 +22,7 @@ interface LiveLeaderboardProps {
   currentUserId?: string
   onPausePolling?: (pause: boolean) => void
   onDataUpdate?: (data: import('@/hooks/use-leaderboard-polling').LeaderboardData) => void
+  filter?: 'members' | 'guests'
 }
 
 // Prize icon mapping
@@ -449,7 +450,7 @@ function CompactRow({ entry, position, isCurrentUser }: { entry: LeaderboardEntr
   )
 }
 
-export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPausePolling, onDataUpdate }: LiveLeaderboardProps) {
+export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPausePolling, onDataUpdate, filter }: LiveLeaderboardProps) {
   const { data, previousData, isOnline, lastUpdated, secondsUntilRefresh, isRefreshing, authError, refresh } = useLeaderboardPolling(outingId)
   const previousPositionsRef = useRef<Map<string, number>>(new Map())
   const [scoreChanges, setScoreChanges] = useState<Map<string, number>>(new Map())
@@ -540,8 +541,32 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
     )
   }
 
-  const activePlayers = data.leaderboard.filter(e => !e.didNotPlay)
-  const dnsPlayers = data.leaderboard.filter(e => e.didNotPlay)
+  // Apply member/guest filter and recalculate positions
+  const filteredLeaderboard = filter
+    ? data.leaderboard
+        .filter(e => filter === 'guests' ? e.isGuest : !e.isGuest)
+        .map((entry, _i, arr) => {
+          // Recalculate positions within the filtered set
+          const scored = arr.filter(e => !e.didNotPlay && e.totalPoints != null)
+            .sort((a, b) => {
+              if ((b.totalPoints ?? 0) !== (a.totalPoints ?? 0)) return (b.totalPoints ?? 0) - (a.totalPoints ?? 0)
+              if ((b.back9Points ?? 0) !== (a.back9Points ?? 0)) return (b.back9Points ?? 0) - (a.back9Points ?? 0)
+              if ((b.back6Points ?? 0) !== (a.back6Points ?? 0)) return (b.back6Points ?? 0) - (a.back6Points ?? 0)
+              if ((b.back3Points ?? 0) !== (a.back3Points ?? 0)) return (b.back3Points ?? 0) - (a.back3Points ?? 0)
+              return (b.lastHolePoints ?? 0) - (a.lastHolePoints ?? 0)
+            })
+          const idx = scored.findIndex(e => e.id === entry.id)
+          if (idx === -1) return entry // DNS or no score
+          const pos = idx > 0 && (scored[idx].totalPoints ?? 0) === (scored[idx - 1].totalPoints ?? 0)
+            ? scored.findIndex(e => (e.totalPoints ?? 0) === (scored[idx].totalPoints ?? 0)) + 1
+            : idx + 1
+          const isTied = scored.filter(e => (e.totalPoints ?? 0) === (entry.totalPoints ?? 0)).length > 1
+          return { ...entry, position: pos, isTied }
+        })
+    : data.leaderboard
+
+  const activePlayers = filteredLeaderboard.filter(e => !e.didNotPlay)
+  const dnsPlayers = filteredLeaderboard.filter(e => e.didNotPlay)
 
   const timeAgo = lastUpdated
     ? `${Math.round((Date.now() - lastUpdated.getTime()) / 60000)} min ago`
@@ -604,7 +629,10 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
           <div className="flex items-center gap-2">
             <Users className="w-4 h-4 text-gray-400" />
             <span className="text-sm font-medium text-gray-700">
-              {data.stats.scoresEntered} of {data.stats.totalPlayers} scores in
+              {filter
+                ? `${activePlayers.filter(e => e.totalPoints != null).length} ${filter === 'guests' ? 'guest' : 'member'} scores`
+                : `${data.stats.scoresEntered} of ${data.stats.totalPlayers} scores in`
+              }
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -632,36 +660,44 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
           </div>
         </div>
 
-        {/* Progress bar */}
-        <div className="mt-2 h-2 bg-gray-100 rounded-full overflow-hidden">
-          <div
-            className="h-full rounded-full transition-all duration-700 bg-gradient-to-r from-green-400 to-emerald-500"
-            style={{ width: `${data.stats.completionPercentage}%` }}
-          />
-        </div>
+        {/* Progress bar - only show when not filtered */}
+        {!filter && (
+          <div className="mt-2 h-2 bg-gray-100 rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-700 bg-gradient-to-r from-green-400 to-emerald-500"
+              style={{ width: `${data.stats.completionPercentage}%` }}
+            />
+          </div>
+        )}
       </div>
 
       {/* Finalized celebration banner */}
       {data.outing.scoresFinalized && leader && (
-        <div className="mx-3 mt-2 mb-1 rounded-xl bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500 p-4 text-center shadow-md">
-          <div className="text-2xl mb-1">🏆</div>
-          <p className="text-xs font-bold uppercase tracking-widest text-amber-900/70">Champion</p>
-          <p className="text-lg font-black text-amber-900">{leader.playerName}</p>
-          <p className="text-sm font-bold text-amber-800">{leader.totalPoints} points</p>
+        <div className={`mx-3 mt-2 mb-1 rounded-xl p-4 text-center shadow-md ${
+          filter === 'guests'
+            ? 'bg-gradient-to-r from-purple-400 via-purple-500 to-purple-400'
+            : 'bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500'
+        }`}>
+          <div className="text-2xl mb-1">{filter === 'guests' ? '⭐' : '🏆'}</div>
+          <p className={`text-xs font-bold uppercase tracking-widest ${filter === 'guests' ? 'text-purple-100' : 'text-amber-900/70'}`}>
+            {filter === 'guests' ? 'Best Guest' : 'Champion'}
+          </p>
+          <p className={`text-lg font-black ${filter === 'guests' ? 'text-white' : 'text-amber-900'}`}>{leader.playerName}</p>
+          <p className={`text-sm font-bold ${filter === 'guests' ? 'text-purple-100' : 'text-amber-800'}`}>{leader.totalPoints} points</p>
           {(second || third) && (
-            <div className="flex justify-center gap-4 mt-2 pt-2 border-t border-amber-300/50 flex-wrap">
+            <div className={`flex justify-center gap-4 mt-2 pt-2 border-t flex-wrap ${filter === 'guests' ? 'border-purple-300/50' : 'border-amber-300/50'}`}>
               {second && (
                 <div className="text-center min-w-0 max-w-[40%]">
                   <span className="text-sm">🥈</span>
-                  <p className="text-xs font-semibold text-amber-900 truncate">{second.playerName}</p>
-                  <p className="text-[10px] text-amber-800">{second.totalPoints} pts</p>
+                  <p className={`text-xs font-semibold truncate ${filter === 'guests' ? 'text-white' : 'text-amber-900'}`}>{second.playerName}</p>
+                  <p className={`text-[10px] ${filter === 'guests' ? 'text-purple-100' : 'text-amber-800'}`}>{second.totalPoints} pts</p>
                 </div>
               )}
               {third && (
                 <div className="text-center min-w-0 max-w-[40%]">
                   <span className="text-sm">🥉</span>
-                  <p className="text-xs font-semibold text-amber-900 truncate">{third.playerName}</p>
-                  <p className="text-[10px] text-amber-800">{third.totalPoints} pts</p>
+                  <p className={`text-xs font-semibold truncate ${filter === 'guests' ? 'text-white' : 'text-amber-900'}`}>{third.playerName}</p>
+                  <p className={`text-[10px] ${filter === 'guests' ? 'text-purple-100' : 'text-amber-800'}`}>{third.totalPoints} pts</p>
                 </div>
               )}
             </div>

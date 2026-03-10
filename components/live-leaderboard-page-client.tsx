@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Trophy, CheckCircle, ClipboardList } from 'lucide-react'
+import { ArrowLeft, Trophy, CheckCircle, ClipboardList, Users, UserCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LiveLeaderboard } from '@/components/live-leaderboard'
 import type { LeaderboardData } from '@/hooks/use-leaderboard-polling'
@@ -25,9 +25,12 @@ export function LiveLeaderboardPageClient({
   hasGuests = false,
 }: LiveLeaderboardPageClientProps) {
   const [showScoreEntry, setShowScoreEntry] = useState(false)
+  const [activeTab, setActiveTab] = useState<'members' | 'guests'>('members')
+  const [hasGuestScores, setHasGuestScores] = useState(false)
 
   const handleDataUpdate = useCallback((data: LeaderboardData) => {
     setShowScoreEntry(isLive && !!data.outing.allowMemberScoreEntry)
+    setHasGuestScores(data.leaderboard.some(e => e.isGuest))
   }, [isLive])
 
   // Determine button text and style based on score status
@@ -81,14 +84,45 @@ export function LiveLeaderboardPageClient({
         </div>
       </div>
 
+      {/* Tabs - only show when guest scores exist */}
+      {hasGuestScores && (
+        <div className="max-w-4xl mx-auto w-full px-0 sm:px-6 lg:px-8 pt-2">
+          <div className="flex bg-gray-100 sm:rounded-t-xl rounded-none p-1 gap-1">
+            <button
+              onClick={() => setActiveTab('members')}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-all ${
+                activeTab === 'members'
+                  ? 'bg-white text-green-700 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <UserCheck className="w-4 h-4" />
+              Members
+            </button>
+            <button
+              onClick={() => setActiveTab('guests')}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-sm font-medium transition-all ${
+                activeTab === 'guests'
+                  ? 'bg-white text-purple-700 shadow-sm'
+                  : 'text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              <Users className="w-4 h-4" />
+              Best Guest
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Leaderboard */}
-      <div className="flex-1 max-w-4xl mx-auto w-full px-0 sm:px-6 lg:px-8 py-2 sm:py-4">
-        <div className="bg-white sm:rounded-xl sm:shadow-lg overflow-hidden">
+      <div className={`flex-1 max-w-4xl mx-auto w-full px-0 sm:px-6 lg:px-8 ${hasGuestScores ? 'pb-2 sm:pb-4' : 'py-2 sm:py-4'}`}>
+        <div className={`bg-white sm:shadow-lg overflow-hidden ${hasGuestScores ? 'sm:rounded-b-xl' : 'sm:rounded-xl'}`}>
           <LiveLeaderboard
             outingId={outingId}
             compact={false}
             currentUserId={currentUserId}
             onDataUpdate={handleDataUpdate}
+            filter={activeTab === 'guests' ? 'guests' : hasGuestScores ? 'members' : undefined}
           />
         </div>
       </div>
