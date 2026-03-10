@@ -179,6 +179,10 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
         let url = `/api/outings/${outingId}/scorecard`
         if (scoreId) {
           url += `?scoreId=${scoreId}`
+          // Always include guest params so the API returns guest handicap data
+          if (isGuestEntry) {
+            url += `&guestName=${encodeURIComponent(guestName!)}&guestIndex=${guestIndex}`
+          }
         } else if (isGuestEntry) {
           url += `?guestName=${encodeURIComponent(guestName!)}&guestIndex=${guestIndex}`
         }
