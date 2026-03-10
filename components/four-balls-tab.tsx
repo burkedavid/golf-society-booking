@@ -347,36 +347,36 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
       {groups && (
         <Card className="border-blue-200 bg-blue-50/50">
           <CardContent className="p-3">
-            <div className="grid grid-cols-[1fr_80px] gap-2 sm:flex sm:items-end sm:gap-3">
-              <div>
+            <div className="flex items-end gap-2">
+              <div className="w-[120px] flex-shrink-0">
                 <label className="text-xs font-medium text-gray-600 mb-1 block">Start time</label>
                 <Input
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="h-9 bg-white w-full"
+                  className="h-9 bg-white"
                   style={{ fontSize: '16px' }}
                 />
               </div>
-              <div>
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Mins gap</label>
+              <div className="w-[60px] flex-shrink-0">
+                <label className="text-xs font-medium text-gray-600 mb-1 block">Gap</label>
                 <Input
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
                   value={teeIntervalStr}
                   onChange={(e) => setTeeIntervalStr(e.target.value.replace(/[^0-9]/g, ''))}
-                  className="h-9 bg-white w-full"
+                  className="h-9 bg-white text-center"
                   style={{ fontSize: '16px' }}
                 />
               </div>
               <Button
                 onClick={applyTeeTimes}
                 size="sm"
-                className="h-9 bg-blue-600 hover:bg-blue-700 col-span-2 sm:col-span-1"
+                className="h-9 bg-blue-600 hover:bg-blue-700 flex-1"
               >
                 <Clock className="w-4 h-4 mr-1" />
-                Apply Tee Times
+                Apply
               </Button>
             </div>
           </CardContent>
@@ -432,21 +432,19 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
                       user={{ name: player.name, profileImageUrl: player.profileImageUrl }}
                       size="sm"
                     />
-                    <span className="text-sm font-medium truncate">{player.name}</span>
-                    {player.isGuest && (() => {
-                      // Find the member who brought this guest (same bookingId, not a guest)
-                      const allGroupPlayers = groups!.flatMap(g => g.players)
-                      const host = allGroupPlayers.find(p => p.bookingId === player.bookingId && !p.isGuest)
-                      const hostName = host ? host.name.split(' ')[0] : null
-                      return (
-                        <Badge variant="outline" className="text-xs px-1.5 py-0 border-orange-300 text-orange-600 flex-shrink-0">
-                          {hostName ? `${hostName}'s Guest` : 'Guest'}
-                        </Badge>
-                      )
-                    })()}
-                    {player.memberNumber && (
-                      <span className="text-xs text-gray-400 flex-shrink-0">{player.memberNumber}</span>
-                    )}
+                    <div className="min-w-0">
+                      <span className="text-sm font-medium truncate block">{player.name}</span>
+                      {player.isGuest && (() => {
+                        const allGroupPlayers = groups!.flatMap(g => g.players)
+                        const host = allGroupPlayers.find(p => p.bookingId === player.bookingId && !p.isGuest)
+                        const hostName = host ? host.name.split(' ')[0] : null
+                        return (
+                          <span className="text-[11px] text-orange-600">
+                            {hostName ? `${hostName}'s Guest` : 'Guest'}
+                          </span>
+                        )
+                      })()}
+                    </div>
                   </div>
                   <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
                     <Badge

@@ -145,9 +145,6 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
           doc.setTextColor(guestOrange[0], guestOrange[1], guestOrange[2])
           const hostName = hostNameByBookingId.get(player.bookingId)
           doc.text(hostName ? `Guest of ${hostName}` : 'Guest', x + 1.5, y + 11)
-        } else if (player.memberNumber) {
-          doc.setTextColor(grayText[0], grayText[1], grayText[2])
-          doc.text(player.memberNumber, x + 1.5, y + 11)
         }
 
         // Official handicap (always shown, right side)

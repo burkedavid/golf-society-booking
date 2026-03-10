@@ -131,8 +131,8 @@ export function FourBallsPDF({ groups, outingName, outingDate, outingVenue, cour
       }
 
       // Column indexes change based on whether we have course setup
-      // With course: Group | Tee | Name | Member# | Type | Hcp Index | Playing Hcp
-      // Without:     Group | Tee | Name | Member# | Type | Handicap
+      // With course: Group | Tee | Name | Type | Hcp Index | Playing Hcp
+      // Without:     Group | Tee | Name | Type | Handicap
 
       groups.forEach((group, gi) => {
         groupStartRows.push(tableBody.length)
@@ -150,7 +150,6 @@ export function FourBallsPDF({ groups, outingName, outingDate, outingVenue, cour
             groupLabel,
             teeTime,
             player.name,
-            player.memberNumber || '',
             type,
             player.handicap.toFixed(1),
           ]
@@ -165,26 +164,25 @@ export function FourBallsPDF({ groups, outingName, outingDate, outingVenue, cour
       })
 
       const head = hasCourse
-        ? [['Group', 'Tee Time', 'Name', 'Member #', 'Type', 'Hcp Index', 'Playing Hcp']]
-        : [['Group', 'Tee Time', 'Name', 'Member #', 'Type', 'Handicap']]
+        ? [['Group', 'Tee Time', 'Name', 'Type', 'Hcp Index', 'Playing Hcp']]
+        : [['Group', 'Tee Time', 'Name', 'Type', 'Handicap']]
 
       const columnStyles: Record<number, any> = {
         0: { cellWidth: 18, fontStyle: 'bold', fontSize: 7 },  // Group
         1: { cellWidth: 16, halign: 'center' },                // Tee Time
         2: { cellWidth: 'auto' },                              // Name (flex)
-        3: { cellWidth: 18, halign: 'center' },                // Member #
-        4: { cellWidth: 24 },                                  // Type
-        5: { cellWidth: 16, halign: 'center' },                // Hcp Index
+        3: { cellWidth: 24 },                                  // Type
+        4: { cellWidth: 16, halign: 'center' },                // Hcp Index
       }
 
       if (hasCourse) {
-        columnStyles[6] = { cellWidth: 14, halign: 'center', fontStyle: 'bold' } // Playing Hcp
+        columnStyles[5] = { cellWidth: 14, halign: 'center', fontStyle: 'bold' } // Playing Hcp
       } else {
-        columnStyles[5] = { ...columnStyles[5], fontStyle: 'bold' }
+        columnStyles[4] = { ...columnStyles[4], fontStyle: 'bold' }
       }
 
       // Index of the playing hcp column (or handicap column if no course)
-      const hcpColorCol = hasCourse ? 6 : 5
+      const hcpColorCol = hasCourse ? 5 : 4
 
       autoTable(doc, {
         startY: 26,
@@ -226,7 +224,7 @@ export function FourBallsPDF({ groups, outingName, outingDate, outingVenue, cour
           }
 
           // Guest type column in orange
-          if (data.column.index === 4) {
+          if (data.column.index === 3) {
             const cellText = String(data.cell.raw || '')
             if (cellText.includes('Guest')) {
               data.cell.styles.textColor = [194, 65, 12]
