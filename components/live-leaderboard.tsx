@@ -675,29 +675,29 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
       {data.outing.scoresFinalized && leader && (
         <div className={`mx-3 mt-2 mb-1 rounded-xl p-4 text-center shadow-md ${
           filter === 'guests'
-            ? 'bg-gradient-to-r from-purple-400 via-purple-500 to-purple-400'
+            ? 'bg-gradient-to-r from-purple-700 via-purple-800 to-purple-700'
             : 'bg-gradient-to-r from-yellow-400 via-amber-400 to-yellow-500'
         }`}>
           <div className="text-2xl mb-1">{filter === 'guests' ? '⭐' : '🏆'}</div>
-          <p className={`text-xs font-bold uppercase tracking-widest ${filter === 'guests' ? 'text-purple-100' : 'text-amber-900/70'}`}>
+          <p className={`text-xs font-bold uppercase tracking-widest ${filter === 'guests' ? 'text-purple-200' : 'text-amber-900/70'}`}>
             {filter === 'guests' ? 'Best Guest' : 'Champion'}
           </p>
           <p className={`text-lg font-black ${filter === 'guests' ? 'text-white' : 'text-amber-900'}`}>{leader.playerName}</p>
-          <p className={`text-sm font-bold ${filter === 'guests' ? 'text-purple-100' : 'text-amber-800'}`}>{leader.totalPoints} points</p>
-          {(second || third) && (
-            <div className={`flex justify-center gap-4 mt-2 pt-2 border-t flex-wrap ${filter === 'guests' ? 'border-purple-300/50' : 'border-amber-300/50'}`}>
+          <p className={`text-sm font-bold ${filter === 'guests' ? 'text-purple-200' : 'text-amber-800'}`}>{leader.totalPoints} points</p>
+          {filter !== 'guests' && (second || third) && (
+            <div className="flex justify-center gap-4 mt-2 pt-2 border-t border-amber-300/50 flex-wrap">
               {second && (
                 <div className="text-center min-w-0 max-w-[40%]">
                   <span className="text-sm">🥈</span>
-                  <p className={`text-xs font-semibold truncate ${filter === 'guests' ? 'text-white' : 'text-amber-900'}`}>{second.playerName}</p>
-                  <p className={`text-[10px] ${filter === 'guests' ? 'text-purple-100' : 'text-amber-800'}`}>{second.totalPoints} pts</p>
+                  <p className="text-xs font-semibold text-amber-900 truncate">{second.playerName}</p>
+                  <p className="text-[10px] text-amber-800">{second.totalPoints} pts</p>
                 </div>
               )}
               {third && (
                 <div className="text-center min-w-0 max-w-[40%]">
                   <span className="text-sm">🥉</span>
-                  <p className={`text-xs font-semibold truncate ${filter === 'guests' ? 'text-white' : 'text-amber-900'}`}>{third.playerName}</p>
-                  <p className={`text-[10px] ${filter === 'guests' ? 'text-purple-100' : 'text-amber-800'}`}>{third.totalPoints} pts</p>
+                  <p className="text-xs font-semibold text-amber-900 truncate">{third.playerName}</p>
+                  <p className="text-[10px] text-amber-800">{third.totalPoints} pts</p>
                 </div>
               )}
             </div>
@@ -737,8 +737,8 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
         </div>
       )}
 
-      {/* Leader card */}
-      {leader && (
+      {/* Leader card — members only, guests get flat list */}
+      {leader && filter !== 'guests' && (
         <LeaderCard
           entry={leader}
           isCurrentUser={!!currentUserId && leader.playerId === currentUserId}
@@ -747,8 +747,8 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
         />
       )}
 
-      {/* 2nd & 3rd place */}
-      {second && (
+      {/* 2nd & 3rd place — members only */}
+      {filter !== 'guests' && second && (
         <PodiumRow
           entry={second}
           isCurrentUser={!!currentUserId && second.playerId === currentUserId}
@@ -759,7 +759,7 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
           onToggle={() => toggleExpand(second.id)}
         />
       )}
-      {third && (
+      {filter !== 'guests' && third && (
         <PodiumRow
           entry={third}
           isCurrentUser={!!currentUserId && third.playerId === currentUserId}
@@ -771,13 +771,13 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
         />
       )}
 
-      {/* Divider between podium and rest */}
-      {rest.length > 0 && (
+      {/* Divider between podium and rest — members only */}
+      {filter !== 'guests' && rest.length > 0 && (
         <div className="mx-4 my-2 border-t border-gray-200" />
       )}
 
-      {/* 4th place onwards */}
-      {rest.map((entry, i) => (
+      {/* Remaining players (4th+ for members, all for guests) */}
+      {(filter === 'guests' ? activePlayers : rest).map((entry, i) => (
         <PlayerRow
           key={entry.id}
           entry={entry}
