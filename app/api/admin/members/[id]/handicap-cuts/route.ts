@@ -92,10 +92,24 @@ export async function POST(
 
     const { id: memberId } = await params
     const body = await request.json()
-    const { reason } = body
+    const { reason, amount, outingId } = body
 
     if (!reason || typeof reason !== 'string' || reason.trim().length === 0) {
       return NextResponse.json({ error: 'Reason is required' }, { status: 400 })
+    }
+
+    // Validate amount if provided (1-3 integer)
+    const cutAmount = amount ? Number(amount) : 1
+    if (!Number.isInteger(cutAmount) || cutAmount < 1 || cutAmount > 3) {
+      return NextResponse.json({ error: 'Amount must be 1, 2, or 3' }, { status: 400 })
+    }
+
+    // Validate outingId if provided
+    if (outingId) {
+      const outing = await prisma.outing.findUnique({ where: { id: outingId }, select: { id: true } })
+      if (!outing) {
+        return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
+      }
     }
 
     // Verify member exists
@@ -112,7 +126,8 @@ export async function POST(
     const cut = await applyCut({
       userId: memberId,
       reason: reason.trim(),
-      amount: 1
+      amount: cutAmount,
+      ...(outingId ? { outingId } : {})
     })
 
     return NextResponse.json({

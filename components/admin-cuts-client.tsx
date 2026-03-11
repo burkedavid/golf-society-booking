@@ -4,7 +4,11 @@ import { useState, useEffect } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Scissors, Clock, AlertTriangle, CheckCircle, XCircle, User, Calendar, Trophy, RefreshCw, Search } from 'lucide-react'
+import { Label } from '@/components/ui/label'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Scissors, Clock, AlertTriangle, CheckCircle, XCircle, User, Calendar, Trophy, RefreshCw, Search, Plus, Trash2 } from 'lucide-react'
+import { MemberSearchSelect } from '@/components/member-search-select'
 import { formatDateUK } from '@/lib/utils'
 
 interface Cut {
@@ -33,6 +37,12 @@ interface Stats {
   expiringSoon: number
 }
 
+interface Outing {
+  id: string
+  name: string
+  date: string
+}
+
 type FilterStatus = 'all' | 'active' | 'expired' | 'expiring'
 
 export function AdminCutsClient() {
@@ -41,16 +51,41 @@ export function AdminCutsClient() {
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<FilterStatus>('active')
   const [search, setSearch] = useState('')
+  const [memberTotals, setMemberTotals] = useState<Record<string, number>>({})
+
+  // Add Cut modal state
+  const [showAddModal, setShowAddModal] = useState(false)
+  const [selectedMember, setSelectedMember] = useState<any>(null)
+  const [cutAmount, setCutAmount] = useState(1)
+  const [cutReason, setCutReason] = useState('')
+  const [cutOutingId, setCutOutingId] = useState('')
+  const [outings, setOutings] = useState<Outing[]>([])
+  const [submitting, setSubmitting] = useState(false)
+  const [deleting, setDeleting] = useState<string | null>(null)
+  const [memberExistingCuts, setMemberExistingCuts] = useState<{ total: number; cuts: { amount: number; reason: string | null; expiresAt: string }[] } | null>(null)
+  const [loadingMemberCuts, setLoadingMemberCuts] = useState(false)
 
   const fetchCuts = async () => {
     setLoading(true)
     try {
       const statusParam = filter === 'all' ? '' : `?status=${filter}`
-      const response = await fetch(`/api/admin/cuts${statusParam}`)
+      const [response, activeResponse] = await Promise.all([
+        fetch(`/api/admin/cuts${statusParam}`),
+        fetch('/api/admin/cuts?status=active')
+      ])
       if (response.ok) {
         const data = await response.json()
         setCuts(data.cuts)
         setStats(data.stats)
+      }
+      // Build per-member total active cuts map
+      if (activeResponse.ok) {
+        const activeData = await activeResponse.json()
+        const totals: Record<string, number> = {}
+        for (const cut of activeData.cuts) {
+          totals[cut.user.id] = (totals[cut.user.id] || 0) + cut.amount
+        }
+        setMemberTotals(totals)
       }
     } catch (error) {
       console.error('Error fetching cuts:', error)
@@ -62,6 +97,104 @@ export function AdminCutsClient() {
   useEffect(() => {
     fetchCuts()
   }, [filter])
+
+  const fetchMemberCuts = async (memberId: string) => {
+    setLoadingMemberCuts(true)
+    setMemberExistingCuts(null)
+    try {
+      const res = await fetch(`/api/admin/members/${memberId}/handicap-cuts`)
+      if (res.ok) {
+        const data = await res.json()
+        if (data.activeCuts && data.activeCuts.length > 0) {
+          setMemberExistingCuts({
+            total: data.activeCuts.reduce((sum: number, c: any) => sum + c.amount, 0),
+            cuts: data.activeCuts
+          })
+        }
+      }
+    } catch (err) {
+      // Non-critical, just won't show warning
+    } finally {
+      setLoadingMemberCuts(false)
+    }
+  }
+
+  const handleMemberSelect = (member: any) => {
+    setSelectedMember(member)
+    setMemberExistingCuts(null)
+    if (member) {
+      fetchMemberCuts(member.id)
+    }
+  }
+
+  const openAddModal = async () => {
+    setSelectedMember(null)
+    setMemberExistingCuts(null)
+    setCutAmount(1)
+    setCutReason('')
+    setCutOutingId('')
+    setShowAddModal(true)
+    // Fetch outings for the optional dropdown
+    try {
+      const res = await fetch('/api/admin/outings')
+      if (res.ok) {
+        const data = await res.json()
+        // Filter golf outings, sort by date desc
+        const golfOutings = (data.outings || data)
+          .filter((o: any) => o.eventType === 'GOLF_OUTING' || o.eventType === 'golf_outing')
+          .sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime())
+        setOutings(golfOutings)
+      }
+    } catch (err) {
+      console.error('Error fetching outings:', err)
+    }
+  }
+
+  const handleAddCut = async () => {
+    if (!selectedMember || !cutReason.trim()) return
+    setSubmitting(true)
+    try {
+      const res = await fetch(`/api/admin/members/${selectedMember.id}/handicap-cuts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reason: cutReason.trim(),
+          amount: cutAmount,
+          ...(cutOutingId && cutOutingId !== 'none' ? { outingId: cutOutingId } : {})
+        })
+      })
+      if (res.ok) {
+        setShowAddModal(false)
+        fetchCuts()
+      } else {
+        const data = await res.json()
+        alert(data.error || 'Failed to add cut')
+      }
+    } catch (err) {
+      alert('Failed to add cut')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const handleDeleteCut = async (cut: Cut) => {
+    if (!window.confirm(`Remove -${cut.amount} cut from ${cut.user.name}?`)) return
+    setDeleting(cut.id)
+    try {
+      const res = await fetch(`/api/admin/members/${cut.user.id}/handicap-cuts?cutId=${cut.id}`, {
+        method: 'DELETE'
+      })
+      if (res.ok) {
+        fetchCuts()
+      } else {
+        alert('Failed to remove cut')
+      }
+    } catch (err) {
+      alert('Failed to remove cut')
+    } finally {
+      setDeleting(null)
+    }
+  }
 
   const now = new Date()
 
@@ -163,6 +296,14 @@ export function AdminCutsClient() {
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </Button>
+          <Button
+            size="sm"
+            onClick={openAddModal}
+            className="h-8 px-2 sm:px-3 bg-green-600 hover:bg-green-700"
+          >
+            <Plus className="w-4 h-4" />
+            <span className="hidden sm:inline ml-1">Add Cut</span>
+          </Button>
         </div>
       </div>
 
@@ -187,10 +328,12 @@ export function AdminCutsClient() {
                     <tr>
                       <th className="text-left px-4 py-3 font-medium text-gray-600">Member</th>
                       <th className="text-left px-4 py-3 font-medium text-gray-600">Cut</th>
+                      <th className="text-left px-4 py-3 font-medium text-gray-600">Total</th>
                       <th className="text-left px-4 py-3 font-medium text-gray-600">Applied</th>
                       <th className="text-left px-4 py-3 font-medium text-gray-600">Status</th>
                       <th className="text-left px-4 py-3 font-medium text-gray-600">Outing</th>
                       <th className="text-left px-4 py-3 font-medium text-gray-600">Reason</th>
+                      <th className="w-16 px-2 py-3"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -226,6 +369,21 @@ export function AdminCutsClient() {
                             -{cut.amount}
                           </span>
                         </td>
+                        <td className="px-4 py-3">
+                          {(memberTotals[cut.user.id] || 0) > 0 ? (
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-sm font-semibold ${
+                              (memberTotals[cut.user.id] || 0) >= 3
+                                ? 'bg-red-100 text-red-800'
+                                : (memberTotals[cut.user.id] || 0) >= 2
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-gray-100 text-gray-700'
+                            }`}>
+                              -{memberTotals[cut.user.id]}
+                            </span>
+                          ) : (
+                            <span className="text-gray-400">-</span>
+                          )}
+                        </td>
                         <td className="px-4 py-3 text-gray-600">
                           {formatDateUK(new Date(cut.appliedAt))}
                         </td>
@@ -249,6 +407,19 @@ export function AdminCutsClient() {
                             </span>
                           ) : (
                             <span className="text-gray-400">-</span>
+                          )}
+                        </td>
+                        <td className="px-2 py-3">
+                          {getDaysUntilExpiry(cut.expiresAt) > 0 && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDeleteCut(cut)}
+                              disabled={deleting === cut.id}
+                              className="w-9 h-9 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
                           )}
                         </td>
                       </tr>
@@ -281,7 +452,18 @@ export function AdminCutsClient() {
                         </div>
                         <div className="min-w-0">
                           <p className="font-medium text-gray-900 text-sm truncate">{cut.user.name}</p>
-                          <p className="text-xs text-gray-500">{cut.user.memberNumber}</p>
+                          <p className="text-xs text-gray-500">
+                            {cut.user.memberNumber}
+                            {(memberTotals[cut.user.id] || 0) > 1 && (
+                              <span className={`ml-1.5 inline-flex items-center px-1.5 py-0 rounded text-xs font-semibold ${
+                                (memberTotals[cut.user.id] || 0) >= 3
+                                  ? 'bg-red-100 text-red-700'
+                                  : 'bg-amber-100 text-amber-700'
+                              }`}>
+                                Total: -{memberTotals[cut.user.id]}
+                              </span>
+                            )}
+                          </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -289,6 +471,17 @@ export function AdminCutsClient() {
                           <Scissors className="w-3 h-3" />-{cut.amount}
                         </span>
                         {getExpiryBadge(cut.expiresAt, true)}
+                        {getDaysUntilExpiry(cut.expiresAt) > 0 && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleDeleteCut(cut)}
+                            disabled={deleting === cut.id}
+                            className="w-9 h-9 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        )}
                       </div>
                     </div>
                     <div className="mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-500">
@@ -320,6 +513,113 @@ export function AdminCutsClient() {
           {search && ` matching "${search}"`}
         </p>
       )}
+
+      {/* Add Cut Modal */}
+      <Dialog open={showAddModal} onOpenChange={setShowAddModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Scissors className="w-5 h-5" />
+              Add Handicap Cut
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <MemberSearchSelect
+              onSelect={handleMemberSelect}
+              selectedMember={selectedMember}
+            />
+
+            {loadingMemberCuts && selectedMember && (
+              <div className="flex items-center gap-2 text-xs text-gray-500">
+                <RefreshCw className="w-3 h-3 animate-spin" />
+                Checking existing cuts...
+              </div>
+            )}
+
+            {memberExistingCuts && (
+              <div className="rounded-md border border-amber-200 bg-amber-50 p-3">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
+                  <div className="text-sm">
+                    <p className="font-medium text-amber-800">
+                      Already has -{memberExistingCuts.total} active cut{memberExistingCuts.total !== 1 ? 's' : ''}
+                    </p>
+                    <ul className="mt-1 text-xs text-amber-700 space-y-0.5">
+                      {memberExistingCuts.cuts.map((c, i) => (
+                        <li key={i}>
+                          -{c.amount}: {c.reason || 'No reason'} (expires {formatDateUK(new Date(c.expiresAt))})
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-1 text-xs text-amber-600">
+                      Adding -{cutAmount} will bring total to -{memberExistingCuts.total + cutAmount}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label>Cut Amount</Label>
+              <div className="flex gap-2">
+                {[1, 2, 3].map((n) => (
+                  <Button
+                    key={n}
+                    type="button"
+                    variant={cutAmount === n ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setCutAmount(n)}
+                    className={`flex-1 h-11 text-base font-semibold ${cutAmount === n ? 'bg-green-600 hover:bg-green-700' : ''}`}
+                  >
+                    -{n}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Reason *</Label>
+              <Input
+                placeholder="e.g. Won 1st place, consistent good form..."
+                value={cutReason}
+                onChange={(e) => setCutReason(e.target.value)}
+                style={{ fontSize: '16px' }}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Linked Outing (optional)</Label>
+              <Select value={cutOutingId} onValueChange={setCutOutingId}>
+                <SelectTrigger style={{ fontSize: '16px' }}>
+                  <SelectValue placeholder="No outing linked" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No outing linked</SelectItem>
+                  {outings.map((o) => (
+                    <SelectItem key={o.id} value={o.id}>
+                      {o.name} ({formatDateUK(new Date(o.date))})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <Button
+              onClick={handleAddCut}
+              disabled={!selectedMember || !cutReason.trim() || submitting}
+              className="w-full h-11 bg-green-600 hover:bg-green-700 text-base"
+            >
+              {submitting ? (
+                <RefreshCw className="w-4 h-4 animate-spin mr-2" />
+              ) : (
+                <Plus className="w-4 h-4 mr-2" />
+              )}
+              {submitting ? 'Applying...' : `Apply -${cutAmount} Cut`}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
