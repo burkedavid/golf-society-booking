@@ -347,9 +347,9 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
       {groups && (
         <Card className="border-blue-200 bg-blue-50/50">
           <CardContent className="p-3">
-            <div className="grid grid-cols-[1fr_auto_auto] items-end gap-2">
-              <div className="min-w-0">
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Start time</label>
+            <div className="flex items-end gap-2">
+              <div className="w-28 flex-shrink-0">
+                <label className="text-xs font-medium text-gray-600 mb-1 block">Start</label>
                 <Input
                   type="time"
                   value={startTime}
@@ -358,7 +358,7 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
                   style={{ fontSize: '16px' }}
                 />
               </div>
-              <div className="w-16">
+              <div className="w-14 flex-shrink-0">
                 <label className="text-xs font-medium text-gray-600 mb-1 block">Gap</label>
                 <Input
                   type="text"
@@ -372,8 +372,7 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
               </div>
               <Button
                 onClick={applyTeeTimes}
-                size="sm"
-                className="h-11 bg-blue-600 hover:bg-blue-700 px-4"
+                className="h-11 bg-blue-600 hover:bg-blue-700 flex-1"
               >
                 <Clock className="w-4 h-4 mr-1" />
                 Apply
