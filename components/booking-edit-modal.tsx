@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { Edit, Save, X, Utensils, Users } from 'lucide-react'
+import { Edit, Save, X, Utensils, Users, Minus, Plus } from 'lucide-react'
 
 interface BookingEditModalProps {
   booking: any
@@ -35,6 +35,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
   const [specialRequests, setSpecialRequests] = useState(memberMeals.specialRequests || '')
   const [paymentStatus, setPaymentStatus] = useState(booking.paymentStatus)
   const [costOverride, setCostOverride] = useState<string>(booking.costOverride?.toString() || '')
+  const [expectedGuests, setExpectedGuests] = useState<number>(booking.expectedGuests || 0)
 
   // Reset form state when modal opens to sync with latest booking data
   useEffect(() => {
@@ -52,6 +53,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
       setSpecialRequests(latestMemberMeals.specialRequests || '')
       setPaymentStatus(booking.paymentStatus)
       setCostOverride(booking.costOverride?.toString() || '')
+      setExpectedGuests(booking.expectedGuests || 0)
     }
   }, [open, booking])
 
@@ -100,6 +102,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
             specialRequests
           },
           guestMeals: guestMealChoices,
+          expectedGuests,
           paymentStatus,
           costOverride: costOverride ? parseFloat(costOverride) : null
         }),
@@ -404,6 +407,42 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
               </div>
             </div>
           </div>
+
+          {/* Expected Guests (planning) */}
+          {!outing.guestsEnabled && (
+            <div className="border rounded-lg p-3 sm:p-6 bg-amber-50 border-amber-200">
+              <h3 className="font-semibold text-amber-900 mb-2 text-sm sm:text-base">Expected Guests (Planning Only)</h3>
+              <p className="text-xs text-amber-700 mb-3">
+                Guest bookings are disabled. This is the member's indicative guest count for capacity planning.
+              </p>
+              <div className="flex items-center gap-3">
+                <Label className="text-sm font-medium text-gray-700">Expected guests</Label>
+                <div className="flex items-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-10 w-10 rounded-full touch-manipulation"
+                    onClick={() => setExpectedGuests(Math.max(0, expectedGuests - 1))}
+                    disabled={expectedGuests <= 0}
+                  >
+                    <Minus className="w-4 h-4" />
+                  </Button>
+                  <span className="w-10 text-center text-lg font-semibold">{expectedGuests}</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="icon"
+                    className="h-10 w-10 rounded-full touch-manipulation"
+                    onClick={() => setExpectedGuests(Math.min(5, expectedGuests + 1))}
+                    disabled={expectedGuests >= 5}
+                  >
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Special Requests */}
           <div>
