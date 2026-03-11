@@ -119,6 +119,16 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
     fetchData()
   }, [fetchData])
 
+  // Warn before navigating away with unsaved changes
+  useEffect(() => {
+    if (!hasChanges) return
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [hasChanges])
+
   const handleGenerate = async () => {
     try {
       setGenerating(true)
