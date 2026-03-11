@@ -75,6 +75,7 @@ const updateBookingSchema = z.object({
     dessert: z.string().optional(),
     specialRequests: z.string().optional()
   })).max(20),
+  expectedGuests: z.number().min(0).max(5).optional(),
   totalCost: z.number().min(0)
 }).refine((data) => {
   return data.guestNames.length === data.guestCount
@@ -157,6 +158,7 @@ export async function PUT(
         guests: JSON.stringify(guests),
         memberMeals: JSON.stringify(validatedData.memberMeals),
         guestMeals: JSON.stringify(validatedData.guestMeals),
+        ...(validatedData.expectedGuests !== undefined && { expectedGuests: validatedData.expectedGuests }),
         totalCost: validatedData.totalCost
       },
       include: {

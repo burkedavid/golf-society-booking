@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { UserMenu } from '@/components/user-menu'
 import { BankTransferModal } from '@/components/bank-transfer-modal'
 import { MealSelectionCard } from '@/components/meal-selection-card'
-import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus } from 'lucide-react'
+import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Info, AlertTriangle } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK } from '@/lib/utils'
 
@@ -75,6 +75,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
   const [memberMainCourse, setMemberMainCourse] = useState('')
   const [memberDessert, setMemberDessert] = useState('')
   const [specialRequests, setSpecialRequests] = useState('')
+  const [expectedGuests, setExpectedGuests] = useState(0)
 
   useEffect(() => {
     if (status === 'loading') return
@@ -241,6 +242,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
             specialRequests: guestSpecialRequests[i]
           })) : [],
           specialRequests,
+          expectedGuests: !outing.guestsEnabled ? expectedGuests : 0,
           totalCost: calculateTotal()
         }),
       })
@@ -602,11 +604,53 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                           </SelectContent>
                         </Select>
                       ) : (
-                        <div className="mt-2 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                          <p className="text-sm text-yellow-800">
-                            Guest bookings are not currently available for this event.
-                            You can add guests later if the admin enables guest bookings.
-                          </p>
+                        <div className="mt-2 p-4 bg-blue-50 border border-blue-200 rounded-lg space-y-3">
+                          <div className="flex items-start gap-2">
+                            <Info className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                            <div>
+                              <p className="text-sm font-semibold text-blue-900">Guest Bookings Not Yet Open</p>
+                              <p className="text-sm text-blue-800 mt-1">
+                                Guest places are not available yet for this event. If spaces become available, we will open guest bookings and you'll be able to add your guests at that time.
+                              </p>
+                            </div>
+                          </div>
+                          <div className="border-t border-blue-200 pt-3">
+                            <p className="text-sm text-blue-800 mb-2">
+                              To help us plan, please let us know how many guests you might like to bring. This does <strong>NOT</strong> book any guest places.
+                            </p>
+                            <div className="flex items-center gap-3">
+                              <span className="text-sm font-medium text-gray-700">How many guests might you bring?</span>
+                              <div className="flex items-center">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  className="h-10 w-10 rounded-full touch-manipulation"
+                                  onClick={() => setExpectedGuests(Math.max(0, expectedGuests - 1))}
+                                  disabled={expectedGuests <= 0}
+                                >
+                                  <Minus className="w-4 h-4" />
+                                </Button>
+                                <span className="w-10 text-center text-lg font-semibold">{expectedGuests}</span>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  className="h-10 w-10 rounded-full touch-manipulation"
+                                  onClick={() => setExpectedGuests(Math.min(5, expectedGuests + 1))}
+                                  disabled={expectedGuests >= 5}
+                                >
+                                  <Plus className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded p-2">
+                            <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+                            <p className="text-xs text-amber-800">
+                              This is for planning only — no guest places are reserved. You will be notified when guest bookings open.
+                            </p>
+                          </div>
                         </div>
                       )}
                     </div>

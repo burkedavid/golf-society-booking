@@ -135,6 +135,7 @@ model Booking {
   paymentReference String? // Bank transfer reference (e.g., OSULLIVAN-XMAS-DEC25-Q6DN)
   bookedByAdminId String? // Admin who created this booking (if created by admin)
   adminNotes    String?  // Notes from admin when creating booking
+  expectedGuests Int     @default(0) // Indicative guest count when guest booking is disabled
   status        String   @default("pending") // 'pending' | 'confirmed' | 'cancelled'
   paymentStatus String   @default("pending") // 'pending' | 'paid' | 'refunded'
   paymentReceivedAt DateTime? // When payment was marked as received
@@ -145,6 +146,7 @@ model Booking {
   outing        Outing   @relation(fields: [outingId], references: [id], onDelete: Cascade)
   scores        Score[]
 
+  @@unique([userId, outingId])
   @@index([userId])
   @@index([outingId])
   @@index([paymentStatus])

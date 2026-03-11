@@ -25,6 +25,7 @@ const bookingSchema = z.object({
   memberMeals: mealChoiceSchema.optional(),
   guestMeals: z.array(mealChoiceSchema).optional(),
   specialRequests: z.string().optional(),
+  expectedGuests: z.number().min(0).max(5).optional().default(0),
   totalCost: z.number().min(0)
 })
 
@@ -161,6 +162,7 @@ export async function POST(request: NextRequest) {
           guests: JSON.stringify(guests),
           memberMeals: JSON.stringify(memberMeals),
           guestMeals: JSON.stringify(validatedData.guestMeals || []),
+          expectedGuests: validatedData.expectedGuests || 0,
           totalCost: validatedData.totalCost,
           status: 'pending',
           paymentStatus: 'pending'

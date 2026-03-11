@@ -79,6 +79,7 @@ interface AdminBookingPageClientProps {
       guestMeals: string
       totalCost: number
       costOverride: number | null
+      expectedGuests: number
       paymentReference: string | null
       status: string
       paymentStatus: string
@@ -349,6 +350,18 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                   {availableSpaces}
                 </div>
               </div>
+              {(() => {
+                const totalExpectedGuests = outing.bookings.reduce((sum: number, b: any) => sum + (b.expectedGuests || 0), 0)
+                if (totalExpectedGuests > 0) {
+                  return (
+                    <div className="bg-amber-50 rounded-lg p-2 sm:p-4 flex-shrink-0">
+                      <span className="font-semibold text-amber-800 text-xs sm:text-sm">Potential guests:</span>
+                      <div className="text-sm sm:text-lg font-bold text-amber-700">~{totalExpectedGuests}</div>
+                    </div>
+                  )
+                }
+                return null
+              })()}
             </div>
           </CardContent>
         </Card>
@@ -879,6 +892,15 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                     <span className="flex items-center">
                                       <Users className="w-3 h-3 mr-1" />
                                       {guests.length}
+                                    </span>
+                                    <span>•</span>
+                                  </>
+                                )}
+                                {booking.expectedGuests > 0 && guests.length === 0 && (
+                                  <>
+                                    <span className="flex items-center text-amber-600">
+                                      <Users className="w-3 h-3 mr-1" />
+                                      ~{booking.expectedGuests} expected
                                     </span>
                                     <span>•</span>
                                   </>
