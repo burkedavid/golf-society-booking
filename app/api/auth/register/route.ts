@@ -2,10 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/db'
 import { z } from 'zod'
 import bcrypt from 'bcryptjs'
+import crypto from 'crypto'
 import { Resend } from 'resend'
 import { generateSubscriptionReference } from '@/lib/subscription'
 import { verifyTurnstileToken } from '@/lib/captcha'
 import { getNewMemberEmailContent } from '@/lib/new-member-email'
+
+function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex')
+}
 
 const registerSchema = z.object({
   email: z.string().email('Invalid email address'),
@@ -17,22 +22,48 @@ const registerSchema = z.object({
   homeGolfClub: z.string().optional(),
   proposingMember: z.string().optional(),
   membershipType: z.enum(['full', 'associate']).default('full'), // full = Irish-born, associate = non-Irish
-  captchaToken: z.string().optional()
+  captchaToken: z.string().optional(),
+  inviteToken: z.string().optional()
 })
 
 export async function POST(request: NextRequest) {
   try {
-    // Check if registration is enabled
-    const settings = await prisma.systemSettings.findFirst()
-    if (settings && !settings.registrationEnabled) {
-      return NextResponse.json(
-        { error: 'New member registration is currently disabled' },
-        { status: 403 }
-      )
-    }
-
     const body = await request.json()
     const validatedData = registerSchema.parse(body)
+
+    // If invite token provided, validate it and bypass registration check
+    let inviteRecord: any = null
+    if (validatedData.inviteToken) {
+      const hashedToken = hashToken(validatedData.inviteToken)
+      inviteRecord = await prisma.inviteToken.findUnique({
+        where: { token: hashedToken }
+      })
+
+      if (!inviteRecord || inviteRecord.status !== 'pending' || inviteRecord.expiresAt < new Date()) {
+        return NextResponse.json(
+          { error: 'Your invitation has expired or is no longer valid. Please contact the society for a new invite.' },
+          { status: 400 }
+        )
+      }
+
+      // Enforce email match
+      const normalizedEmail = validatedData.email.toLowerCase()
+      if (normalizedEmail !== inviteRecord.email.toLowerCase()) {
+        return NextResponse.json(
+          { error: 'The email address must match the one on your invitation' },
+          { status: 400 }
+        )
+      }
+    } else {
+      // No invite token — check if public registration is enabled
+      const settings = await prisma.systemSettings.findFirst()
+      if (settings && !settings.registrationEnabled) {
+        return NextResponse.json(
+          { error: 'New member registration is currently disabled' },
+          { status: 403 }
+        )
+      }
+    }
 
     // Get IP address for CAPTCHA verification
     const forwardedFor = request.headers.get('x-forwarded-for')
@@ -131,6 +162,18 @@ export async function POST(request: NextRequest) {
         }
       })
     })
+
+    // Mark invite as used if this was an invite registration
+    if (inviteRecord) {
+      await prisma.inviteToken.update({
+        where: { id: inviteRecord.id },
+        data: {
+          status: 'used',
+          usedAt: new Date(),
+          usedByUserId: newMember.id
+        }
+      })
+    }
 
     // Send notification email to secretary
     if (process.env.SECRETARY_EMAIL && process.env.RESEND_API_KEY) {

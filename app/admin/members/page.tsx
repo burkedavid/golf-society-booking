@@ -13,7 +13,8 @@ import { AdminMembersClient } from '@/components/admin-members-client'
 import { SubscriptionResetButton } from '@/components/subscription-reset-button'
 import { ResetCurrentYearButton } from '@/components/reset-current-year-button'
 import { BulkSubscriptionEmailButton } from '@/components/bulk-subscription-email-button'
-import { Home, Edit, RotateCcw, Users, Mail, Phone, Trophy, UserPlus, CalendarDays, Star, PoundSterling, UserCog, Info } from 'lucide-react'
+import { InviteMemberModal } from '@/components/invite-member-modal'
+import { Home, Edit, RotateCcw, Users, Mail, Phone, Trophy, UserPlus, CalendarDays, Star, PoundSterling, UserCog, Info, Send } from 'lucide-react'
 import {
   Tooltip,
   TooltipContent,
@@ -198,6 +199,13 @@ export default async function MembersPage({ searchParams }: PageProps) {
                 <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
               </div>
               <BulkSubscriptionEmailButton unpaidCount={unpaidCount} />
+              <Link href="/admin/invites">
+                <Button size="sm" variant="ghost" className="text-white hover:bg-green-700 h-9 hidden sm:flex">
+                  <Send className="w-4 h-4 sm:mr-1.5" />
+                  <span className="hidden sm:inline">Invites</span>
+                </Button>
+              </Link>
+              <InviteMemberModal />
               <AddMemberModal />
               <ClientUserMenu variant="header" />
             </div>

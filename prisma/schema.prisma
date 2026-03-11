@@ -588,3 +588,26 @@ model CompetitionAnnouncementLog {
   @@index([userId])
   @@map("competition_announcement_logs")
 }
+
+// ============================================
+// INVITE TOKENS (Admin Invite to Join)
+// ============================================
+
+model InviteToken {
+  id               String    @id @default(cuid())
+  email            String
+  name             String?
+  token            String    @unique  // SHA-256 hash of plaintext token
+  status           String    @default("pending") // "pending" | "used" | "expired" | "revoked"
+  expiresAt        DateTime
+  usedAt           DateTime?
+  usedByUserId     String?
+  createdByAdminId String?
+  resentAt         DateTime?
+  resentCount      Int       @default(0)
+  createdAt        DateTime  @default(now())
+
+  @@index([email])
+  @@index([status])
+  @@map("invite_tokens")
+}

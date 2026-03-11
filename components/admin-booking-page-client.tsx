@@ -327,7 +327,11 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
               }} bookingCount={outing.bookings.length} menu={outing.menu} />
             </div>
           </CardHeader>
-          <CardContent className="p-3 sm:p-6">
+          <CardContent className="p-3 sm:p-6 space-y-2 sm:space-y-3">
+            <div className="bg-blue-50 rounded-lg p-2 sm:p-4">
+              <span className="font-semibold text-blue-800 text-xs sm:text-sm">Venue:</span>
+              <div className="text-sm sm:text-lg font-bold text-gray-900">{outing.venue}</div>
+            </div>
             <div className="flex flex-wrap lg:flex-nowrap gap-2 sm:gap-3">
               <div className="bg-green-50 rounded-lg p-2 sm:p-4 flex-shrink-0">
                 <span className="font-semibold text-green-800 text-xs sm:text-sm">Date:</span>
@@ -335,10 +339,6 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                   <span className="sm:hidden">{formatDateShort(new Date(outing.date))}</span>
                   <span className="hidden sm:inline">{formatDateUK(new Date(outing.date))}</span>
                 </div>
-              </div>
-              <div className="bg-blue-50 rounded-lg p-2 sm:p-4 flex-1 min-w-0">
-                <span className="font-semibold text-blue-800 text-xs sm:text-sm">Venue:</span>
-                <div className="text-sm sm:text-lg font-bold text-gray-900 break-words">{outing.venue}</div>
               </div>
               <div className="bg-purple-50 rounded-lg p-2 sm:p-4 flex-shrink-0">
                 <span className="font-semibold text-purple-800 text-xs sm:text-sm">Capacity:</span>
