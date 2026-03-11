@@ -474,7 +474,6 @@ export default function JoinPage() {
                       className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
                       placeholder="e.g. Dublin, Ireland"
                       style={{ fontSize: '16px' }}
-                      style={{ fontSize: '16px' }}
                     />
                   </div>
                 </div>
@@ -495,7 +494,6 @@ export default function JoinPage() {
                       className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
                       placeholder="e.g. Muirfield Golf Club"
                       style={{ fontSize: '16px' }}
-                      style={{ fontSize: '16px' }}
                     />
                   </div>
                 </div>
@@ -515,7 +513,6 @@ export default function JoinPage() {
                       onChange={(e) => setProposingMember(e.target.value)}
                       className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
                       placeholder="e.g. Seamus O'Connor"
-                      style={{ fontSize: '16px' }}
                       style={{ fontSize: '16px' }}
                     />
                   </div>
