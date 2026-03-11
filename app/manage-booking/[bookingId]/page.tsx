@@ -572,53 +572,39 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
               ) : (
                 <div>
                   <Label className="text-sm sm:text-base font-semibold mb-3 block">Guests</Label>
-                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg space-y-3">
-                    <div className="flex items-start gap-2">
-                      <Info className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-                      <div>
-                        <p className="text-sm font-semibold text-blue-900">Guest Bookings Not Yet Open</p>
-                        <p className="text-sm text-blue-800 mt-1">
-                          Guest places are not available yet for this event. If spaces become available, we will open guest bookings and you&apos;ll be able to add your guests at that time.
-                        </p>
+                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg space-y-2">
+                    <p className="text-sm text-blue-800">
+                      <Info className="w-4 h-4 text-blue-600 inline mr-1 -mt-0.5" />
+                      Guest bookings not yet open — how many might you bring?
+                    </p>
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          className="h-10 w-10 rounded-full touch-manipulation"
+                          onClick={() => setExpectedGuests(Math.max(0, expectedGuests - 1))}
+                          disabled={expectedGuests <= 0}
+                        >
+                          <Minus className="w-4 h-4" />
+                        </Button>
+                        <span className="w-10 text-center text-lg font-semibold">{expectedGuests}</span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          className="h-10 w-10 rounded-full touch-manipulation"
+                          onClick={() => setExpectedGuests(Math.min(5, expectedGuests + 1))}
+                          disabled={expectedGuests >= 5}
+                        >
+                          <Plus className="w-4 h-4" />
+                        </Button>
                       </div>
                     </div>
-                    <div className="border-t border-blue-200 pt-3">
-                      <p className="text-sm text-blue-800 mb-2">
-                        To help us plan, please let us know how many guests you might like to bring. This does <strong>NOT</strong> book any guest places.
-                      </p>
-                      <div className="flex items-center gap-3">
-                        <span className="text-sm font-medium text-gray-700">How many guests might you bring?</span>
-                        <div className="flex items-center">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="h-10 w-10 rounded-full touch-manipulation"
-                            onClick={() => setExpectedGuests(Math.max(0, expectedGuests - 1))}
-                            disabled={expectedGuests <= 0}
-                          >
-                            <Minus className="w-4 h-4" />
-                          </Button>
-                          <span className="w-10 text-center text-lg font-semibold">{expectedGuests}</span>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="icon"
-                            className="h-10 w-10 rounded-full touch-manipulation"
-                            onClick={() => setExpectedGuests(Math.min(5, expectedGuests + 1))}
-                            disabled={expectedGuests >= 5}
-                          >
-                            <Plus className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-2 bg-amber-50 border border-amber-200 rounded p-2">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                      <p className="text-xs text-amber-800">
-                        This is for planning only — no guest places are reserved. You will be notified when guest bookings open.
-                      </p>
-                    </div>
+                    <p className="text-[11px] text-blue-600">
+                      For planning only — no places reserved. We&apos;ll notify you when guest bookings open.
+                    </p>
                   </div>
                 </div>
               )}
