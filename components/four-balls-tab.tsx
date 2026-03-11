@@ -347,18 +347,18 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
       {groups && (
         <Card className="border-blue-200 bg-blue-50/50">
           <CardContent className="p-3">
-            <div className="flex items-end gap-2">
-              <div className="w-[120px] flex-shrink-0">
+            <div className="grid grid-cols-[1fr_auto_auto] items-end gap-2">
+              <div className="min-w-0">
                 <label className="text-xs font-medium text-gray-600 mb-1 block">Start time</label>
                 <Input
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="h-9 bg-white"
+                  className="h-11 bg-white w-full"
                   style={{ fontSize: '16px' }}
                 />
               </div>
-              <div className="w-[60px] flex-shrink-0">
+              <div className="w-16">
                 <label className="text-xs font-medium text-gray-600 mb-1 block">Gap</label>
                 <Input
                   type="text"
@@ -366,14 +366,14 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
                   pattern="[0-9]*"
                   value={teeIntervalStr}
                   onChange={(e) => setTeeIntervalStr(e.target.value.replace(/[^0-9]/g, ''))}
-                  className="h-9 bg-white text-center"
+                  className="h-11 bg-white text-center w-full"
                   style={{ fontSize: '16px' }}
                 />
               </div>
               <Button
                 onClick={applyTeeTimes}
                 size="sm"
-                className="h-9 bg-blue-600 hover:bg-blue-700 flex-1"
+                className="h-11 bg-blue-600 hover:bg-blue-700 px-4"
               >
                 <Clock className="w-4 h-4 mr-1" />
                 Apply
@@ -488,7 +488,7 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
           <CardContent className="p-8 text-center text-gray-500">
             <Users className="w-8 h-8 mx-auto mb-2 opacity-50" />
             <p className="text-sm">Tap &quot;Generate Groups&quot; to create playing groups</p>
-            <p className="text-xs mt-1 text-gray-400">Players are sorted by handicap then shuffled within an 8-stroke range, so you get similar abilities in each group but different pairings every outing — guests always play with the member who brought them</p>
+            <p className="text-xs mt-1 text-gray-400">Players are grouped by average handicap with a small shuffle, so you get similar abilities in each group but different pairings every outing — guests always play with the member who brought them</p>
           </CardContent>
         </Card>
       )}
