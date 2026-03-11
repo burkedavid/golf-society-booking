@@ -25,7 +25,14 @@ export async function GET(
       include: {
         outing: {
           include: {
-            menu: true
+            menu: true,
+            courseSetup: {
+              include: {
+                tee: {
+                  select: { name: true, par: true, courseRating: true, slopeRating: true, course: { select: { name: true } } }
+                }
+              }
+            }
           }
         }
       }
@@ -43,6 +50,7 @@ export async function GET(
       guestMeals: JSON.parse(booking.guestMeals || '[]'),
       outing: {
         ...booking.outing,
+        courseSetup: booking.outing.courseSetup,
         menu: {
           starter: JSON.parse(booking.outing.menu?.starterOptions || '[]'),
           mainCourse: JSON.parse(booking.outing.menu?.mainCourseOptions || '[]'),

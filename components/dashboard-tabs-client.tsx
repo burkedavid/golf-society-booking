@@ -367,6 +367,43 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                       )}
                     </div>
 
+                    {/* Golf Info Card - standalone above booking details */}
+                    {booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap && booking.outing.courseSetup && (
+                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-2.5 sm:p-4">
+                        <p className="text-xs sm:text-sm text-blue-600 mb-1.5 sm:mb-2">
+                          ⛳ {booking.outing.courseSetup.tee.course?.name || booking.outing.venue} • {booking.outing.courseSetup.tee.name} Tee
+                        </p>
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1">
+                            <span className="text-xs sm:text-sm text-gray-600">HI:</span>
+                            <span className="text-sm sm:text-base font-semibold">
+                              {(session.user.handicap - session.user.handicapCut).toFixed(1)}
+                            </span>
+                            {session.user.handicapCut > 0 && (
+                              <span className="inline-flex items-center gap-0.5 text-amber-600">
+                                <Trophy className="w-3 h-3" />
+                                <span className="text-[10px] font-semibold">&darr;{session.user.handicapCut}</span>
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-xs sm:text-sm text-gray-600">PH:</span>
+                            <span className="text-2xl sm:text-3xl font-bold text-blue-700">
+                              {calculatePlayingHandicap(
+                                session.user.handicap - session.user.handicapCut,
+                                booking.outing.courseSetup.tee.courseRating || booking.outing.courseSetup.tee.par,
+                                booking.outing.courseSetup.tee.slopeRating || 113,
+                                booking.outing.courseSetup.tee.par
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="text-[10px] sm:text-xs text-gray-400 mt-1">
+                          Par {booking.outing.courseSetup.tee.par} • SR {booking.outing.courseSetup.tee.slopeRating || 113} • CR {booking.outing.courseSetup.tee.courseRating || booking.outing.courseSetup.tee.par}
+                        </p>
+                      </div>
+                    )}
+
                     {/* Booking Details */}
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4">
                       <div className="bg-green-50 rounded-lg p-2 sm:p-4 border border-green-200">
@@ -375,40 +412,23 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                           Your Booking
                         </h5>
                         <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
-                          {booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap && (
-                            <>
-                              <div className="flex justify-between items-center">
-                                <span className="text-gray-600">
-                                  {session.user.handicapCut > 0 ? 'Handicap:' : 'Handicap:'}
-                                </span>
-                                <span className="font-medium flex items-center gap-1">
-                                  {session.user.handicapCut > 0 ? (
-                                    <>
-                                      {(session.user.handicap - session.user.handicapCut).toFixed(1)}
-                                      <span className="inline-flex items-center gap-0.5 text-amber-600">
-                                        <Trophy className="w-3 h-3" />
-                                        <span className="text-[10px] font-semibold">&darr;{session.user.handicapCut}</span>
-                                      </span>
-                                    </>
-                                  ) : (
-                                    session.user.handicap
-                                  )}
-                                </span>
-                              </div>
-                              {booking.outing.courseSetup && (
-                                <div className="flex justify-between items-center">
-                                  <span className="text-gray-600">Playing Handicap:</span>
-                                  <span className="font-medium text-blue-700">
-                                    {calculatePlayingHandicap(
-                                      session.user.handicap - session.user.handicapCut,
-                                      booking.outing.courseSetup.tee.courseRating || booking.outing.courseSetup.tee.par,
-                                      booking.outing.courseSetup.tee.slopeRating || 113,
-                                      booking.outing.courseSetup.tee.par
-                                    )}
-                                  </span>
-                                </div>
-                              )}
-                            </>
+                          {booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap && !booking.outing.courseSetup && (
+                            <div className="flex justify-between items-center">
+                              <span className="text-gray-600">Handicap:</span>
+                              <span className="font-medium flex items-center gap-1">
+                                {session.user.handicapCut > 0 ? (
+                                  <>
+                                    {(session.user.handicap - session.user.handicapCut).toFixed(1)}
+                                    <span className="inline-flex items-center gap-0.5 text-amber-600">
+                                      <Trophy className="w-3 h-3" />
+                                      <span className="text-[10px] font-semibold">&darr;{session.user.handicapCut}</span>
+                                    </span>
+                                  </>
+                                ) : (
+                                  session.user.handicap
+                                )}
+                              </span>
+                            </div>
                           )}
                           {memberMeals.starter && (
                             <div>

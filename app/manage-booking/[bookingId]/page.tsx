@@ -11,10 +11,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { UserMenu } from '@/components/user-menu'
-import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Trash2, Save, CheckCircle, CreditCard, Copy, X, Info, AlertTriangle } from 'lucide-react'
+import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Trash2, Save, CheckCircle, CreditCard, Copy, X, Info, AlertTriangle, Trophy } from 'lucide-react'
 import Link from 'next/link'
 import { useToast } from '@/components/ui/use-toast'
 import { formatDateUK } from '@/lib/utils'
+import { calculatePlayingHandicap } from '@/lib/stableford'
 
 interface Booking {
   id: string
@@ -46,6 +47,9 @@ interface Booking {
       mainCourse: (string | { name: string; [key: string]: any })[]
       dessert: (string | { name: string; [key: string]: any })[]
     }
+    courseSetup?: {
+      tee: { name: string; par: number; courseRating: number | null; slopeRating: number | null; course: { name: string } }
+    } | null
   }
 }
 
@@ -494,6 +498,43 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
             </div>
           </CardContent>
         </Card>
+
+        {/* Golf Info Card */}
+        {booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap && booking.outing.courseSetup && session?.user && (
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-2.5 sm:p-4">
+            <p className="text-xs sm:text-sm text-blue-600 mb-1.5 sm:mb-2">
+              ⛳ {booking.outing.courseSetup.tee.course?.name || booking.outing.venue} • {booking.outing.courseSetup.tee.name} Tee
+            </p>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1">
+                <span className="text-xs sm:text-sm text-gray-600">HI:</span>
+                <span className="text-sm sm:text-base font-semibold">
+                  {((session.user as any).handicap - ((session.user as any).handicapCut || 0)).toFixed(1)}
+                </span>
+                {((session.user as any).handicapCut || 0) > 0 && (
+                  <span className="inline-flex items-center gap-0.5 text-amber-600">
+                    <Trophy className="w-3 h-3" />
+                    <span className="text-[10px] font-semibold">&darr;{(session.user as any).handicapCut}</span>
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs sm:text-sm text-gray-600">PH:</span>
+                <span className="text-2xl sm:text-3xl font-bold text-blue-700">
+                  {calculatePlayingHandicap(
+                    (session.user as any).handicap - ((session.user as any).handicapCut || 0),
+                    booking.outing.courseSetup.tee.courseRating || booking.outing.courseSetup.tee.par,
+                    booking.outing.courseSetup.tee.slopeRating || 113,
+                    booking.outing.courseSetup.tee.par
+                  )}
+                </span>
+              </div>
+            </div>
+            <p className="text-[10px] sm:text-xs text-gray-400 mt-1">
+              Par {booking.outing.courseSetup.tee.par} • SR {booking.outing.courseSetup.tee.slopeRating || 113} • CR {booking.outing.courseSetup.tee.courseRating || booking.outing.courseSetup.tee.par}
+            </p>
+          </div>
+        )}
 
         {/* Manage Booking Form */}
         <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm overflow-hidden">
