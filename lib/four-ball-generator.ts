@@ -1,7 +1,8 @@
 // 4-Ball Group Generator
 // Groups players with similar handicaps (2-4 per group, never 5, never solo)
 // Guests always stay with the member who brought them
-// Random jitter (±3 strokes) ensures different groupings each outing
+// Random jitter (±4 strokes) ensures different groupings each outing
+// Party handicap uses average of all players (member + guests) for better grouping
 
 export interface FourBallPlayer {
   id: string                    // userId or "guest-{bookingId}-{guestIndex}"
@@ -57,26 +58,31 @@ function buildParties(players: FourBallPlayer[]): Party[] {
   const parties: Party[] = []
   for (const [, entry] of Array.from(byBooking)) {
     if (entry.member) {
+      // Use average handicap of all players in the party for better grouping
+      const allHandicaps = [entry.member.handicap, ...entry.guests.map(g => g.handicap)]
+      const avgHandicap = allHandicaps.reduce((a, b) => a + b, 0) / allHandicaps.length
       parties.push({
         member: entry.member,
         guests: entry.guests,
         size: 1 + entry.guests.length,
-        handicap: entry.member.handicap,
+        handicap: avgHandicap,
       })
     } else if (entry.guests.length > 0) {
       const [lead, ...rest] = entry.guests
-      parties.push({ member: lead, guests: rest, size: entry.guests.length, handicap: lead.handicap })
+      const allHandicaps = [lead.handicap, ...rest.map(g => g.handicap)]
+      const avgHandicap = allHandicaps.reduce((a, b) => a + b, 0) / allHandicaps.length
+      parties.push({ member: lead, guests: rest, size: entry.guests.length, handicap: avgHandicap })
     }
   }
 
   return parties
 }
 
-// Sort by handicap with ±8 stroke jitter for variety between outings
-// ±8 means nearby handicaps (e.g. 10 vs 15) regularly swap order,
-// but distant ones (e.g. 5 vs 30) never do. With 4 outings/year
-// this gives genuinely different groups while keeping them competitive.
-function jitteredSort(parties: Party[], jitter: number = 8): Party[] {
+// Sort by handicap with ±4 stroke jitter for variety between outings
+// ±4 means very close handicaps (e.g. 12 vs 14) regularly swap order,
+// but even moderate gaps (e.g. 10 vs 20) stay correctly ordered.
+// With 4 outings/year this gives different groups while keeping them competitive.
+function jitteredSort(parties: Party[], jitter: number = 4): Party[] {
   return [...parties]
     .map(p => ({ party: p, sortKey: p.handicap + (Math.random() * jitter * 2 - jitter) }))
     .sort((a, b) => a.sortKey - b.sortKey)
@@ -160,7 +166,76 @@ export function generateFourBallGroups(players: FourBallPlayer[]): FourBallGroup
     }
   }
 
+  // Optimization pass: try swapping parties between groups to reduce
+  // within-group handicap spread. We rebuild party lists per group,
+  // then try all pairwise swaps of equal-sized parties.
+  optimizeGroups(groups)
+
   return groups
     .filter(g => g.players.length > 0)
     .map(({ id, teeTime, players }) => ({ id, teeTime, players }))
+}
+
+// Calculate the handicap spread (max - min) for a group's players
+function groupSpread(players: FourBallPlayer[]): number {
+  if (players.length <= 1) return 0
+  const handicaps = players.map(p => p.handicap)
+  return Math.max(...handicaps) - Math.min(...handicaps)
+}
+
+// Identify parties within a group (players sharing a bookingId)
+function identifyParties(players: FourBallPlayer[]): { bookingId: string; members: FourBallPlayer[] }[] {
+  const map = new Map<string, FourBallPlayer[]>()
+  for (const p of players) {
+    if (!map.has(p.bookingId)) map.set(p.bookingId, [])
+    map.get(p.bookingId)!.push(p)
+  }
+  return Array.from(map.entries()).map(([bookingId, members]) => ({ bookingId, members }))
+}
+
+// Try swapping same-sized parties between groups to reduce total spread
+function optimizeGroups(groups: { players: FourBallPlayer[] }[]): void {
+  let improved = true
+  let passes = 0
+  const maxPasses = 10
+
+  while (improved && passes < maxPasses) {
+    improved = false
+    passes++
+
+    for (let gi = 0; gi < groups.length && !improved; gi++) {
+      for (let gj = gi + 1; gj < groups.length && !improved; gj++) {
+        const partiesI = identifyParties(groups[gi].players)
+        const partiesJ = identifyParties(groups[gj].players)
+
+        for (const pi of partiesI) {
+          if (improved) break
+          for (const pj of partiesJ) {
+            if (improved) break
+            // Only swap parties of the same size to maintain group sizes
+            if (pi.members.length !== pj.members.length) continue
+
+            // Calculate current spread
+            const currentTotal = groupSpread(groups[gi].players) + groupSpread(groups[gj].players)
+
+            // Build hypothetical groups after swap
+            const newPlayersI = groups[gi].players
+              .filter(p => p.bookingId !== pi.bookingId)
+              .concat(pj.members)
+            const newPlayersJ = groups[gj].players
+              .filter(p => p.bookingId !== pj.bookingId)
+              .concat(pi.members)
+
+            const newTotal = groupSpread(newPlayersI) + groupSpread(newPlayersJ)
+
+            if (newTotal < currentTotal) {
+              groups[gi].players = newPlayersI
+              groups[gj].players = newPlayersJ
+              improved = true // breaks all loops, restarts from top
+            }
+          }
+        }
+      }
+    }
+  }
 }

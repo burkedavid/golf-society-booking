@@ -36,6 +36,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Verify the session user exists in the database (catches DB mismatch after switching databases)
+    const sessionUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { id: true }
+    })
+
+    if (!sessionUser) {
+      return NextResponse.json({
+        error: 'Your session is invalid. Please log out and log back in.'
+      }, { status: 401 })
+    }
+
     const body = await request.json()
     // Security: Don't log sensitive booking data (names, meal choices, dietary requirements)
     // Only log generic info for debugging

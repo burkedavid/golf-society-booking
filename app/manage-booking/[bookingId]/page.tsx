@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { UserMenu } from '@/components/user-menu'
-import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Trash2, Save, CheckCircle, CreditCard, Copy } from 'lucide-react'
+import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Trash2, Save, CheckCircle, CreditCard, Copy, X } from 'lucide-react'
 import Link from 'next/link'
 import { useToast } from '@/components/ui/use-toast'
 import { formatDateUK } from '@/lib/utils'
@@ -171,6 +171,31 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
     setGuestSpecialRequests(newSpecialRequests)
     
     // Force form re-render
+    setFormKey(prev => prev + 1)
+  }
+
+  const handleRemoveGuest = (index: number) => {
+    setGuestNames(prev => prev.filter((_, i) => i !== index))
+    setGuestHandicaps(prev => prev.filter((_, i) => i !== index))
+    setGuestStarters(prev => prev.filter((_, i) => i !== index))
+    setGuestMainCourses(prev => prev.filter((_, i) => i !== index))
+    setGuestDesserts(prev => prev.filter((_, i) => i !== index))
+    setGuestSpecialRequests(prev => prev.filter((_, i) => i !== index))
+    setGuestCount(prev => prev - 1)
+    setFormKey(prev => prev + 1)
+  }
+
+  const handleAddGuest = () => {
+    const maxGuests = booking?.outing.maxGuests || 5
+    if (guestCount >= maxGuests) return
+    const defaultHandicap = booking?.outing.eventType === 'christmas_dinner' ? 0 : 28
+    setGuestNames(prev => [...prev, ''])
+    setGuestHandicaps(prev => [...prev, defaultHandicap])
+    setGuestStarters(prev => [...prev, ''])
+    setGuestMainCourses(prev => [...prev, ''])
+    setGuestDesserts(prev => [...prev, ''])
+    setGuestSpecialRequests(prev => [...prev, ''])
+    setGuestCount(prev => prev + 1)
     setFormKey(prev => prev + 1)
   }
 
@@ -477,63 +502,37 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
           <CardContent key={formKey} className="space-y-6 overflow-x-hidden">
             {/* Guest Count */}
             <div className="overflow-x-hidden">
-              <Label className="text-sm sm:text-base font-semibold mb-3 block">Number of Guests</Label>
               {booking.outing.guestsEnabled ? (
-                <div className="flex items-center justify-center sm:justify-start space-x-3 sm:space-x-4">
+                <div className="flex items-center justify-between">
+                  <Label className="text-sm sm:text-base font-semibold">Guests ({guestCount})</Label>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => handleGuestCountChange(Math.max(0, guestCount - 1))}
-                    className="w-10 h-10"
+                    onClick={handleAddGuest}
+                    disabled={guestCount >= (booking.outing.maxGuests || 5)}
+                    className="h-11 px-4 text-sm"
                   >
-                    <Minus className="w-4 h-4" />
-                  </Button>
-                  <span className="text-xl font-bold w-12 text-center">{guestCount}</span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleGuestCountChange(Math.min(booking.outing.maxGuests || 5, guestCount + 1))}
-                    className="w-10 h-10"
-                  >
-                    <Plus className="w-4 h-4" />
+                    <Plus className="w-4 h-4 mr-1.5" />
+                    Add Guest
                   </Button>
                 </div>
               ) : guestCount > 0 ? (
-                // Already have guests, can only remove
                 <div>
-                  <div className="flex items-center justify-center sm:justify-start space-x-3 sm:space-x-4 mb-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleGuestCountChange(Math.max(0, guestCount - 1))}
-                      className="w-10 h-10"
-                    >
-                      <Minus className="w-4 h-4" />
-                    </Button>
-                    <span className="text-xl font-bold w-12 text-center">{guestCount}</span>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled
-                      className="w-10 h-10 opacity-50"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </Button>
-                  </div>
+                  <Label className="text-sm sm:text-base font-semibold mb-2 block">Guests ({guestCount})</Label>
                   <p className="text-sm text-yellow-700 bg-yellow-50 p-2 rounded">
-                    Adding more guests is not currently available. You can only remove existing guests.
+                    Adding more guests is not currently available. You can remove existing guests using the X button on each card.
                   </p>
                 </div>
               ) : (
-                <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                  <p className="text-sm text-yellow-800">
-                    Guest bookings are not currently available for this event.
-                    You&apos;ll be notified when the admin enables guest bookings.
-                  </p>
+                <div>
+                  <Label className="text-sm sm:text-base font-semibold mb-3 block">Guests</Label>
+                  <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                    <p className="text-sm text-yellow-800">
+                      Guest bookings are not currently available for this event.
+                      You&apos;ll be notified when the admin enables guest bookings.
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
@@ -615,7 +614,21 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                 <div className="space-y-4">
                   {Array.from({ length: guestCount }, (_, i) => (
                     <div key={`guest-${i}-${guestCount}`} className="bg-blue-50 rounded-xl p-3 sm:p-4 lg:p-6 border border-blue-200 overflow-hidden">
-                      <h4 className="font-semibold text-base sm:text-lg mb-4 text-blue-800">Guest {i + 1}</h4>
+                      <div className="flex items-center justify-between mb-4">
+                        <h4 className="font-semibold text-base sm:text-lg text-blue-800">
+                          Guest {i + 1}{guestNames[i] ? ` — ${guestNames[i]}` : ''}
+                        </h4>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleRemoveGuest(i)}
+                          className="h-11 w-11 p-0 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-full flex-shrink-0"
+                          aria-label={`Remove ${guestNames[i] || `Guest ${i + 1}`}`}
+                        >
+                          <X className="h-5 w-5" />
+                        </Button>
+                      </div>
                       
                       <div className="space-y-4">
                         {/* Guest Name and Handicap */}

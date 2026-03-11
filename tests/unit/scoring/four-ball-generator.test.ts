@@ -210,8 +210,8 @@ describe('generateFourBallGroups', () => {
     }
     const avgSpread = allSpreads.reduce((a, b) => a + b, 0) / allSpreads.length
     // Fully random would give ~25+ average spread across 0-38 range
-    // With ±8 jitter on sorted placement, average should stay well under that
-    expect(avgSpread).toBeLessThan(25)
+    // With ±4 jitter + optimization pass, average spread should be tight
+    expect(avgSpread).toBeLessThan(15)
   })
 
   // ============================================
