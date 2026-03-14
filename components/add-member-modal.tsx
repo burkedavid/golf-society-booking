@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,13 +16,14 @@ import {
 } from '@/components/ui/dialog'
 import { UserPlus, Loader2, Mail, Phone, Trophy, Lock, User, Key, Copy, Check, MapPin, Building, Users } from 'lucide-react'
 import { useToast } from '@/components/ui/use-toast'
+import { useMobileDialog } from '@/hooks/use-mobile-dialog'
 
 interface AddMemberModalProps {
   onMemberAdded?: () => void
 }
 
 export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useMobileDialog()
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
@@ -98,30 +99,9 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
     }))
   }
 
-  // Track when user switches away from the app (e.g., to WhatsApp)
-  // to prevent the dialog from closing on mobile app-switch
-  const wasHiddenRef = useRef(false)
-
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        wasHiddenRef.current = true
-      } else {
-        // Clear the flag after a short delay to allow any pending
-        // close events triggered by the app-switch to be ignored
-        setTimeout(() => { wasHiddenRef.current = false }, 500)
-      }
-    }
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
-  }, [])
-
   const handleOpenChange = (open: boolean) => {
-    // Prevent dialog from closing when returning from another app on mobile
-    if (!open && wasHiddenRef.current) return
     setIsOpen(open)
     if (open) {
-      // Reset form when opening modal
       setFormData(getInitialFormData())
       setError('')
       setCopied(false)

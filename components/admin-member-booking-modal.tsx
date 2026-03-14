@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { useMobileDialog } from '@/hooks/use-mobile-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -31,12 +32,12 @@ interface AdminMemberBookingModalProps {
 
 export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps) {
   const router = useRouter()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useMobileDialog()
   const [loading, setLoading] = useState(false)
 
   // Form state
   const [selectedMember, setSelectedMember] = useState<Member | null>(null)
-  const [memberHandicap, setMemberHandicap] = useState<number | ''>('')
+  const [memberHandicap, setMemberHandicap] = useState<string>('')
   const [guests, setGuests] = useState<Guest[]>([])
   const [memberStarter, setMemberStarter] = useState('')
   const [memberMainCourse, setMemberMainCourse] = useState('')
@@ -60,7 +61,7 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
   // Update member handicap when member is selected
   useEffect(() => {
     if (selectedMember) {
-      setMemberHandicap(selectedMember.handicap)
+      setMemberHandicap(selectedMember.handicap.toString())
     }
   }, [selectedMember])
 
@@ -167,8 +168,8 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
       const bookingData = {
         userId: selectedMember!.id,
         outingId: outing.id,
-        memberHandicap: isGolfOuting ? memberHandicap : null,
-        guests: guests,
+        memberHandicap: isGolfOuting ? (parseFloat(memberHandicap) || 0) : null,
+        guests: guests.map(g => ({ ...g, handicap: parseFloat(String(g.handicap)) || 28 })),
         memberMeals: outing.mealOrderingEnabled ? {
           starter: memberStarter,
           mainCourse: memberMainCourse,
@@ -258,7 +259,7 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
                 max="54"
                 step="0.1"
                 value={memberHandicap}
-                onChange={(e) => setMemberHandicap(parseFloat(e.target.value) || '')}
+                onChange={(e) => setMemberHandicap(e.target.value)}
                 required
                 style={{ fontSize: '16px' }}
               />
@@ -318,8 +319,8 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
                           min="0"
                           max="54"
                           step="0.1"
-                          value={guest.handicap}
-                          onChange={(e) => handleGuestChange(index, 'handicap', parseFloat(e.target.value) || 28)}
+                          value={guest.handicap ?? ''}
+                          onChange={(e) => handleGuestChange(index, 'handicap', e.target.value)}
                           required
                           style={{ fontSize: '16px' }}
                         />

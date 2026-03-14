@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { useMobileDialog } from '@/hooks/use-mobile-dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -17,7 +18,7 @@ interface BookingEditModalProps {
 
 export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
   const router = useRouter()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useMobileDialog()
   const [loading, setLoading] = useState(false)
   
   // Parse existing data
@@ -26,7 +27,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
   const guestMeals = JSON.parse(booking.guestMeals || '[]')
   
   // Form state
-  const [memberHandicap, setMemberHandicap] = useState(booking.memberHandicap)
+  const [memberHandicap, setMemberHandicap] = useState(booking.memberHandicap?.toString() || '')
   const [guestData, setGuestData] = useState(guests)
   const [memberStarter, setMemberStarter] = useState(memberMeals.starter || '')
   const [memberMainCourse, setMemberMainCourse] = useState(memberMeals.mainCourse || '')
@@ -44,7 +45,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
       const latestMemberMeals = JSON.parse(booking.memberMeals || '{}')
       const latestGuestMeals = JSON.parse(booking.guestMeals || '[]')
 
-      setMemberHandicap(booking.memberHandicap)
+      setMemberHandicap(booking.memberHandicap?.toString() || '')
       setGuestData(latestGuests)
       setMemberStarter(latestMemberMeals.starter || '')
       setMemberMainCourse(latestMemberMeals.mainCourse || '')
@@ -93,8 +94,8 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          memberHandicap,
-          guests: guestData,
+          memberHandicap: parseFloat(memberHandicap) || 0,
+          guests: guestData.map((g: any) => ({ ...g, handicap: parseFloat(g.handicap) || 28 })),
           memberMeals: {
             starter: memberStarter,
             mainCourse: memberMainCourse,
@@ -162,7 +163,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
                   max="54"
                   step="0.1"
                   value={memberHandicap}
-                  onChange={(e) => setMemberHandicap(parseFloat(e.target.value) || 0)}
+                  onChange={(e) => setMemberHandicap(e.target.value)}
                   placeholder="Enter handicap"
                   className="w-full"
                   style={{ fontSize: '16px' }}
@@ -249,8 +250,8 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
                           min="0"
                           max="54"
                           step="0.1"
-                          value={guest.handicap || 28}
-                          onChange={(e) => handleGuestChange(index, 'handicap', parseFloat(e.target.value) || 28)}
+                          value={guest.handicap ?? ''}
+                          onChange={(e) => handleGuestChange(index, 'handicap', e.target.value)}
                           required
                           className="mt-1"
                           style={{ fontSize: '16px' }}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useMobileDialog } from '@/hooks/use-mobile-dialog'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -54,7 +55,7 @@ export function AdminCutsClient() {
   const [memberTotals, setMemberTotals] = useState<Record<string, number>>({})
 
   // Add Cut modal state
-  const [showAddModal, setShowAddModal] = useState(false)
+  const [showAddModal, setShowAddModal] = useMobileDialog()
   const [selectedMember, setSelectedMember] = useState<any>(null)
   const [cutAmount, setCutAmount] = useState(1)
   const [cutReason, setCutReason] = useState('')

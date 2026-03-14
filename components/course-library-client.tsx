@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useMobileDialog } from '@/hooks/use-mobile-dialog'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -79,14 +80,14 @@ export function CourseLibraryClient() {
   const [error, setError] = useState<string | null>(null)
 
   // Course modal state
-  const [courseModalOpen, setCourseModalOpen] = useState(false)
+  const [courseModalOpen, setCourseModalOpen] = useMobileDialog()
   const [editingCourse, setEditingCourse] = useState<Course | null>(null)
   const [courseName, setCourseName] = useState('')
   const [courseLocation, setCourseLocation] = useState('')
   const [savingCourse, setSavingCourse] = useState(false)
 
   // Tee modal state
-  const [teeModalOpen, setTeeModalOpen] = useState(false)
+  const [teeModalOpen, setTeeModalOpen] = useMobileDialog()
   const [editingTee, setEditingTee] = useState<Tee | null>(null)
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null)
   const [teeName, setTeeName] = useState('')

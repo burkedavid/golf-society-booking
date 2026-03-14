@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useMobileDialog } from '@/hooks/use-mobile-dialog'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -133,7 +134,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
   const [isGeneratingDraw, setIsGeneratingDraw] = useState(false)
   const [generateDrawOpen, setGenerateDrawOpen] = useState(false)
   const [manualDrawOpen, setManualDrawOpen] = useState(false)
-  const [editOpen, setEditOpen] = useState(false)
+  const [editOpen, setEditOpen] = useMobileDialog()
   const [isEditing, setIsEditing] = useState(false)
   const [editForm, setEditForm] = useState({
     name: initialCompetition.name,
