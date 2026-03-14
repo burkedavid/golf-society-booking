@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -33,7 +33,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
     name: '',
     email: '',
     phone: '',
-    handicap: 28,
+    handicap: '28',
     password: '',
     placeOfBirth: '',
     homeGolfClub: '',
@@ -55,6 +55,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
         },
         body: JSON.stringify({
           ...formData,
+          handicap: parseFloat(formData.handicap) || 28,
           phone: formData.phone || undefined,
           placeOfBirth: formData.placeOfBirth || undefined,
           homeGolfClub: formData.homeGolfClub || undefined,
@@ -97,7 +98,27 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
     }))
   }
 
+  // Track when user switches away from the app (e.g., to WhatsApp)
+  // to prevent the dialog from closing on mobile app-switch
+  const wasHiddenRef = useRef(false)
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        wasHiddenRef.current = true
+      } else {
+        // Clear the flag after a short delay to allow any pending
+        // close events triggered by the app-switch to be ignored
+        setTimeout(() => { wasHiddenRef.current = false }, 500)
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }, [])
+
   const handleOpenChange = (open: boolean) => {
+    // Prevent dialog from closing when returning from another app on mobile
+    if (!open && wasHiddenRef.current) return
     setIsOpen(open)
     if (open) {
       // Reset form when opening modal
@@ -240,7 +261,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
                   max="54"
                   step="0.1"
                   value={formData.handicap}
-                  onChange={(e) => handleInputChange('handicap', parseFloat(e.target.value) || 0)}
+                  onChange={(e) => handleInputChange('handicap', e.target.value)}
                   placeholder="e.g. 17.2"
                   required
                   className="mt-1"

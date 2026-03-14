@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -41,6 +41,26 @@ interface MemberEditModalProps {
 export function MemberEditModal({ member, onCutChange, onMemberUpdate }: MemberEditModalProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [activeTab, setActiveTab] = useState<'details' | 'cuts'>('details')
+
+  // Prevent dialog close on mobile app-switch
+  const wasHiddenRef = useRef(false)
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        wasHiddenRef.current = true
+      } else {
+        setTimeout(() => { wasHiddenRef.current = false }, 500)
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }, [])
+
+  const handleOpenChange = (open: boolean) => {
+    if (!open && wasHiddenRef.current) return
+    setIsOpen(open)
+  }
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
@@ -224,7 +244,7 @@ export function MemberEditModal({ member, onCutChange, onMemberUpdate }: MemberE
         <Edit className="w-4 h-4" />
       </Button>
 
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-xl font-semibold text-blue-600">Edit Member</DialogTitle>
