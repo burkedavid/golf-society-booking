@@ -896,7 +896,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                     <span>•</span>
                                   </>
                                 )}
-                                {booking.expectedGuests > 0 && guests.length === 0 && (
+                                {booking.expectedGuests > 0 && guests.length < booking.expectedGuests && (
                                   <>
                                     <span className="flex items-center text-amber-600">
                                       <Users className="w-3 h-3 mr-1" />
