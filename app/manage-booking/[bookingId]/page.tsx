@@ -74,7 +74,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
   // Form state
   const [guestCount, setGuestCount] = useState(0)
   const [guestNames, setGuestNames] = useState<string[]>([])
-  const [guestHandicaps, setGuestHandicaps] = useState<number[]>([])
+  const [guestHandicaps, setGuestHandicaps] = useState<string[]>([])
   const [guestStarters, setGuestStarters] = useState<string[]>([])
   const [guestMainCourses, setGuestMainCourses] = useState<string[]>([])
   const [guestDesserts, setGuestDesserts] = useState<string[]>([])
@@ -110,7 +110,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
         
         setGuestCount(guests.length)
         setGuestNames(guests.map((g: any) => g.name))
-        setGuestHandicaps(guests.map((g: any) => g.handicap))
+        setGuestHandicaps(guests.map((g: any) => String(g.handicap ?? 28)))
         setGuestStarters(guestMeals.map((g: any) => g.starter || ''))
         setGuestMainCourses(guestMeals.map((g: any) => g.mainCourse || ''))
         setGuestDesserts(guestMeals.map((g: any) => g.dessert || ''))
@@ -153,8 +153,8 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
     
     // Create properly sized arrays
     const newNames = Array.from({ length: count }, (_, i) => guestNames[i] || '')
-    const newHandicaps = Array.from({ length: count }, (_, i) => 
-      guestHandicaps[i] ?? (booking?.outing.eventType === 'christmas_dinner' ? 0 : 28)
+    const newHandicaps = Array.from({ length: count }, (_, i) =>
+      guestHandicaps[i] ?? String(booking?.outing.eventType === 'christmas_dinner' ? 0 : 28)
     )
     const newStarters = Array.from({ length: count }, (_, i) => guestStarters[i] || '')
     const newMainCourses = Array.from({ length: count }, (_, i) => guestMainCourses[i] || '')
@@ -195,7 +195,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
   const handleAddGuest = () => {
     const maxGuests = booking?.outing.maxGuests || 5
     if (guestCount >= maxGuests) return
-    const defaultHandicap = booking?.outing.eventType === 'christmas_dinner' ? 0 : 28
+    const defaultHandicap = booking?.outing.eventType === 'christmas_dinner' ? '0' : '28'
     setGuestNames(prev => [...prev, ''])
     setGuestHandicaps(prev => [...prev, defaultHandicap])
     setGuestStarters(prev => [...prev, ''])
@@ -212,7 +212,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
     setGuestNames(newNames)
   }
 
-  const handleGuestHandicapChange = (index: number, handicap: number) => {
+  const handleGuestHandicapChange = (index: number, handicap: string) => {
     const newHandicaps = [...guestHandicaps]
     newHandicaps[index] = handicap
     setGuestHandicaps(newHandicaps)
@@ -275,9 +275,10 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
     const requestData = {
       guestCount,
       guestNames: validGuestNames,
-      guestHandicaps: Array.from({ length: guestCount }, (_, i) => 
-        guestHandicaps[i] ?? (booking?.outing.eventType === 'christmas_dinner' ? 0 : 28)
-      ),
+      guestHandicaps: Array.from({ length: guestCount }, (_, i) => {
+        const defaultHc = booking?.outing.eventType === 'christmas_dinner' ? 0 : 28
+        return parseFloat(guestHandicaps[i]) || defaultHc
+      }),
       memberMeals: {
         starter: memberStarter || '',
         mainCourse: memberMainCourse || '',
@@ -728,8 +729,8 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                                 min="0"
                                 max="54"
                                 step="0.1"
-                                value={guestHandicaps[i] || 28}
-                                onChange={(e) => handleGuestHandicapChange(i, parseFloat(e.target.value) || 28)}
+                                value={guestHandicaps[i] ?? ''}
+                                onChange={(e) => handleGuestHandicapChange(i, e.target.value)}
                                 placeholder="e.g., 17.2"
                                 className="mt-1 h-12 text-base"
                                 style={{ fontSize: '16px' }}
