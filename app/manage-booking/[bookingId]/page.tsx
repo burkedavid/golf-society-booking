@@ -291,7 +291,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
         dessert: guestDesserts[i] || '',
         specialRequests: guestSpecialRequests[i] || ''
       })),
-      expectedGuests: !booking.outing.guestsEnabled ? expectedGuests : undefined,
+      expectedGuests: expectedGuests,
       totalCost: calculateTotal()
     }
 
@@ -549,19 +549,59 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
             {/* Guest Count */}
             <div className="overflow-x-hidden">
               {booking.outing.guestsEnabled ? (
-                <div className="flex items-center justify-between">
-                  <Label className="text-sm sm:text-base font-semibold">Guests ({guestCount})</Label>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={handleAddGuest}
-                    disabled={guestCount >= (booking.outing.maxGuests || 5)}
-                    className="h-11 px-4 text-sm"
-                  >
-                    <Plus className="w-4 h-4 mr-1.5" />
-                    Add Guest
-                  </Button>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Label className="text-sm sm:text-base font-semibold">Guests ({guestCount})</Label>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleAddGuest}
+                      disabled={guestCount >= (booking.outing.maxGuests || 5)}
+                      className="h-11 px-4 text-sm"
+                    >
+                      <Plus className="w-4 h-4 mr-1.5" />
+                      Add Guest
+                    </Button>
+                  </div>
+                  {booking.expectedGuests > 0 && (
+                    <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg space-y-2">
+                      <p className="text-sm text-amber-800">
+                        <AlertTriangle className="w-4 h-4 inline mr-1 -mt-0.5" />
+                        You indicated you&apos;d bring {booking.expectedGuests} guest{booking.expectedGuests !== 1 ? 's' : ''}.
+                        You currently have {guestCount} booked.
+                      </p>
+                      <div className="flex items-center gap-2">
+                        <Label className="text-sm text-amber-700">Update expected:</Label>
+                        <div className="flex items-center">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="h-8 w-8 rounded-full"
+                            onClick={() => setExpectedGuests(Math.max(0, expectedGuests - 1))}
+                            disabled={expectedGuests <= 0}
+                          >
+                            <Minus className="w-3 h-3" />
+                          </Button>
+                          <span className="w-8 text-center text-sm font-semibold">{expectedGuests}</span>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            className="h-8 w-8 rounded-full"
+                            onClick={() => setExpectedGuests(Math.min(5, expectedGuests + 1))}
+                            disabled={expectedGuests >= 5}
+                          >
+                            <Plus className="w-3 h-3" />
+                          </Button>
+                        </div>
+                      </div>
+                      <p className="text-[11px] text-amber-600">
+                        Set to 0 if you&apos;re no longer bringing guests.
+                      </p>
+                    </div>
+                  )}
                 </div>
               ) : guestCount > 0 ? (
                 <div>

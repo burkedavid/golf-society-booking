@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { getEventAnnouncementEmailContent } from '@/lib/event-announcement-email'
 import { getBookingReminderEmailContent } from '@/lib/booking-reminder-email'
+import { getGuestReminderEmailContent } from '@/lib/guest-reminder-email'
 import {
   getCompetitionAnnouncementEmailContent,
   getCompetitionReminderEmailContent,
@@ -101,6 +102,43 @@ export async function POST(request: NextRequest) {
         )
         return NextResponse.json({ subject, html })
       }
+    }
+
+    if (templateType === 'guest_remind') {
+      const outing = await prisma.outing.findUnique({
+        where: { id: entityId },
+        select: {
+          id: true,
+          name: true,
+          eventType: true,
+          date: true,
+          venue: true,
+          registrationDeadline: true,
+        },
+      })
+
+      if (!outing) {
+        return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
+      }
+
+      const { subject, html } = getGuestReminderEmailContent(
+        {
+          memberName: sampleName,
+          outing: {
+            id: outing.id,
+            name: outing.name,
+            eventType: outing.eventType,
+            date: outing.date,
+            venue: outing.venue,
+            registrationDeadline: outing.registrationDeadline,
+          },
+          expectedGuests: 2,
+          actualGuests: 0,
+          bookingId: 'sample',
+        },
+        overrides
+      )
+      return NextResponse.json({ subject, html })
     }
 
     if (templateType === 'competition_announce' || templateType === 'competition_remind' || templateType === 'competition_draw') {

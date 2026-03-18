@@ -36,7 +36,7 @@ interface EventRemindButtonProps {
   }
 }
 
-interface PreviewData {
+interface BookingPreviewData {
   outing: {
     id: string
     name: string
@@ -52,6 +52,19 @@ interface PreviewData {
   availableSpaces: number
 }
 
+interface GuestPreviewData {
+  outing: {
+    id: string
+    name: string
+    eventType: string
+    date: string
+    registrationDeadline: string | null
+  }
+  pendingCount: number
+  willReceiveCount: number
+  recipients: { name: string; expected: number; actual: number }[]
+}
+
 interface SendResult {
   sent: number
   failed: number
@@ -59,11 +72,15 @@ interface SendResult {
   isTest?: boolean
 }
 
+type ReminderType = 'booking' | 'guests'
+
 export function EventRemindButton({ outing }: EventRemindButtonProps) {
   const [isOpen, setIsOpen] = useState(false)
+  const [reminderType, setReminderType] = useState<ReminderType>('booking')
   const [isLoadingPreview, setIsLoadingPreview] = useState(false)
   const [isSending, setIsSending] = useState(false)
-  const [preview, setPreview] = useState<PreviewData | null>(null)
+  const [bookingPreview, setBookingPreview] = useState<BookingPreviewData | null>(null)
+  const [guestPreview, setGuestPreview] = useState<GuestPreviewData | null>(null)
   const [result, setResult] = useState<SendResult | null>(null)
   const [error, setError] = useState('')
   const [isTestMode, setIsTestMode] = useState(false)
@@ -83,21 +100,31 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
   }
   const colors = eventColors[outing.eventType] || eventColors.golf_outing
 
-  // Fetch preview when dialog opens
+  const preview = reminderType === 'booking' ? bookingPreview : guestPreview
+  const willReceiveCount = preview?.willReceiveCount ?? 0
+
+  // Fetch preview when dialog opens or reminder type changes
   useEffect(() => {
     if (isOpen && !result) {
       fetchPreview()
     }
-  }, [isOpen])
+  }, [isOpen, reminderType])
 
   const fetchPreview = async () => {
     setIsLoadingPreview(true)
     setError('')
     try {
-      const response = await fetch(`/api/admin/outings/${outing.id}/remind`)
+      const endpoint = reminderType === 'booking'
+        ? `/api/admin/outings/${outing.id}/remind`
+        : `/api/admin/outings/${outing.id}/remind-guests`
+      const response = await fetch(endpoint)
       if (response.ok) {
         const data = await response.json()
-        setPreview(data)
+        if (reminderType === 'booking') {
+          setBookingPreview(data)
+        } else {
+          setGuestPreview(data)
+        }
         if (data.emailPreview) {
           setPreviewHtml(data.emailPreview.html)
           setCustomSubject(data.emailPreview.subject)
@@ -116,11 +143,12 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
   const handleRequestPreview = async () => {
     setIsLoadingEmailPreview(true)
     try {
+      const templateType = reminderType === 'booking' ? 'event_remind' : 'guest_remind'
       const response = await fetch('/api/admin/email-preview', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          templateType: 'event_remind',
+          templateType,
           entityId: outing.id,
           customSubject: customSubject || undefined,
           customMessage: customMessage || undefined,
@@ -139,7 +167,10 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
     setError('')
 
     try {
-      const response = await fetch(`/api/admin/outings/${outing.id}/remind`, {
+      const endpoint = reminderType === 'booking'
+        ? `/api/admin/outings/${outing.id}/remind`
+        : `/api/admin/outings/${outing.id}/remind-guests`
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...(isTestMode ? { testEmail } : {}), customSubject: customSubject || undefined, customMessage: customMessage || undefined })
@@ -185,10 +216,21 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
     }
   }
 
+  const handleReminderTypeChange = (type: ReminderType) => {
+    if (type === reminderType) return
+    setReminderType(type)
+    setCustomSubject('')
+    setCustomMessage('')
+    setPreviewHtml(null)
+    setError('')
+  }
+
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open)
     if (!open) {
-      setPreview(null)
+      setReminderType('booking')
+      setBookingPreview(null)
+      setGuestPreview(null)
       setResult(null)
       setError('')
       setIsTestMode(false)
@@ -198,6 +240,8 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
       setPreviewHtml(null)
     }
   }
+
+  const dialogTitle = reminderType === 'booking' ? 'Send Booking Reminders' : 'Chase Guest Bookings'
 
   return (
     <TooltipProvider>
@@ -217,7 +261,7 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
             </AlertDialogTrigger>
           </TooltipTrigger>
           <TooltipContent side="bottom">
-            <p>Remind unbooked members</p>
+            <p>Send reminders to members</p>
           </TooltipContent>
         </Tooltip>
 
@@ -225,7 +269,7 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center text-xl">
               <Bell className="w-5 h-5 mr-2 text-amber-600" />
-              Send Booking Reminders
+              {dialogTitle}
             </AlertDialogTitle>
             <AlertDialogDescription asChild>
               <div className="space-y-4 pt-2 text-sm text-muted-foreground">
@@ -256,6 +300,32 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
                 ) : (
                   // Preview state
                   <>
+                    {/* Reminder Type Toggle */}
+                    <div className="flex rounded-lg border border-gray-200 overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => handleReminderTypeChange('booking')}
+                        className={`flex-1 px-3 py-2 text-sm font-medium transition-colors ${
+                          reminderType === 'booking'
+                            ? 'bg-amber-600 text-white'
+                            : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
+                        }`}
+                      >
+                        Outing Reminder
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleReminderTypeChange('guests')}
+                        className={`flex-1 px-3 py-2 text-sm font-medium transition-colors border-l border-gray-200 ${
+                          reminderType === 'guests'
+                            ? 'bg-amber-600 text-white'
+                            : 'bg-gray-50 text-gray-600 hover:bg-gray-100'
+                        }`}
+                      >
+                        Guest Chase-Up
+                      </button>
+                    </div>
+
                     {/* Event Summary */}
                     <div className={`${colors.bg} ${colors.border} border rounded-lg p-4`}>
                       <div className="font-semibold text-gray-900 mb-2">{outing.name}</div>
@@ -289,7 +359,7 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
                         <Loader2 className="w-5 h-5 animate-spin text-gray-400 mr-2" />
                         <span className="text-gray-500">Loading preview...</span>
                       </div>
-                    ) : preview ? (
+                    ) : reminderType === 'booking' && bookingPreview ? (
                       <div className="space-y-3">
                         <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-2">
                           <div className="flex justify-between items-center">
@@ -297,36 +367,36 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
                               <Users className="w-4 h-4" />
                               Total members:
                             </span>
-                            <span className="font-semibold text-gray-900">{preview.totalMembers}</span>
+                            <span className="font-semibold text-gray-900">{bookingPreview.totalMembers}</span>
                           </div>
                           <div className="flex justify-between items-center">
                             <span className="text-gray-600 flex items-center gap-2">
                               <UserCheck className="w-4 h-4 text-green-600" />
                               Already booked:
                             </span>
-                            <span className="font-semibold text-green-600">{preview.bookedCount}</span>
+                            <span className="font-semibold text-green-600">{bookingPreview.bookedCount}</span>
                           </div>
                           <div className="flex justify-between items-center">
                             <span className="text-gray-600 flex items-center gap-2">
                               <UserX className="w-4 h-4 text-amber-600" />
                               Not yet booked:
                             </span>
-                            <span className="font-semibold text-amber-600">{preview.unbookedCount}</span>
+                            <span className="font-semibold text-amber-600">{bookingPreview.unbookedCount}</span>
                           </div>
-                          {preview.availableSpaces > 0 && (
+                          {bookingPreview.availableSpaces > 0 && (
                             <div className="flex justify-between items-center pt-1 border-t border-gray-200">
                               <span className="text-gray-600 text-xs">Spaces available:</span>
-                              <span className="font-semibold text-gray-500 text-xs">{preview.availableSpaces}</span>
+                              <span className="font-semibold text-gray-500 text-xs">{bookingPreview.availableSpaces}</span>
                             </div>
                           )}
                         </div>
 
-                        {preview.alreadyRemindedCount > 0 && (
+                        {bookingPreview.alreadyRemindedCount > 0 && (
                           <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-2">
                             <div className="flex items-start gap-2">
                               <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5" />
                               <p className="text-amber-700 text-sm">
-                                {preview.alreadyRemindedCount} unbooked member{preview.alreadyRemindedCount !== 1 ? 's have' : ' has'} already been reminded and will be skipped.
+                                {bookingPreview.alreadyRemindedCount} unbooked member{bookingPreview.alreadyRemindedCount !== 1 ? 's have' : ' has'} already been reminded and will be skipped.
                               </p>
                             </div>
                             <Button
@@ -353,9 +423,37 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
 
                         <div className="rounded-lg p-4 text-center bg-amber-50 border-amber-200 border">
                           <p className="text-gray-600 text-sm mb-1">Will receive reminder:</p>
-                          <p className="text-3xl font-bold text-amber-600">{preview.willReceiveCount}</p>
-                          <p className="text-gray-500 text-xs mt-1">unbooked member{preview.willReceiveCount !== 1 ? 's' : ''}</p>
+                          <p className="text-3xl font-bold text-amber-600">{bookingPreview.willReceiveCount}</p>
+                          <p className="text-gray-500 text-xs mt-1">unbooked member{bookingPreview.willReceiveCount !== 1 ? 's' : ''}</p>
                         </div>
+                      </div>
+                    ) : reminderType === 'guests' && guestPreview ? (
+                      <div className="space-y-3">
+                        <div className="rounded-lg p-4 text-center bg-amber-50 border-amber-200 border">
+                          <p className="text-gray-600 text-sm mb-1">Members with pending guests:</p>
+                          <p className="text-3xl font-bold text-amber-600">{guestPreview.pendingCount}</p>
+                          <p className="text-gray-500 text-xs mt-1">
+                            {guestPreview.pendingCount === 1
+                              ? 'member expected guests but hasn\'t booked them all'
+                              : 'members expected guests but haven\'t booked them all'}
+                          </p>
+                        </div>
+
+                        {guestPreview.recipients.length > 0 && (
+                          <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 max-h-40 overflow-y-auto">
+                            <p className="text-xs font-medium text-gray-500 mb-2 uppercase tracking-wide">Recipients</p>
+                            <div className="space-y-1.5">
+                              {guestPreview.recipients.map((r, i) => (
+                                <div key={i} className="flex justify-between items-center text-sm">
+                                  <span className="text-gray-700">{r.name}</span>
+                                  <span className="text-amber-600 text-xs font-medium">
+                                    {r.actual}/{r.expected} booked
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     ) : null}
 
@@ -422,7 +520,7 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
                 disabled={
                   isSending ||
                   isLoadingPreview ||
-                  (isTestMode ? !testEmail || !testEmail.includes('@') : (!preview || preview.willReceiveCount === 0))
+                  (isTestMode ? !testEmail || !testEmail.includes('@') : willReceiveCount === 0)
                 }
                 className={isTestMode ? "bg-purple-600 hover:bg-purple-700 text-white" : "bg-amber-600 hover:bg-amber-700 text-white"}
               >
@@ -436,10 +534,15 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
                     <FlaskConical className="w-4 h-4 mr-2" />
                     Send Test Reminder
                   </>
+                ) : reminderType === 'guests' ? (
+                  <>
+                    <Send className="w-4 h-4 mr-2" />
+                    Remind {willReceiveCount} Member{willReceiveCount !== 1 ? 's' : ''} About Guests
+                  </>
                 ) : (
                   <>
                     <Send className="w-4 h-4 mr-2" />
-                    Remind {preview?.willReceiveCount || 0} Member{preview?.willReceiveCount !== 1 ? 's' : ''}
+                    Remind {willReceiveCount} Member{willReceiveCount !== 1 ? 's' : ''}
                   </>
                 )}
               </Button>
