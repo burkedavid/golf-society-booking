@@ -109,6 +109,7 @@ interface AdminBookingPageClientProps {
 export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) {
   const router = useRouter()
   const [paymentFilter, setPaymentFilter] = useState<string>('all')
+  const [guestFilter, setGuestFilter] = useState<string>('all')
   const [expandedBookings, setExpandedBookings] = useState<Set<string>>(new Set())
   const [updatingPayment, setUpdatingPayment] = useState<string | null>(null)
   const [sendingReminder, setSendingReminder] = useState<string | null>(null)
@@ -134,12 +135,29 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
 
   const availableSpaces = outing.capacity - totalPeople
 
-  // Filter bookings based on payment status
+  // Calculate total actual guests across all bookings
+  const totalGuests = useMemo(() => {
+    return outing.bookings.reduce((sum: number, booking: any) => {
+      const guests = JSON.parse(booking.guests || '[]')
+      return sum + guests.length
+    }, 0)
+  }, [outing.bookings])
+
+  // Filter bookings based on payment status and guest filter
   const filteredBookings = useMemo(() => {
-    return outing.bookings.filter(booking => {
-      return paymentFilter === 'all' || booking.paymentStatus === paymentFilter
+    return outing.bookings.filter((booking: any) => {
+      if (paymentFilter !== 'all' && booking.paymentStatus !== paymentFilter) return false
+
+      if (guestFilter !== 'all') {
+        const guests = JSON.parse(booking.guests || '[]')
+        if (guestFilter === 'with-guests' && guests.length === 0) return false
+        if (guestFilter === 'no-guests' && guests.length > 0) return false
+        if (guestFilter === 'pending-guests' && !(booking.expectedGuests > 0 && guests.length < booking.expectedGuests)) return false
+      }
+
+      return true
     })
-  }, [outing.bookings, paymentFilter])
+  }, [outing.bookings, paymentFilter, guestFilter])
 
   // Calculate total people in filtered bookings (members + guests)
   const filteredTotalPeople = useMemo(() => {
@@ -152,10 +170,11 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
   // Clear all filters
   const clearFilters = () => {
     setPaymentFilter('all')
+    setGuestFilter('all')
   }
 
   // Check if any filters are active
-  const hasActiveFilters = paymentFilter !== 'all'
+  const hasActiveFilters = paymentFilter !== 'all' || guestFilter !== 'all'
 
   // Toggle booking expansion
   const toggleBooking = (bookingId: string) => {
@@ -332,37 +351,42 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
               <span className="font-semibold text-blue-800 text-xs sm:text-sm">Venue:</span>
               <div className="text-sm sm:text-lg font-bold text-gray-900">{outing.venue}</div>
             </div>
-            <div className="flex flex-wrap lg:flex-nowrap gap-2 sm:gap-3">
-              <div className="bg-green-50 rounded-lg p-2 sm:p-4 flex-shrink-0">
-                <span className="font-semibold text-green-800 text-xs sm:text-sm">Date:</span>
-                <div className="text-sm sm:text-lg font-bold text-gray-900 whitespace-nowrap">
-                  <span className="sm:hidden">{formatDateShort(new Date(outing.date))}</span>
-                  <span className="hidden sm:inline">{formatDateUK(new Date(outing.date))}</span>
-                </div>
-              </div>
-              <div className="bg-purple-50 rounded-lg p-2 sm:p-4 flex-shrink-0">
-                <span className="font-semibold text-purple-800 text-xs sm:text-sm">Capacity:</span>
-                <div className="text-sm sm:text-lg font-bold text-gray-900">{totalPeople}/{outing.capacity}</div>
-              </div>
-              <div className="bg-yellow-50 rounded-lg p-2 sm:p-4 flex-shrink-0">
-                <span className="font-semibold text-yellow-800 text-xs sm:text-sm">Available:</span>
-                <div className={`text-sm sm:text-lg font-bold ${availableSpaces > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                  {availableSpaces}
-                </div>
-              </div>
-              {(() => {
-                const totalExpectedGuests = outing.bookings.reduce((sum: number, b: any) => sum + (b.expectedGuests || 0), 0)
-                if (totalExpectedGuests > 0) {
-                  return (
-                    <div className="bg-amber-50 rounded-lg p-2 sm:p-4 flex-shrink-0">
-                      <span className="font-semibold text-amber-800 text-xs sm:text-sm">Potential guests:</span>
+            {(() => {
+              const totalExpectedGuests = outing.bookings.reduce((sum: number, b: any) => sum + (b.expectedGuests || 0), 0)
+              const showPotential = totalExpectedGuests > 0
+              const colCount = showPotential ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
+              return (
+                <div className={`grid grid-cols-2 ${colCount} gap-2 sm:gap-3`}>
+                  <div className="bg-green-50 rounded-lg p-2 sm:p-4">
+                    <span className="font-semibold text-green-800 text-xs sm:text-sm">Date:</span>
+                    <div className="text-sm sm:text-lg font-bold text-gray-900 whitespace-nowrap">
+                      <span className="sm:hidden">{formatDateShort(new Date(outing.date))}</span>
+                      <span className="hidden sm:inline">{formatDateUK(new Date(outing.date))}</span>
+                    </div>
+                  </div>
+                  <div className="bg-purple-50 rounded-lg p-2 sm:p-4">
+                    <span className="font-semibold text-purple-800 text-xs sm:text-sm">Capacity:</span>
+                    <div className="text-sm sm:text-lg font-bold text-gray-900">{totalPeople}/{outing.capacity}</div>
+                  </div>
+                  <div className="bg-yellow-50 rounded-lg p-2 sm:p-4">
+                    <span className="font-semibold text-yellow-800 text-xs sm:text-sm">Available:</span>
+                    <div className={`text-sm sm:text-lg font-bold ${availableSpaces > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                      {availableSpaces}
+                    </div>
+                  </div>
+                  <div className="bg-blue-50 rounded-lg p-2 sm:p-4">
+                    <span className="font-semibold text-blue-800 text-xs sm:text-sm">Guests:</span>
+                    <div className="text-sm sm:text-lg font-bold text-gray-900">{totalGuests}</div>
+                  </div>
+                  {showPotential && (
+                    <div className="bg-amber-50 rounded-lg p-2 sm:p-4">
+                      <span className="font-semibold text-amber-800 text-xs sm:text-sm">Potential:</span>
                       <div className="text-sm sm:text-lg font-bold text-amber-700">~{totalExpectedGuests}</div>
                     </div>
-                  )
-                }
-                return null
-              })()}
-            </div>
+                  )}
+                </div>
+              )
+            })()}
           </CardContent>
         </Card>
 
@@ -754,6 +778,21 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                         <SelectItem value="paid">Paid</SelectItem>
                         <SelectItem value="comp">Comp</SelectItem>
                         <SelectItem value="refunded">Refunded</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Guest Filter - Compact */}
+                  <div className="min-w-0 sm:min-w-[160px]">
+                    <Select value={guestFilter} onValueChange={setGuestFilter}>
+                      <SelectTrigger className="bg-white/20 border-blue-400 text-white h-9 text-sm">
+                        <SelectValue placeholder="All bookings" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All bookings</SelectItem>
+                        <SelectItem value="with-guests">Has guests</SelectItem>
+                        <SelectItem value="no-guests">No guests</SelectItem>
+                        <SelectItem value="pending-guests">Expected but not booked</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
