@@ -1276,27 +1276,54 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                     hasEdits ? 'border-yellow-400 bg-yellow-50' : 'border-gray-200 bg-white'
                   }`}
                 >
-                  {/* Top row: Avatar, Name, Score input, Expand */}
-                  <div className="flex items-center gap-2">
-                    <ProfileAvatar
-                      user={{ name: player.name, profileImageUrl: player.profileImageUrl }}
-                      size="sm"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-medium text-gray-900 truncate">{player.name}</span>
-                        {player.isGuest && (
-                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Guest</Badge>
-                        )}
+                  {/* Top section: Name row then score controls */}
+                  <div className="space-y-2">
+                    {/* Name row - full width */}
+                    <div className="flex items-center gap-2">
+                      <ProfileAvatar
+                        user={{ name: player.name, profileImageUrl: player.profileImageUrl }}
+                        size="sm"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-medium text-gray-900">{player.name}</span>
+                          {player.isGuest && (
+                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Guest</Badge>
+                          )}
+                          {player.score?.enteredByMember && (
+                            player.score?.isVerified ? (
+                              <Badge
+                                variant="default"
+                                className="text-[10px] px-1.5 py-0.5 bg-green-600 cursor-pointer hover:bg-green-700"
+                                onClick={() => player.score?.id && verifyScore(player.score.id, false)}
+                                title="Click to remove verification"
+                              >
+                                <CheckCircle className="w-2.5 h-2.5 mr-0.5" />
+                                Verified
+                              </Badge>
+                            ) : player.score?.isSubmitted ? (
+                              <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 border-green-500 text-green-700 bg-green-50">
+                                <CheckCircle className="w-2.5 h-2.5 mr-0.5" />
+                                Submitted
+                              </Badge>
+                            ) : (
+                              <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 border-yellow-500 text-yellow-700 bg-yellow-50">
+                                <Clock className="w-2.5 h-2.5 mr-0.5" />
+                                Member Entry
+                              </Badge>
+                            )
+                          )}
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                        {/* Show handicap with cut if applicable, and playing handicap if course is set up */}
+                    </div>
+
+                    {/* Score controls row - handicap info + inputs */}
+                    <div className="flex items-center justify-between pl-10">
+                      {/* Handicap info */}
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         {player.handicap != null && (() => {
-                          // Calculate cut-adjusted handicap (cut only applies if it existed BEFORE this outing)
                           const effectiveCut = player.handicapCut && !player.cutFromThisOuting ? player.handicapCut : 0
                           const cutAdjustedHandicap = player.handicap - effectiveCut
-
-                          // Calculate playing handicap using shared WHS function
                           const tee = courseSetup?.tee
                           const playingHandicap = tee?.slopeRating && tee?.courseRating != null && tee?.par != null
                             ? calculatePlayingHandicap(cutAdjustedHandicap, tee.courseRating, tee.slopeRating, tee.par)
@@ -1315,89 +1342,62 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                                 )}
                               </span>
                               {playingHandicap != null && (
-                                <span className="text-xs text-green-700" title={`Playing handicap (WHS formula)`}>
+                                <span className="text-xs text-green-700" title="Playing handicap (WHS formula)">
                                   Play: <span className="font-medium">{playingHandicap}</span>
                                 </span>
                               )}
                             </>
                           )
                         })()}
-                        {/* Show stored playing handicap if no course setup but score has one */}
                         {player.handicap != null && !courseSetup?.tee?.slopeRating && player.score?.playingHandicap != null && (
                           <span className="text-xs text-green-700" title="Playing handicap used on the day">
                             Play: <span className="font-medium">{player.score.playingHandicap}</span>
                           </span>
                         )}
-                        {player.score?.enteredByMember && (
-                          player.score?.isVerified ? (
-                            <Badge
-                              variant="default"
-                              className="text-[10px] px-1.5 py-0.5 bg-green-600 cursor-pointer hover:bg-green-700"
-                              onClick={() => player.score?.id && verifyScore(player.score.id, false)}
-                              title="Click to remove verification"
-                            >
-                              <CheckCircle className="w-2.5 h-2.5 mr-0.5" />
-                              Verified
-                            </Badge>
-                          ) : player.score?.isSubmitted ? (
-                            <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 border-green-500 text-green-700 bg-green-50">
-                              <CheckCircle className="w-2.5 h-2.5 mr-0.5" />
-                              Submitted
-                            </Badge>
-                          ) : (
-                            <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 border-yellow-500 text-yellow-700 bg-yellow-50">
-                              <Clock className="w-2.5 h-2.5 mr-0.5" />
-                              Member Entry
-                            </Badge>
-                          )
-                        )}
                       </div>
-                    </div>
 
-                    {/* Score Entry - always visible */}
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      {/* DNS Checkbox */}
-                      <label className="flex items-center gap-1 text-xs text-gray-600 cursor-pointer" title="Did Not Start">
-                        <input
-                          type="checkbox"
-                          checked={!!didNotPlay}
-                          onChange={(e) => handleScoreChange(player.id, 'didNotPlay', e.target.checked)}
-                          className="rounded w-3.5 h-3.5"
+                      {/* Score inputs */}
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
+                        <label className="flex items-center gap-1 text-xs text-gray-600 cursor-pointer" title="Did Not Start">
+                          <input
+                            type="checkbox"
+                            checked={!!didNotPlay}
+                            onChange={(e) => handleScoreChange(player.id, 'didNotPlay', e.target.checked)}
+                            className="rounded w-3.5 h-3.5"
+                          />
+                          <span>DNS</span>
+                        </label>
+
+                        <Input
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={54}
+                          value={totalPoints ?? ''}
+                          onChange={(e) => handleScoreChange(
+                            player.id,
+                            'totalPoints',
+                            e.target.value ? parseInt(e.target.value) : null
+                          )}
+                          disabled={!!didNotPlay}
+                          className="w-16 h-8 px-2 py-1 text-center"
+                          style={{ fontSize: '16px' }}
+                          placeholder="Pts"
                         />
-                        <span>DNS</span>
-                      </label>
 
-                      {/* Total Points */}
-                      <Input
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        max={54}
-                        value={totalPoints ?? ''}
-                        onChange={(e) => handleScoreChange(
-                          player.id,
-                          'totalPoints',
-                          e.target.value ? parseInt(e.target.value) : null
-                        )}
-                        disabled={!!didNotPlay}
-                        className="w-16 h-8 px-2 py-1 text-center"
-                        style={{ fontSize: '16px' }}
-                        placeholder="Pts"
-                      />
-
-                      {/* Expand for countback */}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0"
-                        onClick={() => togglePlayer(player.id)}
-                      >
-                        {isExpanded ? (
-                          <ChevronUp className="w-4 h-4" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4" />
-                        )}
-                      </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-8 w-8 p-0"
+                          onClick={() => togglePlayer(player.id)}
+                        >
+                          {isExpanded ? (
+                            <ChevronUp className="w-4 h-4" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4" />
+                          )}
+                        </Button>
+                      </div>
                     </div>
                   </div>
 
