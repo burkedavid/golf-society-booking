@@ -410,11 +410,13 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
           </div>
 
           {/* Expected Guests (planning) */}
-          {!outing.guestsEnabled && (
+          {(!outing.guestsEnabled || expectedGuests > 0) && (
             <div className="border rounded-lg p-3 sm:p-6 bg-amber-50 border-amber-200">
-              <h3 className="font-semibold text-amber-900 mb-2 text-sm sm:text-base">Expected Guests (Planning Only)</h3>
+              <h3 className="font-semibold text-amber-900 mb-2 text-sm sm:text-base">Expected Guests</h3>
               <p className="text-xs text-amber-700 mb-3">
-                Guest bookings are disabled. This is the member's indicative guest count for capacity planning.
+                {outing.guestsEnabled
+                  ? 'Member indicated expected guests. Adjust or set to 0 if plans changed.'
+                  : 'Guest bookings are disabled. This is the member\'s indicative guest count for capacity planning.'}
               </p>
               <div className="flex items-center gap-3">
                 <Label className="text-sm font-medium text-gray-700">Expected guests</Label>

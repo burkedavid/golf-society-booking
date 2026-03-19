@@ -6,7 +6,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { CalendarDays, Users, Clock, MapPin, PoundSterling, TreePine, UserCheck, History, ChevronDown, Settings, Trophy, Copy, CheckCircle } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
-import { calculatePlayingHandicap } from '@/lib/stableford'
+import { calculatePlayingHandicap, calculateCourseHandicap } from '@/lib/stableford'
 
 const DashboardLeaderboardCard = lazy(() =>
   import('@/components/dashboard-leaderboard-card').then(mod => ({ default: mod.DashboardLeaderboardCard }))
@@ -368,40 +368,73 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                     </div>
 
                     {/* Golf Info Card - standalone above booking details */}
-                    {booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap && booking.outing.courseSetup && (
-                      <div className="bg-blue-50 border border-blue-200 rounded-lg p-2.5 sm:p-4">
-                        <p className="text-xs sm:text-sm text-blue-600 mb-1.5 sm:mb-2">
-                          ⛳ {booking.outing.courseSetup.tee.course?.name || booking.outing.venue} • {booking.outing.courseSetup.tee.name} Tee
-                        </p>
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1">
-                            <span className="text-xs sm:text-sm text-gray-600">HI:</span>
-                            <span className="text-sm sm:text-base font-semibold">
-                              {(session.user.handicap - session.user.handicapCut).toFixed(1)}
-                            </span>
-                            {session.user.handicapCut > 0 && (
-                              <span className="inline-flex items-center gap-0.5 text-amber-600">
-                                <Trophy className="w-3 h-3" />
-                                <span className="text-[10px] font-semibold">&darr;{session.user.handicapCut}</span>
+                    {booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap && (
+                      booking.outing.courseSetup ? (
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-2.5 sm:p-4">
+                          <p className="text-xs sm:text-sm text-blue-600 mb-1.5 sm:mb-2">
+                            ⛳ {booking.outing.courseSetup.tee.course?.name || booking.outing.venue} • {booking.outing.courseSetup.tee.name} Tee
+                          </p>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3">
+                              <div className="text-center">
+                                <span className="text-[10px] text-gray-500 font-medium block">HI</span>
+                                <div className="flex items-center justify-center gap-0.5 mt-0.5">
+                                  <span className="text-sm font-semibold text-gray-600">
+                                    {(session.user.handicap - session.user.handicapCut).toFixed(1)}
+                                  </span>
+                                  {session.user.handicapCut > 0 && (
+                                    <span className="inline-flex items-center gap-0.5 text-amber-600">
+                                      <Trophy className="w-2.5 h-2.5" />
+                                      <span className="text-[9px] font-semibold">&darr;{session.user.handicapCut}</span>
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="text-center">
+                                <span className="text-[10px] text-gray-500 font-medium block">CH</span>
+                                <span className="text-sm font-semibold text-green-700 mt-0.5 block">
+                                  {calculateCourseHandicap(
+                                    session.user.handicap - session.user.handicapCut,
+                                    booking.outing.courseSetup.tee.slopeRating
+                                  )}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="text-center">
+                              <span className="text-[10px] text-gray-500 font-medium block">PH</span>
+                              <span className="text-3xl sm:text-4xl font-bold text-blue-700 block leading-tight">
+                                {calculatePlayingHandicap(
+                                  session.user.handicap - session.user.handicapCut,
+                                  booking.outing.courseSetup.tee.courseRating,
+                                  booking.outing.courseSetup.tee.slopeRating,
+                                  booking.outing.courseSetup.tee.par
+                                )}
                               </span>
-                            )}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-1.5">
-                            <span className="text-xs sm:text-sm text-gray-600">PH:</span>
-                            <span className="text-2xl sm:text-3xl font-bold text-blue-700">
-                              {calculatePlayingHandicap(
-                                session.user.handicap - session.user.handicapCut,
-                                booking.outing.courseSetup.tee.courseRating || booking.outing.courseSetup.tee.par,
-                                booking.outing.courseSetup.tee.slopeRating || 113,
-                                booking.outing.courseSetup.tee.par
+                          <p className="text-[10px] sm:text-xs text-gray-400 mt-1">
+                            Par {booking.outing.courseSetup.tee.par} • SR {booking.outing.courseSetup.tee.slopeRating} • CR {booking.outing.courseSetup.tee.courseRating}
+                          </p>
+                        </div>
+                      ) : (
+                        <div className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 sm:p-4">
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1">
+                              <span className="text-xs sm:text-sm text-gray-600">HI:</span>
+                              <span className="text-sm sm:text-base font-semibold">
+                                {(session.user.handicap - session.user.handicapCut).toFixed(1)}
+                              </span>
+                              {session.user.handicapCut > 0 && (
+                                <span className="inline-flex items-center gap-0.5 text-amber-600">
+                                  <Trophy className="w-3 h-3" />
+                                  <span className="text-[10px] font-semibold">&darr;{session.user.handicapCut}</span>
+                                </span>
                               )}
-                            </span>
+                            </div>
+                            <span className="text-[10px] sm:text-xs text-gray-400 italic">CH &amp; PH available once course is set</span>
                           </div>
                         </div>
-                        <p className="text-[10px] sm:text-xs text-gray-400 mt-1">
-                          Par {booking.outing.courseSetup.tee.par} • SR {booking.outing.courseSetup.tee.slopeRating || 113} • CR {booking.outing.courseSetup.tee.courseRating || booking.outing.courseSetup.tee.par}
-                        </p>
-                      </div>
+                      )
                     )}
 
                     {/* Booking Details */}

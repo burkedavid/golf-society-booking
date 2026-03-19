@@ -113,6 +113,25 @@ export function calculateStablefordPoints(
 }
 
 /**
+ * Calculate a player's Course Handicap using the WHS formula.
+ * Course Handicap = Handicap Index × (Slope Rating / 113)
+ * This is the number of strokes received on a specific course before the CR-Par adjustment.
+ *
+ * @param handicapIndex - Player's official handicap index
+ * @param slopeRating - Slope rating (null for Quick Setup mode)
+ * @returns Course handicap (rounded to nearest whole number)
+ */
+export function calculateCourseHandicap(
+  handicapIndex: number,
+  slopeRating: number | null
+): number {
+  if (slopeRating === null) {
+    return Math.round(handicapIndex)
+  }
+  return Math.round(handicapIndex * (slopeRating / 113))
+}
+
+/**
  * Calculate playing handicap from handicap index using WHS formula.
  *
  * Formula: Playing Handicap = Handicap Index × (Slope Rating ÷ 113) + (Course Rating - Par)

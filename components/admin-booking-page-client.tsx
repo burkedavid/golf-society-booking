@@ -17,7 +17,7 @@ import { FourBallsTab } from '@/components/four-balls-tab'
 import { Home, Users, UsersRound, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail, FileText, FileSpreadsheet } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK, formatDateShort } from '@/lib/utils'
-import { calculatePlayingHandicap } from '@/lib/stableford'
+import { calculatePlayingHandicap, calculateCourseHandicap } from '@/lib/stableford'
 import { useRouter } from 'next/navigation'
 
 // Lazy load heavy PDF/Excel libraries (~250KB combined) - only loaded when needed
@@ -891,19 +891,21 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-3">
                               <h3 className="font-semibold text-gray-900 text-sm sm:text-base truncate">{booking.user.name}</h3>
-                              <div className="flex items-center space-x-2 text-xs text-gray-500 flex-wrap">
-                                <span>#{booking.user.memberNumber}</span>
+                              <div className="flex items-center space-x-1.5 text-xs text-gray-500 flex-wrap">
                                 {(() => {
                                   const cutAdjusted = booking.user.handicap - booking.user.handicapCut
                                   const cs = outing.courseSetup
+                                  const courseHcap = cs
+                                    ? calculateCourseHandicap(cutAdjusted, cs.slopeRating)
+                                    : null
                                   const playingHcap = cs
-                                    ? calculatePlayingHandicap(cutAdjusted, cs.courseRating || cs.par, cs.slopeRating || 113, cs.par)
+                                    ? calculatePlayingHandicap(cutAdjusted, cs.courseRating, cs.slopeRating, cs.par)
                                     : null
                                   return (
                                     <>
                                       {booking.user.handicapCut > 0 ? (
                                         <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded border border-amber-200">
-                                          <span>H: {cutAdjusted.toFixed(1)}</span>
+                                          <span>HI: {cutAdjusted.toFixed(1)}</span>
                                           <span className="inline-flex items-center gap-0.5 font-medium">
                                             <Trophy className="w-3 h-3" />
                                             <span>↓{booking.user.handicapCut}</span>
@@ -911,9 +913,18 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                         </span>
                                       ) : (
                                         <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded">
-                                          H: {booking.user.handicap}
+                                          HI: {booking.user.handicap}
                                         </span>
                                       )}
+                                      {courseHcap !== null ? (
+                                        <span className="bg-green-100 text-green-700 px-1.5 py-0.5 rounded border border-green-200 font-medium">
+                                          CH: {courseHcap}
+                                        </span>
+                                      ) : outing.eventType === 'golf_outing' ? (
+                                        <span className="bg-gray-50 text-gray-400 px-1.5 py-0.5 rounded border border-gray-200 italic">
+                                          CH/PH: awaiting course
+                                        </span>
+                                      ) : null}
                                       {playingHcap !== null && (
                                         <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-medium">
                                           PH: {playingHcap}
@@ -1156,12 +1167,17 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-1 space-y-1 sm:space-y-0">
                                           <span className="font-medium">{guest.name}</span>
                                           {outing.eventType === 'golf_outing' && guest.handicap !== null && (
-                                            <span className="flex items-center gap-1.5">
-                                              <span className="text-gray-500">H: {guest.handicap}</span>
+                                            <span className="flex items-center gap-1.5 flex-wrap">
+                                              <span className="text-gray-500">HI: {guest.handicap}</span>
                                               {outing.courseSetup && (
-                                                <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-medium text-xs">
-                                                  PH: {calculatePlayingHandicap(guest.handicap, outing.courseSetup.courseRating || outing.courseSetup.par, outing.courseSetup.slopeRating || 113, outing.courseSetup.par)}
-                                                </span>
+                                                <>
+                                                  <span className="bg-green-100 text-green-700 px-1.5 py-0.5 rounded border border-green-200 font-medium text-xs">
+                                                    CH: {calculateCourseHandicap(guest.handicap, outing.courseSetup.slopeRating)}
+                                                  </span>
+                                                  <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-medium text-xs">
+                                                    PH: {calculatePlayingHandicap(guest.handicap, outing.courseSetup.courseRating, outing.courseSetup.slopeRating, outing.courseSetup.par)}
+                                                  </span>
+                                                </>
                                               )}
                                             </span>
                                           )}

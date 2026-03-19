@@ -3,6 +3,7 @@ import {
   calculateStablefordPoints,
   calculateStrokesReceived,
   calculatePlayingHandicap,
+  calculateCourseHandicap,
   calculateCountback,
   calculateAllHoleScores,
   calculateTotalPoints,
@@ -298,6 +299,83 @@ describe('calculatePlayingHandicap', () => {
     it('rounds handicap index when no slope', () => {
       expect(calculatePlayingHandicap(18.4, null, null, 72)).toBe(18)
       expect(calculatePlayingHandicap(18.6, null, null, 72)).toBe(19)
+    })
+  })
+})
+
+// ============================================
+// COURSE HANDICAP CALCULATION
+// ============================================
+
+describe('calculateCourseHandicap', () => {
+  describe('standard WHS formula', () => {
+    // Formula: HI × (Slope / 113)
+
+    it('calculates correctly for standard slope 113', () => {
+      // HI 18, Slope 113 → 18 × (113/113) = 18
+      expect(calculateCourseHandicap(18, 113)).toBe(18)
+    })
+
+    it('calculates correctly for high slope (145)', () => {
+      // HI 18, Slope 145 → 18 × (145/113) = 23.097 → 23
+      expect(calculateCourseHandicap(18, 145)).toBe(23)
+    })
+
+    it('calculates correctly for low slope (100)', () => {
+      // HI 18, Slope 100 → 18 × (100/113) = 15.929 → 16
+      expect(calculateCourseHandicap(18, 100)).toBe(16)
+    })
+
+    it('calculates Dundonald Links correctly (24.4 handicap, slope 130)', () => {
+      // HI 24.4, Slope 130 → 24.4 × (130/113) = 28.071 → 28
+      expect(calculateCourseHandicap(24.4, 130)).toBe(28)
+    })
+
+    it('returns 0 for scratch player', () => {
+      expect(calculateCourseHandicap(0, 130)).toBe(0)
+    })
+
+    it('handles plus handicaps correctly', () => {
+      // HI -2, Slope 113 → -2 × (113/113) = -2
+      expect(calculateCourseHandicap(-2, 113)).toBe(-2)
+    })
+
+    it('rounds to nearest whole number', () => {
+      // HI 15, Slope 120 → 15 × (120/113) = 15.929 → 16
+      expect(calculateCourseHandicap(15, 120)).toBe(16)
+      // HI 15, Slope 110 → 15 × (110/113) = 14.602 → 15
+      expect(calculateCourseHandicap(15, 110)).toBe(15)
+    })
+
+    it('differs from playing handicap when CR != Par', () => {
+      // HI 18, Slope 130, CR 74, Par 72
+      // CH = 18 × (130/113) = 20.71 → 21
+      // PH = 20.71 + (74-72) = 22.71 → 23
+      const ch = calculateCourseHandicap(18, 130)
+      const ph = calculatePlayingHandicap(18, 74, 130, 72)
+      expect(ch).toBe(21)
+      expect(ph).toBe(23)
+      expect(ch).not.toBe(ph)
+    })
+
+    it('equals playing handicap when CR equals Par', () => {
+      // HI 18, Slope 130, CR 72, Par 72
+      // CH = 18 × (130/113) = 20.71 → 21
+      // PH = 20.71 + (72-72) = 20.71 → 21
+      const ch = calculateCourseHandicap(18, 130)
+      const ph = calculatePlayingHandicap(18, 72, 130, 72)
+      expect(ch).toBe(ph)
+    })
+  })
+
+  describe('quick setup mode (no slope)', () => {
+    it('uses handicap index directly when slope is null', () => {
+      expect(calculateCourseHandicap(18, null)).toBe(18)
+    })
+
+    it('rounds handicap index when slope is null', () => {
+      expect(calculateCourseHandicap(18.4, null)).toBe(18)
+      expect(calculateCourseHandicap(18.6, null)).toBe(19)
     })
   })
 })
