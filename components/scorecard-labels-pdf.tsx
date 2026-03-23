@@ -107,11 +107,13 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
         const player = allPlayers[pi]
         const playingHcp = getPlayingHcp(player.handicap)
 
-        // Find which group this player is in
+        // Find which group and tee time this player belongs to
         let groupNum = 0
+        let groupTeeTime: string | null = null
         for (let gi = 0; gi < groups.length; gi++) {
           if (groups[gi].players.some(p => p.id === player.id)) {
             groupNum = gi + 1
+            groupTeeTime = groups[gi].teeTime
             break
           }
         }
@@ -125,7 +127,7 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
 
         // --- Label layout (64mm x 24.3mm): ---
         //   ┌──────────────────────────────────┐
-        //   │  PLAYER NAME              Grp 3  │
+        //   │  PLAYER NAME         08:30 Grp 3 │
         //   │  Guest of John                   │
         //   │─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─│
         //   │  HI: 18.4     CH: 21    PH: 21  │
@@ -133,38 +135,45 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
 
         const pad = 2
 
-        // Row 1: Player name (bold, large) + Group number
+        // Row 1: Player name (bold, large) + Tee time & Group (right)
         doc.setFontSize(10)
         doc.setFont('helvetica', 'bold')
         doc.setTextColor(darkText[0], darkText[1], darkText[2])
-        const displayName = player.name.length > 18
-          ? player.name.substring(0, 18) + '..'
+        const displayName = player.name.length > 16
+          ? player.name.substring(0, 16) + '..'
           : player.name
         doc.text(displayName, x + pad, y + 6.5)
 
-        // Group number (top-right)
-        doc.setFontSize(7)
-        doc.setFont('helvetica', 'bold')
-        doc.setTextColor(grayText[0], grayText[1], grayText[2])
-        doc.text(`Grp ${groupNum}`, x + LABEL.width - pad, y + 6.5, { align: 'right' })
+        // Tee time + Group number (top-right) — tee time prominent
+        const rightX = x + LABEL.width - pad
+        if (groupTeeTime) {
+          doc.setFontSize(9)
+          doc.setFont('helvetica', 'bold')
+          doc.setTextColor(darkText[0], darkText[1], darkText[2])
+          doc.text(groupTeeTime, rightX, y + 6.5, { align: 'right' })
+          // Group number below tee time
+          doc.setFontSize(6)
+          doc.setFont('helvetica', 'normal')
+          doc.setTextColor(grayText[0], grayText[1], grayText[2])
+          doc.text(`Group ${groupNum}`, rightX, y + 10, { align: 'right' })
+        } else {
+          doc.setFontSize(8)
+          doc.setFont('helvetica', 'bold')
+          doc.setTextColor(grayText[0], grayText[1], grayText[2])
+          doc.text(`Grp ${groupNum}`, rightX, y + 6.5, { align: 'right' })
+        }
 
-        // Row 2: Guest info or member number
-        let row2Y = 11
+        // Row 2: Guest info only (no member number)
         if (player.isGuest) {
           doc.setFontSize(7)
           doc.setFont('helvetica', 'italic')
           doc.setTextColor(guestOrange[0], guestOrange[1], guestOrange[2])
           const hostName = hostNameByBookingId.get(player.bookingId)
-          doc.text(hostName ? `Guest of ${hostName}` : 'Guest', x + pad, y + row2Y)
-        } else if (player.memberNumber) {
-          doc.setFontSize(6)
-          doc.setFont('helvetica', 'normal')
-          doc.setTextColor(grayText[0], grayText[1], grayText[2])
-          doc.text(player.memberNumber, x + pad, y + row2Y)
+          doc.text(hostName ? `Guest of ${hostName}` : 'Guest', x + pad, y + 11)
         }
 
         // Thin separator line
-        const sepY = y + 14
+        const sepY = y + 13.5
         doc.setDrawColor(cutLine[0], cutLine[1], cutLine[2])
         doc.setLineWidth(0.15)
         doc.line(x + pad, sepY, x + LABEL.width - pad, sepY)
