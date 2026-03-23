@@ -375,26 +375,26 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
       {groups && (
         <Card className="border-blue-200 bg-blue-50/50">
           <CardContent className="p-3">
-            <div className="flex items-end gap-2">
-              <div className="w-28 flex-shrink-0">
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Start</label>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 bg-white rounded-md border px-2 h-11 flex-shrink-0">
+                <span className="text-xs text-gray-500 whitespace-nowrap">Start</span>
                 <Input
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="h-11 bg-white w-full"
+                  className="h-9 bg-transparent border-0 p-0 w-[5.5rem] shadow-none focus-visible:ring-0"
                   style={{ fontSize: '16px' }}
                 />
               </div>
-              <div className="w-14 flex-shrink-0">
-                <label className="text-xs font-medium text-gray-600 mb-1 block">Gap</label>
+              <div className="flex items-center gap-1 bg-white rounded-md border px-2 h-11 w-20 flex-shrink-0">
+                <span className="text-xs text-gray-500">Gap</span>
                 <Input
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
                   value={teeIntervalStr}
                   onChange={(e) => setTeeIntervalStr(e.target.value.replace(/[^0-9]/g, ''))}
-                  className="h-11 bg-white text-center w-full"
+                  className="h-9 bg-transparent border-0 p-0 text-center shadow-none focus-visible:ring-0"
                   style={{ fontSize: '16px' }}
                 />
               </div>
