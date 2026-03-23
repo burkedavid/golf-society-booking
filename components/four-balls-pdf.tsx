@@ -262,17 +262,10 @@ export function FourBallsPDF({ groups, outingName, outingDate, outingVenue, cour
         }
       })
 
-      // Download / share
-      const fileName = `${outingName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_tee_sheet_${new Date().toISOString().split('T')[0]}.pdf`
+      // Open PDF in new tab for viewing, then user can share/download from there
       const blob = doc.output('blob')
-      const file = new File([blob], fileName, { type: 'application/pdf' })
-
-      // Use native share on mobile if available (WhatsApp, etc.)
-      if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Tee Sheet' })
-      } else {
-        doc.save(fileName)
-      }
+      const url = URL.createObjectURL(blob)
+      window.open(url, '_blank')
 
     } catch (error) {
       console.error('Error generating PDF:', error)
