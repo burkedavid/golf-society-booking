@@ -38,6 +38,7 @@ import {
   UserPlus,
   Trash2,
   ChevronUp,
+  ChevronDown,
   Download,
 } from 'lucide-react'
 
@@ -249,6 +250,23 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
     setHasChanges(true)
   }
 
+  const handleMoveGroup = (fromIndex: number, direction: 'up' | 'down') => {
+    if (!groups) return
+    const toIndex = direction === 'up' ? fromIndex - 1 : fromIndex + 1
+    if (toIndex < 0 || toIndex >= groups.length) return
+
+    const newGroups = [...groups]
+    // Swap groups but keep tee times in their original positions
+    const fromTeetime = newGroups[fromIndex].teeTime
+    const toTeetime = newGroups[toIndex].teeTime
+    ;[newGroups[fromIndex], newGroups[toIndex]] = [newGroups[toIndex], newGroups[fromIndex]]
+    // Restore tee times to positions (not groups) so times stay sequential
+    newGroups[fromIndex] = { ...newGroups[fromIndex], teeTime: fromTeetime }
+    newGroups[toIndex] = { ...newGroups[toIndex], teeTime: toTeetime }
+
+    setGroups(newGroups)
+    setHasChanges(true)
+  }
 
   if (loading) {
     return (
@@ -400,12 +418,36 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
         >
           <CardHeader className="p-3 pb-2">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-semibold">
-                Group {groupIndex + 1}
-                <span className="text-xs font-normal text-gray-500 ml-2">
-                  ({group.players.length} players)
-                </span>
-              </CardTitle>
+              <div className="flex items-center gap-1.5">
+                <div className="flex flex-col">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-5 w-5 p-0"
+                    onClick={() => handleMoveGroup(groupIndex, 'up')}
+                    disabled={groupIndex === 0}
+                    title="Move group earlier"
+                  >
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-5 w-5 p-0"
+                    onClick={() => handleMoveGroup(groupIndex, 'down')}
+                    disabled={!groups || groupIndex === groups.length - 1}
+                    title="Move group later"
+                  >
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+                <CardTitle className="text-base font-semibold">
+                  Group {groupIndex + 1}
+                  <span className="text-xs font-normal text-gray-500 ml-2">
+                    ({group.players.length} players)
+                  </span>
+                </CardTitle>
+              </div>
               <div className="flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-gray-400" />
                 <Input
