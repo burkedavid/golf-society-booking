@@ -90,7 +90,8 @@ function jitteredSort(parties: Party[], jitter: number = 4): Party[] {
 }
 
 // Calculate group target sizes
-// Max 4, min 2, no singles, no 5-balls
+// Max 4, min 3 (except 5 players), no singles, no 5-balls
+// Prefer 3-balls over 2-balls; 3-balls go out first (appear first in array)
 function calculateGroupSizes(totalPlayers: number): number[] {
   if (totalPlayers <= 1) return [totalPlayers]
   if (totalPlayers <= 4) return [totalPlayers]
@@ -100,16 +101,28 @@ function calculateGroupSizes(totalPlayers: number): number[] {
   const sizes: number[] = []
 
   if (remainder === 0) {
+    // All 4-balls
     for (let i = 0; i < fullGroups; i++) sizes.push(4)
   } else if (remainder === 1) {
-    for (let i = 0; i < fullGroups - 1; i++) sizes.push(4)
-    sizes.push(3, 2)
+    if (fullGroups >= 2) {
+      // Two 4-groups + 1 leftover (9 players) → three 3-groups
+      // e.g. 9 = [3,3,3], 13 = [3,3,3,4], 17 = [3,3,3,4,4]
+      sizes.push(3, 3, 3)
+      for (let i = 0; i < fullGroups - 2; i++) sizes.push(4)
+    } else {
+      // Only 5 players: [3, 2] unavoidable
+      sizes.push(3, 2)
+    }
   } else if (remainder === 2) {
-    for (let i = 0; i < fullGroups; i++) sizes.push(4)
-    sizes.push(2)
+    // One 4-group + 2 leftover (6 players) → two 3-groups
+    // e.g. 6 = [3,3], 10 = [3,3,4], 14 = [3,3,4,4]
+    sizes.push(3, 3)
+    for (let i = 0; i < fullGroups - 1; i++) sizes.push(4)
   } else if (remainder === 3) {
-    for (let i = 0; i < fullGroups; i++) sizes.push(4)
+    // 3-ball goes first, then 4-balls
+    // e.g. 7 = [3,4], 11 = [3,4,4]
     sizes.push(3)
+    for (let i = 0; i < fullGroups; i++) sizes.push(4)
   }
 
   return sizes

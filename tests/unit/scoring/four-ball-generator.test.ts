@@ -100,11 +100,11 @@ describe('generateFourBallGroups', () => {
     groups.forEach(g => expect(g.players).toHaveLength(4))
   })
 
-  it('9 players (rem 1) = one 4-ball + one 3-ball + one 2-ball', () => {
+  it('9 players (rem 1) = three 3-balls', () => {
     const groups = generateFourBallGroups(makeSoloPlayers(9))
     expect(groups).toHaveLength(3)
     const sizes = groups.map(g => g.players.length).sort((a, b) => a - b)
-    expect(sizes).toEqual([2, 3, 4])
+    expect(sizes).toEqual([3, 3, 3])
   })
 
   it('5 players (rem 1) = one 3-ball + one 2-ball', () => {
@@ -113,32 +113,68 @@ describe('generateFourBallGroups', () => {
     expect(sizes).toEqual([2, 3])
   })
 
-  it('10 players (rem 2) = two 4-balls + one 2-ball', () => {
+  it('10 players (rem 2) = two 3-balls + one 4-ball', () => {
     const groups = generateFourBallGroups(makeSoloPlayers(10))
     expect(groups).toHaveLength(3)
     const sizes = groups.map(g => g.players.length).sort((a, b) => a - b)
-    expect(sizes).toEqual([2, 4, 4])
+    expect(sizes).toEqual([3, 3, 4])
   })
 
-  it('6 players (rem 2) = one 4-ball + one 2-ball', () => {
+  it('6 players (rem 2) = two 3-balls', () => {
     const groups = generateFourBallGroups(makeSoloPlayers(6))
     expect(groups).toHaveLength(2)
     const sizes = groups.map(g => g.players.length).sort((a, b) => a - b)
-    expect(sizes).toEqual([2, 4])
+    expect(sizes).toEqual([3, 3])
   })
 
-  it('11 players (rem 3) = two 4-balls + one 3-ball', () => {
+  it('11 players (rem 3) = one 3-ball + two 4-balls', () => {
     const groups = generateFourBallGroups(makeSoloPlayers(11))
     expect(groups).toHaveLength(3)
     const sizes = groups.map(g => g.players.length).sort((a, b) => a - b)
     expect(sizes).toEqual([3, 4, 4])
   })
 
-  it('7 players (rem 3) = one 4-ball + one 3-ball', () => {
+  it('7 players (rem 3) = one 3-ball + one 4-ball', () => {
     const groups = generateFourBallGroups(makeSoloPlayers(7))
     expect(groups).toHaveLength(2)
     const sizes = groups.map(g => g.players.length).sort((a, b) => a - b)
     expect(sizes).toEqual([3, 4])
+  })
+
+  it('13 players = three 3-balls + one 4-ball', () => {
+    const groups = generateFourBallGroups(makeSoloPlayers(13))
+    expect(groups).toHaveLength(4)
+    const sizes = groups.map(g => g.players.length).sort((a, b) => a - b)
+    expect(sizes).toEqual([3, 3, 3, 4])
+  })
+
+  it('14 players = two 3-balls + two 4-balls', () => {
+    const groups = generateFourBallGroups(makeSoloPlayers(14))
+    expect(groups).toHaveLength(4)
+    const sizes = groups.map(g => g.players.length).sort((a, b) => a - b)
+    expect(sizes).toEqual([3, 3, 4, 4])
+  })
+
+  it('no 2-balls when 6+ players', () => {
+    for (const count of [6, 7, 9, 10, 11, 13, 14, 17, 18, 21, 25, 33, 50, 60]) {
+      const groups = generateFourBallGroups(makeSoloPlayers(count))
+      for (const g of groups) {
+        expect(g.players.length).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
+
+  it('3-balls appear before 4-balls in group order', () => {
+    // Test with 10 players: should be [3, 3, 4] in order
+    for (let run = 0; run < 5; run++) {
+      const groups = generateFourBallGroups(makeSoloPlayers(10))
+      const sizes = groups.map(g => g.players.length)
+      const firstFourIndex = sizes.indexOf(4)
+      const lastThreeIndex = sizes.lastIndexOf(3)
+      if (firstFourIndex !== -1 && lastThreeIndex !== -1) {
+        expect(lastThreeIndex).toBeLessThan(firstFourIndex)
+      }
+    }
   })
 
   it('no group ever has more than 4 players', () => {
