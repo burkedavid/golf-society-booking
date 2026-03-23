@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Tag, Loader2 } from 'lucide-react'
-import { calculatePlayingHandicap } from '@/lib/stableford'
+import { calculatePlayingHandicap, calculateCourseHandicap } from '@/lib/stableford'
 
 interface FourBallPlayer {
   id: string
@@ -78,16 +78,17 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
         if (!courseSetup) return null
         return calculatePlayingHandicap(
           hcpIndex,
-          courseSetup.courseRating || courseSetup.par,
-          courseSetup.slopeRating || 113,
+          courseSetup.courseRating,
+          courseSetup.slopeRating,
           courseSetup.par
         )
       }
 
       // Colours
       const darkText: [number, number, number] = [31, 41, 55]
-      const grayText: [number, number, number] = [130, 130, 130]
+      const grayText: [number, number, number] = [150, 150, 150]
       const guestOrange: [number, number, number] = [194, 65, 12]
+      const cutLine: [number, number, number] = [200, 200, 200]
 
       let labelIndex = 0
 
@@ -115,84 +116,124 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
           }
         }
 
-        // --- Label content: compact, fits scorecard player area ---
-        // Layout (64mm x 24.3mm):
-        //   Row 1: Name (bold)                    Group N
-        //   Row 2: Guest of X / IGS042            Hcp 18.5
-        //   ─────────────────────────────────────
-        //   Row 3: Playing Hcp: 21                 Par 72
+        // --- Dashed border around label for cutting ---
+        doc.setDrawColor(cutLine[0], cutLine[1], cutLine[2])
+        doc.setLineWidth(0.2)
+        doc.setLineDashPattern([1.5, 1.5], 0)
+        doc.rect(x, y, LABEL.width, LABEL.height)
+        doc.setLineDashPattern([], 0)
 
-        // Row 1: Player name (bold, left) + Group number (right)
-        doc.setFontSize(9)
+        // --- Label layout (64mm x 24.3mm): ---
+        //   ┌──────────────────────────────────┐
+        //   │  PLAYER NAME              Grp 3  │
+        //   │  Guest of John                   │
+        //   │─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─│
+        //   │  HI: 18.4     CH: 21    PH: 21  │
+        //   └──────────────────────────────────┘
+
+        const pad = 2
+
+        // Row 1: Player name (bold, large) + Group number
+        doc.setFontSize(10)
         doc.setFont('helvetica', 'bold')
         doc.setTextColor(darkText[0], darkText[1], darkText[2])
-        const displayName = player.name.length > 20
-          ? player.name.substring(0, 20) + '..'
+        const displayName = player.name.length > 18
+          ? player.name.substring(0, 18) + '..'
           : player.name
-        doc.text(displayName, x + 1.5, y + 6)
+        doc.text(displayName, x + pad, y + 6.5)
 
-        // Group number (right)
+        // Group number (top-right)
         doc.setFontSize(7)
         doc.setFont('helvetica', 'bold')
         doc.setTextColor(grayText[0], grayText[1], grayText[2])
-        doc.text(`Grp ${groupNum}`, x + LABEL.width - 1.5, y + 6, { align: 'right' })
+        doc.text(`Grp ${groupNum}`, x + LABEL.width - pad, y + 6.5, { align: 'right' })
 
-        // Row 2: Guest/Member info (left) + Official Handicap (right)
-        doc.setFontSize(6)
-        doc.setFont('helvetica', 'normal')
-
+        // Row 2: Guest info or member number
+        let row2Y = 11
         if (player.isGuest) {
+          doc.setFontSize(7)
+          doc.setFont('helvetica', 'italic')
           doc.setTextColor(guestOrange[0], guestOrange[1], guestOrange[2])
           const hostName = hostNameByBookingId.get(player.bookingId)
-          doc.text(hostName ? `Guest of ${hostName}` : 'Guest', x + 1.5, y + 11)
+          doc.text(hostName ? `Guest of ${hostName}` : 'Guest', x + pad, y + row2Y)
+        } else if (player.memberNumber) {
+          doc.setFontSize(6)
+          doc.setFont('helvetica', 'normal')
+          doc.setTextColor(grayText[0], grayText[1], grayText[2])
+          doc.text(player.memberNumber, x + pad, y + row2Y)
         }
 
-        // Official handicap (always shown, right side)
-        doc.setTextColor(darkText[0], darkText[1], darkText[2])
-        doc.setFontSize(6.5)
-        doc.setFont('helvetica', 'bold')
-        doc.text(`Hcp ${player.handicap.toFixed(1)}`, x + LABEL.width - 1.5, y + 11, { align: 'right' })
-
-        // Thin separator
-        doc.setDrawColor(200, 200, 200)
+        // Thin separator line
+        const sepY = y + 14
+        doc.setDrawColor(cutLine[0], cutLine[1], cutLine[2])
         doc.setLineWidth(0.15)
-        doc.line(x + 1.5, y + 13.5, x + LABEL.width - 1.5, y + 13.5)
+        doc.line(x + pad, sepY, x + LABEL.width - pad, sepY)
 
-        // Row 3: Playing handicap (large, left) + Course info (right)
+        // Row 3: Handicap values — clear, spaced out
+        const hcpY = y + 19.5
+
         if (courseSetup && playingHcp !== null) {
-          doc.setFontSize(5)
+          // HI (left)
+          doc.setFontSize(7)
           doc.setFont('helvetica', 'normal')
           doc.setTextColor(grayText[0], grayText[1], grayText[2])
-          doc.text('Playing Handicap', x + 1.5, y + 17)
-
-          doc.setFontSize(11)
+          doc.text('HI:', x + pad, y + 18)
           doc.setFont('helvetica', 'bold')
           doc.setTextColor(darkText[0], darkText[1], darkText[2])
-          doc.text(playingHcp.toString(), x + 1.5, y + 22.5)
+          doc.text(player.handicap.toFixed(1), x + pad + 5.5, y + 18)
 
+          // CH (center)
+          const centerX = x + LABEL.width / 2
+          doc.setFont('helvetica', 'normal')
+          doc.setTextColor(grayText[0], grayText[1], grayText[2])
+          doc.text('CH:', centerX - 7, y + 18)
+          doc.setFontSize(9)
+          doc.setFont('helvetica', 'bold')
+          doc.setTextColor(darkText[0], darkText[1], darkText[2])
+          const courseHcp = calculateCourseHandicap(player.handicap, courseSetup.slopeRating)
+          doc.text(courseHcp.toString(), centerX - 1, y + 18)
+
+          // PH (right, largest)
+          doc.setFontSize(7)
+          doc.setFont('helvetica', 'normal')
+          doc.setTextColor(grayText[0], grayText[1], grayText[2])
+          doc.text('PH:', x + LABEL.width - pad - 12, y + 18)
+          doc.setFontSize(12)
+          doc.setFont('helvetica', 'bold')
+          doc.setTextColor(darkText[0], darkText[1], darkText[2])
+          doc.text(playingHcp.toString(), x + LABEL.width - pad, y + 19.5, { align: 'right' })
+
+          // Course info tiny footer
           doc.setFontSize(5)
           doc.setFont('helvetica', 'normal')
           doc.setTextColor(grayText[0], grayText[1], grayText[2])
-          doc.text(`${courseSetup.teeName} • Par ${courseSetup.par}`, x + LABEL.width - 1.5, y + 17, { align: 'right' })
+          doc.text(`${courseSetup.teeName} • Par ${courseSetup.par}`, x + LABEL.width - pad, y + 23, { align: 'right' })
         } else {
-          doc.setFontSize(5)
+          // No course setup — just show handicap large
+          doc.setFontSize(7)
           doc.setFont('helvetica', 'normal')
           doc.setTextColor(grayText[0], grayText[1], grayText[2])
-          doc.text('Handicap', x + 1.5, y + 17)
+          doc.text('Handicap:', x + pad, y + 18)
 
-          doc.setFontSize(11)
+          doc.setFontSize(12)
           doc.setFont('helvetica', 'bold')
           doc.setTextColor(darkText[0], darkText[1], darkText[2])
-          doc.text(player.handicap.toFixed(1), x + 1.5, y + 22.5)
+          doc.text(player.handicap.toFixed(1), x + pad + 16, y + 19)
         }
 
         labelIndex++
       }
 
-      // Open PDF in new tab for viewing, then user can share/download from there
+      const fileName = `${outingName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_scorecard_labels.pdf`
       const blob = doc.output('blob')
-      const url = URL.createObjectURL(blob)
-      window.open(url, '_blank')
+      const file = new File([blob], fileName, { type: 'application/pdf' })
+
+      // Mobile: native share with proper filename; Desktop: open in browser
+      if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: fileName })
+      } else {
+        doc.save(fileName)
+      }
 
     } catch (error) {
       console.error('Error generating labels PDF:', error)
