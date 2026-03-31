@@ -164,16 +164,16 @@ export function MembersExcelExport() {
     <Button
       onClick={generateExcel}
       disabled={isGenerating}
-      variant="ghost"
+      variant="outline"
       size="sm"
-      className="text-white hover:bg-green-700 h-9"
+      className="h-9 text-xs sm:text-sm sm:text-white sm:border-white/30 sm:bg-white/10 sm:hover:bg-white/20"
     >
       {isGenerating ? (
-        <Loader2 className="w-4 h-4 sm:mr-1.5 animate-spin" />
+        <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-1.5 animate-spin" />
       ) : (
-        <FileSpreadsheet className="w-4 h-4 sm:mr-1.5" />
+        <FileSpreadsheet className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-1.5" />
       )}
-      <span className="hidden sm:inline">{isGenerating ? 'Exporting...' : 'Export'}</span>
+      {isGenerating ? 'Exporting...' : 'Export'}
     </Button>
   )
 }

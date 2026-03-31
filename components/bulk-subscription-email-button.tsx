@@ -192,11 +192,12 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
               <Button
                 variant="outline"
                 size="sm"
-                className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9 px-2 sm:px-3"
+                className="h-9 text-xs sm:text-sm sm:bg-white/10 sm:border-white/30 sm:text-white sm:hover:bg-white/20"
                 disabled={unpaidCount === 0}
               >
-                <Mail className="w-4 h-4 sm:mr-1.5" />
-                <span className="hidden sm:inline text-sm">Bulk Email</span>
+                <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-1.5" />
+                Email
+                <span className="hidden sm:inline ml-1">Unpaid</span>
               </Button>
             </AlertDialogTrigger>
           </TooltipTrigger>

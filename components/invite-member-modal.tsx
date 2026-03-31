@@ -71,10 +71,10 @@ export function InviteMemberModal() {
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white h-9">
-          <UserPlus className="w-4 h-4 sm:mr-1.5" />
-          <span className="hidden sm:inline">Invite New</span>
-          <span className="sm:hidden ml-1 text-xs">Invite</span>
+        <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white h-9 text-xs sm:text-sm">
+          <Send className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-1.5" />
+          Invite
+          <span className="hidden sm:inline ml-1">New</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">

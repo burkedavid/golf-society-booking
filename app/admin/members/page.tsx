@@ -166,7 +166,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       
-      {/* Header */}
+      {/* Header — clean on mobile, full on desktop */}
       <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
@@ -177,55 +177,66 @@ export default async function MembersPage({ searchParams }: PageProps) {
                 </Button>
               </Link>
               <div>
-                <h1 className="text-lg sm:text-2xl font-bold text-white">Members</h1>
+                <h1 className="text-lg sm:text-2xl font-bold text-white">Members ({totalMembers})</h1>
                 <p className="text-green-100 text-xs sm:text-sm hidden sm:block">Manage profiles and subscriptions</p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="hidden sm:flex items-center gap-2">
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/20 text-white border border-white/30 cursor-help">
-                        <CalendarDays className="w-3.5 h-3.5" />
-                        Membership Year: {currentSubscriptionYear}
-                      </span>
-                    </TooltipTrigger>
-                    <TooltipContent side="bottom">
-                      <p>Current subscription year for all members</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-                <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
-                <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
-              </div>
+            {/* Desktop: full button bar */}
+            <div className="hidden sm:flex items-center gap-2">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/20 text-white border border-white/30 cursor-help">
+                      <CalendarDays className="w-3.5 h-3.5" />
+                      Year: {currentSubscriptionYear}
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom">
+                    <p>Current subscription year for all members</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
+              <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
               <BulkSubscriptionEmailButton unpaidCount={unpaidCount} />
               <MembersExcelExport />
               <Link href="/admin/invites">
                 <Button size="sm" variant="ghost" className="text-white hover:bg-green-700 h-9">
-                  <ClipboardList className="w-4 h-4 sm:mr-1.5" />
-                  <span className="hidden sm:inline">Manage Invites</span>
+                  <ClipboardList className="w-4 h-4 mr-1.5" />
+                  Manage Invites
                 </Button>
               </Link>
               <InviteMemberModal />
               <AddMemberModal />
               <ClientUserMenu variant="header" />
             </div>
+            {/* Mobile: just user menu */}
+            <div className="sm:hidden">
+              <ClientUserMenu variant="header" />
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Mobile-only action bar for year management buttons */}
-      <div className="sm:hidden bg-green-50 border-b border-green-200 px-4 py-3">
-        <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800 border border-green-200">
+      {/* Mobile action bar — labelled buttons in a scrollable row */}
+      <div className="sm:hidden bg-green-50 border-b border-green-200 px-3 py-2.5 overflow-x-auto">
+        <div className="flex items-center gap-2 min-w-max">
+          <AddMemberModal />
+          <InviteMemberModal />
+          <Link href="/admin/invites">
+            <Button size="sm" variant="outline" className="h-9 text-xs whitespace-nowrap">
+              <ClipboardList className="w-3.5 h-3.5 mr-1" />
+              Invites
+            </Button>
+          </Link>
+          <MembersExcelExport />
+          <BulkSubscriptionEmailButton unpaidCount={unpaidCount} />
+          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold bg-green-100 text-green-800 border border-green-200 whitespace-nowrap">
             <CalendarDays className="w-3 h-3" />
-            Year: {currentSubscriptionYear}
+            {currentSubscriptionYear}
           </span>
-          <div className="flex items-center gap-2">
-            <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
-            <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
-          </div>
+          <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
+          <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
         </div>
       </div>
 
