@@ -803,17 +803,17 @@ export default function AdminHelpPage() {
       description: 'Create and manage knockout tournaments',
       content: (
         <div className="space-y-4">
-          <h4 className="font-semibold">Creating a Competition</h4>
+          <h4 className="font-semibold">Step 1: Create a Competition</h4>
           <ol className="space-y-2 text-sm list-decimal list-inside">
             <li>Go to <strong>Competitions</strong> from the dashboard</li>
             <li>Click <strong>Create Competition</strong></li>
             <li>Enter competition name and description</li>
-            <li>Set start date, end date (optional), and entry deadline</li>
-            <li>Optionally set a maximum number of entries</li>
-            <li>Save - competition opens for member entries</li>
+            <li>Set <strong>start date</strong> (when play begins), <strong>end date</strong> (optional, when final must be played by), and <strong>entry deadline</strong> (when entries close)</li>
+            <li>Optionally set a <strong>maximum number of entries</strong></li>
+            <li>Save &mdash; the competition opens and members can enter from the Compete page</li>
           </ol>
 
-          <h4 className="font-semibold mt-6">Competition Workflow</h4>
+          <h4 className="font-semibold mt-6">Competition Lifecycle</h4>
           <div className="flex flex-wrap gap-2 items-center text-sm">
             <span className="px-2 py-1 bg-green-200 text-green-800 rounded">Open</span>
             <ChevronRight className="w-4 h-4" />
@@ -823,48 +823,94 @@ export default function AdminHelpPage() {
             <ChevronRight className="w-4 h-4" />
             <span className="px-2 py-1 bg-purple-200 text-purple-800 rounded">Completed</span>
           </div>
+          <p className="text-sm text-gray-500 mt-1">Status changes automatically as you work through the steps below.</p>
 
-          <h4 className="font-semibold mt-6">Generating the Draw</h4>
-          <p className="text-sm text-gray-600 mb-2">Once entries close, you can generate the bracket:</p>
+          <h4 className="font-semibold mt-6">Step 2: Manage Entries</h4>
+          <p className="text-sm text-gray-600 mb-2">While the competition is <strong>Open</strong>, members can enter themselves. As admin you can also:</p>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Add a member</strong> &mdash; search and select any registered member</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Add a placeholder</strong> &mdash; enter a name for someone not yet registered (you can link them to a real member later)</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Remove entries</strong> &mdash; remove anyone before the draw is made</span>
+            </li>
+          </ul>
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 mt-2">
+            <p className="text-sm text-amber-800"><strong>Important:</strong> Once the draw is generated, entries are locked &mdash; you cannot add or remove players.</p>
+          </div>
+
+          <h4 className="font-semibold mt-6">Step 3: Generate the Draw</h4>
+          <p className="text-sm text-gray-600 mb-2">After the entry deadline passes, the <strong>Entries</strong> tab shows draw options:</p>
           <ul className="space-y-2 text-sm">
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Random Draw</strong> - Automatically assigns players to bracket positions</span>
+              <span><strong>Random Draw</strong> &mdash; shuffles all entries and assigns them to bracket positions automatically</span>
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Manual Draw</strong> - Manually assign each player to their bracket position</span>
+              <span><strong>Manual Draw</strong> &mdash; lets you place each player into a specific bracket position (useful for seeding)</span>
             </li>
           </ul>
           <p className="text-sm text-gray-600 mt-2">
-            Byes are automatically calculated for non-power-of-2 entry counts.
+            If entries aren&apos;t a power of 2 (e.g., 12 instead of 16), <strong>byes</strong> are automatically added &mdash; those players advance to Round 2 without playing.
           </p>
 
-          <h4 className="font-semibold mt-6">Managing the Bracket</h4>
+          <h4 className="font-semibold mt-6">Step 4: Run the Competition</h4>
+          <p className="text-sm text-gray-600 mb-2">Switch to the <strong>Bracket</strong> tab to manage matches:</p>
           <ul className="space-y-2 text-sm">
             <li className="flex items-start gap-2">
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Edit Draw</strong> - Swap players before matches are played</span>
+              <span><strong>Report Results</strong> &mdash; click on any match, select the winner, and optionally add notes (e.g., &ldquo;3&amp;2&rdquo;, &ldquo;Won on 18th&rdquo;)</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Report Results</strong> - Click on a match to record the winner</span>
+              <span><strong>Automatic Advancement</strong> &mdash; winners are placed into the next round automatically</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Result Notes</strong> - Add match details (e.g., "3&2", "Won on 18th")</span>
+              <span><strong>Walkover</strong> &mdash; if a player can&apos;t play, record the result with &ldquo;Walkover&rdquo; as the note</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Walkover</strong> - Mark when a player concedes or doesn't show</span>
+              <span><strong>Edit Draw</strong> &mdash; swap players in the bracket before any matches are played</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Reset a Result</strong> &mdash; if you made an error, you can undo a result (only if the next round match hasn&apos;t been completed yet)</span>
+            </li>
+          </ul>
+          <p className="text-sm text-gray-600 mt-2">
+            The first result recorded changes status to <strong>In Progress</strong>. When the final match is completed, status changes to <strong>Completed</strong> and the winner is displayed.
+          </p>
+
+          <h4 className="font-semibold mt-6">Sending Emails</h4>
+          <p className="text-sm text-gray-600 mb-2">Use the <strong>Announce</strong> button on the competition page to email members:</p>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Announcement</strong> &mdash; tell members about the competition and how to enter</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Reminder</strong> &mdash; chase entries before the deadline</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Draw Made</strong> &mdash; each player gets a personalised email with their opponent&apos;s name, handicap, phone number, and email so they can arrange their match</span>
             </li>
           </ul>
 
           <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 mt-4">
             <h4 className="font-semibold text-emerald-800 mb-2">Member Experience</h4>
             <p className="text-sm text-emerald-700">
-              Members can enter competitions, view their pending matches with opponent contact details,
-              and report results from their dashboard. They can also view the full bracket at any time.
+              Members can enter competitions from the <strong>Compete</strong> page, view their pending matches with opponent contact details,
+              and report match results themselves. Both admin and players can submit results. Members can view the full bracket at any time.
             </p>
           </div>
         </div>
