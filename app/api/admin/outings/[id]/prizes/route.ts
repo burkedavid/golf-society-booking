@@ -55,9 +55,9 @@ export async function POST(
 
     // Fetch scores being assigned to validate eligibility
     // Deduplicate IDs — a player can hold multiple prizes (e.g., guest wins podium + best guest)
-    const scoreIdsToValidate = [...new Set(
+    const scoreIdsToValidate = Array.from(new Set(
       [winnerId, runnerUpId, thirdId, bestGuestId, longestDriveId, nearestPinId].filter(Boolean) as string[]
-    )]
+    ))
 
     if (scoreIdsToValidate.length > 0) {
       const scoresToValidate = await prisma.score.findMany({
