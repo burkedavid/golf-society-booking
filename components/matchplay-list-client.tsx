@@ -316,7 +316,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-gray-600 mb-3">
                   <div className="flex items-center">
                     <Calendar className="w-4 h-4 mr-1.5 text-gray-400" />
-                    <span>{formatDateUK(new Date(competition.startDate))}</span>
+                    <span>{new Date(competition.startDate).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</span>
                   </div>
                   <div className="flex items-center">
                     <Users className="w-4 h-4 mr-1.5 text-gray-400" />

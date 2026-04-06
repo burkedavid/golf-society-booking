@@ -60,8 +60,6 @@ export function getCompetitionAnnouncementEmailContent(
   const accentLight = '#e0e7ff'
 
   const startDate = new Date(competition.startDate).toLocaleDateString('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
     month: 'long',
     year: 'numeric'
   })
@@ -238,8 +236,6 @@ export function getCompetitionReminderEmailContent(
   const accentLight = '#fef3c7'
 
   const startDate = new Date(competition.startDate).toLocaleDateString('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
     month: 'long',
     year: 'numeric'
   })

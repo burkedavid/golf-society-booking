@@ -315,7 +315,7 @@ export function CompetitionAnnounceButton({ competition }: CompetitionAnnounceBu
                       <div className="space-y-1 text-sm text-gray-600">
                         <div className="flex items-center gap-2">
                           <Calendar className="w-4 h-4" />
-                          Starts: {formatDateUK(new Date(competition.startDate))}
+                          Starts: {new Date(competition.startDate).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}
                         </div>
                         <div className="flex items-center gap-2">
                           <Clock className="w-4 h-4" />

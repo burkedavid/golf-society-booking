@@ -368,8 +368,8 @@ export function MatchplayDetailClient({
             <div className="flex items-center text-sm text-gray-600">
               <Calendar className="w-4 h-4 mr-2 text-gray-400" />
               <div>
-                <p className="text-xs text-gray-400">Start Date</p>
-                <p>{formatDateUK(new Date(competition.startDate))}</p>
+                <p className="text-xs text-gray-400">Starts</p>
+                <p>{new Date(competition.startDate).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</p>
               </div>
             </div>
             <div className="flex items-center text-sm text-gray-600">

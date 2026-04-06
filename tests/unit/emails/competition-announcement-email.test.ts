@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest'
 import {
   getCompetitionAnnouncementEmailContent,
   getCompetitionReminderEmailContent,
@@ -86,7 +87,7 @@ describe('getCompetitionAnnouncementEmailContent', () => {
 
   it('includes formatted start date', () => {
     const result = getCompetitionAnnouncementEmailContent(makeCompetitionData())
-    expect(result.html).toContain('1 June 2026')
+    expect(result.html).toContain('June 2026')
   })
 
   it('includes formatted entry deadline', () => {

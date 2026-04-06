@@ -224,7 +224,7 @@ export function AdminCompetitionsClient({ competitions: initialCompetitions }: A
                       <CardTitle className="text-base sm:text-lg truncate">{competition.name}</CardTitle>
                       <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                         {getStatusBadge(competition.status)}
-                        <span className="text-xs text-gray-500">{formatDateUK(new Date(competition.startDate))}</span>
+                        <span className="text-xs text-gray-500">{new Date(competition.startDate).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</span>
                       </div>
                     </div>
                     <Link href={`/admin/competitions/${competition.id}`} className="flex-shrink-0">

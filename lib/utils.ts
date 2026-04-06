@@ -15,6 +15,15 @@ export function formatDateUK(date: Date | string | null | undefined): string {
   })
 }
 
+export function formatMonthYear(date: Date | string | null | undefined): string {
+  if (!date) return 'TBC'
+  const dateObj = typeof date === 'string' ? new Date(date) : date
+  return dateObj.toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric'
+  })
+}
+
 // Short date format: "Dec 17th"
 export function formatDateShort(date: Date | string | null | undefined): string {
   if (!date) return 'TBC'

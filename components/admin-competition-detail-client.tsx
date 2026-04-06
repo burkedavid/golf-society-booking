@@ -139,7 +139,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
   const [editForm, setEditForm] = useState({
     name: initialCompetition.name,
     description: initialCompetition.description || '',
-    startDate: initialCompetition.startDate.split('T')[0],
+    startDate: initialCompetition.startDate.split('T')[0].substring(0, 7),
     endDate: initialCompetition.endDate?.split('T')[0] || '',
     entryDeadline: initialCompetition.entryDeadline.split('T')[0],
     maxEntries: initialCompetition.maxEntries?.toString() || ''
@@ -403,7 +403,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
         : {
             name: editForm.name,
             description: editForm.description || undefined,
-            startDate: editForm.startDate,
+            startDate: editForm.startDate ? `${editForm.startDate}-01` : undefined,
             endDate: editForm.endDate || undefined,
             entryDeadline: editForm.entryDeadline,
             maxEntries: editForm.maxEntries ? parseInt(editForm.maxEntries) : undefined
@@ -523,8 +523,8 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
             </div>
             <div className="flex items-center">
               <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-gray-400" />
-              <span className="sm:hidden">{new Date(competition.startDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
-              <span className="hidden sm:inline">Starts: {formatDateUK(new Date(competition.startDate))}</span>
+              <span className="sm:hidden">{new Date(competition.startDate).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>
+              <span className="hidden sm:inline">Starts: {new Date(competition.startDate).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</span>
             </div>
             <div className="flex items-center">
               <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-gray-400" />
@@ -943,10 +943,10 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
               <>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="edit-startDate">Start Date *</Label>
+                    <Label htmlFor="edit-startDate">Start Month *</Label>
                     <Input
                       id="edit-startDate"
-                      type="date"
+                      type="month"
                       value={editForm.startDate}
                       onChange={(e) => setEditForm(prev => ({ ...prev, startDate: e.target.value }))}
                       required
@@ -960,7 +960,6 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
                       type="date"
                       value={editForm.endDate}
                       onChange={(e) => setEditForm(prev => ({ ...prev, endDate: e.target.value }))}
-                      min={editForm.startDate}
                       style={{ fontSize: '16px' }}
                     />
                   </div>
@@ -973,7 +972,6 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
                     type="date"
                     value={editForm.entryDeadline}
                     onChange={(e) => setEditForm(prev => ({ ...prev, entryDeadline: e.target.value }))}
-                    max={editForm.startDate}
                     required
                     style={{ fontSize: '16px' }}
                   />

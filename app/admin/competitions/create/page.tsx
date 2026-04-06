@@ -20,7 +20,7 @@ export default function CreateCompetitionPage() {
   const [formData, setFormData] = useState({
     name: '',
     description: '',
-    startDate: '',
+    startMonth: '',
     endDate: '',
     entryDeadline: '',
     maxEntries: ''
@@ -37,7 +37,7 @@ export default function CreateCompetitionPage() {
         body: JSON.stringify({
           name: formData.name,
           description: formData.description || undefined,
-          startDate: formData.startDate,
+          startDate: formData.startMonth ? `${formData.startMonth}-01` : undefined,
           endDate: formData.endDate || undefined,
           entryDeadline: formData.entryDeadline,
           maxEntries: formData.maxEntries ? parseInt(formData.maxEntries) : undefined
@@ -71,10 +71,10 @@ export default function CreateCompetitionPage() {
     }
   }
 
-  // Calculate suggested entry deadline (7 days before start)
+  // Calculate suggested entry deadline (7 days before start month)
   const suggestEntryDeadline = () => {
-    if (formData.startDate) {
-      const start = new Date(formData.startDate)
+    if (formData.startMonth) {
+      const start = new Date(`${formData.startMonth}-01`)
       start.setDate(start.getDate() - 7)
       return start.toISOString().split('T')[0]
     }
@@ -153,15 +153,16 @@ export default function CreateCompetitionPage() {
               {/* Dates */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="startDate">Start Date *</Label>
+                  <Label htmlFor="startMonth">Start Month *</Label>
                   <Input
-                    id="startDate"
-                    type="date"
-                    value={formData.startDate}
-                    onChange={(e) => setFormData(prev => ({ ...prev, startDate: e.target.value }))}
+                    id="startMonth"
+                    type="month"
+                    value={formData.startMonth}
+                    onChange={(e) => setFormData(prev => ({ ...prev, startMonth: e.target.value }))}
                     required
                     style={{ fontSize: '16px' }}
                   />
+                  <p className="text-xs text-gray-500">The month competition play begins.</p>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="endDate">End Date</Label>
@@ -170,7 +171,6 @@ export default function CreateCompetitionPage() {
                     type="date"
                     value={formData.endDate}
                     onChange={(e) => setFormData(prev => ({ ...prev, endDate: e.target.value }))}
-                    min={formData.startDate}
                     style={{ fontSize: '16px' }}
                   />
                 </div>
@@ -185,12 +185,11 @@ export default function CreateCompetitionPage() {
                     type="date"
                     value={formData.entryDeadline}
                     onChange={(e) => setFormData(prev => ({ ...prev, entryDeadline: e.target.value }))}
-                    max={formData.startDate}
                     required
                     className="flex-1"
                     style={{ fontSize: '16px' }}
                   />
-                  {formData.startDate && !formData.entryDeadline && (
+                  {formData.startMonth && !formData.entryDeadline && (
                     <Button
                       type="button"
                       variant="outline"
@@ -201,7 +200,7 @@ export default function CreateCompetitionPage() {
                   )}
                 </div>
                 <p className="text-xs text-gray-500">
-                  Members can enter until this date. Must be before start date.
+                  Members can enter until this date.
                 </p>
               </div>
 

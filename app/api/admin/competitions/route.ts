@@ -32,14 +32,6 @@ export async function POST(request: NextRequest) {
     const entryDeadline = new Date(validatedData.entryDeadline)
     const endDate = validatedData.endDate ? new Date(validatedData.endDate) : null
 
-    // Validate entry deadline is before start date
-    if (entryDeadline >= startDate) {
-      return NextResponse.json(
-        { error: 'Entry deadline must be before start date' },
-        { status: 400 }
-      )
-    }
-
     const competition = await prisma.competition.create({
       data: {
         name: validatedData.name,
