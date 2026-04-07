@@ -393,32 +393,33 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
       {groups && (
         <Card className="border-blue-200 bg-blue-50/50">
           <CardContent className="p-3">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 bg-white rounded-md border px-2 h-11 flex-shrink-0">
-                <span className="text-xs text-gray-500 whitespace-nowrap">Start</span>
+            <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1 bg-white rounded-md border px-1.5 h-10 flex-shrink-0">
+                <span className="text-[11px] text-gray-500">Start</span>
                 <Input
                   type="time"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="h-9 bg-transparent border-0 p-0 w-[5.5rem] shadow-none focus-visible:ring-0"
+                  className="h-8 bg-transparent border-0 p-0 w-[4.5rem] shadow-none focus-visible:ring-0"
                   style={{ fontSize: '16px' }}
                 />
               </div>
-              <div className="flex items-center gap-1 bg-white rounded-md border px-2 h-11 w-20 flex-shrink-0">
-                <span className="text-xs text-gray-500">Gap</span>
+              <div className="flex items-center gap-1 bg-white rounded-md border px-1.5 h-10 w-16 flex-shrink-0">
+                <span className="text-[11px] text-gray-500">Gap</span>
                 <Input
                   type="text"
                   inputMode="numeric"
                   pattern="[0-9]*"
                   value={teeIntervalStr}
                   onChange={(e) => setTeeIntervalStr(e.target.value.replace(/[^0-9]/g, ''))}
-                  className="h-9 bg-transparent border-0 p-0 text-center shadow-none focus-visible:ring-0"
+                  className="h-8 bg-transparent border-0 p-0 text-center shadow-none focus-visible:ring-0"
                   style={{ fontSize: '16px' }}
                 />
               </div>
               <Button
                 onClick={applyTeeTimes}
-                className="h-11 bg-blue-600 hover:bg-blue-700 flex-1"
+                className="h-10 bg-blue-600 hover:bg-blue-700 px-4"
+                size="sm"
               >
                 <Clock className="w-4 h-4 mr-1" />
                 Apply
