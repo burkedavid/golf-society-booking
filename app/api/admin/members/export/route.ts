@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
 
     const members = await prisma.user.findMany({
       where: {
-        email: { not: 'igss1994@yahoo.co.uk' }
+        email: { not: process.env.REPLY_TO_EMAIL || 'igss1994@yahoo.co.uk' }
       },
       include: {
         handicapCuts: {

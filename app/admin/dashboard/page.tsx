@@ -85,7 +85,7 @@ export default async function AdminDashboard() {
   const draftOutings = upcomingOutings.filter(outing => outing.status === 'draft')
 
   // Service account to exclude from member counts (admins are real members with extra privileges)
-  const serviceAccountEmail = 'igss1994@yahoo.co.uk'
+  const serviceAccountEmail = process.env.REPLY_TO_EMAIL || 'igss1994@yahoo.co.uk'
 
   const totalMembers = await prisma.user.count({
     where: {

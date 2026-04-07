@@ -89,6 +89,7 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
   const [confirmClear, setConfirmClear] = useState(false)
   const [startTime, setStartTime] = useState('08:00')
   const [teeIntervalStr, setTeeIntervalStr] = useState('10')
+  const [jitterStr, setJitterStr] = useState('4')
   const [courseSetup, setCourseSetup] = useState<{
     courseName: string
     teeName: string
@@ -133,10 +134,11 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
   const handleGenerate = async () => {
     try {
       setGenerating(true)
+      const jitter = Math.max(0, Math.min(20, parseInt(jitterStr) || 4))
       const res = await fetch(`/api/admin/outings/${outingId}/four-balls`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'generate' }),
+        body: JSON.stringify({ action: 'generate', jitter }),
       })
       if (!res.ok) throw new Error('Failed to generate')
       const data = await res.json()
@@ -280,11 +282,24 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
   return (
     <div className="space-y-4 pb-20">
       {/* Header */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 flex-wrap">
         <Badge variant="secondary" className="text-sm">
           <Users className="w-3 h-3 mr-1" />
           {allPlayers.length}
         </Badge>
+
+        <div className="flex items-center gap-1 bg-white rounded-md border px-2 h-9">
+          <span className="text-xs text-gray-500 whitespace-nowrap">Mix ±</span>
+          <Input
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            value={jitterStr}
+            onChange={(e) => setJitterStr(e.target.value.replace(/[^0-9]/g, ''))}
+            className="h-7 bg-transparent border-0 p-0 w-8 text-center shadow-none focus-visible:ring-0"
+            style={{ fontSize: '16px' }}
+          />
+        </div>
 
         {!groups ? (
           <Button
@@ -319,6 +334,9 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
           </>
         )}
       </div>
+      <p className="text-xs text-gray-500 -mt-2 ml-1">
+        Mix: handicap shuffle range. 0 = strict order, 4 = default, 10+ = very mixed.
+      </p>
 
       {/* Ungrouped players warning */}
       {ungroupedPlayers.length > 0 && (

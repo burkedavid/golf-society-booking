@@ -25,6 +25,7 @@ const saveGroupsSchema = z.object({
 
 const generateSchema = z.object({
   action: z.literal('generate'),
+  jitter: z.number().min(0).max(20).optional(),
 })
 
 const postSchema = z.union([saveGroupsSchema, generateSchema])
@@ -201,7 +202,8 @@ export async function POST(
 
     if (validation.data.action === 'generate') {
       const players = await extractPlayers(outingId)
-      const groups = generateFourBallGroups(players)
+      const jitter = validation.data.jitter ?? 4
+      const groups = generateFourBallGroups(players, jitter)
 
       await prisma.outing.update({
         where: { id: outingId },

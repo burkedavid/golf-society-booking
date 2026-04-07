@@ -128,7 +128,7 @@ function calculateGroupSizes(totalPlayers: number): number[] {
   return sizes
 }
 
-export function generateFourBallGroups(players: FourBallPlayer[]): FourBallGroup[] {
+export function generateFourBallGroups(players: FourBallPlayer[], jitter: number = 4): FourBallGroup[] {
   if (players.length === 0) return []
 
   if (players.length <= 4) {
@@ -140,7 +140,7 @@ export function generateFourBallGroups(players: FourBallPlayer[]): FourBallGroup
   }
 
   const parties = buildParties(players)
-  const sorted = jitteredSort(parties)
+  const sorted = jitteredSort(parties, jitter)
   const sizes = calculateGroupSizes(players.length)
 
   // Build a flat queue of "slots" — each party occupies N consecutive slots

@@ -295,22 +295,24 @@ export function MatchplayDetailClient({
           {canEnter && (
             <Button
               size="sm"
-              className="bg-purple-600 hover:bg-purple-700"
+              className="bg-purple-600 hover:bg-purple-700 text-xs h-9 px-3"
               onClick={handleEnter}
               disabled={isLoading}
             >
-              {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+              {isLoading ? <Loader2 className="w-3.5 h-3.5 mr-1 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5 mr-1" />}
+              Enter
             </Button>
           )}
           {canWithdraw && (
             <Button
               variant="outline"
               size="sm"
-              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+              className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200 text-xs h-9 px-3"
               onClick={() => setWithdrawDialogOpen(true)}
               disabled={isLoading}
             >
-              <XCircle className="w-4 h-4" />
+              <XCircle className="w-3.5 h-3.5 mr-1" />
+              Withdraw
             </Button>
           )}
         </div>

@@ -4,9 +4,11 @@ import {
   getCompetitionReminderEmailContent,
   getCompetitionDrawEmailContent,
   getChampionAnnouncementEmailContent,
+  getMatchReadyEmailContent,
   CompetitionEmailData,
   DrawEmailData,
   ChampionEmailData,
+  MatchReadyEmailData,
 } from '@/lib/competition-announcement-email'
 
 function makeCompetitionData(overrides: Partial<CompetitionEmailData> = {}): CompetitionEmailData {
@@ -368,5 +370,127 @@ describe('getChampionAnnouncementEmailContent', () => {
   it('includes congratulations message', () => {
     const result = getChampionAnnouncementEmailContent(makeChampionData())
     expect(result.html).toContain('Congratulations to both players')
+  })
+})
+
+function makeMatchReadyData(overrides: Partial<MatchReadyEmailData> = {}): MatchReadyEmailData {
+  return {
+    memberName: 'Patrick Murphy',
+    memberEmail: 'patrick@email.com',
+    competition: { id: 'comp-456', name: 'Summer Matchplay 2026' },
+    roundNumber: 2,
+    opponent: {
+      name: 'John Smith',
+      handicap: 12,
+      profileImageUrl: null,
+      phone: '+44 7700 900123',
+      email: 'john@email.com',
+    },
+    roundDeadline: new Date('2026-07-01'),
+    ...overrides,
+  }
+}
+
+describe('getMatchReadyEmailContent', () => {
+  it('returns an object with subject and html properties', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData())
+    expect(result).toHaveProperty('subject')
+    expect(result).toHaveProperty('html')
+  })
+
+  it('includes competition name and opponent in subject', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData())
+    expect(result.subject).toContain('Summer Matchplay 2026')
+    expect(result.subject).toContain('You vs John Smith')
+    expect(result.subject).toContain('Round 2')
+  })
+
+  it('includes member first name', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData())
+    expect(result.html).toContain('Hi Patrick')
+  })
+
+  it('includes MATCH READY badge', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData())
+    expect(result.html).toContain('MATCH READY')
+  })
+
+  it('includes round number in the content', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData())
+    expect(result.html).toContain('Round 2')
+  })
+
+  it('includes opponent name', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData())
+    expect(result.html).toContain('John Smith')
+  })
+
+  it('includes opponent handicap', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData())
+    expect(result.html).toContain('Handicap: 12')
+  })
+
+  it('shows N/A when opponent handicap is null', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData({
+      opponent: { ...makeMatchReadyData().opponent, handicap: null },
+    }))
+    expect(result.html).toContain('Handicap: N/A')
+  })
+
+  it('includes opponent phone', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData())
+    expect(result.html).toContain('+44 7700 900123')
+  })
+
+  it('includes opponent email', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData())
+    expect(result.html).toContain('john@email.com')
+  })
+
+  it('excludes phone row when null', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData({
+      opponent: { ...makeMatchReadyData().opponent, phone: null },
+    }))
+    expect(result.html).not.toContain('tel:')
+  })
+
+  it('excludes email row when null', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData({
+      opponent: { ...makeMatchReadyData().opponent, email: null },
+    }))
+    expect(result.html).not.toContain('mailto:')
+  })
+
+  it('includes round deadline when provided', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData())
+    expect(result.html).toContain('Round Deadline')
+    expect(result.html).toContain('1 July 2026')
+  })
+
+  it('excludes round deadline when null', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData({ roundDeadline: null }))
+    expect(result.html).not.toContain('Round Deadline')
+  })
+
+  it('uses initials when no profile image', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData())
+    expect(result.html).toContain('JS')
+  })
+
+  it('uses profile image when provided', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData({
+      opponent: { ...makeMatchReadyData().opponent, profileImageUrl: 'https://example.com/photo.jpg' },
+    }))
+    expect(result.html).toContain('https://example.com/photo.jpg')
+  })
+
+  it('includes portal URL with competition ID', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData())
+    expect(result.html).toContain('https://igss-portal.vercel.app/matchplay/comp-456')
+  })
+
+  it('includes message about contacting opponent', () => {
+    const result = getMatchReadyEmailContent(makeMatchReadyData())
+    expect(result.html).toContain('get in touch with your opponent')
   })
 })

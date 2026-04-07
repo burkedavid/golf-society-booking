@@ -26,6 +26,21 @@ export interface ChampionEmailData {
   runnerUpName: string
 }
 
+export interface MatchReadyEmailData {
+  memberName: string
+  memberEmail: string
+  competition: { id: string; name: string }
+  roundNumber: number
+  opponent: {
+    name: string
+    handicap: number | null
+    profileImageUrl: string | null
+    phone: string | null
+    email: string | null
+  }
+  roundDeadline: Date | null
+}
+
 export interface DrawEmailData {
   memberName: string
   memberEmail: string
@@ -651,6 +666,163 @@ export function getCompetitionDrawEmailContent(
 
   return {
     subject: overrides?.customSubject || `${competition.name} - Round 1 Draw: You vs ${opponent.name}`,
+    html: emailHtml
+  }
+}
+
+/**
+ * Generate match ready email sent to both players when their next-round match is ready
+ */
+export function getMatchReadyEmailContent(
+  data: MatchReadyEmailData
+): CompetitionEmailContent {
+  const firstName = data.memberName.split(' ')[0]
+  const { competition, opponent, roundNumber } = data
+
+  const accent = '#7c3aed' // violet
+  const accentLight = '#ede9fe'
+
+  const portalUrl = `https://igss-portal.vercel.app/matchplay/${competition.id}`
+
+  const initials = opponent.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
+
+  // Table-based initials circle (inline-flex doesn't work in most email clients)
+  const profileImage = opponent.profileImageUrl
+    ? `<img src="${opponent.profileImageUrl}" alt="${opponent.name}" width="80" height="80" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid ${accent};" />`
+    : `<table role="presentation" cellspacing="0" cellpadding="0" style="margin: 0 auto;"><tr><td width="80" height="80" align="center" valign="middle" style="width: 80px; height: 80px; border-radius: 50%; background-color: ${accentLight}; border: 3px solid ${accent}; font-size: 28px; font-weight: 700; color: ${accent}; text-align: center;">${initials}</td></tr></table>`
+
+  const handicapText = opponent.handicap !== null ? `Handicap: ${opponent.handicap}` : 'Handicap: N/A'
+
+  // Large tap targets for phone links (min 44px height)
+  const phoneRow = opponent.phone
+    ? `<tr><td style="padding: 8px 0;"><a href="tel:${opponent.phone}" style="display: inline-block; color: ${accent}; text-decoration: none; font-size: 16px; padding: 8px 16px; background: ${accentLight}; border-radius: 8px; min-height: 44px; line-height: 28px;">&#128222; ${opponent.phone}</a></td></tr>`
+    : ''
+
+  const emailRow = opponent.email
+    ? `<tr><td style="padding: 8px 0; word-break: break-all;"><a href="mailto:${opponent.email}" style="display: inline-block; color: ${accent}; text-decoration: none; font-size: 15px; padding: 8px 16px; background: ${accentLight}; border-radius: 8px; min-height: 44px; line-height: 28px; word-break: break-all;">&#9993; ${opponent.email}</a></td></tr>`
+    : ''
+
+  const deadlineText = data.roundDeadline
+    ? new Date(data.roundDeadline).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      })
+    : null
+
+  const deadlineSection = deadlineText ? `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 20px 0;">
+      <tr>
+        <td style="background-color: #fef3c7; border-radius: 12px; padding: 12px 16px; text-align: center;">
+          <p style="margin: 0 0 2px 0; color: #92400e; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Round Deadline</p>
+          <p style="margin: 0; font-size: 15px; font-weight: 600; color: #d97706;">${deadlineText}</p>
+        </td>
+      </tr>
+    </table>
+  ` : ''
+
+  const emailHtml = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      </head>
+      <body style="margin: 0; padding: 0; background-color: #f3f4f6; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f3f4f6;">
+          <tr>
+            <td align="center" style="padding: 20px 12px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 600px; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);">
+                <!-- Header -->
+                <tr>
+                  <td style="background-color: ${accent}; padding: 20px 16px; text-align: center;">
+                    <h1 style="margin: 0; color: #ffffff; font-size: 17px; font-weight: 700;">Irish Golf Society Scotland</h1>
+                    <p style="margin: 4px 0 0 0; color: rgba(255,255,255,0.9); font-size: 12px;">Est. 1985</p>
+                  </td>
+                </tr>
+                <!-- Badge -->
+                <tr>
+                  <td align="center" style="padding: 0;">
+                    <table role="presentation" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td style="background-color: ${accentLight}; color: ${accent}; font-size: 11px; font-weight: 700; letter-spacing: 1px; padding: 8px 16px; border-radius: 0 0 8px 8px;">
+                          &#9989; MATCH READY
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <!-- Content -->
+                <tr>
+                  <td style="padding: 24px 20px;">
+                    <h2 style="margin: 0 0 6px 0; color: #111827; font-size: 22px; font-weight: 700;">${competition.name}</h2>
+                    <p style="margin: 0 0 20px 0; color: ${accent}; font-size: 15px; font-weight: 600;">Round ${roundNumber} - Your match is ready!</p>
+
+                    <p style="margin: 0 0 12px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+
+                    <p style="margin: 0 0 20px 0; color: #374151; font-size: 15px; line-height: 1.6;">
+                      Both matches from the previous round are complete and your Round ${roundNumber} match is now ready. Please get in touch with your opponent to arrange your game.
+                    </p>
+
+                    <!-- Opponent Card -->
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 20px 0; border-radius: 12px; overflow: hidden; border: 1px solid #e5e7eb;">
+                      <tr>
+                        <td style="background-color: #f9fafb; padding: 20px 16px; text-align: center;">
+                          ${profileImage}
+                          <p style="margin: 14px 0 4px 0; color: #111827; font-size: 20px; font-weight: 700;">${opponent.name}</p>
+                          <p style="margin: 0 0 12px 0; color: #6b7280; font-size: 14px;">${handicapText}</p>
+                          <table role="presentation" cellspacing="0" cellpadding="0" style="margin: 0 auto;">
+                            ${phoneRow}
+                            ${emailRow}
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+
+                    ${deadlineSection}
+
+                    <!-- CTA Button -->
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 24px 0;">
+                      <tr>
+                        <td align="center">
+                          <a href="${portalUrl}" style="display: inline-block; background-color: ${accent}; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 600; padding: 14px 32px; border-radius: 8px; min-width: 200px; text-align: center;">
+                            View Bracket
+                          </a>
+                        </td>
+                      </tr>
+                    </table>
+
+                    <p style="margin: 20px 0 0 0; color: #374151; font-size: 15px; line-height: 1.6;">
+                      Good luck!
+                    </p>
+                  </td>
+                </tr>
+                <!-- Footer -->
+                <tr>
+                  <td style="background-color: #f9fafb; padding: 20px; border-top: 1px solid #e5e7eb;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td style="color: #6b7280; font-size: 13px; line-height: 1.5;">
+                          <p style="margin: 0 0 8px 0;"><strong style="color: #374151;">Irish Golf Society Scotland</strong></p>
+                          <p style="margin: 0; color: #9ca3af; font-size: 12px;">Bringing Irish golfers together in Scotland since 1985</p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin: 16px 0 0 0; color: #9ca3af; font-size: 12px;">
+                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
+              </p>
+            </td>
+          </tr>
+        </table>
+      </body>
+    </html>
+  `
+
+  return {
+    subject: `${competition.name} - Round ${roundNumber}: You vs ${opponent.name}`,
     html: emailHtml
   }
 }

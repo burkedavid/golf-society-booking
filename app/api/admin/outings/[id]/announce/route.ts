@@ -8,7 +8,7 @@ import { getEventAnnouncementEmailContent } from '@/lib/event-announcement-email
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
 // Service account email to exclude from member emails
-const SERVICE_ACCOUNT_EMAIL = 'igss1994@yahoo.co.uk'
+const SERVICE_ACCOUNT_EMAIL = process.env.REPLY_TO_EMAIL || 'igss1994@yahoo.co.uk'
 
 /**
  * DELETE - Reset announcement logs for an outing

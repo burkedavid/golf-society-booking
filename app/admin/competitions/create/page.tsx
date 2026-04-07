@@ -151,8 +151,8 @@ export default function CreateCompetitionPage() {
               </div>
 
               {/* Dates */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                <div className="space-y-1.5">
                   <Label htmlFor="startMonth">Start Month *</Label>
                   <Input
                     id="startMonth"
@@ -162,9 +162,21 @@ export default function CreateCompetitionPage() {
                     required
                     style={{ fontSize: '16px' }}
                   />
-                  <p className="text-xs text-gray-500">The month competition play begins.</p>
+                  <p className="text-[11px] text-gray-500">When play begins.</p>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="entryDeadline">Deadline *</Label>
+                  <Input
+                    id="entryDeadline"
+                    type="date"
+                    value={formData.entryDeadline}
+                    onChange={(e) => setFormData(prev => ({ ...prev, entryDeadline: e.target.value }))}
+                    required
+                    style={{ fontSize: '16px' }}
+                  />
+                  <p className="text-[11px] text-gray-500">Entries close.</p>
+                </div>
+                <div className="space-y-1.5 col-span-2 sm:col-span-1">
                   <Label htmlFor="endDate">End Date</Label>
                   <Input
                     id="endDate"
@@ -173,35 +185,8 @@ export default function CreateCompetitionPage() {
                     onChange={(e) => setFormData(prev => ({ ...prev, endDate: e.target.value }))}
                     style={{ fontSize: '16px' }}
                   />
+                  <p className="text-[11px] text-gray-500">Optional.</p>
                 </div>
-              </div>
-
-              {/* Entry Deadline */}
-              <div className="space-y-2">
-                <Label htmlFor="entryDeadline">Entry Deadline *</Label>
-                <div className="flex gap-2">
-                  <Input
-                    id="entryDeadline"
-                    type="date"
-                    value={formData.entryDeadline}
-                    onChange={(e) => setFormData(prev => ({ ...prev, entryDeadline: e.target.value }))}
-                    required
-                    className="flex-1"
-                    style={{ fontSize: '16px' }}
-                  />
-                  {formData.startMonth && !formData.entryDeadline && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setFormData(prev => ({ ...prev, entryDeadline: suggestEntryDeadline() }))}
-                    >
-                      Suggest
-                    </Button>
-                  )}
-                </div>
-                <p className="text-xs text-gray-500">
-                  Members can enter until this date.
-                </p>
               </div>
 
               {/* Max Entries */}
