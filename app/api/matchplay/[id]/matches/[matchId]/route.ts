@@ -163,11 +163,11 @@ export async function PUT(
           const [player1, player2, comp] = await Promise.all([
             prisma.user.findUnique({
               where: { id: matchBecameReady.player1Id },
-              select: { name: true, email: true, handicapIndex: true, profileImageUrl: true, phone: true }
+              select: { name: true, email: true, handicap: true, profileImageUrl: true, phone: true }
             }),
             prisma.user.findUnique({
               where: { id: matchBecameReady.player2Id },
-              select: { name: true, email: true, handicapIndex: true, profileImageUrl: true, phone: true }
+              select: { name: true, email: true, handicap: true, profileImageUrl: true, phone: true }
             }),
             prisma.competition.findUnique({ where: { id }, select: { id: true, name: true } })
           ])
@@ -184,7 +184,7 @@ export async function PUT(
             roundNumber: matchBecameReady.roundNumber,
             opponent: {
               name: player2.name,
-              handicap: player2.handicapIndex,
+              handicap: player2.handicap,
               profileImageUrl: player2.profileImageUrl,
               phone: player2.phone,
               email: player2.email
@@ -200,7 +200,7 @@ export async function PUT(
             roundNumber: matchBecameReady.roundNumber,
             opponent: {
               name: player1.name,
-              handicap: player1.handicapIndex,
+              handicap: player1.handicap,
               profileImageUrl: player1.profileImageUrl,
               phone: player1.phone,
               email: player1.email
