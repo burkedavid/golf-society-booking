@@ -688,15 +688,20 @@ export default function AdminHelpPage() {
           <ol className="space-y-2 text-sm list-decimal list-inside">
             <li>Go to the outing's booking management page</li>
             <li>Click the <strong>4-Balls</strong> tab</li>
+            <li>Adjust the <strong>Mix &plusmn;</strong> value to control how much handicap shuffling is applied (0 = strict handicap order, 4 = default, 10+ = very mixed)</li>
             <li>Click <strong>Generate Groups</strong> to auto-create balanced groups</li>
-            <li>The algorithm distributes members and guests evenly, keeping guests with their host member where possible</li>
+            <li>The algorithm groups similar handicaps together, keeps guests with their host member, and prefers 3-balls over 2-balls</li>
           </ol>
 
           <h4 className="font-semibold mt-6">Rearranging Groups</h4>
           <ul className="space-y-2 text-sm">
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Drag & Drop</strong> - Move players between groups by dragging their name card</span>
+              <span><strong>Tap to Swap</strong> - Tap a player to select them, then tap another player to swap their positions</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Move Groups</strong> - Use the up/down arrows on each group card to reorder groups (tee times stay in position)</span>
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
@@ -704,7 +709,7 @@ export default function AdminHelpPage() {
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Regenerate</strong> - Click Generate again to create new random groups</span>
+              <span><strong>Regenerate</strong> - Click Re-generate to create new random groups (uses current Mix setting)</span>
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
@@ -905,6 +910,21 @@ export default function AdminHelpPage() {
               <span><strong>Draw Made</strong> &mdash; each player gets a personalised email with their opponent&apos;s name, handicap, phone number, and email so they can arrange their match</span>
             </li>
           </ul>
+
+          <div className="bg-violet-50 border border-violet-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-violet-800 mb-2">Automatic Matchplay Emails</h4>
+            <p className="text-sm text-violet-700 mb-2">These emails are sent automatically &mdash; no admin action needed:</p>
+            <ul className="space-y-2 text-sm">
+              <li className="flex items-start gap-2">
+                <ChevronRight className="w-4 h-4 mt-0.5 text-violet-600" />
+                <span><strong>Match Ready</strong> &mdash; when both feeder matches are complete and a next-round match becomes ready, both players receive an email with their new opponent&apos;s contact details, handicap, and profile photo</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <ChevronRight className="w-4 h-4 mt-0.5 text-violet-600" />
+                <span><strong>Champion Announcement</strong> &mdash; when the final match result is submitted, all members receive a congratulations email naming the winner and runner-up</span>
+              </li>
+            </ul>
+          </div>
 
           <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 mt-4">
             <h4 className="font-semibold text-emerald-800 mb-2">Member Experience</h4>
@@ -1229,7 +1249,15 @@ export default function AdminHelpPage() {
           <ul className="space-y-2 text-sm mt-2">
             <li className="flex items-start gap-2">
               <Lock className="w-4 h-4 mt-0.5 text-blue-600" />
-              <span><strong>Password Reset</strong> - Sent when members use "Forgot Password"</span>
+              <span><strong>Password Reset</strong> - Sent when members use &ldquo;Forgot Password&rdquo;</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <Trophy className="w-4 h-4 mt-0.5 text-violet-600" />
+              <span><strong>Match Ready</strong> - Sent to both players when their next-round matchplay match is ready (includes opponent contact details and handicap)</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <Trophy className="w-4 h-4 mt-0.5 text-amber-600" />
+              <span><strong>Champion Announcement</strong> - Sent to all members when the matchplay final is completed, naming the winner and runner-up</span>
             </li>
           </ul>
         </div>
