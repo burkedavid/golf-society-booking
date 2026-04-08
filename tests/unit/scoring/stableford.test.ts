@@ -1014,27 +1014,27 @@ describe('getPointsDisplay', () => {
     expect(result5.text).toBe('5')
   })
 
-  it('returns red for birdie (3 points)', () => {
+  it('returns blue for birdie (3 points)', () => {
     const result = getPointsDisplay(3)
-    expect(result.colorClass).toContain('red')
+    expect(result.colorClass).toContain('blue')
     expect(result.text).toBe('3')
   })
 
-  it('returns gray for par (2 points)', () => {
+  it('returns green for par (2 points)', () => {
     const result = getPointsDisplay(2)
-    expect(result.colorClass).toContain('gray')
+    expect(result.colorClass).toContain('green')
     expect(result.text).toBe('2')
   })
 
-  it('returns sky for bogey (1 point)', () => {
+  it('returns amber for bogey (1 point)', () => {
     const result = getPointsDisplay(1)
-    expect(result.colorClass).toContain('sky')
+    expect(result.colorClass).toContain('amber')
     expect(result.text).toBe('1')
   })
 
-  it('returns slate for zero points', () => {
+  it('returns red for zero points', () => {
     const result = getPointsDisplay(0)
-    expect(result.colorClass).toContain('slate')
+    expect(result.colorClass).toContain('red')
     expect(result.text).toBe('0')
   })
 })

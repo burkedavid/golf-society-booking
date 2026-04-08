@@ -32,7 +32,7 @@ import { formatDateUK } from '@/lib/utils'
 import {
   calculateStrokesReceived,
   calculateStablefordPoints,
-  getPointsDisplay
+  getScoreVsParColor
 } from '@/lib/stableford'
 
 interface HoleSetup {
@@ -1499,7 +1499,7 @@ function HoleRow({
   disabled,
   inputRef
 }: HoleRowProps) {
-  const pointsDisplay = getPointsDisplay(points)
+  const scoreColor = getScoreVsParColor(grossScore, par)
   const localInputRef = useRef<HTMLInputElement | null>(null)
   // Track editing state for mobile keyboard - clear field on focus, restore on blur if unchanged
   const [isEditing, setIsEditing] = useState(false)
@@ -1568,16 +1568,10 @@ function HoleRow({
     onChange(value, false)
   }
 
-  // Golf standard card background colors based on score
+  // Golf standard card background colors based on gross score vs par
   const getCardStyle = () => {
     if (isBlob) return 'bg-slate-100 border-slate-300'
-    if (grossScore === null) return 'bg-gray-50 border-gray-200'
-    if (points === null) return 'bg-white border-gray-200'
-    if (points >= 4) return 'bg-amber-50 border-amber-200' // Eagle+
-    if (points === 3) return 'bg-red-50 border-red-200' // Birdie
-    if (points === 2) return 'bg-white border-gray-200' // Par
-    if (points === 1) return 'bg-sky-50 border-sky-200' // Bogey
-    return 'bg-slate-100 border-slate-300' // Double bogey+
+    return scoreColor.cardClass
   }
 
   return (
@@ -1644,7 +1638,7 @@ function HoleRow({
 
         {/* Points */}
         <div className={`w-12 h-10 rounded-lg flex items-center justify-center font-bold text-lg flex-shrink-0 ${
-          isBlob ? 'bg-slate-200 text-slate-600' : pointsDisplay.colorClass
+          isBlob ? 'bg-slate-200 text-slate-600' : scoreColor.badgeClass
         }`}>
           {points !== null ? points : '-'}
         </div>

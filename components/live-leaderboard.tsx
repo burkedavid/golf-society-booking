@@ -89,15 +89,25 @@ function NotableScoreTicker({ scores }: { scores: NotableScore[] }) {
 }
 
 
-// Hole score colour based on points (Stableford)
-function pointsColour(points: number | null, gross: number | null): string {
+// Hole score colour based on gross score vs par
+function pointsColour(points: number | null, gross: number | null, par?: number): string {
   if (gross === null || points === null) return 'bg-gray-100 text-gray-400'
   if (gross === 0) return 'bg-gray-200 text-gray-400' // blob/picked up
-  if (points >= 4) return 'bg-yellow-100 text-yellow-800' // eagle or better
-  if (points === 3) return 'bg-green-100 text-green-800' // birdie
-  if (points === 2) return 'bg-white text-gray-700' // par
-  if (points === 1) return 'bg-orange-50 text-orange-700' // bogey
-  return 'bg-red-50 text-red-700' // double bogey+
+  if (par !== undefined) {
+    const diff = gross - par
+    if (diff <= -2) return 'bg-amber-100 text-amber-700' // Eagle+
+    if (diff === -1) return 'bg-blue-100 text-blue-700' // Birdie
+    if (diff === 0) return 'bg-green-100 text-green-700' // Par
+    if (diff === 1) return 'bg-amber-100 text-amber-700' // Bogey
+    if (diff === 2) return 'bg-red-100 text-red-700' // Double bogey
+    return 'bg-gray-800 text-white' // Triple+
+  }
+  // Fallback if no par available
+  if (points >= 4) return 'bg-amber-100 text-amber-700'
+  if (points === 3) return 'bg-blue-100 text-blue-700'
+  if (points === 2) return 'bg-green-100 text-green-700'
+  if (points === 1) return 'bg-amber-100 text-amber-700'
+  return 'bg-red-100 text-red-700'
 }
 
 // Expandable hole-by-hole score grid — all 18 in two rows
@@ -132,7 +142,7 @@ function HoleScoreGrid({ holes }: { holes: HoleScoreData[] }) {
           <div className="grid grid-cols-[28px_repeat(18,1fr)_32px] gap-px text-center">
             <div className="text-[10px] font-bold bg-green-50 text-green-700 py-1">Pts</div>
             {holes.map(h => (
-              <div key={`s${h.hole}`} className={`text-[10px] font-bold py-1 ${h.hole === 10 ? 'border-l border-gray-200' : ''} ${pointsColour(h.points, h.gross)}`}>
+              <div key={`s${h.hole}`} className={`text-[10px] font-bold py-1 ${h.hole === 10 ? 'border-l border-gray-200' : ''} ${pointsColour(h.points, h.gross, h.par)}`}>
                 {h.gross === null ? '-' : h.points ?? 0}
               </div>
             ))}
@@ -141,10 +151,12 @@ function HoleScoreGrid({ holes }: { holes: HoleScoreData[] }) {
         </div>
       </div>
       {/* Legend */}
-      <div className="flex items-center gap-2 px-1 pt-1.5">
-        <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-sm bg-green-100 border border-green-200" /><span className="text-[9px] text-gray-400">Birdie+</span></span>
-        <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-sm bg-orange-50 border border-orange-200" /><span className="text-[9px] text-gray-400">Bogey</span></span>
-        <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-sm bg-red-50 border border-red-200" /><span className="text-[9px] text-gray-400">Dbl+</span></span>
+      <div className="flex items-center gap-2 px-1 pt-1.5 flex-wrap">
+        <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-sm bg-blue-100 border border-blue-200" /><span className="text-[9px] text-gray-400">Birdie</span></span>
+        <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-sm bg-green-100 border border-green-200" /><span className="text-[9px] text-gray-400">Par</span></span>
+        <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-sm bg-amber-100 border border-amber-200" /><span className="text-[9px] text-gray-400">Bogey</span></span>
+        <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-sm bg-red-100 border border-red-200" /><span className="text-[9px] text-gray-400">Dbl</span></span>
+        <span className="flex items-center gap-0.5"><span className="w-2 h-2 rounded-sm bg-gray-800 border border-gray-900" /><span className="text-[9px] text-gray-400">Trpl+</span></span>
       </div>
     </div>
   )
