@@ -36,16 +36,22 @@ export async function getEffectiveCut(userId: string): Promise<number> {
 
 /**
  * Apply a new cut to a user (1 stroke per win by default)
+ * appliedAt/expiresAt can be overridden for retrospective cuts
  */
 export async function applyCut(params: {
   userId: string
   reason: string
   outingId?: string
   amount?: number // defaults to 1
-}): Promise<{ id: string; amount: number; expiresAt: Date }> {
-  const appliedAt = new Date()
-  const expiresAt = new Date(appliedAt)
-  expiresAt.setFullYear(expiresAt.getFullYear() + 1)
+  appliedAt?: Date // defaults to now
+  expiresAt?: Date // defaults to appliedAt + 1 year
+}): Promise<{ id: string; amount: number; appliedAt: Date; expiresAt: Date }> {
+  const appliedAt = params.appliedAt ?? new Date()
+  const expiresAt = params.expiresAt ?? (() => {
+    const d = new Date(appliedAt)
+    d.setFullYear(d.getFullYear() + 1)
+    return d
+  })()
 
   const cut = await prisma.handicapCut.create({
     data: {
@@ -55,6 +61,31 @@ export async function applyCut(params: {
       outingId: params.outingId,
       appliedAt,
       expiresAt
+    }
+  })
+
+  return {
+    id: cut.id,
+    amount: cut.amount,
+    appliedAt: cut.appliedAt,
+    expiresAt: cut.expiresAt
+  }
+}
+
+/**
+ * Update an existing cut (admin only)
+ */
+export async function updateCut(cutId: string, params: {
+  amount?: number
+  reason?: string
+  expiresAt?: Date
+}): Promise<{ id: string; amount: number; expiresAt: Date }> {
+  const cut = await prisma.handicapCut.update({
+    where: { id: cutId },
+    data: {
+      ...(params.amount !== undefined ? { amount: params.amount } : {}),
+      ...(params.reason !== undefined ? { reason: params.reason } : {}),
+      ...(params.expiresAt !== undefined ? { expiresAt: params.expiresAt } : {}),
     }
   })
 

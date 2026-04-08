@@ -71,12 +71,20 @@ export function TurnstileWidget({
 
   useEffect(() => {
     // If script already loaded, render immediately
-    if (window.turnstile && scriptLoadedRef.current && !renderedRef.current) {
+    if (window.turnstile && !renderedRef.current) {
+      renderWidget()
+    }
+
+    // Also set up the global callback in case the script loads after mount
+    const prevCallback = window.onTurnstileLoad
+    window.onTurnstileLoad = () => {
+      prevCallback?.()
       renderWidget()
     }
 
     // Cleanup on unmount
     return () => {
+      window.onTurnstileLoad = prevCallback
       if (widgetIdRef.current && window.turnstile) {
         try {
           window.turnstile.remove(widgetIdRef.current)
@@ -97,8 +105,8 @@ export function TurnstileWidget({
   return (
     <>
       <Script
-        src="https://challenges.cloudflare.com/turnstile/v0/api.js"
-        strategy="lazyOnload"
+        src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit"
+        strategy="afterInteractive"
         onLoad={handleScriptLoad}
       />
       <div

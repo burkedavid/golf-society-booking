@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Scissors, Clock, AlertTriangle, CheckCircle, XCircle, User, Calendar, Trophy, RefreshCw, Search, Plus, Trash2 } from 'lucide-react'
+import { Scissors, Clock, AlertTriangle, CheckCircle, XCircle, User, Calendar, Trophy, RefreshCw, Search, Plus, Trash2, Pencil } from 'lucide-react'
 import { MemberSearchSelect } from '@/components/member-search-select'
 import { formatDateUK } from '@/lib/utils'
 
@@ -65,6 +65,16 @@ export function AdminCutsClient() {
   const [deleting, setDeleting] = useState<string | null>(null)
   const [memberExistingCuts, setMemberExistingCuts] = useState<{ total: number; cuts: { amount: number; reason: string | null; expiresAt: string }[] } | null>(null)
   const [loadingMemberCuts, setLoadingMemberCuts] = useState(false)
+  const [cutAppliedDate, setCutAppliedDate] = useState('')
+  const [cutExpiryDate, setCutExpiryDate] = useState('')
+
+  // Edit modal state
+  const [showEditModal, setShowEditModal] = useMobileDialog()
+  const [editingCut, setEditingCut] = useState<Cut | null>(null)
+  const [editAmount, setEditAmount] = useState(1)
+  const [editReason, setEditReason] = useState('')
+  const [editExpiryDate, setEditExpiryDate] = useState('')
+  const [editSubmitting, setEditSubmitting] = useState(false)
 
   const fetchCuts = async () => {
     setLoading(true)
@@ -134,6 +144,8 @@ export function AdminCutsClient() {
     setCutAmount(1)
     setCutReason('')
     setCutOutingId('')
+    setCutAppliedDate('')
+    setCutExpiryDate('')
     setShowAddModal(true)
     // Fetch outings for the optional dropdown
     try {
@@ -161,7 +173,9 @@ export function AdminCutsClient() {
         body: JSON.stringify({
           reason: cutReason.trim(),
           amount: cutAmount,
-          ...(cutOutingId && cutOutingId !== 'none' ? { outingId: cutOutingId } : {})
+          ...(cutOutingId && cutOutingId !== 'none' ? { outingId: cutOutingId } : {}),
+          ...(cutAppliedDate ? { appliedAt: cutAppliedDate } : {}),
+          ...(cutExpiryDate ? { expiresAt: cutExpiryDate } : {}),
         })
       })
       if (res.ok) {
@@ -194,6 +208,55 @@ export function AdminCutsClient() {
       alert('Failed to remove cut')
     } finally {
       setDeleting(null)
+    }
+  }
+
+  const openEditModal = (cut: Cut) => {
+    setEditingCut(cut)
+    setEditAmount(cut.amount)
+    setEditReason(cut.reason || '')
+    setEditExpiryDate(new Date(cut.expiresAt).toISOString().split('T')[0])
+    setShowEditModal(true)
+  }
+
+  const handleEditCut = async () => {
+    if (!editingCut || !editReason.trim() || !editExpiryDate) return
+    setEditSubmitting(true)
+    try {
+      const res = await fetch(`/api/admin/members/${editingCut.user.id}/handicap-cuts`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cutId: editingCut.id,
+          amount: editAmount,
+          reason: editReason.trim(),
+          expiresAt: editExpiryDate,
+        })
+      })
+      if (res.ok) {
+        setShowEditModal(false)
+        setEditingCut(null)
+        fetchCuts()
+      } else {
+        const data = await res.json()
+        alert(data.error || 'Failed to update cut')
+      }
+    } catch {
+      alert('Failed to update cut')
+    } finally {
+      setEditSubmitting(false)
+    }
+  }
+
+  // Auto-calculate expiry as appliedDate + 1 year
+  const handleAppliedDateChange = (date: string) => {
+    setCutAppliedDate(date)
+    if (date) {
+      const d = new Date(date)
+      d.setFullYear(d.getFullYear() + 1)
+      setCutExpiryDate(d.toISOString().split('T')[0])
+    } else {
+      setCutExpiryDate('')
     }
   }
 
@@ -334,7 +397,7 @@ export function AdminCutsClient() {
                       <th className="text-left px-4 py-3 font-medium text-gray-600">Status</th>
                       <th className="text-left px-4 py-3 font-medium text-gray-600">Outing</th>
                       <th className="text-left px-4 py-3 font-medium text-gray-600">Reason</th>
-                      <th className="w-16 px-2 py-3"></th>
+                      <th className="w-24 px-2 py-3"></th>
                     </tr>
                   </thead>
                   <tbody className="divide-y">
@@ -411,17 +474,27 @@ export function AdminCutsClient() {
                           )}
                         </td>
                         <td className="px-2 py-3">
-                          {getDaysUntilExpiry(cut.expiresAt) > 0 && (
+                          <div className="flex items-center gap-0.5">
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => handleDeleteCut(cut)}
-                              disabled={deleting === cut.id}
-                              className="w-9 h-9 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                              onClick={() => openEditModal(cut)}
+                              className="w-9 h-9 p-0 text-blue-500 hover:text-blue-700 hover:bg-blue-50"
                             >
-                              <Trash2 className="w-4 h-4" />
+                              <Pencil className="w-4 h-4" />
                             </Button>
-                          )}
+                            {getDaysUntilExpiry(cut.expiresAt) > 0 && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteCut(cut)}
+                                disabled={deleting === cut.id}
+                                className="w-9 h-9 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -472,6 +545,14 @@ export function AdminCutsClient() {
                           <Scissors className="w-3 h-3" />-{cut.amount}
                         </span>
                         {getExpiryBadge(cut.expiresAt, true)}
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openEditModal(cut)}
+                          className="w-9 h-9 p-0 text-blue-500 hover:text-blue-700 hover:bg-blue-50"
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </Button>
                         {getDaysUntilExpiry(cut.expiresAt) > 0 && (
                           <Button
                             variant="ghost"
@@ -606,6 +687,39 @@ export function AdminCutsClient() {
               </Select>
             </div>
 
+            <div className="space-y-2">
+              <Label className="flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5" />
+                Applied Date
+                <span className="text-xs text-gray-400 font-normal ml-1">(optional, defaults to today)</span>
+              </Label>
+              <Input
+                type="date"
+                value={cutAppliedDate}
+                onChange={(e) => handleAppliedDateChange(e.target.value)}
+                style={{ fontSize: '16px' }}
+              />
+              {cutAppliedDate && (
+                <p className="text-xs text-gray-500">
+                  Expiry auto-set to {cutExpiryDate ? formatDateUK(new Date(cutExpiryDate)) : '1 year from applied date'}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              <Label className="flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5" />
+                Expiry Date
+                <span className="text-xs text-gray-400 font-normal ml-1">(optional, defaults to +1 year)</span>
+              </Label>
+              <Input
+                type="date"
+                value={cutExpiryDate}
+                onChange={(e) => setCutExpiryDate(e.target.value)}
+                style={{ fontSize: '16px' }}
+              />
+            </div>
+
             <Button
               onClick={handleAddCut}
               disabled={!selectedMember || !cutReason.trim() || submitting}
@@ -619,6 +733,94 @@ export function AdminCutsClient() {
               {submitting ? 'Applying...' : `Apply -${cutAmount} Cut`}
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Cut Modal */}
+      <Dialog open={showEditModal} onOpenChange={setShowEditModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Pencil className="w-5 h-5" />
+              Edit Handicap Cut
+            </DialogTitle>
+          </DialogHeader>
+
+          {editingCut && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
+                <div className="w-9 h-9 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
+                  <span className="text-white font-bold text-xs">
+                    {editingCut.user.name.split(' ').map(n => n[0]).join('')}
+                  </span>
+                </div>
+                <div>
+                  <p className="font-medium text-sm">{editingCut.user.name}</p>
+                  <p className="text-xs text-gray-500">{editingCut.user.memberNumber} • HI: {editingCut.user.handicap}</p>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Cut Amount</Label>
+                <div className="flex gap-2">
+                  {[1, 2, 3].map((n) => (
+                    <Button
+                      key={n}
+                      type="button"
+                      variant={editAmount === n ? 'default' : 'outline'}
+                      size="sm"
+                      onClick={() => setEditAmount(n)}
+                      className={`flex-1 h-11 text-base font-semibold ${editAmount === n ? 'bg-green-600 hover:bg-green-700' : ''}`}
+                    >
+                      -{n}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Reason *</Label>
+                <Input
+                  value={editReason}
+                  onChange={(e) => setEditReason(e.target.value)}
+                  style={{ fontSize: '16px' }}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label className="flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5" />
+                  Expiry Date
+                </Label>
+                <Input
+                  type="date"
+                  value={editExpiryDate}
+                  onChange={(e) => setEditExpiryDate(e.target.value)}
+                  style={{ fontSize: '16px' }}
+                />
+              </div>
+
+              {editingCut.outing && (
+                <div className="text-xs text-gray-500 flex items-center gap-1">
+                  <Trophy className="w-3 h-3" />
+                  Linked to: {editingCut.outing.name}
+                </div>
+              )}
+
+              <Button
+                onClick={handleEditCut}
+                disabled={!editReason.trim() || !editExpiryDate || editSubmitting}
+                className="w-full h-11 bg-blue-600 hover:bg-blue-700 text-base"
+              >
+                {editSubmitting ? (
+                  <RefreshCw className="w-4 h-4 animate-spin mr-2" />
+                ) : (
+                  <Pencil className="w-4 h-4 mr-2" />
+                )}
+                {editSubmitting ? 'Saving...' : 'Save Changes'}
+              </Button>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

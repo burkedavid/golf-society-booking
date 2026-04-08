@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
-import { getAllCuts, getActiveCuts, getEffectiveCut, applyCut, removeCut, getDaysUntilExpiry, isCutExpired } from '@/lib/handicap-cuts'
+import { getAllCuts, getActiveCuts, getEffectiveCut, applyCut, updateCut, removeCut, getDaysUntilExpiry, isCutExpired } from '@/lib/handicap-cuts'
 
 // GET - Get member's full cut history (including expired)
 export async function GET(
@@ -92,7 +92,7 @@ export async function POST(
 
     const { id: memberId } = await params
     const body = await request.json()
-    const { reason, amount, outingId } = body
+    const { reason, amount, outingId, appliedAt, expiresAt } = body
 
     if (!reason || typeof reason !== 'string' || reason.trim().length === 0) {
       return NextResponse.json({ error: 'Reason is required' }, { status: 400 })
@@ -112,6 +112,17 @@ export async function POST(
       }
     }
 
+    // Validate dates if provided
+    const parsedAppliedAt = appliedAt ? new Date(appliedAt) : undefined
+    const parsedExpiresAt = expiresAt ? new Date(expiresAt) : undefined
+
+    if (parsedAppliedAt && isNaN(parsedAppliedAt.getTime())) {
+      return NextResponse.json({ error: 'Invalid applied date' }, { status: 400 })
+    }
+    if (parsedExpiresAt && isNaN(parsedExpiresAt.getTime())) {
+      return NextResponse.json({ error: 'Invalid expiry date' }, { status: 400 })
+    }
+
     // Verify member exists
     const member = await prisma.user.findUnique({
       where: { id: memberId },
@@ -127,7 +138,9 @@ export async function POST(
       userId: memberId,
       reason: reason.trim(),
       amount: cutAmount,
-      ...(outingId ? { outingId } : {})
+      ...(outingId ? { outingId } : {}),
+      ...(parsedAppliedAt ? { appliedAt: parsedAppliedAt } : {}),
+      ...(parsedExpiresAt ? { expiresAt: parsedExpiresAt } : {}),
     })
 
     return NextResponse.json({
@@ -135,6 +148,7 @@ export async function POST(
       cut: {
         id: cut.id,
         amount: cut.amount,
+        appliedAt: cut.appliedAt,
         expiresAt: cut.expiresAt
       },
       message: `Cut applied to ${member.name}. Expires ${cut.expiresAt.toISOString().split('T')[0]}`
@@ -187,5 +201,72 @@ export async function DELETE(
   } catch (error) {
     console.error('Error removing cut:', error)
     return NextResponse.json({ error: 'Failed to remove cut' }, { status: 500 })
+  }
+}
+
+// PUT - Edit an existing cut
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getServerSession(authOptions)
+
+    if (!session?.user || session.user.role !== 'admin') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { id: memberId } = await params
+    const body = await request.json()
+    const { cutId, amount, reason, expiresAt } = body
+
+    if (!cutId) {
+      return NextResponse.json({ error: 'Cut ID is required' }, { status: 400 })
+    }
+
+    // Verify the cut exists and belongs to this member
+    const existing = await prisma.handicapCut.findFirst({
+      where: { id: cutId, userId: memberId }
+    })
+
+    if (!existing) {
+      return NextResponse.json({ error: 'Cut not found' }, { status: 404 })
+    }
+
+    // Validate amount if provided
+    if (amount !== undefined) {
+      const cutAmount = Number(amount)
+      if (!Number.isInteger(cutAmount) || cutAmount < 1 || cutAmount > 3) {
+        return NextResponse.json({ error: 'Amount must be 1, 2, or 3' }, { status: 400 })
+      }
+    }
+
+    // Validate reason if provided
+    if (reason !== undefined && (typeof reason !== 'string' || reason.trim().length === 0)) {
+      return NextResponse.json({ error: 'Reason cannot be empty' }, { status: 400 })
+    }
+
+    // Validate expiry date if provided
+    let parsedExpiresAt: Date | undefined
+    if (expiresAt) {
+      parsedExpiresAt = new Date(expiresAt)
+      if (isNaN(parsedExpiresAt.getTime())) {
+        return NextResponse.json({ error: 'Invalid expiry date' }, { status: 400 })
+      }
+    }
+
+    const updated = await updateCut(cutId, {
+      ...(amount !== undefined ? { amount: Number(amount) } : {}),
+      ...(reason !== undefined ? { reason: reason.trim() } : {}),
+      ...(parsedExpiresAt ? { expiresAt: parsedExpiresAt } : {}),
+    })
+
+    return NextResponse.json({
+      success: true,
+      cut: updated
+    })
+  } catch (error) {
+    console.error('Error updating cut:', error)
+    return NextResponse.json({ error: 'Failed to update cut' }, { status: 500 })
   }
 }
