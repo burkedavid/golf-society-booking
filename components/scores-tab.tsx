@@ -1439,8 +1439,8 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                     </div>
                   </div>
 
-                  {/* View/Approve buttons for member-entered unverified scores */}
-                  {player.score?.enteredByMember && !player.score?.isVerified && (
+                  {/* View/Approve/Return buttons for member-entered scores */}
+                  {player.score?.enteredByMember && (player.score?.isSubmitted || !player.score?.isVerified) && (
                     <div className="flex items-center gap-2 mt-2 pt-2 border-t border-gray-100">
                       <Button
                         size="sm"
@@ -1454,18 +1454,31 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                         ) : (
                           <>
                             <Eye className="w-3.5 h-3.5 mr-1.5" />
-                            View Scorecard
+                            View
                           </>
                         )}
                       </Button>
-                      <Button
-                        size="sm"
-                        className="h-8 px-3 text-xs bg-green-600 hover:bg-green-700 text-white flex-1 sm:flex-none"
-                        onClick={() => player.score?.id && verifyScore(player.score.id, true)}
-                      >
-                        <Check className="w-3.5 h-3.5 mr-1.5" />
-                        Approve
-                      </Button>
+                      {player.score?.isSubmitted && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="h-8 px-3 text-xs flex-1 sm:flex-none border-amber-300 text-amber-700 active:bg-amber-100"
+                          onClick={() => player.score?.id && returnToMember(player.score.id)}
+                        >
+                          <Undo2 className="w-3.5 h-3.5 mr-1.5" />
+                          Return
+                        </Button>
+                      )}
+                      {!player.score?.isVerified && player.score?.isSubmitted && (
+                        <Button
+                          size="sm"
+                          className="h-8 px-3 text-xs bg-green-600 hover:bg-green-700 active:bg-green-800 text-white flex-1 sm:flex-none"
+                          onClick={() => player.score?.id && verifyScore(player.score.id, true)}
+                        >
+                          <Check className="w-3.5 h-3.5 mr-1.5" />
+                          Approve
+                        </Button>
+                      )}
                     </div>
                   )}
 
