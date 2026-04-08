@@ -19,9 +19,9 @@ export async function GET(request: NextRequest) {
     }
 
     // Search members by name, email, or member number (case-insensitive)
+    // Include all roles - admins are real members who also play
     const members = await prisma.user.findMany({
       where: {
-        role: 'member',
         OR: [
           {
             name: {
