@@ -162,3 +162,53 @@ export async function PUT(
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
 }
+
+// PATCH - Admin return scorecard to member for re-entry
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string; scoreId: string }> }
+) {
+  try {
+    const { id: outingId, scoreId } = await params
+    const session = await getServerSession(authOptions)
+
+    if (!session?.user || session.user.role !== 'admin') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const score = await prisma.score.findFirst({
+      where: { id: scoreId, outingId },
+      include: { player: { select: { name: true } } }
+    })
+
+    if (!score) {
+      return NextResponse.json({ error: 'Score not found' }, { status: 404 })
+    }
+
+    if (!score.isSubmitted) {
+      return NextResponse.json({ error: 'Scorecard is not submitted' }, { status: 400 })
+    }
+
+    const updated = await prisma.score.update({
+      where: { id: scoreId },
+      data: {
+        isSubmitted: false,
+        isVerified: false,
+        verifiedById: null,
+        verifiedAt: null,
+        version: { increment: 1 },
+      }
+    })
+
+    const playerName = score.player?.name || score.guestName || 'Unknown'
+    console.log(`Scorecard returned to member: ${playerName} (${scoreId}) by ${session.user.name}`)
+
+    return NextResponse.json({
+      score: updated,
+      message: `Scorecard returned to ${playerName} for re-entry`
+    })
+  } catch (error) {
+    console.error('Error returning scorecard:', error)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}

@@ -50,7 +50,8 @@ import {
   Settings2,
   Eye,
   Loader2,
-  Info
+  Info,
+  Undo2
 } from 'lucide-react'
 
 interface Player {
@@ -446,6 +447,38 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
         variant: 'destructive',
         title: 'Error',
         description: 'Failed to update verification status'
+      })
+    }
+  }
+
+  const returnToMember = async (scoreId: string) => {
+    if (!window.confirm('Return this scorecard to the member? They will be able to edit and resubmit it.')) return
+    try {
+      const response = await fetch(`/api/admin/outings/${outingId}/scorecard/${scoreId}`, {
+        method: 'PATCH',
+      })
+
+      if (!response.ok) throw new Error('Failed to return scorecard')
+
+      setPlayers(prev => prev.map(p => {
+        if (p.score?.id === scoreId) {
+          return {
+            ...p,
+            score: { ...p.score, isSubmitted: false, isVerified: false }
+          }
+        }
+        return p
+      }))
+
+      toast({
+        title: 'Scorecard returned',
+        description: 'The member can now edit and resubmit their scorecard'
+      })
+    } catch {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: 'Failed to return scorecard'
       })
     }
   }
@@ -1285,7 +1318,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                         size="sm"
                       />
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="font-medium text-gray-900">{player.name}</span>
                           {player.isGuest && (
                             <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Guest</Badge>
@@ -1294,16 +1327,21 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                             player.score?.isVerified ? (
                               <Badge
                                 variant="default"
-                                className="text-[10px] px-1.5 py-0.5 bg-green-600 cursor-pointer hover:bg-green-700"
+                                className="text-[10px] px-1.5 py-0.5 bg-green-600 active:bg-green-800 cursor-pointer"
                                 onClick={() => player.score?.id && verifyScore(player.score.id, false)}
-                                title="Click to remove verification"
+                                title="Tap to remove verification"
                               >
                                 <CheckCircle className="w-2.5 h-2.5 mr-0.5" />
                                 Verified
                               </Badge>
                             ) : player.score?.isSubmitted ? (
-                              <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 border-green-500 text-green-700 bg-green-50">
-                                <CheckCircle className="w-2.5 h-2.5 mr-0.5" />
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] px-1.5 py-0.5 border-amber-400 text-amber-700 bg-amber-50 active:bg-amber-100 cursor-pointer"
+                                onClick={() => player.score?.id && returnToMember(player.score.id)}
+                                title="Tap to return to member for re-entry"
+                              >
+                                <Undo2 className="w-2.5 h-2.5 mr-0.5" />
                                 Submitted
                               </Badge>
                             ) : (
@@ -2161,6 +2199,21 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                       <Settings2 className="w-4 h-4 mr-1" />
                       Edit
                     </Button>
+                    {viewingScorecard.player.score?.enteredByMember && viewingScorecard.player.score?.isSubmitted && (
+                      <Button
+                        variant="outline"
+                        className="text-amber-700 border-amber-300 hover:bg-amber-50"
+                        onClick={() => {
+                          if (viewingScorecard.player.score?.id) {
+                            returnToMember(viewingScorecard.player.score.id)
+                            setViewingScorecard(null)
+                          }
+                        }}
+                      >
+                        <Undo2 className="w-4 h-4 mr-1" />
+                        Return
+                      </Button>
+                    )}
                     {viewingScorecard.player.score?.enteredByMember && !viewingScorecard.player.score?.isVerified && (
                       <Button
                         className="bg-green-600 hover:bg-green-700"
