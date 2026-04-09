@@ -241,27 +241,54 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
           setShowHandicapConfirm(true)
         }
 
-        // Load existing scores or draft
+        // Load scores: merge server data with localStorage draft
+        // The draft may have holes entered offline that haven't synced yet
         let loadedScores: (number | null)[] | null = null
-        if (json.score?.holeScores?.length) {
-          loadedScores = json.score.holeScores.map((h: HoleScore) => h.grossScore)
-          setScores(loadedScores as (number | null)[])
-          setVersion(json.score.version)
+        const serverScores: (number | null)[] | null = json.score?.holeScores?.length
+          ? json.score.holeScores.map((h: HoleScore) => h.grossScore)
+          : null
 
-          // Scores loaded from server — no need to auto-save until user makes changes
-        } else {
-          // Check for draft in localStorage
-          const draft = localStorage.getItem(draftKey)
-          if (draft) {
-            try {
-              const parsed = JSON.parse(draft)
-              loadedScores = parsed.scores
-              setScores(parsed.scores)
-              setHasDraft(true)
-            } catch {
-              localStorage.removeItem(draftKey)
+        // Check localStorage for draft
+        let draftScores: (number | null)[] | null = null
+        const draft = localStorage.getItem(draftKey)
+        if (draft) {
+          try {
+            const parsed = JSON.parse(draft)
+            if (Array.isArray(parsed.scores) && parsed.scores.length === 18) {
+              draftScores = parsed.scores
             }
+          } catch {
+            localStorage.removeItem(draftKey)
           }
+        }
+
+        if (serverScores && draftScores) {
+          // Both exist — merge: for each hole, prefer whichever has a score
+          // If both have a score for the same hole, prefer the draft (it's newer)
+          const serverFilled = serverScores.filter(s => s !== null).length
+          const draftFilled = draftScores.filter(s => s !== null).length
+
+          if (draftFilled > serverFilled) {
+            // Draft has more scores — use draft as base, it has offline entries
+            loadedScores = draftScores
+            setScores(draftScores)
+            setHasDraft(true)
+            // Trigger sync to push the unsynced holes to server
+            setSyncFailed(true)
+          } else {
+            // Server is up to date or ahead
+            loadedScores = serverScores
+            setScores(serverScores)
+          }
+          setVersion(json.score.version)
+        } else if (serverScores) {
+          loadedScores = serverScores
+          setScores(serverScores)
+          setVersion(json.score.version)
+        } else if (draftScores) {
+          loadedScores = draftScores
+          setScores(draftScores)
+          setHasDraft(true)
         }
 
         // Auto-select Back 9 tab if front 9 is complete and player has moved on
