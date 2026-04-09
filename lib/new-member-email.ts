@@ -79,7 +79,7 @@ export function getNewMemberEmailContent(member: NewMemberEmailData): string {
                 <tr>
                   <td style="background-color: #059669; padding: 20px 16px; text-align: center;">
                     <h1 style="margin: 0; color: #ffffff; font-size: 17px; font-weight: 700;">Irish Golf Society Scotland</h1>
-                    <p style="margin: 4px 0 0 0; color: rgba(255,255,255,0.9); font-size: 12px;">Est. 1985</p>
+                    <p style="margin: 4px 0 0 0; color: rgba(255,255,255,0.9); font-size: 12px;">Est. 1994</p>
                   </td>
                 </tr>
                 <!-- Badge -->
@@ -156,7 +156,7 @@ export function getNewMemberEmailContent(member: NewMemberEmailData): string {
                       <tr>
                         <td style="text-align: center;">
                           <p style="margin: 0 0 4px 0; color: #374151; font-size: 13px; font-weight: 600;">Irish Golf Society Scotland</p>
-                          <p style="margin: 0; color: #9ca3af; font-size: 11px;">Bringing Irish golfers together in Scotland since 1985</p>
+                          <p style="margin: 0; color: #9ca3af; font-size: 11px;">Bringing Irish golfers together in Scotland since 1994</p>
                         </td>
                       </tr>
                     </table>

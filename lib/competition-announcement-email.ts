@@ -116,7 +116,7 @@ export function getCompetitionAnnouncementEmailContent(
                 <tr>
                   <td style="background-color: ${accent}; padding: 24px 20px; text-align: center;">
                     <h1 style="margin: 0; color: #ffffff; font-size: 18px; font-weight: 700;">Irish Golf Society Scotland</h1>
-                    <p style="margin: 6px 0 0 0; color: rgba(255,255,255,0.9); font-size: 13px;">Est. 1985</p>
+                    <p style="margin: 6px 0 0 0; color: rgba(255,255,255,0.9); font-size: 13px;">Est. 1994</p>
                   </td>
                 </tr>
                 <!-- Badge -->
@@ -213,7 +213,7 @@ export function getCompetitionAnnouncementEmailContent(
                       <tr>
                         <td style="color: #6b7280; font-size: 13px; line-height: 1.5;">
                           <p style="margin: 0 0 8px 0;"><strong style="color: #374151;">Irish Golf Society Scotland</strong></p>
-                          <p style="margin: 0; color: #9ca3af; font-size: 12px;">Bringing Irish golfers together in Scotland since 1985</p>
+                          <p style="margin: 0; color: #9ca3af; font-size: 12px;">Bringing Irish golfers together in Scotland since 1994</p>
                         </td>
                       </tr>
                     </table>
@@ -288,7 +288,7 @@ export function getCompetitionReminderEmailContent(
                 <tr>
                   <td style="background-color: ${accent}; padding: 24px 20px; text-align: center;">
                     <h1 style="margin: 0; color: #ffffff; font-size: 18px; font-weight: 700;">Irish Golf Society Scotland</h1>
-                    <p style="margin: 6px 0 0 0; color: rgba(255,255,255,0.9); font-size: 13px;">Est. 1985</p>
+                    <p style="margin: 6px 0 0 0; color: rgba(255,255,255,0.9); font-size: 13px;">Est. 1994</p>
                   </td>
                 </tr>
                 <!-- Badge -->
@@ -383,7 +383,7 @@ export function getCompetitionReminderEmailContent(
                       <tr>
                         <td style="color: #6b7280; font-size: 13px; line-height: 1.5;">
                           <p style="margin: 0 0 8px 0;"><strong style="color: #374151;">Irish Golf Society Scotland</strong></p>
-                          <p style="margin: 0; color: #9ca3af; font-size: 12px;">Bringing Irish golfers together in Scotland since 1985</p>
+                          <p style="margin: 0; color: #9ca3af; font-size: 12px;">Bringing Irish golfers together in Scotland since 1994</p>
                         </td>
                       </tr>
                     </table>
@@ -450,7 +450,7 @@ export function getCompetitionDrawEmailContent(
                 <tr>
                   <td style="background-color: ${accent}; padding: 24px 20px; text-align: center;">
                     <h1 style="margin: 0; color: #ffffff; font-size: 18px; font-weight: 700;">Irish Golf Society Scotland</h1>
-                    <p style="margin: 6px 0 0 0; color: rgba(255,255,255,0.9); font-size: 13px;">Est. 1985</p>
+                    <p style="margin: 6px 0 0 0; color: rgba(255,255,255,0.9); font-size: 13px;">Est. 1994</p>
                   </td>
                 </tr>
                 <!-- Badge -->
@@ -502,7 +502,7 @@ export function getCompetitionDrawEmailContent(
                       <tr>
                         <td style="color: #6b7280; font-size: 13px; line-height: 1.5;">
                           <p style="margin: 0 0 8px 0;"><strong style="color: #374151;">Irish Golf Society Scotland</strong></p>
-                          <p style="margin: 0; color: #9ca3af; font-size: 12px;">Bringing Irish golfers together in Scotland since 1985</p>
+                          <p style="margin: 0; color: #9ca3af; font-size: 12px;">Bringing Irish golfers together in Scotland since 1994</p>
                         </td>
                       </tr>
                     </table>
@@ -573,7 +573,7 @@ export function getCompetitionDrawEmailContent(
                 <tr>
                   <td style="background-color: ${accent}; padding: 24px 20px; text-align: center;">
                     <h1 style="margin: 0; color: #ffffff; font-size: 18px; font-weight: 700;">Irish Golf Society Scotland</h1>
-                    <p style="margin: 6px 0 0 0; color: rgba(255,255,255,0.9); font-size: 13px;">Est. 1985</p>
+                    <p style="margin: 6px 0 0 0; color: rgba(255,255,255,0.9); font-size: 13px;">Est. 1994</p>
                   </td>
                 </tr>
                 <!-- Badge -->
@@ -647,7 +647,7 @@ export function getCompetitionDrawEmailContent(
                       <tr>
                         <td style="color: #6b7280; font-size: 13px; line-height: 1.5;">
                           <p style="margin: 0 0 8px 0;"><strong style="color: #374151;">Irish Golf Society Scotland</strong></p>
-                          <p style="margin: 0; color: #9ca3af; font-size: 12px;">Bringing Irish golfers together in Scotland since 1985</p>
+                          <p style="margin: 0; color: #9ca3af; font-size: 12px;">Bringing Irish golfers together in Scotland since 1994</p>
                         </td>
                       </tr>
                     </table>
@@ -737,7 +737,7 @@ export function getMatchReadyEmailContent(
                 <tr>
                   <td style="background-color: ${accent}; padding: 20px 16px; text-align: center;">
                     <h1 style="margin: 0; color: #ffffff; font-size: 17px; font-weight: 700;">Irish Golf Society Scotland</h1>
-                    <p style="margin: 4px 0 0 0; color: rgba(255,255,255,0.9); font-size: 12px;">Est. 1985</p>
+                    <p style="margin: 4px 0 0 0; color: rgba(255,255,255,0.9); font-size: 12px;">Est. 1994</p>
                   </td>
                 </tr>
                 <!-- Badge -->
@@ -804,7 +804,7 @@ export function getMatchReadyEmailContent(
                       <tr>
                         <td style="color: #6b7280; font-size: 13px; line-height: 1.5;">
                           <p style="margin: 0 0 8px 0;"><strong style="color: #374151;">Irish Golf Society Scotland</strong></p>
-                          <p style="margin: 0; color: #9ca3af; font-size: 12px;">Bringing Irish golfers together in Scotland since 1985</p>
+                          <p style="margin: 0; color: #9ca3af; font-size: 12px;">Bringing Irish golfers together in Scotland since 1994</p>
                         </td>
                       </tr>
                     </table>
@@ -858,7 +858,7 @@ export function getChampionAnnouncementEmailContent(
                 <tr>
                   <td style="background-color: ${accent}; padding: 24px 20px; text-align: center;">
                     <h1 style="margin: 0; color: #ffffff; font-size: 18px; font-weight: 700;">Irish Golf Society Scotland</h1>
-                    <p style="margin: 6px 0 0 0; color: rgba(255,255,255,0.9); font-size: 13px;">Est. 1985</p>
+                    <p style="margin: 6px 0 0 0; color: rgba(255,255,255,0.9); font-size: 13px;">Est. 1994</p>
                   </td>
                 </tr>
                 <!-- Badge -->
@@ -923,7 +923,7 @@ export function getChampionAnnouncementEmailContent(
                       <tr>
                         <td style="color: #6b7280; font-size: 13px; line-height: 1.5;">
                           <p style="margin: 0 0 8px 0;"><strong style="color: #374151;">Irish Golf Society Scotland</strong></p>
-                          <p style="margin: 0; color: #9ca3af; font-size: 12px;">Bringing Irish golfers together in Scotland since 1985</p>
+                          <p style="margin: 0; color: #9ca3af; font-size: 12px;">Bringing Irish golfers together in Scotland since 1994</p>
                         </td>
                       </tr>
                     </table>

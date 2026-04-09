@@ -44,7 +44,7 @@ describe('getSubscriptionEmailContent', () => {
     it('includes Irish Golf Society Scotland branding', () => {
       const result = getSubscriptionEmailContent(emailType, makeMember())
       expect(result.html).toContain('Irish Golf Society Scotland')
-      expect(result.html).toContain('Est. 1985')
+      expect(result.html).toContain('Est. 1994')
     })
 
     it('includes Your Payment Reference section', () => {

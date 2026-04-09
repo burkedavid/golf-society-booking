@@ -40,11 +40,13 @@ import {
   Flag,
   ArrowLeftRight,
   X,
-  Target
+  Target,
+  UserPlus
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 import { useToast } from '@/components/ui/use-toast'
 import { ProfilePhotoDialog } from '@/components/profile-photo-dialog'
+import { MemberSearchSelect } from '@/components/member-search-select'
 
 interface Player {
   id: string
@@ -104,6 +106,11 @@ export function CompetitionBracket({
 
   // Photo preview state
   const [previewPlayer, setPreviewPlayer] = useState<Player | null>(null)
+
+  // Replace BYE state
+  const [replaceByeMatch, setReplaceByeMatch] = useState<Match | null>(null)
+  const [replaceByeMember, setReplaceByeMember] = useState<any>(null)
+  const [isReplacingBye, setIsReplacingBye] = useState(false)
 
   // Mobile round navigation state
   const [selectedRound, setSelectedRound] = useState<number>(1)
@@ -361,6 +368,49 @@ export function CompetitionBracket({
     } finally {
       setIsResetting(false)
     }
+  }
+
+  // Replace BYE with late entry
+  const handleReplaceBye = async () => {
+    if (!replaceByeMatch || !replaceByeMember) return
+    setIsReplacingBye(true)
+    try {
+      const response = await fetch(`/api/admin/competitions/${competitionId}/replace-bye`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          matchId: replaceByeMatch.id,
+          memberId: replaceByeMember.id
+        })
+      })
+
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Failed to replace BYE')
+
+      toast({ title: 'Late entry added', description: data.message })
+      setReplaceByeMatch(null)
+      setReplaceByeMember(null)
+      window.location.hash = '#bracket'
+      window.location.reload()
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' })
+    } finally {
+      setIsReplacingBye(false)
+    }
+  }
+
+  const canReplaceBye = (match: Match): boolean => {
+    if (!isAdmin || swapMode) return false
+    if (match.roundNumber !== 1) return false
+    if (match.resultNotes !== 'Bye' || match.player2Id !== null) return false
+    if (!['draw_made', 'in_progress'].includes(status)) return false
+
+    // Check the Round 2 match hasn't been played
+    const nextMatchNumber = Math.ceil(match.matchNumber / 2)
+    const nextMatch = matches.find(m => m.roundNumber === 2 && m.matchNumber === nextMatchNumber)
+    if (nextMatch?.winnerId && nextMatch.resultNotes !== 'Bye') return false
+
+    return true
   }
 
   // Handle swap selection
@@ -774,7 +824,7 @@ export function CompetitionBracket({
           </div>
         )}
         {/* Admin edit button for completed matches */}
-        {isAdmin && match.winnerId && !swapMode && (
+        {isAdmin && match.winnerId && !swapMode && match.resultNotes !== 'Bye' && (
           <div className="flex items-center justify-end mt-1">
             <Button
               data-testid={`${matchTestId}-edit-btn`}
@@ -789,6 +839,20 @@ export function CompetitionBracket({
               <Edit2 className="w-3 h-3 mr-1" />
               Edit Result
             </Button>
+          </div>
+        )}
+        {/* Admin: Replace BYE with late entry */}
+        {canReplaceBye(match) && (
+          <div
+            className="mt-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-medium py-3 sm:py-2 px-3 rounded-md flex items-center justify-center transition-colors min-h-[44px] cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation()
+              setReplaceByeMember(null)
+              setReplaceByeMatch(match)
+            }}
+          >
+            <UserPlus className="w-4 h-4 mr-2" />
+            <span>Add Late Entry</span>
           </div>
         )}
       </div>
@@ -1427,6 +1491,52 @@ export function CompetitionBracket({
       </AlertDialog>
 
       {/* Photo Preview Dialog */}
+      {/* Replace BYE Dialog */}
+      <Dialog open={!!replaceByeMatch} onOpenChange={(open) => { if (!open) { setReplaceByeMatch(null); setReplaceByeMember(null) } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <UserPlus className="w-5 h-5" />
+              Add Late Entry
+            </DialogTitle>
+            <DialogDescription>
+              Replace the BYE in Match {replaceByeMatch?.matchNumber}.
+              {replaceByeMatch?.player1?.name && (
+                <> <strong>{replaceByeMatch.player1.name}</strong> currently advances automatically.</>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <MemberSearchSelect
+              onSelect={setReplaceByeMember}
+              selectedMember={replaceByeMember}
+            />
+
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button
+                variant="outline"
+                onClick={() => { setReplaceByeMatch(null); setReplaceByeMember(null) }}
+                disabled={isReplacingBye}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleReplaceBye}
+                disabled={!replaceByeMember || isReplacingBye}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {isReplacingBye ? (
+                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Adding...</>
+                ) : (
+                  <><UserPlus className="w-4 h-4 mr-2" />Add to Match</>
+                )}
+              </Button>
+            </DialogFooter>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <ProfilePhotoDialog
         open={!!previewPlayer}
         onOpenChange={(open) => !open && setPreviewPlayer(null)}

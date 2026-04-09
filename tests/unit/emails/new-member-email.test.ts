@@ -139,7 +139,7 @@ describe('getNewMemberEmailContent', () => {
   it('includes Irish Golf Society Scotland branding', () => {
     const result = getNewMemberEmailContent(makeData())
     expect(result).toContain('Irish Golf Society Scotland')
-    expect(result).toContain('Est. 1985')
+    expect(result).toContain('Est. 1994')
   })
 
   it('includes automated notification footer', () => {

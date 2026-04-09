@@ -149,7 +149,7 @@ describe('getEventAnnouncementEmailContent', () => {
   it('includes Irish Golf Society Scotland branding', () => {
     const result = getEventAnnouncementEmailContent(makeData())
     expect(result.html).toContain('Irish Golf Society Scotland')
-    expect(result.html).toContain('Est. 1985')
+    expect(result.html).toContain('Est. 1994')
   })
 
   describe('event type variations', () => {
