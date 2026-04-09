@@ -26,17 +26,17 @@ export function GolfScoreNotation({ gross, par, size = 'md' }: GolfScoreNotation
 
   const diff = gross - par
   const isAce = gross === 1
-  const dim = size === 'sm' ? 'w-[18px] h-[18px] text-[10px]' : 'w-[22px] h-[22px] text-sm'
+  const dim = size === 'sm' ? 'w-[16px] h-[16px] text-[10px]' : 'w-[22px] h-[22px] text-sm'
   const cell = `inline-flex items-center justify-center ${dim} font-medium`
   const aceTitle = isAce ? 'Ace!' : undefined
 
   // Albatross (-3 or better): triple circle, gold
   if (diff <= -3) {
-    return <span className={`${cell} rounded-full border border-amber-500 text-amber-700 ring-1 ring-amber-500 ring-offset-1`} title={aceTitle}>{gross}</span>
+    return <span className={`${cell} rounded-full border border-amber-500 text-amber-700 ring-1 ring-amber-500 ring-offset-0`} title={aceTitle}>{gross}</span>
   }
   // Eagle (-2): double circle, green
   if (diff === -2) {
-    return <span className={`${cell} rounded-full border border-green-600 text-green-700 ring-1 ring-green-600 ring-offset-1`} title={aceTitle}>{gross}</span>
+    return <span className={`${cell} rounded-full border border-green-600 text-green-700 ring-1 ring-green-600 ring-offset-0`} title={aceTitle}>{gross}</span>
   }
   // Birdie (-1): single circle, green
   if (diff === -1) {
@@ -52,8 +52,8 @@ export function GolfScoreNotation({ gross, par, size = 'md' }: GolfScoreNotation
   }
   // Double bogey (+2): double box, red
   if (diff === 2) {
-    return <span className={`${cell} border border-red-500 text-red-700 ring-1 ring-red-500 ring-offset-1`}>{gross}</span>
+    return <span className={`${cell} border border-red-500 text-red-700 ring-1 ring-red-500 ring-offset-0`}>{gross}</span>
   }
   // Triple bogey+ (+3 or worse): triple box, dark red
-  return <span className={`${cell} border border-red-800 text-red-900 ring-1 ring-red-800 ring-offset-1 bg-red-50`}>{gross}</span>
+  return <span className={`${cell} border border-red-800 text-red-900 ring-1 ring-red-800 ring-offset-0 bg-red-50`}>{gross}</span>
 }

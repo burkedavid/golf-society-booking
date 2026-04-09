@@ -150,10 +150,10 @@ function HoleScoreGrid({ holes }: { holes: HoleScoreData[] }) {
       {/* Legend */}
       <div className="flex items-center gap-2 px-1 pt-1.5 flex-wrap">
         <span className="flex items-center gap-0.5"><span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-green-600 text-green-700 text-[7px]">3</span><span className="text-[8px] text-gray-400">Birdie</span></span>
-        <span className="flex items-center gap-0.5"><span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-green-600 ring-1 ring-green-600 ring-offset-1 text-green-700 text-[7px]">2</span><span className="text-[8px] text-gray-400">Eagle</span></span>
+        <span className="flex items-center gap-0.5"><span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-green-600 ring-1 ring-green-600 ring-offset-0 text-green-700 text-[7px]">2</span><span className="text-[8px] text-gray-400">Eagle</span></span>
         <span className="flex items-center gap-0.5"><span className="text-[9px] text-gray-600 font-semibold">4</span><span className="text-[8px] text-gray-400">Par</span></span>
         <span className="flex items-center gap-0.5"><span className="inline-flex items-center justify-center w-3.5 h-3.5 border border-red-500 text-red-700 text-[7px]">5</span><span className="text-[8px] text-gray-400">Bogey</span></span>
-        <span className="flex items-center gap-0.5"><span className="inline-flex items-center justify-center w-3.5 h-3.5 border border-red-500 ring-1 ring-red-500 ring-offset-1 text-red-700 text-[7px]">6</span><span className="text-[8px] text-gray-400">Dbl</span></span>
+        <span className="flex items-center gap-0.5"><span className="inline-flex items-center justify-center w-3.5 h-3.5 border border-red-500 ring-1 ring-red-500 ring-offset-0 text-red-700 text-[7px]">6</span><span className="text-[8px] text-gray-400">Dbl</span></span>
       </div>
     </div>
   )
