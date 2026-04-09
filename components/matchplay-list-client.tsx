@@ -447,36 +447,46 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
 
                 {/* Action Buttons */}
                 <div className="flex flex-wrap gap-2">
+                  {canEnterResult && (
+                    <Button
+                      size="sm"
+                      className="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700"
+                      onClick={() => handleNavigate(competition.id)}
+                      disabled={navigatingId === competition.id}
+                    >
+                      {navigatingId === competition.id ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                          Loading...
+                        </>
+                      ) : (
+                        <>
+                          <Flag className="w-4 h-4 mr-1" />
+                          Enter Result
+                        </>
+                      )}
+                    </Button>
+                  )}
                   <Button
-                    variant={canEnterResult ? "default" : "outline"}
+                    variant="outline"
                     size="sm"
-                    className={`flex-1 sm:flex-none sm:w-auto ${canEnterResult ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}
+                    className="flex-1 sm:flex-none"
                     onClick={() => handleNavigate(competition.id)}
                     disabled={navigatingId === competition.id}
                   >
-                    {navigatingId === competition.id ? (
+                    {navigatingId === competition.id && !canEnterResult ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-1 animate-spin" />
                         Loading...
                       </>
-                    ) : canEnterResult ? (
+                    ) : competition.status === 'open' ? (
                       <>
-                        <Flag className="w-4 h-4 mr-1" />
-                        Enter Result
-                      </>
-                    ) : competition.status === 'completed' ? (
-                      <>
-                        View Bracket
-                        <ChevronRight className="w-4 h-4 ml-1" />
-                      </>
-                    ) : (competition.status === 'draw_made' || competition.status === 'in_progress') ? (
-                      <>
-                        View Bracket
+                        View Details
                         <ChevronRight className="w-4 h-4 ml-1" />
                       </>
                     ) : (
                       <>
-                        View Details
+                        View Bracket
                         <ChevronRight className="w-4 h-4 ml-1" />
                       </>
                     )}
