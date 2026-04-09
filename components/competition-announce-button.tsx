@@ -96,7 +96,13 @@ export function CompetitionAnnounceButton({ competition }: CompetitionAnnounceBu
         setPreview(data)
         if (data.emailPreview) {
           setPreviewHtml(data.emailPreview.html)
-          setCustomSubject(data.emailPreview.subject)
+          // Don't pre-populate subject for draw emails — each email has a unique
+          // subject with the opponent's name, and the preview uses a sample name
+          if (emailType !== 'draw') {
+            setCustomSubject(data.emailPreview.subject)
+          } else {
+            setCustomSubject('')
+          }
         }
       } else {
         const errorData = await response.json()
@@ -338,13 +344,14 @@ export function CompetitionAnnounceButton({ competition }: CompetitionAnnounceBu
                       <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
                         <p className="text-emerald-800 text-sm">
                           Each player receives a personalised email with their <strong>opponent&apos;s details</strong> including photo, handicap, and contact info.
+                          The subject line is set automatically per player (e.g. &ldquo;You vs {'{'}opponent{'}'}&rdquo;).
                         </p>
                       </div>
                     )}
 
                     <EmailPreviewEditor
-                      subject={customSubject}
-                      onSubjectChange={setCustomSubject}
+                      subject={isDraw ? undefined : customSubject}
+                      onSubjectChange={isDraw ? undefined : setCustomSubject}
                       customMessage={customMessage}
                       onMessageChange={setCustomMessage}
                       previewHtml={previewHtml}

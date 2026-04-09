@@ -7,8 +7,8 @@ import { Label } from '@/components/ui/label'
 import { Loader2, Pencil, Eye } from 'lucide-react'
 
 interface EmailPreviewEditorProps {
-  subject: string
-  onSubjectChange: (subject: string) => void
+  subject?: string
+  onSubjectChange?: (subject: string) => void
   customMessage: string
   onMessageChange: (message: string) => void
   previewHtml: string | null
@@ -45,18 +45,20 @@ export function EmailPreviewEditor({
       </TabsList>
 
       <TabsContent value="edit" className="space-y-3">
-        <div className="space-y-1.5">
-          <Label htmlFor="email-subject" className="text-xs text-gray-500">
-            Subject Line
-          </Label>
-          <Input
-            id="email-subject"
-            value={subject}
-            onChange={(e) => onSubjectChange(e.target.value)}
-            className="text-sm"
-            style={{ fontSize: '16px' }}
-          />
-        </div>
+        {subject !== undefined && onSubjectChange && (
+          <div className="space-y-1.5">
+            <Label htmlFor="email-subject" className="text-xs text-gray-500">
+              Subject Line
+            </Label>
+            <Input
+              id="email-subject"
+              value={subject}
+              onChange={(e) => onSubjectChange(e.target.value)}
+              className="text-sm"
+              style={{ fontSize: '16px' }}
+            />
+          </div>
+        )}
         <div className="space-y-1.5">
           <Label htmlFor="email-message" className="text-xs text-gray-500">
             Custom Message
