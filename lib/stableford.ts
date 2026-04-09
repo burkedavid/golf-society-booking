@@ -385,18 +385,17 @@ export function getPointsDisplay(points: number | null): { colorClass: string; t
     return { colorClass: 'bg-gray-100 text-gray-400', text: '-' }
   }
   if (points >= 4) return { colorClass: 'bg-amber-100 text-amber-700', text: points.toString() } // Eagle+: Gold
-  if (points === 3) return { colorClass: 'bg-blue-100 text-blue-700', text: '3' } // Birdie: Blue
-  if (points === 2) return { colorClass: 'bg-green-100 text-green-700', text: '2' } // Par: Green
-  if (points === 1) return { colorClass: 'bg-amber-100 text-amber-700', text: '1' } // Bogey: Amber
-  return { colorClass: 'bg-red-100 text-red-700', text: '0' } // Double Bogey+: Red
+  if (points === 3) return { colorClass: 'bg-green-100 text-green-700', text: '3' } // Birdie: Green
+  if (points === 2) return { colorClass: 'bg-gray-100 text-gray-700', text: '2' } // Par: Grey
+  if (points === 1) return { colorClass: 'bg-red-50 text-red-600', text: '1' } // Bogey: Red
+  return { colorClass: 'bg-red-100 text-red-700', text: '0' } // Double Bogey+: Darker Red
 }
 
 /**
  * Get colour styling based on gross score vs par (not Stableford points).
  * Used for scorecard hole cards where exact strokes over/under par are known.
  *
- * Eagle or better: gold, Birdie: blue, Par: green, Bogey: amber,
- * Double bogey: red, Triple bogey+: dark/black
+ * Green for good (under par), grey for par, red for bad (over par), gold for eagle+
  */
 export function getScoreVsParColor(grossScore: number | null, par: number): {
   cardClass: string
@@ -408,11 +407,11 @@ export function getScoreVsParColor(grossScore: number | null, par: number): {
   }
   const diff = grossScore - par
   if (diff <= -2) return { cardClass: 'bg-amber-50 border-amber-300', badgeClass: 'bg-amber-100 text-amber-700', label: 'Eagle' }
-  if (diff === -1) return { cardClass: 'bg-blue-50 border-blue-200', badgeClass: 'bg-blue-100 text-blue-700', label: 'Birdie' }
-  if (diff === 0)  return { cardClass: 'bg-green-50 border-green-200', badgeClass: 'bg-green-100 text-green-700', label: 'Par' }
-  if (diff === 1)  return { cardClass: 'bg-amber-50 border-amber-200', badgeClass: 'bg-amber-100 text-amber-700', label: 'Bogey' }
-  if (diff === 2)  return { cardClass: 'bg-red-50 border-red-200', badgeClass: 'bg-red-100 text-red-700', label: 'Double' }
-  return { cardClass: 'bg-gray-100 border-gray-400', badgeClass: 'bg-gray-800 text-white', label: 'Triple+' }
+  if (diff === -1) return { cardClass: 'bg-green-50 border-green-200', badgeClass: 'bg-green-100 text-green-700', label: 'Birdie' }
+  if (diff === 0)  return { cardClass: 'bg-gray-50 border-gray-200', badgeClass: 'bg-gray-100 text-gray-700', label: 'Par' }
+  if (diff === 1)  return { cardClass: 'bg-red-50 border-red-200', badgeClass: 'bg-red-50 text-red-600', label: 'Bogey' }
+  if (diff === 2)  return { cardClass: 'bg-red-50 border-red-300', badgeClass: 'bg-red-100 text-red-700', label: 'Double' }
+  return { cardClass: 'bg-red-100 border-red-400', badgeClass: 'bg-red-200 text-red-800', label: 'Triple+' }
 }
 
 // ============================================
