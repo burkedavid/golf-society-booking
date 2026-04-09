@@ -273,8 +273,13 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
             loadedScores = draftScores
             setScores(draftScores)
             setHasDraft(true)
-            // Trigger sync to push the unsynced holes to server
+            // Schedule sync to push the unsynced holes to server
+            // (auto-save effect won't fire yet because initialLoadComplete is false)
             setSyncFailed(true)
+            setTimeout(() => {
+              scoresRef.current = draftScores
+              autoSaveRef.current()
+            }, 500)
           } else {
             // Server is up to date or ahead
             loadedScores = serverScores
@@ -588,17 +593,18 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
           if (refetch.ok) {
             const latest = await refetch.json()
             if (latest.score?.version) {
+              // Update both state AND ref so the retry reads the fresh version
               setVersion(latest.score.version)
-              // Retry immediately with the updated version
-              isSavingRef.current = false
-              doSave()
-              return
+              versionRef.current = latest.score.version
             }
           }
         } catch {
-          // Refetch failed — treat as sync failure so retry kicks in
-          setSyncFailed(true)
+          // Ignore — retry below will handle it
         }
+        // Schedule retry after a tick (let state settle)
+        isSavingRef.current = false
+        if (retryTimer.current) clearTimeout(retryTimer.current)
+        retryTimer.current = setTimeout(() => autoSaveRef.current(), 500)
         return
       }
 
