@@ -1072,11 +1072,11 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
             </div>
             <div className="flex items-center gap-2">
               {syncFailed ? (
-                <WifiOff className="w-3.5 h-3.5 text-red-500" title="Not synced — will retry" />
+                <span title="Not synced — will retry"><WifiOff className="w-3.5 h-3.5 text-red-500" /></span>
               ) : !isOnline ? (
-                <WifiOff className="w-3.5 h-3.5 text-amber-500" title="Offline — scores saved locally" />
+                <span title="Offline — scores saved locally"><WifiOff className="w-3.5 h-3.5 text-amber-500" /></span>
               ) : (
-                <Wifi className="w-3.5 h-3.5 text-green-500" title="Connected" />
+                <span title="Connected"><Wifi className="w-3.5 h-3.5 text-green-500" /></span>
               )}
               <div className="flex items-center gap-1.5">
                 <span className="text-xs text-green-700">{getCompletedHoles()}/18</span>
