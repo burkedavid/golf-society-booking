@@ -37,17 +37,17 @@ interface ScorecardLabelsPDFProps {
   asMenuItem?: boolean
 }
 
-// Avery L7157 / 3489 compatible: 64mm x 24.3mm, 3 columns x 10 rows = 30 per A4
-// Small labels sized to fit the player name area on a golf scorecard top-right
+// Match existing society label template: 45.7mm x 25.4mm, 4 columns x 11 rows = 44 per A4
+// Same dimensions as the Word template used for previous outings
 const LABEL = {
-  width: 64,
-  height: 24.3,
-  cols: 3,
-  rows: 10,
-  perPage: 30,
-  marginLeft: 6,     // (210 - 3*64) / 2 = 9, but Avery spec ~6
-  marginTop: 10.8,   // (297 - 10*24.3) / 2 ≈ 10.5
-  gapX: 2,           // small gap between columns
+  width: 45.7,
+  height: 25.4,
+  cols: 4,
+  rows: 11,
+  perPage: 44,
+  marginLeft: 9.6,   // (210 - 4*45.7 - 3*2.5) / 2 ≈ 9.6
+  marginTop: 5.3,    // (297 - 11*25.4) / 2 ≈ 8.8, nudge up slightly
+  gapX: 2.5,         // gap between columns
   gapY: 0,
 }
 
@@ -125,110 +125,64 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
         doc.rect(x, y, LABEL.width, LABEL.height)
         doc.setLineDashPattern([], 0)
 
-        // --- Label layout (64mm x 24.3mm): ---
-        //   ┌──────────────────────────────────┐
-        //   │  PLAYER NAME         08:30 Grp 3 │
-        //   │  Guest of John                   │
-        //   │─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─│
-        //   │  HI: 18.4     CH: 21    PH: 21  │
-        //   └──────────────────────────────────┘
+        // --- Label layout (45.7mm x 25.4mm) — matches old Word template ---
+        //   ┌──────────────────────────┐
+        //   │  PLAYER NAME             │
+        //   │  Course HCP: 21          │
+        //   │  Group 3 (12:50)         │
+        //   └──────────────────────────┘
 
-        const pad = 2
+        const pad = 1.5
 
-        // Row 1: Player name (bold, large) + Tee time & Group (right)
-        doc.setFontSize(10)
+        // Row 1: Player name (bold)
+        doc.setFontSize(9)
         doc.setFont('helvetica', 'bold')
         doc.setTextColor(darkText[0], darkText[1], darkText[2])
-        const displayName = player.name.length > 16
-          ? player.name.substring(0, 16) + '..'
+        const displayName = player.name.length > 20
+          ? player.name.substring(0, 20) + '..'
           : player.name
-        doc.text(displayName, x + pad, y + 6.5)
+        doc.text(displayName, x + pad, y + 7)
 
-        // Tee time + Group number (top-right) — tee time prominent
-        const rightX = x + LABEL.width - pad
-        if (groupTeeTime) {
-          doc.setFontSize(9)
-          doc.setFont('helvetica', 'bold')
-          doc.setTextColor(darkText[0], darkText[1], darkText[2])
-          doc.text(groupTeeTime, rightX, y + 6.5, { align: 'right' })
-          // Group number below tee time
-          doc.setFontSize(6)
-          doc.setFont('helvetica', 'normal')
-          doc.setTextColor(grayText[0], grayText[1], grayText[2])
-          doc.text(`Group ${groupNum}`, rightX, y + 10, { align: 'right' })
-        } else {
-          doc.setFontSize(8)
-          doc.setFont('helvetica', 'bold')
-          doc.setTextColor(grayText[0], grayText[1], grayText[2])
-          doc.text(`Grp ${groupNum}`, rightX, y + 6.5, { align: 'right' })
-        }
-
-        // Row 2: Guest info only (no member number)
+        // Guest indicator
         if (player.isGuest) {
-          doc.setFontSize(7)
+          doc.setFontSize(6)
           doc.setFont('helvetica', 'italic')
           doc.setTextColor(guestOrange[0], guestOrange[1], guestOrange[2])
           const hostName = hostNameByBookingId.get(player.bookingId)
-          doc.text(hostName ? `Guest of ${hostName}` : 'Guest', x + pad, y + 11)
+          doc.text(hostName ? `Guest of ${hostName}` : 'Guest', x + pad, y + 10.5)
         }
 
-        // Thin separator line
-        const sepY = y + 13.5
-        doc.setDrawColor(cutLine[0], cutLine[1], cutLine[2])
-        doc.setLineWidth(0.15)
-        doc.line(x + pad, sepY, x + LABEL.width - pad, sepY)
-
-        // Row 3: Handicap values — clear, spaced out
-        const hcpY = y + 19.5
-
+        // Row 2: Course HCP (matching old template format)
+        const hcpLineY = player.isGuest ? y + 14.5 : y + 13
+        doc.setFontSize(8)
+        doc.setFont('helvetica', 'normal')
+        doc.setTextColor(darkText[0], darkText[1], darkText[2])
         if (courseSetup && playingHcp !== null) {
-          // HI (left)
-          doc.setFontSize(7)
-          doc.setFont('helvetica', 'normal')
-          doc.setTextColor(grayText[0], grayText[1], grayText[2])
-          doc.text('HI:', x + pad, y + 18)
-          doc.setFont('helvetica', 'bold')
-          doc.setTextColor(darkText[0], darkText[1], darkText[2])
-          doc.text(player.handicap.toFixed(1), x + pad + 5.5, y + 18)
-
-          // CH (center)
-          const centerX = x + LABEL.width / 2
-          doc.setFont('helvetica', 'normal')
-          doc.setTextColor(grayText[0], grayText[1], grayText[2])
-          doc.text('CH:', centerX - 7, y + 18)
-          doc.setFontSize(9)
-          doc.setFont('helvetica', 'bold')
-          doc.setTextColor(darkText[0], darkText[1], darkText[2])
           const courseHcp = calculateCourseHandicap(player.handicap, courseSetup.slopeRating)
-          doc.text(courseHcp.toString(), centerX - 1, y + 18)
-
-          // PH (right, largest)
-          doc.setFontSize(7)
-          doc.setFont('helvetica', 'normal')
-          doc.setTextColor(grayText[0], grayText[1], grayText[2])
-          doc.text('PH:', x + LABEL.width - pad - 12, y + 18)
-          doc.setFontSize(12)
-          doc.setFont('helvetica', 'bold')
-          doc.setTextColor(darkText[0], darkText[1], darkText[2])
-          doc.text(playingHcp.toString(), x + LABEL.width - pad, y + 19.5, { align: 'right' })
-
-          // Course info tiny footer
-          doc.setFontSize(5)
-          doc.setFont('helvetica', 'normal')
-          doc.setTextColor(grayText[0], grayText[1], grayText[2])
-          doc.text(`${courseSetup.teeName} • Par ${courseSetup.par}`, x + LABEL.width - pad, y + 23, { align: 'right' })
+          doc.text(`Course HCP: ${courseHcp}`, x + pad, hcpLineY)
         } else {
-          // No course setup — just show handicap large
-          doc.setFontSize(7)
+          doc.text(`HCP: ${player.handicap.toFixed(1)}`, x + pad, hcpLineY)
+        }
+
+        // Row 3: Group + tee time (matching old template: "Group 3 (12:50)")
+        const groupLineY = player.isGuest ? y + 19 : y + 18
+        doc.setFontSize(8)
+        doc.setFont('helvetica', 'normal')
+        doc.setTextColor(darkText[0], darkText[1], darkText[2])
+        if (groupTeeTime) {
+          doc.text(`Group ${groupNum} (${groupTeeTime})`, x + pad, groupLineY)
+        } else {
+          doc.text(`Group ${groupNum}`, x + pad, groupLineY)
+        }
+
+        // HI and PH small in bottom-right corner
+        if (courseSetup && playingHcp !== null) {
+          doc.setFontSize(5.5)
           doc.setFont('helvetica', 'normal')
           doc.setTextColor(grayText[0], grayText[1], grayText[2])
-          doc.text('Handicap:', x + pad, y + 18)
-
-          doc.setFontSize(12)
-          doc.setFont('helvetica', 'bold')
-          doc.setTextColor(darkText[0], darkText[1], darkText[2])
-          doc.text(player.handicap.toFixed(1), x + pad + 16, y + 19)
+          doc.text(`HI:${player.handicap.toFixed(1)} PH:${playingHcp}`, x + LABEL.width - pad, y + 23.5, { align: 'right' })
         }
+
 
         labelIndex++
       }
@@ -237,8 +191,9 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
       const blob = doc.output('blob')
       const file = new File([blob], fileName, { type: 'application/pdf' })
 
-      // Mobile: native share with proper filename; Desktop: open in browser
-      if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+      // Mobile: native share for easy AirDrop/save; Desktop: direct download
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+      if (isMobile && typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: fileName })
       } else {
         doc.save(fileName)

@@ -407,21 +407,21 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                               )}
                               {/* Opponent Contact - Compact */}
                               {opponent && (opponent.email || opponent.phone) && (
-                                <div className="flex flex-wrap gap-1.5 mt-2">
+                                <div className="flex gap-1.5 mt-2 flex-nowrap">
                                   {opponent.phone && (
                                     <>
                                       <a
                                         href={`tel:${opponent.phone}`}
-                                        className="inline-flex items-center text-xs text-white bg-green-600 hover:bg-green-700 px-2 py-1 rounded-md transition-colors"
+                                        className="inline-flex items-center text-xs text-white bg-green-600 hover:bg-green-700 active:bg-green-800 px-2.5 py-1.5 rounded-md transition-colors min-h-[36px]"
                                       >
-                                        <Phone className="w-3 h-3 mr-1" />
+                                        <Phone className="w-3.5 h-3.5 mr-1" />
                                         Call
                                       </a>
                                       <a
                                         href={`sms:${opponent.phone}`}
-                                        className="inline-flex items-center text-xs text-white bg-blue-600 hover:bg-blue-700 px-2 py-1 rounded-md transition-colors"
+                                        className="inline-flex items-center text-xs text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 px-2.5 py-1.5 rounded-md transition-colors min-h-[36px]"
                                       >
-                                        <MessageCircle className="w-3 h-3 mr-1" />
+                                        <MessageCircle className="w-3.5 h-3.5 mr-1" />
                                         Text
                                       </a>
                                     </>
@@ -429,9 +429,9 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                                   {opponent.email && (
                                     <a
                                       href={`mailto:${opponent.email}`}
-                                      className="inline-flex items-center text-xs text-white bg-purple-600 hover:bg-purple-700 px-2 py-1 rounded-md transition-colors"
+                                      className="inline-flex items-center text-xs text-white bg-purple-600 hover:bg-purple-700 active:bg-purple-800 px-2.5 py-1.5 rounded-md transition-colors min-h-[36px]"
                                     >
-                                      <Mail className="w-3 h-3 mr-1" />
+                                      <Mail className="w-3.5 h-3.5 mr-1" />
                                       Email
                                     </a>
                                   )}

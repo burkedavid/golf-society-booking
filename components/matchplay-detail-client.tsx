@@ -507,21 +507,21 @@ export function MatchplayDetailClient({
                       )}
                       {/* Opponent Contact Options */}
                       {opponent && (opponent.phone || opponent.email) && (
-                        <div className="flex gap-1.5 mt-2">
+                        <div className="flex gap-1.5 mt-2 flex-nowrap">
                           {opponent.phone && (
                             <>
                               <a
                                 href={`tel:${opponent.phone}`}
-                                className="inline-flex items-center px-2 py-1 bg-green-600 hover:bg-green-700 text-white text-xs font-medium rounded transition-colors"
+                                className="inline-flex items-center px-2.5 py-1.5 bg-green-600 hover:bg-green-700 active:bg-green-800 text-white text-xs font-medium rounded-md transition-colors min-h-[36px]"
                               >
-                                <Phone className="w-3 h-3 mr-1" />
+                                <Phone className="w-3.5 h-3.5 mr-1" />
                                 Call
                               </a>
                               <a
                                 href={`sms:${opponent.phone}`}
-                                className="inline-flex items-center px-2 py-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded transition-colors"
+                                className="inline-flex items-center px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-medium rounded-md transition-colors min-h-[36px]"
                               >
-                                <MessageCircle className="w-3 h-3 mr-1" />
+                                <MessageCircle className="w-3.5 h-3.5 mr-1" />
                                 Text
                               </a>
                             </>
@@ -529,9 +529,9 @@ export function MatchplayDetailClient({
                           {opponent.email && (
                             <a
                               href={`mailto:${opponent.email}`}
-                              className="inline-flex items-center px-2 py-1 bg-purple-600 hover:bg-purple-700 text-white text-xs font-medium rounded transition-colors"
+                              className="inline-flex items-center px-2.5 py-1.5 bg-purple-600 hover:bg-purple-700 active:bg-purple-800 text-white text-xs font-medium rounded-md transition-colors min-h-[36px]"
                             >
-                              <Mail className="w-3 h-3 mr-1" />
+                              <Mail className="w-3.5 h-3.5 mr-1" />
                               Email
                             </a>
                           )}

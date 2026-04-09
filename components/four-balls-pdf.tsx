@@ -266,8 +266,9 @@ export function FourBallsPDF({ groups, outingName, outingDate, outingVenue, cour
       const blob = doc.output('blob')
       const file = new File([blob], fileName, { type: 'application/pdf' })
 
-      // Mobile: native share with proper filename; Desktop: open in browser
-      if (typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
+      // Mobile: native share for easy AirDrop/save; Desktop: direct download
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+      if (isMobile && typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: fileName })
       } else {
         doc.save(fileName)
