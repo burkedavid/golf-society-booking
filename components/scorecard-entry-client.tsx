@@ -27,6 +27,8 @@ import {
   Send,
   Undo2,
   Lock,
+  Wifi,
+  WifiOff,
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
 import {
@@ -163,9 +165,34 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
   // Track version in a ref too (for save function to always read latest)
   const versionRef = useRef(0)
 
+  // Offline resilience
+  const [isOnline, setIsOnline] = useState(true)
+  const [syncFailed, setSyncFailed] = useState(false)
+  const retryTimer = useRef<NodeJS.Timeout | null>(null)
+
   // Keep refs in sync with state
   useEffect(() => { scoresRef.current = scores }, [scores])
   useEffect(() => { versionRef.current = version }, [version])
+
+  // Online/offline detection + auto-retry when connection returns
+  useEffect(() => {
+    const goOnline = () => {
+      setIsOnline(true)
+      // Connection returned — retry if we have unsynced scores
+      if (syncFailed && initialLoadComplete.current) {
+        autoSaveRef.current()
+      }
+    }
+    const goOffline = () => setIsOnline(false)
+
+    setIsOnline(navigator.onLine)
+    window.addEventListener('online', goOnline)
+    window.addEventListener('offline', goOffline)
+    return () => {
+      window.removeEventListener('online', goOnline)
+      window.removeEventListener('offline', goOffline)
+    }
+  }, [syncFailed])
 
   // Refs for auto-advance functionality
   const inputRefs = useRef<(HTMLInputElement | null)[]>(Array(18).fill(null))
@@ -551,6 +578,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
       localStorage.removeItem(draftKey)
       setHasDraft(false)
       setIsDirty(false)
+      setSyncFailed(false)
 
       // Update version for optimistic locking
       if (json.score?.version) {
@@ -559,6 +587,15 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
 
     } catch (err: any) {
       console.error('Auto-save failed:', err)
+      // Mark as unsynced — scores are safe in localStorage, will retry
+      setSyncFailed(true)
+      // Schedule automatic retry in 10 seconds
+      if (retryTimer.current) clearTimeout(retryTimer.current)
+      retryTimer.current = setTimeout(() => {
+        if (navigator.onLine) {
+          autoSaveRef.current()
+        }
+      }, 10000)
     } finally {
       isSavingRef.current = false
       // If another save was queued while we were saving, run it now
@@ -681,6 +718,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
       window.removeEventListener('beforeunload', handleBeforeUnload)
+      if (retryTimer.current) clearTimeout(retryTimer.current)
     }
   }, [isDirty, outingId, scoreId, isGuestEntry, guestName, guestIndex])
 
@@ -703,6 +741,8 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
     setConfirmResetCard(false)
     setActiveNine('front')
     setIsDirty(false)
+    setSyncFailed(false)
+    if (retryTimer.current) { clearTimeout(retryTimer.current); retryTimer.current = null }
     // Delete from database BEFORE clearing local scores
     // (prevents auto-save effect from re-saving stale data)
     try {
@@ -764,7 +804,9 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
         onCardSubmitted(json.score.id, json.totalPoints ?? 0)
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to submit scorecard')
+      setError(!navigator.onLine
+        ? 'No connection — please submit when you have signal'
+        : (err.message || 'Failed to submit scorecard'))
     } finally {
       setSubmitting(false)
     }
@@ -794,7 +836,9 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
 
       setIsSubmitted(false)
     } catch (err: any) {
-      setError(err.message || 'Failed to withdraw scorecard')
+      setError(!navigator.onLine
+        ? 'No connection — please try when you have signal'
+        : (err.message || 'Failed to withdraw scorecard'))
     } finally {
       setSubmitting(false)
     }
@@ -932,8 +976,17 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
           </div>
         )}
 
-        {/* Save status indicator */}
-        {isEditable && isDirty && (
+        {/* Save / connection status indicator */}
+        {isEditable && syncFailed && (
+          <div className="bg-red-50 border border-red-200 rounded-lg px-3 py-2 mb-4 flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
+            <div className="flex-1">
+              <p className="text-red-700 text-xs font-medium">{isOnline ? 'Sync failed — retrying' : 'No connection'}</p>
+              <p className="text-red-600 text-[10px]">Your scores are saved on this device and will sync when connection returns</p>
+            </div>
+          </div>
+        )}
+        {isEditable && !syncFailed && isDirty && (
           <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4 flex items-center gap-2">
             <Loader2 className="w-4 h-4 text-amber-600 animate-spin flex-shrink-0" />
             <p className="text-amber-700 text-xs">Saving...</p>
@@ -991,6 +1044,13 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
               <span className="text-xl font-bold text-green-800 tabular-nums">{getTotalPoints()}</span>
             </div>
             <div className="flex items-center gap-2">
+              {syncFailed ? (
+                <WifiOff className="w-3.5 h-3.5 text-red-500" title="Not synced — will retry" />
+              ) : !isOnline ? (
+                <WifiOff className="w-3.5 h-3.5 text-amber-500" title="Offline — scores saved locally" />
+              ) : (
+                <Wifi className="w-3.5 h-3.5 text-green-500" title="Connected" />
+              )}
               <div className="flex items-center gap-1.5">
                 <span className="text-xs text-green-700">{getCompletedHoles()}/18</span>
               </div>
