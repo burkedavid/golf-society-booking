@@ -98,7 +98,7 @@ export function CompetitionAnnounceButton({ competition }: CompetitionAnnounceBu
           setPreviewHtml(data.emailPreview.html)
           // Don't pre-populate subject for draw emails — each email has a unique
           // subject with the opponent's name, and the preview uses a sample name
-          if (emailType !== 'draw') {
+          if (emailType !== 'draw_made') {
             setCustomSubject(data.emailPreview.subject)
           } else {
             setCustomSubject('')
