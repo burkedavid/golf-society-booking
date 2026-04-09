@@ -150,6 +150,25 @@ export async function GET(
       slopeRating: outing.courseSetup.tee.slopeRating,
     } : null
 
+    // Fetch meal data per booking for the meal orders PDF
+    const bookingsWithMeals = await prisma.booking.findMany({
+      where: { outingId },
+      select: {
+        id: true,
+        memberMeals: true,
+        guestMeals: true,
+        guests: true,
+      }
+    })
+    const mealsByBookingId: Record<string, { memberMeals: string; guestMeals: string; guests: string }> = {}
+    for (const b of bookingsWithMeals) {
+      mealsByBookingId[b.id] = {
+        memberMeals: b.memberMeals || '{}',
+        guestMeals: b.guestMeals || '[]',
+        guests: b.guests || '[]',
+      }
+    }
+
     return NextResponse.json({
       outing: {
         id: outing.id,
@@ -161,6 +180,7 @@ export async function GET(
       players,
       groups: savedGroups,
       ungroupedPlayers,
+      mealsByBookingId,
     })
   } catch (error) {
     console.error('Error fetching four-ball groups:', error)

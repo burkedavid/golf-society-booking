@@ -47,6 +47,11 @@ const FourBallsPDF = dynamic(
   { ssr: false }
 )
 
+const MealOrdersPDF = dynamic(
+  () => import('@/components/meal-orders-pdf').then(mod => ({ default: mod.MealOrdersPDF })),
+  { ssr: false }
+)
+
 const ScorecardLabelsPDF = dynamic(
   () => import('@/components/scorecard-labels-pdf').then(mod => ({ default: mod.ScorecardLabelsPDF })),
   { ssr: false }
@@ -90,6 +95,7 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
   const [startTime, setStartTime] = useState('08:00')
   const [teeIntervalStr, setTeeIntervalStr] = useState('10')
   const [jitterStr, setJitterStr] = useState('4')
+  const [mealsByBookingId, setMealsByBookingId] = useState<Record<string, { memberMeals: string; guestMeals: string; guests: string }>>({})
   const [courseSetup, setCourseSetup] = useState<{
     courseName: string
     teeName: string
@@ -108,6 +114,7 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
       setGroups(data.groups)
       setUngroupedPlayers(data.ungroupedPlayers || [])
       setCourseSetup(data.courseSetup || null)
+      setMealsByBookingId(data.mealsByBookingId || {})
       setHasChanges(false)
       setSelectedPlayer(null)
     } catch {
@@ -607,6 +614,14 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
                 outingName={outingName}
                 outingDate={outingDate}
                 courseSetup={courseSetup}
+                asMenuItem
+              />
+              <DropdownMenuSeparator />
+              <MealOrdersPDF
+                groups={groups}
+                outingName={outingName}
+                outingDate={outingDate}
+                mealsByBookingId={mealsByBookingId}
                 asMenuItem
               />
             </DropdownMenuContent>
