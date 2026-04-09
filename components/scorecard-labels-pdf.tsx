@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Tag, Loader2 } from 'lucide-react'
-import { calculatePlayingHandicap, calculateCourseHandicap } from '@/lib/stableford'
+import { calculateCourseHandicap } from '@/lib/stableford'
 
 interface FourBallPlayer {
   id: string
@@ -74,16 +74,6 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
         }
       }
 
-      const getPlayingHcp = (hcpIndex: number): number | null => {
-        if (!courseSetup) return null
-        return calculatePlayingHandicap(
-          hcpIndex,
-          courseSetup.courseRating,
-          courseSetup.slopeRating,
-          courseSetup.par
-        )
-      }
-
       // Colours
       const darkText: [number, number, number] = [31, 41, 55]
       const grayText: [number, number, number] = [150, 150, 150]
@@ -105,7 +95,6 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
         const y = LABEL.marginTop + row * (LABEL.height + LABEL.gapY)
 
         const player = allPlayers[pi]
-        const playingHcp = getPlayingHcp(player.handicap)
 
         // Find which group and tee time this player belongs to
         let groupNum = 0
@@ -157,7 +146,7 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
         doc.setFontSize(8)
         doc.setFont('helvetica', 'normal')
         doc.setTextColor(darkText[0], darkText[1], darkText[2])
-        if (courseSetup && playingHcp !== null) {
+        if (courseSetup) {
           const courseHcp = calculateCourseHandicap(player.handicap, courseSetup.slopeRating)
           doc.text(`Course HCP: ${courseHcp}`, x + pad, hcpLineY)
         } else {
@@ -175,14 +164,13 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
           doc.text(`Group ${groupNum}`, x + pad, groupLineY)
         }
 
-        // HI and PH small in bottom-right corner
-        if (courseSetup && playingHcp !== null) {
+        // HI small in bottom-right corner for reference
+        if (courseSetup) {
           doc.setFontSize(5.5)
           doc.setFont('helvetica', 'normal')
           doc.setTextColor(grayText[0], grayText[1], grayText[2])
-          doc.text(`HI:${player.handicap.toFixed(1)} PH:${playingHcp}`, x + LABEL.width - pad, y + 23.5, { align: 'right' })
+          doc.text(`HI: ${player.handicap.toFixed(1)}`, x + LABEL.width - pad, y + 23.5, { align: 'right' })
         }
-
 
         labelIndex++
       }
