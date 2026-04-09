@@ -25,6 +25,7 @@ import {
   Loader2
 } from 'lucide-react'
 import { formatDateUK } from '@/lib/utils'
+import { GolfScoreNotation } from '@/components/golf-score-notation'
 
 interface ScoreEntry {
   id: string
@@ -396,8 +397,8 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
                       <tr className="bg-green-50">
                         <td className="border px-1 py-1 font-medium">Gross</td>
                         {viewingScorecard.holeScores.slice(0, 9).map(h => (
-                          <td key={h.holeNumber} className="border px-0.5 py-1 text-center font-medium">
-                            {h.grossScore === 0 ? '✕' : (h.grossScore ?? '-')}
+                          <td key={h.holeNumber} className="border px-0.5 py-1 text-center">
+                            <GolfScoreNotation gross={h.grossScore} par={h.par} />
                           </td>
                         ))}
                         <td className="border px-1 py-1 text-center bg-green-100 font-bold">
@@ -471,8 +472,8 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
                       <tr className="bg-green-50">
                         <td className="border px-1 py-1 font-medium">Gross</td>
                         {viewingScorecard.holeScores.slice(9, 18).map(h => (
-                          <td key={h.holeNumber} className="border px-0.5 py-1 text-center font-medium">
-                            {h.grossScore === 0 ? '✕' : (h.grossScore ?? '-')}
+                          <td key={h.holeNumber} className="border px-0.5 py-1 text-center">
+                            <GolfScoreNotation gross={h.grossScore} par={h.par} />
                           </td>
                         ))}
                         <td className="border px-1 py-1 text-center bg-green-100 font-bold">

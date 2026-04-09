@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useLeaderboardPolling, LeaderboardEntry, NotableScore, HoleScoreData } from '@/hooks/use-leaderboard-polling'
 import { ProfileAvatar } from '@/components/profile-avatar'
+import { GolfScoreNotation } from '@/components/golf-score-notation'
 import {
   Trophy,
   Medal,
@@ -89,66 +90,11 @@ function NotableScoreTicker({ scores }: { scores: NotableScore[] }) {
 }
 
 
-// Standard golf scorecard display: circle for under par, box for over par
+// Wrapper for leaderboard grid cells — adds hole-10 border and padding
 function ScoreCell({ gross, par, hole }: { gross: number | null; par: number; hole: number }) {
-  if (gross === null) return <div className={`text-[10px] py-1 text-gray-400 ${hole === 10 ? 'border-l border-gray-200' : ''}`}>-</div>
-  if (gross === 0) return <div className={`text-[10px] py-1 text-gray-400 ${hole === 10 ? 'border-l border-gray-200' : ''}`}>✕</div>
-
-  const diff = gross - par
-  const baseClass = `text-[10px] font-semibold py-1 ${hole === 10 ? 'border-l border-gray-200' : ''}`
-
-  if (diff <= -3) {
-    // Albatross+: triple circle
-    return (
-      <div className={baseClass}>
-        <span className="inline-flex items-center justify-center w-[18px] h-[18px] rounded-full border-2 border-amber-500 text-amber-700">
-          <span className="inline-flex items-center justify-center w-[14px] h-[14px] rounded-full border border-amber-400">
-            {gross}
-          </span>
-        </span>
-      </div>
-    )
-  }
-  if (diff === -2) {
-    // Eagle: double circle
-    return (
-      <div className={baseClass}>
-        <span className="inline-flex items-center justify-center w-[18px] h-[18px] rounded-full border-2 border-amber-500 text-amber-700">{gross}</span>
-      </div>
-    )
-  }
-  if (diff === -1) {
-    // Birdie: single circle
-    return (
-      <div className={baseClass}>
-        <span className="inline-flex items-center justify-center w-[18px] h-[18px] rounded-full border border-red-500 text-gray-900">{gross}</span>
-      </div>
-    )
-  }
-  if (diff === 0) {
-    // Par: plain
-    return <div className={`${baseClass} text-gray-700`}>{gross}</div>
-  }
-  if (diff === 1) {
-    // Bogey: single box
-    return (
-      <div className={baseClass}>
-        <span className="inline-flex items-center justify-center w-[18px] h-[18px] border border-blue-500 text-gray-900">{gross}</span>
-      </div>
-    )
-  }
-  if (diff === 2) {
-    // Double bogey: double box
-    return (
-      <div className={baseClass}>
-        <span className="inline-flex items-center justify-center w-[18px] h-[18px] border-2 border-blue-500 text-gray-900">{gross}</span>
-      </div>
-    )
-  }
-  // Triple+: filled dark box
   return (
-    <div className={baseClass}>
-      <span className="inline-flex items-center justify-center w-[18px] h-[18px] bg-gray-800 text-white rounded-sm">{gross}</span>
+    <div className={`py-0.5 ${hole === 10 ? 'border-l border-gray-200' : ''}`}>
+      <GolfScoreNotation gross={gross} par={par} size="sm" />
     </div>
   )
 }
@@ -202,12 +148,14 @@ function HoleScoreGrid({ holes }: { holes: HoleScoreData[] }) {
         </div>
       </div>
       {/* Legend */}
-      <div className="flex items-center gap-2.5 px-1 pt-1.5 flex-wrap">
-        <span className="flex items-center gap-1"><span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-red-500 text-[7px]">3</span><span className="text-[9px] text-gray-400">Birdie</span></span>
-        <span className="flex items-center gap-1"><span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border-2 border-amber-500 text-[7px]">2</span><span className="text-[9px] text-gray-400">Eagle</span></span>
-        <span className="flex items-center gap-1"><span className="text-[9px] text-gray-600 font-semibold">4</span><span className="text-[9px] text-gray-400">Par</span></span>
-        <span className="flex items-center gap-1"><span className="inline-flex items-center justify-center w-3.5 h-3.5 border border-blue-500 text-[7px]">5</span><span className="text-[9px] text-gray-400">Bogey</span></span>
-        <span className="flex items-center gap-1"><span className="inline-flex items-center justify-center w-3.5 h-3.5 border-2 border-blue-500 text-[7px]">6</span><span className="text-[9px] text-gray-400">Dbl</span></span>
+      <div className="flex items-center gap-2 px-1 pt-1.5 flex-wrap">
+        <span className="flex items-center gap-0.5"><span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-red-500 text-[7px]">3</span><span className="text-[8px] text-gray-400">Birdie</span></span>
+        <span className="flex items-center gap-0.5"><span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border-2 border-amber-500 text-[7px]">2</span><span className="text-[8px] text-gray-400">Eagle</span></span>
+        <span className="flex items-center gap-0.5"><span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-full border border-amber-500 ring-1 ring-amber-500 ring-offset-1 text-[7px]">1</span><span className="text-[8px] text-gray-400">Alb</span></span>
+        <span className="flex items-center gap-0.5"><span className="text-[9px] text-gray-600 font-semibold">4</span><span className="text-[8px] text-gray-400">Par</span></span>
+        <span className="flex items-center gap-0.5"><span className="inline-flex items-center justify-center w-3.5 h-3.5 border border-blue-500 text-[7px]">5</span><span className="text-[8px] text-gray-400">Bogey</span></span>
+        <span className="flex items-center gap-0.5"><span className="inline-flex items-center justify-center w-3.5 h-3.5 border-2 border-blue-500 text-[7px]">6</span><span className="text-[8px] text-gray-400">Dbl</span></span>
+        <span className="flex items-center gap-0.5"><span className="inline-flex items-center justify-center w-3.5 h-3.5 border border-blue-700 ring-1 ring-blue-700 ring-offset-1 text-[7px]">7</span><span className="text-[8px] text-gray-400">Trpl</span></span>
       </div>
     </div>
   )

@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { useToast } from '@/components/ui/use-toast'
 import { ProfileAvatar } from '@/components/profile-avatar'
+import { GolfScoreNotation } from '@/components/golf-score-notation'
 import {
   Trophy,
   Medal,
@@ -2042,7 +2043,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                       {viewingScorecard.holeScores.slice(0, 9).map(hole => {
                         const editedHole = editedHoleScores.find(h => h.holeNumber === hole.holeNumber)
                         return (
-                          <tr key={hole.holeNumber} className={!editingScorecard && hole.points !== null && hole.points >= 2 ? 'bg-green-50' : ''}>
+                          <tr key={hole.holeNumber}>
                             <td className="px-1.5 py-1 font-medium text-sm">{hole.holeNumber}</td>
                             <td className="px-1 py-1 text-center text-sm text-gray-600">{hole.par}</td>
                             <td className="px-1 py-1 text-center text-gray-500 text-xs">{hole.strokeIndex}</td>
@@ -2071,7 +2072,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                                   }}
                                 />
                               ) : (
-                                <span className="font-medium text-sm">{hole.grossScore === 0 ? '✕' : (hole.grossScore ?? '-')}</span>
+                                <GolfScoreNotation gross={hole.grossScore} par={hole.par} />
                               )}
                             </td>
                             <td className={`px-1.5 py-1 text-center text-sm font-bold ${
@@ -2116,7 +2117,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                       {viewingScorecard.holeScores.slice(9, 18).map(hole => {
                         const editedHole = editedHoleScores.find(h => h.holeNumber === hole.holeNumber)
                         return (
-                          <tr key={hole.holeNumber} className={!editingScorecard && hole.points !== null && hole.points >= 2 ? 'bg-green-50' : ''}>
+                          <tr key={hole.holeNumber}>
                             <td className="px-1.5 py-1 font-medium text-sm">{hole.holeNumber}</td>
                             <td className="px-1 py-1 text-center text-sm text-gray-600">{hole.par}</td>
                             <td className="px-1 py-1 text-center text-gray-500 text-xs">{hole.strokeIndex}</td>
@@ -2145,7 +2146,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                                   }}
                                 />
                               ) : (
-                                <span className="font-medium text-sm">{hole.grossScore === 0 ? '✕' : (hole.grossScore ?? '-')}</span>
+                                <GolfScoreNotation gross={hole.grossScore} par={hole.par} />
                               )}
                             </td>
                             <td className={`px-1.5 py-1 text-center text-sm font-bold ${
