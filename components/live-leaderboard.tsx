@@ -138,6 +138,16 @@ function HoleScoreGrid({ holes }: { holes: HoleScoreData[] }) {
             ))}
             <div className="text-[9px] text-gray-400 bg-gray-50 py-0.5">{holes.reduce((s, h) => s + h.par, 0)}</div>
           </div>
+          {/* Gross score row */}
+          <div className="grid grid-cols-[28px_repeat(18,1fr)_32px] gap-px text-center">
+            <div className="text-[10px] font-semibold text-gray-600 py-0.5">Scr</div>
+            {holes.map(h => (
+              <div key={`g${h.hole}`} className={`text-[10px] font-semibold py-0.5 ${h.hole === 10 ? 'border-l border-gray-200' : ''} ${pointsColour(h.points, h.gross, h.par)}`}>
+                {h.gross === null ? '-' : h.gross === 0 ? '✕' : h.gross}
+              </div>
+            ))}
+            <div className="text-[10px] font-semibold text-gray-600 py-0.5">{holes.reduce((s, h) => s + (h.gross ?? 0), 0) || '-'}</div>
+          </div>
           {/* Points row */}
           <div className="grid grid-cols-[28px_repeat(18,1fr)_32px] gap-px text-center">
             <div className="text-[10px] font-bold bg-green-50 text-green-700 py-1">Pts</div>
