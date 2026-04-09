@@ -46,6 +46,7 @@ export function ProfileClient({ user, initialCuts, initialTotalCut }: ProfileCli
     handicap: user.handicap,
     homeGolfClub: user.homeGolfClub || ''
   })
+  const [handicapInputValue, setHandicapInputValue] = useState(user.handicap.toString())
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
   const [passwordData, setPasswordData] = useState({
@@ -384,14 +385,16 @@ export function ProfileClient({ user, initialCuts, initialTotalCut }: ProfileCli
                 type="text"
                 inputMode="decimal"
                 pattern="[0-9]*\.?[0-9]*"
-                value={formData.handicap.toString()}
+                value={handicapInputValue}
                 onChange={(e) => {
                   const val = e.target.value.replace(/[^0-9.]/g, '')
+                  // Allow intermediate states like "31." while typing
+                  setHandicapInputValue(val)
                   const num = parseFloat(val)
-                  if (val === '' || val === '.') {
-                    handleInputChange('handicap', 0)
-                  } else if (!isNaN(num) && num >= 0 && num <= 54) {
+                  if (!isNaN(num) && num >= 0 && num <= 54) {
                     handleInputChange('handicap', num)
+                  } else if (val === '' || val === '.') {
+                    handleInputChange('handicap', 0)
                   }
                 }}
                 className="w-full"
