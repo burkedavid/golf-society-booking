@@ -575,7 +575,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
       const json = await response.json()
 
       if (response.status === 409) {
-        // Version conflict — fetch latest version and retry once
+        // Version conflict — fetch latest version and retry
         console.log('Auto-save version conflict, refetching...')
         try {
           let refetchUrl = `/api/outings/${outingId}/scorecard`
@@ -589,10 +589,15 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
             const latest = await refetch.json()
             if (latest.score?.version) {
               setVersion(latest.score.version)
+              // Retry immediately with the updated version
+              isSavingRef.current = false
+              doSave()
+              return
             }
           }
         } catch {
-          // Ignore refetch errors
+          // Refetch failed — treat as sync failure so retry kicks in
+          setSyncFailed(true)
         }
         return
       }
@@ -616,13 +621,11 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
       console.error('Auto-save failed:', err)
       // Mark as unsynced — scores are safe in localStorage, will retry
       setSyncFailed(true)
-      // Schedule automatic retry in 10 seconds
+      // Schedule automatic retry — 5 seconds, always try (navigator.onLine is unreliable)
       if (retryTimer.current) clearTimeout(retryTimer.current)
       retryTimer.current = setTimeout(() => {
-        if (navigator.onLine) {
-          autoSaveRef.current()
-        }
-      }, 10000)
+        autoSaveRef.current()
+      }, 5000)
     } finally {
       isSavingRef.current = false
       // If another save was queued while we were saving, run it now
@@ -1017,24 +1020,6 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
           <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-4 flex items-center gap-2">
             <Loader2 className="w-4 h-4 text-amber-600 animate-spin flex-shrink-0" />
             <p className="text-amber-700 text-xs">Saving...</p>
-          </div>
-        )}
-
-        {hasDraft && isEditable && (
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mb-4 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Clock className="w-5 h-5 text-yellow-600 flex-shrink-0" />
-              <p className="text-yellow-700 text-sm">Unsaved draft restored</p>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setConfirmClearDraft(true)}
-              className="text-yellow-700 hover:text-yellow-800"
-            >
-              <Trash2 className="w-4 h-4 mr-1" />
-              Clear
-            </Button>
           </div>
         )}
 
