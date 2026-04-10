@@ -580,7 +580,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
             </Card>
 
             {/* Who's Going */}
-            {outing.attendees?.length > 0 && (
+            {(outing.attendees?.length ?? 0) > 0 && (
               <button
                 type="button"
                 onClick={() => setShowAttendees(!showAttendees)}

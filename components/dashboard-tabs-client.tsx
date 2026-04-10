@@ -464,22 +464,13 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                             </div>
                           )}
                           {memberMeals.starter && (
-                            <div>
-                              <span className="text-gray-600 text-xs">Starter:</span>
-                              <p className="font-medium text-xs sm:text-sm leading-tight mt-0.5 sm:mt-1">{memberMeals.starter}</p>
-                            </div>
+                            <p className="text-xs sm:text-sm text-gray-700"><span className="text-gray-500">Starter:</span> {memberMeals.starter}</p>
                           )}
                           {memberMeals.mainCourse && (
-                            <div>
-                              <span className="text-gray-600 text-xs">Main Course:</span>
-                              <p className="font-medium text-xs sm:text-sm leading-tight mt-0.5 sm:mt-1">{memberMeals.mainCourse}</p>
-                            </div>
+                            <p className="text-xs sm:text-sm text-gray-700"><span className="text-gray-500">Main:</span> {memberMeals.mainCourse}</p>
                           )}
                           {memberMeals.dessert && (
-                            <div>
-                              <span className="text-gray-600 text-xs">Dessert:</span>
-                              <p className="font-medium text-xs sm:text-sm leading-tight mt-0.5 sm:mt-1">{memberMeals.dessert}</p>
-                            </div>
+                            <p className="text-xs sm:text-sm text-gray-700"><span className="text-gray-500">Dessert:</span> {memberMeals.dessert}</p>
                           )}
                         </div>
                       </div>
@@ -501,27 +492,14 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                                       <span className="text-xs text-gray-500">HC: {guest.handicap}</span>
                                     )}
                                   </div>
-                                  {(guestMeal.starter || guestMeal.mainCourse || guestMeal.dessert) && (
-                                    <div className="space-y-1 sm:space-y-2 text-xs text-gray-600 mt-1 sm:mt-2">
-                                      {guestMeal.starter && (
-                                        <div>
-                                          <span className="text-gray-500">Starter:</span>
-                                          <p className="font-medium text-gray-800 leading-tight">{guestMeal.starter}</p>
-                                        </div>
-                                      )}
-                                      {guestMeal.mainCourse && (
-                                        <div>
-                                          <span className="text-gray-500">Main Course:</span>
-                                          <p className="font-medium text-gray-800 leading-tight">{guestMeal.mainCourse}</p>
-                                        </div>
-                                      )}
-                                      {guestMeal.dessert && (
-                                        <div>
-                                          <span className="text-gray-500">Dessert:</span>
-                                          <p className="font-medium text-gray-800 leading-tight">{guestMeal.dessert}</p>
-                                        </div>
-                                      )}
-                                    </div>
+                                  {guestMeal.starter && (
+                                    <p className="text-xs text-gray-600 mt-1"><span className="text-gray-400">Starter:</span> {guestMeal.starter}</p>
+                                  )}
+                                  {guestMeal.mainCourse && (
+                                    <p className="text-xs text-gray-600"><span className="text-gray-400">Main:</span> {guestMeal.mainCourse}</p>
+                                  )}
+                                  {guestMeal.dessert && (
+                                    <p className="text-xs text-gray-600"><span className="text-gray-400">Dessert:</span> {guestMeal.dessert}</p>
                                   )}
                                 </div>
                               )
