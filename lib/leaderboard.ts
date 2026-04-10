@@ -19,6 +19,7 @@ export interface ScoreData {
   isWinner?: boolean
   isRunnerUp?: boolean
   isThird?: boolean
+  isBestGuest?: boolean
 }
 
 export interface LeaderboardEntry extends ScoreData {
@@ -111,6 +112,7 @@ export function compareScoresWithCountback(a: ScoreData, b: ScoreData): number {
     if (s.isWinner) return 1
     if (s.isRunnerUp) return 2
     if (s.isThird) return 3
+    if (s.isBestGuest) return 3 // best guest = equivalent to 3rd for sort
     return 4
   }
   const prizeDiff = prizeRank(a) - prizeRank(b)

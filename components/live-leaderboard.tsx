@@ -559,6 +559,16 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
           const scored = arr.filter(e => !e.didNotPlay && e.totalPoints != null)
             .sort((a, b) => {
               if ((b.totalPoints ?? 0) !== (a.totalPoints ?? 0)) return (b.totalPoints ?? 0) - (a.totalPoints ?? 0)
+              // Prize assignments override countback
+              const prizeRank = (e: typeof a) => {
+                const p = e.prizes || []
+                if (p.includes('1st')) return 1
+                if (p.includes('2nd')) return 2
+                if (p.includes('3rd') || p.includes('Best Guest')) return 3
+                return 4
+              }
+              const prizeDiff = prizeRank(a) - prizeRank(b)
+              if (prizeDiff !== 0) return prizeDiff
               if ((b.back9Points ?? 0) !== (a.back9Points ?? 0)) return (b.back9Points ?? 0) - (a.back9Points ?? 0)
               if ((b.back6Points ?? 0) !== (a.back6Points ?? 0)) return (b.back6Points ?? 0) - (a.back6Points ?? 0)
               if ((b.back3Points ?? 0) !== (a.back3Points ?? 0)) return (b.back3Points ?? 0) - (a.back3Points ?? 0)

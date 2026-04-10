@@ -66,8 +66,8 @@ export async function GET(
     const sorted = [...scoredPlayers].sort((a, b) => {
       if ((b.totalPoints ?? 0) !== (a.totalPoints ?? 0)) return (b.totalPoints ?? 0) - (a.totalPoints ?? 0)
       // Prize assignments override countback — admin's decision is final
-      const prizeA = a.isWinner ? 1 : a.isRunnerUp ? 2 : a.isThird ? 3 : 4
-      const prizeB = b.isWinner ? 1 : b.isRunnerUp ? 2 : b.isThird ? 3 : 4
+      const prizeA = a.isWinner ? 1 : a.isRunnerUp ? 2 : a.isThird ? 3 : a.isBestGuest ? 3 : 4
+      const prizeB = b.isWinner ? 1 : b.isRunnerUp ? 2 : b.isThird ? 3 : b.isBestGuest ? 3 : 4
       if (prizeA !== prizeB) return prizeA - prizeB
       // Then countback for non-prize players
       if ((b.back9Points ?? 0) !== (a.back9Points ?? 0)) return (b.back9Points ?? 0) - (a.back9Points ?? 0)
