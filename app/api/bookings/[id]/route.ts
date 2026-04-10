@@ -42,6 +42,17 @@ export async function GET(
       return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
     }
 
+    // Get attendee names for "Who's Going"
+    const outingBookings = await prisma.booking.findMany({
+      where: { outingId: booking.outingId },
+      include: { user: { select: { name: true } } }
+    })
+    const attendees = outingBookings.map(b => b.user.name).sort()
+    const attendeeGuestCount = outingBookings.reduce((sum, b) => {
+      const g = JSON.parse((b.guests as string) || '[]')
+      return sum + g.length
+    }, 0)
+
     // Parse JSON fields
     const responseData = {
       ...booking,
@@ -50,6 +61,8 @@ export async function GET(
       guestMeals: JSON.parse(booking.guestMeals || '[]'),
       outing: {
         ...booking.outing,
+        attendees,
+        guestCount: attendeeGuestCount,
         courseSetup: booking.outing.courseSetup,
         menu: {
           starter: JSON.parse(booking.outing.menu?.starterOptions || '[]'),

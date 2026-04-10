@@ -22,7 +22,13 @@ export async function GET(
       },
       include: {
         menu: true,
-        bookings: true,
+        bookings: {
+          include: {
+            user: {
+              select: { name: true }
+            }
+          }
+        },
         _count: {
           select: {
             bookings: true
@@ -35,9 +41,18 @@ export async function GET(
       return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
     }
 
+    // Build attendee list (names only, sorted) + guest count
+    const attendees = outing.bookings.map(b => b.user.name).sort()
+    const guestCount = outing.bookings.reduce((sum, b) => {
+      const guests = JSON.parse((b.guests as string) || '[]')
+      return sum + guests.length
+    }, 0)
+
     // Format the response to match the expected structure
     const formattedOuting = {
       ...outing,
+      attendees,
+      guestCount,
       menu: outing.menu ? {
         starter: safeJsonParse<any[]>(outing.menu.starterOptions, []),
         mainCourse: safeJsonParse<any[]>(outing.menu.mainCourseOptions, []),

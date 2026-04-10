@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { UserMenu } from '@/components/user-menu'
-import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Trash2, Save, CheckCircle, CreditCard, Copy, X, Info, AlertTriangle, Trophy } from 'lucide-react'
+import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Trash2, Save, CheckCircle, CreditCard, Copy, X, Info, AlertTriangle, Trophy, ChevronDown, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { useToast } from '@/components/ui/use-toast'
 import { formatDateUK } from '@/lib/utils'
@@ -61,6 +61,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
   const [booking, setBooking] = useState<Booking | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [showAttendees, setShowAttendees] = useState(false)
   const [cancelling, setCancelling] = useState(false)
   const [formKey, setFormKey] = useState(0)
   const [successDialog, setSuccessDialog] = useState<{
@@ -499,6 +500,36 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
             </div>
           </CardContent>
         </Card>
+
+        {/* Who's Going */}
+        {booking.outing.attendees?.length > 0 && (
+          <>
+            <button
+              type="button"
+              onClick={() => setShowAttendees(!showAttendees)}
+              className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 flex items-center justify-between min-h-[48px] active:bg-gray-100 transition-colors"
+            >
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-gray-500" />
+                <span className="text-sm font-medium text-gray-700">
+                  Who&apos;s Going ({booking.outing.attendees.length}{booking.outing.guestCount > 0 ? ` + ${booking.outing.guestCount} guest${booking.outing.guestCount !== 1 ? 's' : ''}` : ''})
+                </span>
+              </div>
+              {showAttendees ? (
+                <ChevronDown className="w-4 h-4 text-gray-400" />
+              ) : (
+                <ChevronRight className="w-4 h-4 text-gray-400" />
+              )}
+            </button>
+            {showAttendees && (
+              <div className="bg-gray-50 border border-gray-200 border-t-0 rounded-b-xl -mt-2 px-3 pb-3 pt-1">
+                <p className="text-sm text-gray-600 leading-relaxed">
+                  {booking.outing.attendees.join(', ')}
+                </p>
+              </div>
+            )}
+          </>
+        )}
 
         {/* Golf Info Card */}
         {booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap && session?.user && (
