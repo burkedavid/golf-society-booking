@@ -796,7 +796,7 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
           key={entry.id}
           entry={entry}
           isCurrentUser={!!currentUserId && entry.playerId === currentUserId}
-          position={entry.position}
+          rank={entry.position}
           previousPosition={previousPositionsRef.current.get(entry.id)}
           scoreChange={scoreChanges.get(entry.id)}
           expanded={expandedId === entry.id}
