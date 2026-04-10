@@ -50,6 +50,8 @@ interface Booking {
     courseSetup?: {
       tee: { name: string; par: number; courseRating: number | null; slopeRating: number | null; course: { name: string } }
     } | null
+    attendees?: string[]
+    guestCount?: number
   }
 }
 
@@ -502,7 +504,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
         </Card>
 
         {/* Who's Going */}
-        {booking.outing.attendees?.length > 0 && (
+        {(booking.outing.attendees?.length ?? 0) > 0 && (
           <>
             <button
               type="button"
@@ -512,7 +514,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
               <div className="flex items-center gap-2">
                 <Users className="w-4 h-4 text-gray-500" />
                 <span className="text-sm font-medium text-gray-700">
-                  Who&apos;s Going ({booking.outing.attendees.length}{booking.outing.guestCount > 0 ? ` + ${booking.outing.guestCount} guest${booking.outing.guestCount !== 1 ? 's' : ''}` : ''})
+                  Who&apos;s Going ({booking.outing.attendees!.length}{(booking.outing.guestCount ?? 0) > 0 ? ` + ${booking.outing.guestCount} guest${booking.outing.guestCount !== 1 ? 's' : ''}` : ''})
                 </span>
               </div>
               {showAttendees ? (
@@ -524,7 +526,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
             {showAttendees && (
               <div className="bg-gray-50 border border-gray-200 border-t-0 rounded-b-xl -mt-2 px-3 pb-3 pt-1">
                 <p className="text-sm text-gray-600 leading-relaxed">
-                  {booking.outing.attendees.join(', ')}
+                  {booking.outing.attendees!.join(', ')}
                 </p>
               </div>
             )}
