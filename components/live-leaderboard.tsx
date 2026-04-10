@@ -595,7 +595,7 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
   // COMPACT MODE — dashboard card
   // ============================================================
   if (compact) {
-    const top3 = activePlayers.slice(0, 3)
+    const top3 = activePlayers.filter(e => !e.isGuest).slice(0, 3)
     return (
       <div className="w-full">
         {top3.length === 0 ? (
