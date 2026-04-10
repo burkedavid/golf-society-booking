@@ -86,7 +86,7 @@ export default async function Dashboard() {
   ])
 
   // Enrich user bookings with attendee names for "Who's Going"
-  const outingIds = [...new Set(allUserBookings.map(b => b.outingId))]
+  const outingIds = Array.from(new Set(allUserBookings.map(b => b.outingId)))
   const attendeeBookings = outingIds.length > 0 ? await prisma.booking.findMany({
     where: { outingId: { in: outingIds } },
     select: { outingId: true, user: { select: { name: true } }, guests: true }

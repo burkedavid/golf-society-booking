@@ -453,27 +453,28 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
 
     // Auto-advance to next hole if a valid score or blob was entered
     // Only advance if the next hole is empty — don't blank existing scores
+    // Uses setTimeout to let React paint the points update before switching tabs
     if (autoAdvance && holeIndex < 17) {
-      // Read latest scores to check if next hole already has a score
-      // (uses updater form to access current state without adding scores to deps)
-      setScores(prev => {
-        if (prev[holeIndex + 1] !== null) return prev // Next hole filled — skip advance
+      setTimeout(() => {
+        setScores(prev => {
+          if (prev[holeIndex + 1] !== null) return prev // Next hole filled — skip advance
 
-        if (holeIndex === 8) {
-          setActiveNine('back')
-          window.scrollTo({ top: 0, behavior: 'smooth' })
-          setTimeout(() => inputRefs.current[9]?.focus(), 100)
-        } else {
-          setTimeout(() => {
-            const nextInput = inputRefs.current[holeIndex + 1]
-            if (nextInput) {
-              nextInput.scrollIntoView({ behavior: 'smooth', block: 'center' })
-              nextInput.focus()
-            }
-          }, 50)
-        }
-        return prev // Don't modify scores — just reading
-      })
+          if (holeIndex === 8) {
+            setActiveNine('back')
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+            setTimeout(() => inputRefs.current[9]?.focus(), 100)
+          } else {
+            setTimeout(() => {
+              const nextInput = inputRefs.current[holeIndex + 1]
+              if (nextInput) {
+                nextInput.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                nextInput.focus()
+              }
+            }, 50)
+          }
+          return prev // Don't modify scores — just reading
+        })
+      }, 50)
     }
   }, [])
 
