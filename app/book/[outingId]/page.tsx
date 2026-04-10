@@ -49,6 +49,8 @@ interface Outing {
     bookings: number
   }
   bookings?: any[]
+  attendees?: string[]
+  guestCount?: number
 }
 
 export default function BookOuting({ params }: { params: Promise<{ outingId: string }> }) {
