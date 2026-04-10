@@ -589,7 +589,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                 <div className="flex items-center gap-2">
                   <Users className="w-4 h-4 text-gray-500" />
                   <span className="text-sm font-medium text-gray-700">
-                    Who&apos;s Going ({outing.attendees.length}{outing.guestCount > 0 ? ` + ${outing.guestCount} guest${outing.guestCount !== 1 ? 's' : ''}` : ''})
+                    Who&apos;s Going ({outing.attendees!.length}{(outing.guestCount ?? 0) > 0 ? ` + ${outing.guestCount} guest${outing.guestCount !== 1 ? 's' : ''}` : ''})
                   </span>
                 </div>
                 {showAttendees ? (
@@ -599,10 +599,10 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                 )}
               </button>
             )}
-            {showAttendees && outing.attendees?.length > 0 && (
+            {showAttendees && (outing.attendees?.length ?? 0) > 0 && (
               <div className="bg-gray-50 border border-gray-200 border-t-0 rounded-b-xl -mt-2 px-3 pb-3 pt-1">
                 <p className="text-sm text-gray-600 leading-relaxed">
-                  {outing.attendees.join(', ')}
+                  {outing.attendees!.join(', ')}
                 </p>
               </div>
             )}
