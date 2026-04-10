@@ -85,6 +85,31 @@ export default async function Dashboard() {
     })
   ])
 
+  // Enrich user bookings with attendee names for "Who's Going"
+  const outingIds = [...new Set(allUserBookings.map(b => b.outingId))]
+  const attendeeBookings = outingIds.length > 0 ? await prisma.booking.findMany({
+    where: { outingId: { in: outingIds } },
+    select: { outingId: true, user: { select: { name: true } }, guests: true }
+  }) : []
+  const attendeesByOuting = new Map<string, { names: string[]; guestCount: number }>()
+  for (const b of attendeeBookings) {
+    if (!attendeesByOuting.has(b.outingId)) attendeesByOuting.set(b.outingId, { names: [], guestCount: 0 })
+    const entry = attendeesByOuting.get(b.outingId)!
+    entry.names.push(b.user.name)
+    entry.guestCount += JSON.parse((b.guests as string) || '[]').length
+  }
+  attendeesByOuting.forEach(v => v.names.sort())
+
+  // Attach attendees to each user booking
+  const enrichedUserBookings = allUserBookings.map(b => ({
+    ...b,
+    outing: {
+      ...b.outing,
+      attendees: attendeesByOuting.get(b.outingId)?.names || [],
+      guestCount: attendeesByOuting.get(b.outingId)?.guestCount || 0,
+    }
+  }))
+
   // Find today's most recent outing with live leaderboard enabled
   const todayLeaderboardOutings = allOutings.filter(o => {
     const today = new Date()
@@ -145,8 +170,8 @@ export default async function Dashboard() {
   // Filter user bookings to only show current events (today or future)
   // Past events are shown in Previous Events section - events move to "past" at midnight AFTER the event day
   const now = new Date()
-  const userBookings = allUserBookings.filter(booking => isEventDayCurrent(booking.outing.date))
-  const pastUserBookings = allUserBookings.filter(booking => !isEventDayCurrent(booking.outing.date)).slice(0, 5) // Last 5 past bookings
+  const userBookings = enrichedUserBookings.filter(booking => isEventDayCurrent(booking.outing.date))
+  const pastUserBookings = enrichedUserBookings.filter(booking => !isEventDayCurrent(booking.outing.date)).slice(0, 5) // Last 5 past bookings
 
   // Get IDs of outings the user has already booked (use all bookings, not just upcoming ones)
   const bookedOutingIds = new Set(allUserBookings.map(booking => booking.outing.id))

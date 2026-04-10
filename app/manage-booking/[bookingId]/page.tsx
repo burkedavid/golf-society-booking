@@ -503,35 +503,6 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
           </CardContent>
         </Card>
 
-        {/* Who's Going */}
-        {(booking.outing.attendees?.length ?? 0) > 0 && (
-          <>
-            <button
-              type="button"
-              onClick={() => setShowAttendees(!showAttendees)}
-              className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 flex items-center justify-between min-h-[48px] active:bg-gray-100 transition-colors"
-            >
-              <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-gray-500" />
-                <span className="text-sm font-medium text-gray-700">
-                  Who&apos;s Going ({booking.outing.attendees!.length}{(booking.outing.guestCount ?? 0) > 0 ? ` + ${booking.outing.guestCount} guest${booking.outing.guestCount !== 1 ? 's' : ''}` : ''})
-                </span>
-              </div>
-              {showAttendees ? (
-                <ChevronDown className="w-4 h-4 text-gray-400" />
-              ) : (
-                <ChevronRight className="w-4 h-4 text-gray-400" />
-              )}
-            </button>
-            {showAttendees && (
-              <div className="bg-gray-50 border border-gray-200 border-t-0 rounded-b-xl -mt-2 px-3 pb-3 pt-1">
-                <p className="text-sm text-gray-600 leading-relaxed">
-                  {booking.outing.attendees!.join(', ')}
-                </p>
-              </div>
-            )}
-          </>
-        )}
 
         {/* Golf Info Card */}
         {booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap && session?.user && (
