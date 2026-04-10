@@ -68,7 +68,12 @@ export async function GET(
       if ((b.back9Points ?? 0) !== (a.back9Points ?? 0)) return (b.back9Points ?? 0) - (a.back9Points ?? 0)
       if ((b.back6Points ?? 0) !== (a.back6Points ?? 0)) return (b.back6Points ?? 0) - (a.back6Points ?? 0)
       if ((b.back3Points ?? 0) !== (a.back3Points ?? 0)) return (b.back3Points ?? 0) - (a.back3Points ?? 0)
-      return (b.lastHolePoints ?? 0) - (a.lastHolePoints ?? 0)
+      const lastHoleDiff = (b.lastHolePoints ?? 0) - (a.lastHolePoints ?? 0)
+      if (lastHoleDiff !== 0) return lastHoleDiff
+      // Prize assignment tiebreaker — admin-resolved ties
+      const prizeA = a.isWinner ? 1 : a.isRunnerUp ? 2 : a.isThird ? 3 : 4
+      const prizeB = b.isWinner ? 1 : b.isRunnerUp ? 2 : b.isThird ? 3 : 4
+      return prizeA - prizeB
     })
 
     // Check if two scores are equal

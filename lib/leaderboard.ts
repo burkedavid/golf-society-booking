@@ -16,6 +16,9 @@ export interface ScoreData {
   back3Points: number | null
   lastHolePoints: number | null
   didNotPlay: boolean
+  isWinner?: boolean
+  isRunnerUp?: boolean
+  isThird?: boolean
 }
 
 export interface LeaderboardEntry extends ScoreData {
@@ -112,7 +115,17 @@ export function compareScoresWithCountback(a: ScoreData, b: ScoreData): number {
   const back3Diff = (b.back3Points ?? 0) - (a.back3Points ?? 0)
   if (back3Diff !== 0) return back3Diff
 
-  return (b.lastHolePoints ?? 0) - (a.lastHolePoints ?? 0)
+  const lastHoleDiff = (b.lastHolePoints ?? 0) - (a.lastHolePoints ?? 0)
+  if (lastHoleDiff !== 0) return lastHoleDiff
+
+  // Prize assignment tiebreaker — admin-resolved ties from physical scorecards
+  const prizeRank = (s: ScoreData) => {
+    if (s.isWinner) return 1
+    if (s.isRunnerUp) return 2
+    if (s.isThird) return 3
+    return 4
+  }
+  return prizeRank(a) - prizeRank(b)
 }
 
 /**

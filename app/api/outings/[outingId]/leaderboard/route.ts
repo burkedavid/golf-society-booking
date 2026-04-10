@@ -105,6 +105,9 @@ export async function GET(
       back3Points: score.back3Points,
       lastHolePoints: score.lastHolePoints,
       didNotPlay: score.didNotPlay,
+      isWinner: score.isWinner,
+      isRunnerUp: score.isRunnerUp,
+      isThird: score.isThird,
     }))
 
     const leaderboard = buildLeaderboard(scoreData)
