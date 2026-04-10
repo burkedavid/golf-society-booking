@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "dev:local": "node scripts/dev-local.cjs",
-    "build": "prisma generate && prisma migrate deploy && next build",
+    "build": "prisma generate && (prisma migrate deploy || (echo 'Retry after Neon cold start...' && sleep 5 && prisma migrate deploy)) && next build",
     "test": "node node_modules/vitest/vitest.mjs",
     "test:run": "node node_modules/vitest/vitest.mjs run",
     "test:coverage": "node node_modules/vitest/vitest.mjs run --coverage",
