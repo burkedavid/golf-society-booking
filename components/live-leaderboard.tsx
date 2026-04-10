@@ -609,10 +609,20 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
   // ============================================================
   // FULL MODE — showpiece leaderboard
   // ============================================================
-  const leader = activePlayers[0]
-  const second = activePlayers.find(e => e.position === 2)
-  const third = activePlayers.find(e => e.position === 3)
-  const rest = activePlayers.filter(e => e.position > 3)
+  // Podium: all players at positions 1, 2, 3 (handles ties)
+  const podiumPlayers = activePlayers.filter(e => e.position <= 3)
+  const leader = podiumPlayers.find(e => e.position === 1) || null
+  const second = podiumPlayers.find(e => e.position === 2) || null
+  const third = podiumPlayers.find(e => e.position === 3) || null
+  // Extra tied players at podium positions (beyond the first at each position)
+  const extraPodium = podiumPlayers.filter(e =>
+    (e.position === 1 && e !== leader) ||
+    (e.position === 2 && e !== second) ||
+    (e.position === 3 && e !== third)
+  )
+  // Rest: everyone not in the podium
+  const maxPodiumPosition = podiumPlayers.length > 0 ? Math.max(...podiumPlayers.map(e => e.position)) : 0
+  const rest = activePlayers.filter(e => e.position > maxPodiumPosition)
 
   return (
     <div
@@ -779,6 +789,20 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
           onToggle={() => toggleExpand(third.id)}
         />
       )}
+
+      {/* Extra tied players at podium positions (shown as regular rows) */}
+      {filter !== 'guests' && extraPodium.map((entry) => (
+        <PlayerRow
+          key={entry.id}
+          entry={entry}
+          isCurrentUser={!!currentUserId && entry.playerId === currentUserId}
+          position={entry.position}
+          previousPosition={previousPositionsRef.current.get(entry.id)}
+          scoreChange={scoreChanges.get(entry.id)}
+          expanded={expandedId === entry.id}
+          onToggle={() => toggleExpand(entry.id)}
+        />
+      ))}
 
       {/* Divider between podium and rest — members only */}
       {filter !== 'guests' && rest.length > 0 && (
