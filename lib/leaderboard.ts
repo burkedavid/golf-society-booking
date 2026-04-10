@@ -105,7 +105,18 @@ export function compareScoresWithCountback(a: ScoreData, b: ScoreData): number {
   const totalDiff = (b.totalPoints ?? 0) - (a.totalPoints ?? 0)
   if (totalDiff !== 0) return totalDiff
 
-  // Then countback fields in order
+  // Prize assignments override countback — admin has the physical scorecards
+  // and their decision is final. Only applies when same total points.
+  const prizeRank = (s: ScoreData) => {
+    if (s.isWinner) return 1
+    if (s.isRunnerUp) return 2
+    if (s.isThird) return 3
+    return 4
+  }
+  const prizeDiff = prizeRank(a) - prizeRank(b)
+  if (prizeDiff !== 0) return prizeDiff
+
+  // Then countback fields in order (for non-prize players)
   const back9Diff = (b.back9Points ?? 0) - (a.back9Points ?? 0)
   if (back9Diff !== 0) return back9Diff
 
@@ -115,17 +126,7 @@ export function compareScoresWithCountback(a: ScoreData, b: ScoreData): number {
   const back3Diff = (b.back3Points ?? 0) - (a.back3Points ?? 0)
   if (back3Diff !== 0) return back3Diff
 
-  const lastHoleDiff = (b.lastHolePoints ?? 0) - (a.lastHolePoints ?? 0)
-  if (lastHoleDiff !== 0) return lastHoleDiff
-
-  // Prize assignment tiebreaker — admin-resolved ties from physical scorecards
-  const prizeRank = (s: ScoreData) => {
-    if (s.isWinner) return 1
-    if (s.isRunnerUp) return 2
-    if (s.isThird) return 3
-    return 4
-  }
-  return prizeRank(a) - prizeRank(b)
+  return (b.lastHolePoints ?? 0) - (a.lastHolePoints ?? 0)
 }
 
 /**
