@@ -160,176 +160,147 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
 
   return (
     <div className="space-y-6">
-      {/* Statistics Cards */}
+      {/* Statistics Strip */}
       {stats && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          <Card className="bg-gradient-to-br from-green-50 to-emerald-50 border-green-200">
-            <CardContent className="p-3 sm:p-4 text-center">
-              <BarChart3 className="w-5 h-5 sm:w-6 sm:h-6 mx-auto mb-1 text-green-600" />
-              <div className="text-xl sm:text-2xl font-bold text-green-800">{stats.completedRounds}</div>
-              <div className="text-xs text-green-600">Rounds Played</div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-blue-50 to-indigo-50 border-blue-200">
-            <CardContent className="p-3 sm:p-4 text-center">
-              <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 mx-auto mb-1 text-blue-600" />
-              <div className="text-xl sm:text-2xl font-bold text-blue-800">{stats.averagePoints}</div>
-              <div className="text-xs text-blue-600">Avg Points</div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-yellow-50 to-amber-50 border-yellow-200">
-            <CardContent className="p-3 sm:p-4 text-center">
-              <Trophy className="w-5 h-5 sm:w-6 sm:h-6 mx-auto mb-1 text-yellow-600" />
-              <div className="text-xl sm:text-2xl font-bold text-yellow-800">{stats.bestScore ?? '-'}</div>
-              <div className="text-xs text-yellow-600">Best Score</div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-gradient-to-br from-purple-50 to-pink-50 border-purple-200">
-            <CardContent className="p-3 sm:p-4 text-center">
-              <Medal className="w-5 h-5 sm:w-6 sm:h-6 mx-auto mb-1 text-purple-600" />
-              <div className="text-xl sm:text-2xl font-bold text-purple-800">{stats.podiums}</div>
-              <div className="text-xs text-purple-600">Podium Finishes</div>
-            </CardContent>
-          </Card>
+        <div className="bg-gradient-to-r from-emerald-600 via-green-600 to-teal-600 rounded-xl p-3 shadow-lg">
+          <div className="grid grid-cols-4 gap-1 text-center text-white">
+            <div>
+              <div className="text-2xl font-black">{stats.completedRounds}</div>
+              <div className="text-[10px] text-green-200 font-medium uppercase tracking-wide">Played</div>
+            </div>
+            <div>
+              <div className="text-2xl font-black">{stats.averagePoints}</div>
+              <div className="text-[10px] text-green-200 font-medium uppercase tracking-wide">Avg Pts</div>
+            </div>
+            <div>
+              <div className="text-2xl font-black">{stats.bestScore ?? '-'}</div>
+              <div className="text-[10px] text-green-200 font-medium uppercase tracking-wide">Best</div>
+            </div>
+            <div>
+              <div className="text-2xl font-black">{stats.podiums}</div>
+              <div className="text-[10px] text-green-200 font-medium uppercase tracking-wide">Podiums</div>
+            </div>
+          </div>
         </div>
       )}
 
-      {/* Prize Summary */}
+      {/* Achievements */}
       {stats && (stats.wins > 0 || stats.longestDriveWins > 0 || stats.nearestPinWins > 0) && (
-        <Card className="bg-gradient-to-r from-yellow-50 via-amber-50 to-orange-50 border-yellow-200">
-          <CardHeader className="pb-2 p-4">
-            <CardTitle className="text-base flex items-center text-yellow-800">
-              <Award className="w-5 h-5 mr-2" />
-              Your Achievements
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="p-4 pt-0">
-            <div className="flex flex-wrap gap-2">
-              {stats.wins > 0 && (
-                <Badge className="bg-yellow-500 hover:bg-yellow-600 text-white">
-                  🥇 {stats.wins} Win{stats.wins !== 1 ? 's' : ''}
-                </Badge>
-              )}
-              {stats.podiums > stats.wins && (
-                <Badge className="bg-gray-400 hover:bg-gray-500 text-white">
-                  🏅 {stats.podiums - stats.wins} Other Podium{stats.podiums - stats.wins !== 1 ? 's' : ''}
-                </Badge>
-              )}
-              {stats.longestDriveWins > 0 && (
-                <Badge className="bg-blue-500 hover:bg-blue-600 text-white">
-                  🚗 {stats.longestDriveWins} Longest Drive{stats.longestDriveWins !== 1 ? 's' : ''}
-                </Badge>
-              )}
-              {stats.nearestPinWins > 0 && (
-                <Badge className="bg-red-500 hover:bg-red-600 text-white">
-                  🎯 {stats.nearestPinWins} Nearest Pin{stats.nearestPinWins !== 1 ? 's' : ''}
-                </Badge>
-              )}
+        <div className="flex flex-wrap gap-2 justify-center">
+          {stats.wins > 0 && (
+            <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-200 rounded-full px-3 py-1.5">
+              <span className="text-base">🏆</span>
+              <span className="text-xs font-semibold text-amber-800">{stats.wins} Win{stats.wins !== 1 ? 's' : ''}</span>
             </div>
-          </CardContent>
-        </Card>
+          )}
+          {stats.podiums > stats.wins && (
+            <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-full px-3 py-1.5">
+              <span className="text-base">🏅</span>
+              <span className="text-xs font-semibold text-gray-700">{stats.podiums - stats.wins} Podium{stats.podiums - stats.wins !== 1 ? 's' : ''}</span>
+            </div>
+          )}
+          {stats.longestDriveWins > 0 && (
+            <div className="flex items-center gap-1.5 bg-blue-50 border border-blue-200 rounded-full px-3 py-1.5">
+              <span className="text-base">🚗</span>
+              <span className="text-xs font-semibold text-blue-800">{stats.longestDriveWins} Longest Drive{stats.longestDriveWins !== 1 ? 's' : ''}</span>
+            </div>
+          )}
+          {stats.nearestPinWins > 0 && (
+            <div className="flex items-center gap-1.5 bg-red-50 border border-red-200 rounded-full px-3 py-1.5">
+              <span className="text-base">🎯</span>
+              <span className="text-xs font-semibold text-red-800">{stats.nearestPinWins} Nearest Pin{stats.nearestPinWins !== 1 ? 's' : ''}</span>
+            </div>
+          )}
+        </div>
       )}
-
       {/* Score History */}
-      <Card>
-        <CardHeader className="p-4 sm:p-6">
-          <CardTitle className="text-lg flex items-center">
-            <Calendar className="w-5 h-5 mr-2 text-green-600" />
-            Score History
-          </CardTitle>
-          <CardDescription>
-            Your results from all society outings
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
+      <div>
           {scores.length === 0 ? (
             <div className="text-center py-12 px-4">
               <Trophy className="w-12 h-12 mx-auto mb-4 text-gray-300" />
               <h3 className="text-lg font-semibold text-gray-700 mb-2">No Scores Yet</h3>
               <p className="text-gray-500 text-sm">
-                Your scores from society outings will appear here once they're recorded.
+                Your scores from society outings will appear here once they&apos;re recorded.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-gray-100">
-              {scores.map((score) => (
-                <div
-                  key={score.id}
-                  className="p-4 hover:bg-gray-50 transition-colors"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="font-semibold text-gray-900">{score.outingName}</h4>
-                        {score.prizes.length > 0 && (
-                          <div className="flex gap-1">
-                            {score.prizes.map((prize, i) => (
-                              <span key={i} className="text-sm" title={prize}>
-                                {getPrizeIcon(prize)}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3 text-sm text-gray-500 mt-1">
-                        <span className="flex items-center">
-                          <Calendar className="w-3.5 h-3.5 mr-1" />
-                          {formatDateUK(new Date(score.outingDate))}
-                        </span>
-                      </div>
-                      {score.countback && (
-                        <div className="text-xs text-gray-400 mt-1">
-                          Countback: {score.countback.back9 ?? '-'} / {score.countback.back6 ?? '-'} / {score.countback.back3 ?? '-'} / {score.countback.lastHole ?? '-'}
-                        </div>
-                      )}
-                    </div>
+            <div className="space-y-3">
+              {scores.map((score) => {
+                const posColor = score.position === 1 ? 'from-yellow-400 to-amber-500' :
+                  score.position === 2 ? 'from-gray-400 to-gray-500' :
+                  score.position === 3 ? 'from-amber-600 to-orange-600' :
+                  'from-gray-200 to-gray-300'
 
-                    <div className="text-right flex-shrink-0 flex items-start gap-3">
-                      <div>
-                        <div className="text-2xl font-bold text-green-700">
-                          {score.totalPoints}
-                        </div>
-                        <div className="text-xs text-gray-500">points</div>
-                        {score.position && (
-                          <div className="mt-1">
-                            <Badge
-                              variant="secondary"
-                              className={`text-xs ${
-                                score.position === 1 ? 'bg-yellow-100 text-yellow-800' :
-                                score.position === 2 ? 'bg-gray-100 text-gray-800' :
-                                score.position === 3 ? 'bg-orange-100 text-orange-800' :
-                                'bg-gray-50 text-gray-600'
-                              }`}
-                            >
-                              {score.isTied ? 'T' : ''}{getPositionSuffix(score.position)}
-                            </Badge>
-                          </div>
-                        )}
+                return (
+                  <div
+                    key={score.id}
+                    className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden"
+                  >
+                    <div className="flex items-stretch">
+                      {/* Position badge — left strip */}
+                      <div className={`w-12 flex-shrink-0 bg-gradient-to-b ${posColor} flex flex-col items-center justify-center text-white`}>
+                        <span className="text-lg font-black">{score.position ?? '-'}</span>
+                        <span className="text-[8px] font-medium uppercase">{score.isTied ? 'tied' : score.position ? getPositionSuffix(score.position).replace(/\d+/, '') : ''}</span>
                       </div>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => viewScorecard(score)}
-                        disabled={loadingScorecard}
-                        className="mt-1"
-                      >
-                        {loadingScorecard ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <Eye className="w-3.5 h-3.5" />
-                        )}
-                      </Button>
+
+                      {/* Content */}
+                      <div className="flex-1 p-3 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <h4 className="font-semibold text-sm text-gray-900 truncate">{score.outingName}</h4>
+                              {score.prizes.map((prize, i) => (
+                                <span key={i} className="text-sm flex-shrink-0">{getPrizeIcon(prize)}</span>
+                              ))}
+                            </div>
+                            <p className="text-xs text-gray-400 mt-0.5">{formatDateUK(new Date(score.outingDate))}</p>
+                          </div>
+
+                          {/* Points — big and bold */}
+                          <div className="text-right flex-shrink-0">
+                            <span className="text-2xl font-black text-green-700">{score.totalPoints}</span>
+                            <span className="text-[10px] text-gray-400 ml-0.5">pts</span>
+                          </div>
+                        </div>
+
+                        {/* Actions row */}
+                        <div className="flex items-center justify-between mt-2">
+                          <div className="text-[10px] text-gray-400">
+                            {score.playingHandicap != null && <span>PH: {score.playingHandicap}</span>}
+                          </div>
+                          <div className="flex gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-8 px-2.5"
+                              onClick={() => viewScorecard(score)}
+                              disabled={loadingScorecard}
+                            >
+                              {loadingScorecard ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <>
+                                  <Eye className="w-3.5 h-3.5 mr-1" />
+                                  <span className="text-xs">Card</span>
+                                </>
+                              )}
+                            </Button>
+                            <a href={`/outings/${score.outingId}/leaderboard`}>
+                              <Button size="sm" variant="outline" className="h-8 px-2.5">
+                                <Trophy className="w-3.5 h-3.5 mr-1" />
+                                <span className="text-xs">Board</span>
+                              </Button>
+                            </a>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
 
       {/* View Scorecard Dialog */}
       <Dialog open={!!viewingScorecard} onOpenChange={(open) => !open && setViewingScorecard(null)}>

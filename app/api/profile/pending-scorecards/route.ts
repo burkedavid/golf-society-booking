@@ -25,6 +25,7 @@ export async function GET() {
         outing: {
           eventType: 'golf_outing',
           allowMemberScoreEntry: true,
+          scoresFinalized: null, // Finalized outings are closed — no more pending cards
           date: {
             lte: new Date() // Only past or current outings
           },

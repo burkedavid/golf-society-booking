@@ -62,20 +62,7 @@ export default async function MyGolfPage() {
           <PendingScorecards initialData={pendingScorecards} />
         </div>
 
-        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-          <CardHeader className="bg-gradient-to-r from-amber-500 to-yellow-500 text-white rounded-t-lg p-4 sm:p-6">
-            <CardTitle className="text-lg sm:text-2xl flex items-center">
-              <TrendingUp className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
-              Performance History
-            </CardTitle>
-            <CardDescription className="text-amber-100 text-sm sm:text-base">
-              Your results and achievements from society outings
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-4 sm:p-8">
-            <MyScores initialScores={scoresData.scores} initialStats={scoresData.stats} />
-          </CardContent>
-        </Card>
+        <MyScores initialScores={scoresData.scores} initialStats={scoresData.stats} />
       </div>
     </div>
   )

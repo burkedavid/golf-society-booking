@@ -86,6 +86,37 @@ export async function PUT(
           ...(scoresFinalized !== undefined && { scoresFinalized: scoresFinalized ? new Date() : null }),
         }
       })
+
+      // When finalizing scores, auto-cleanup:
+      // 1. Verify all submitted + admin-entered scores
+      // 2. Mark stale unscored entries as DNS
+      if (scoresFinalized) {
+        await prisma.score.updateMany({
+          where: {
+            outingId: id,
+            isVerified: false,
+            OR: [
+              { isSubmitted: true },
+              { entryMethod: 'admin' }
+            ]
+          },
+          data: {
+            isVerified: true,
+            verifiedAt: new Date(),
+          }
+        })
+
+        await prisma.score.updateMany({
+          where: {
+            outingId: id,
+            totalPoints: null,
+            isSubmitted: false,
+            didNotPlay: false,
+          },
+          data: { didNotPlay: true }
+        })
+      }
+
       return NextResponse.json({
         message: 'Outing updated successfully',
         outing: updatedOuting
