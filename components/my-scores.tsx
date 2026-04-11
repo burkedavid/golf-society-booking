@@ -226,10 +226,10 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
           ) : (
             <div className="space-y-3">
               {scores.map((score) => {
+                const isPodium = score.position != null && score.position <= 3
                 const posColor = score.position === 1 ? 'from-yellow-400 to-amber-500' :
                   score.position === 2 ? 'from-gray-400 to-gray-500' :
-                  score.position === 3 ? 'from-amber-600 to-orange-600' :
-                  'from-gray-200 to-gray-300'
+                  'from-amber-600 to-orange-600'
 
                 return (
                   <div
@@ -237,11 +237,13 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
                     className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden"
                   >
                     <div className="flex items-stretch">
-                      {/* Position badge — left strip */}
-                      <div className={`w-12 flex-shrink-0 bg-gradient-to-b ${posColor} flex flex-col items-center justify-center text-white`}>
-                        <span className="text-lg font-black">{score.position ?? '-'}</span>
-                        <span className="text-[8px] font-medium uppercase">{score.isTied ? 'tied' : score.position ? getPositionSuffix(score.position).replace(/\d+/, '') : ''}</span>
-                      </div>
+                      {/* Position badge — only for top 3 */}
+                      {isPodium && (
+                        <div className={`w-12 flex-shrink-0 bg-gradient-to-b ${posColor} flex flex-col items-center justify-center text-white`}>
+                          <span className="text-lg font-black">{score.position}</span>
+                          <span className="text-[8px] font-medium uppercase">{score.isTied ? 'tied' : getPositionSuffix(score.position!).replace(/\d+/, '')}</span>
+                        </div>
+                      )}
 
                       {/* Content */}
                       <div className="flex-1 p-3 min-w-0">
