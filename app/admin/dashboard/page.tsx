@@ -78,7 +78,7 @@ export default async function AdminDashboard() {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
   const upcomingOutings = allOutings.filter(outing => new Date(outing.date) >= today).reverse() // Reverse to show earliest upcoming first
-  const pastOutings = allOutings.filter(outing => new Date(outing.date) < today).slice(0, 5) // Limit to last 5 past events
+  const pastOutings = allOutings.filter(outing => new Date(outing.date) < today)
 
   // Separate open vs draft outings
   const openOutings = upcomingOutings.filter(outing => outing.status === 'open')

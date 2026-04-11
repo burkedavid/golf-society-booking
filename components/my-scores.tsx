@@ -177,8 +177,8 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
               <div className="text-[10px] text-green-200 font-medium uppercase tracking-wide">Best</div>
             </div>
             <div>
-              <div className="text-2xl font-black">{stats.podiums}</div>
-              <div className="text-[10px] text-green-200 font-medium uppercase tracking-wide">Podiums</div>
+              <div className="text-2xl font-black">{stats.wins}</div>
+              <div className="text-[10px] text-green-200 font-medium uppercase tracking-wide">Wins</div>
             </div>
           </div>
         </div>
@@ -193,10 +193,10 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
               <span className="text-xs font-semibold text-amber-800">{stats.wins} Win{stats.wins !== 1 ? 's' : ''}</span>
             </div>
           )}
-          {stats.podiums > stats.wins && (
+          {(stats.podiums - stats.wins) > 0 && (
             <div className="flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-full px-3 py-1.5">
-              <span className="text-base">🏅</span>
-              <span className="text-xs font-semibold text-gray-700">{stats.podiums - stats.wins} Podium{stats.podiums - stats.wins !== 1 ? 's' : ''}</span>
+              <span className="text-base">🥈</span>
+              <span className="text-xs font-semibold text-gray-700">{stats.podiums - stats.wins} Runner-Up{stats.podiums - stats.wins !== 1 ? 's' : ''}</span>
             </div>
           )}
           {stats.longestDriveWins > 0 && (
