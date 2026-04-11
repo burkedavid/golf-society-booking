@@ -111,7 +111,32 @@ export async function GET(
       isBestGuest: score.isBestGuest,
     }))
 
-    const leaderboard = buildLeaderboard(scoreData)
+    // Deduplicate guest scores — keep the one with the most data (handles duplicate records bug)
+    const deduped: ScoreData[] = []
+    const seenGuests = new Map<string, ScoreData>() // key: "bookingId-guestName"
+    for (const s of scoreData) {
+      if (s.isGuest) {
+        const raw = outing.scores.find(sc => sc.id === s.id)
+        const key = `${raw?.bookingId}-${raw?.guestName}`
+        const existing = seenGuests.get(key)
+        if (!existing) {
+          seenGuests.set(key, s)
+          deduped.push(s)
+        } else if (
+          (s.totalPoints != null && existing.totalPoints == null) ||
+          (s.isBestGuest && !existing.isBestGuest)
+        ) {
+          // Replace with better record
+          const idx = deduped.indexOf(existing)
+          deduped[idx] = s
+          seenGuests.set(key, s)
+        }
+      } else {
+        deduped.push(s)
+      }
+    }
+
+    const leaderboard = buildLeaderboard(deduped)
 
     // Enrich with profile images, prize info, and holes completed
     const scoreMap = new Map(outing.scores.map(s => [s.id, s]))

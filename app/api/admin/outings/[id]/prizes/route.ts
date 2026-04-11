@@ -141,14 +141,7 @@ export async function POST(
 
     if (bestGuestId) {
       if (bestGuestId.startsWith('unscored-')) {
-        // Guest has no score record — create one with the prize flag
-        const parts = bestGuestId.split('-')
-        const bookingId = parts.slice(1, -1).join('-') // handle CUIDs with hyphens
-        const guestName = parts[parts.length - 1]
-        // Actually parse properly: "unscored-{bookingId}-{guestName}" where bookingId is a CUID
-        const unscoredPrefix = 'unscored-'
-        const rest = bestGuestId.slice(unscoredPrefix.length)
-        // Find the booking to get the guest name (bookingId is everything before the last hyphen-separated name)
+        // Guest has no score record — find or create one with the prize flag
         const bookingsForGuest = await prisma.booking.findMany({
           where: { outingId },
           select: { id: true, guests: true }
@@ -167,17 +160,28 @@ export async function POST(
           if (foundBookingId) break
         }
         if (foundBookingId && foundGuestName) {
-          updates.push(prisma.score.create({
-            data: {
-              outingId,
-              bookingId: foundBookingId,
-              guestName: foundGuestName,
-              isGuest: true,
-              isBestGuest: true,
-              didNotPlay: false,
-              recordedById: session.user.id,
-            }
-          }))
+          // Check if a score record already exists for this guest (from a previous save)
+          const existing = await prisma.score.findFirst({
+            where: { outingId, bookingId: foundBookingId, guestName: foundGuestName, isGuest: true }
+          })
+          if (existing) {
+            updates.push(prisma.score.update({
+              where: { id: existing.id },
+              data: { isBestGuest: true }
+            }))
+          } else {
+            updates.push(prisma.score.create({
+              data: {
+                outingId,
+                bookingId: foundBookingId,
+                guestName: foundGuestName,
+                isGuest: true,
+                isBestGuest: true,
+                didNotPlay: false,
+                recordedById: session.user.id,
+              }
+            }))
+          }
         }
       } else {
         updates.push(prisma.score.update({
@@ -264,7 +268,9 @@ export async function GET(
       where: { outingId },
       select: { id: true, guests: true, user: { select: { name: true } } }
     })
-    const guestScoreNames = new Set(allPlayers.filter(p => p.isGuest).map(p => p.name))
+    // Include ALL guest scores (even without totalPoints) to avoid showing them as "unscored"
+    const allGuestScores = scores.filter(s => s.isGuest)
+    const guestScoreNames = new Set(allGuestScores.map(s => s.guestName))
     const unscoredGuests: typeof allPlayers = []
     for (const b of bookings) {
       const guestList = JSON.parse((b.guests as string) || '[]') as Array<{ name: string; handicap?: number }>
@@ -281,7 +287,26 @@ export async function GET(
         }
       }
     }
-    const guests = [...allPlayers.filter(p => p.isGuest), ...unscoredGuests]
+    // Guests with scores (including those with no totalPoints but have a Score record)
+    const scoredGuests = allGuestScores
+      .filter(s => !guestScoreNames.has(s.guestName) ? false : true) // all guest scores
+      .map(s => ({
+        id: s.id,
+        playerId: s.playerId,
+        name: s.guestName,
+        isGuest: true as const,
+        totalPoints: s.totalPoints,
+        profileImageUrl: s.player?.profileImageUrl || null,
+      }))
+    // Deduplicate by name (in case of duplicates from the bug)
+    const seenGuestNames = new Set<string | null>()
+    const dedupedGuests = [...allPlayers.filter(p => p.isGuest), ...scoredGuests.filter(s => !allPlayers.some(p => p.id === s.id))]
+      .filter(g => {
+        if (seenGuestNames.has(g.name)) return false
+        seenGuestNames.add(g.name)
+        return true
+      })
+    const guests = [...dedupedGuests, ...unscoredGuests]
 
     return NextResponse.json({
       currentPrizes: {

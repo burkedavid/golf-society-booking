@@ -194,10 +194,18 @@ export async function GET(
       )
 
       guests.forEach((guest, index) => {
-        // Find first unassigned score matching this guest's name
-        const guestScore = bookingGuestScores.find(s =>
-          s.guestName === guest.name && !assignedScoreIds.has(s.id)
-        )
+        // Find best unassigned score matching this guest's name
+        // Prefer scores with totalPoints set (handles duplicate records from prize assignment bug)
+        const matchingScores = bookingGuestScores
+          .filter(s => s.guestName === guest.name && !assignedScoreIds.has(s.id))
+          .sort((a, b) => {
+            // Prefer: has points > has prize > no data
+            if (a.totalPoints != null && b.totalPoints == null) return -1
+            if (a.totalPoints == null && b.totalPoints != null) return 1
+            if ((a.isBestGuest || a.isWinner || a.isRunnerUp || a.isThird) && !(b.isBestGuest || b.isWinner || b.isRunnerUp || b.isThird)) return -1
+            return 0
+          })
+        const guestScore = matchingScores[0] || null
         if (guestScore) assignedScoreIds.add(guestScore.id)
 
         players.push({
