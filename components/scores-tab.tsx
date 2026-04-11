@@ -2577,6 +2577,29 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                               {s}
                             </button>
                           ))}
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            maxLength={2}
+                            value={adminCardScores[holeIndex] != null && !quickScores.includes(adminCardScores[holeIndex]!) && adminCardScores[holeIndex] !== 0
+                              ? adminCardScores[holeIndex]!.toString()
+                              : ''}
+                            placeholder="+"
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/[^0-9]/g, '')
+                              const next = [...adminCardScores]
+                              next[holeIndex] = val === '' ? null : parseInt(val)
+                              setAdminCardScores(next)
+                            }}
+                            className={`w-9 h-9 rounded text-sm font-medium border text-center transition-colors ${
+                              adminCardScores[holeIndex] != null && !quickScores.includes(adminCardScores[holeIndex]!) && adminCardScores[holeIndex] !== 0
+                                ? 'bg-blue-100 border-blue-400 text-blue-800 ring-2 ring-blue-500'
+                                : 'bg-white border-gray-300 text-gray-500'
+                            }`}
+                            style={{ fontSize: '16px' }}
+                            title="Enter other score"
+                          />
                           <button
                             type="button"
                             onClick={() => {
