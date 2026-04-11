@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { calculatePlayingHandicap } from '@/lib/stableford'
+import { calculatePlayingHandicap, calculateStrokesReceived, calculateStablefordPoints, calculateTotalPoints, calculateCountback } from '@/lib/stableford'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -165,6 +165,13 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
   const { toast } = useToast()
   const [activeView, setActiveView] = useState<'entry' | 'leaderboard' | 'prizes'>('entry')
   const [scoreSort, setScoreSort] = useState<'default' | 'alpha'>('alpha')
+
+  // Admin card entry modal state
+  const [adminCardPlayer, setAdminCardPlayer] = useState<Player | null>(null)
+  const [adminCardScores, setAdminCardScores] = useState<(number | null)[]>(Array(18).fill(null))
+  const [adminCardSaving, setAdminCardSaving] = useState(false)
+  const [adminCardNine, setAdminCardNine] = useState<'front' | 'back'>('front')
+  const [adminCardLoading, setAdminCardLoading] = useState(false)
   const [scoreFilter, setScoreFilter] = useState<'all' | 'missing'>('all')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -483,6 +490,138 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
         title: 'Error',
         description: 'Failed to return scorecard'
       })
+    }
+  }
+
+  // Open admin card entry modal for a player
+  const openAdminCardEntry = async (player: Player) => {
+    setAdminCardPlayer(player)
+    setAdminCardScores(Array(18).fill(null))
+    setAdminCardNine('front')
+
+    // Load existing hole scores if the player has a score record
+    if (player.score?.id) {
+      setAdminCardLoading(true)
+      try {
+        const res = await fetch(`/api/admin/outings/${outingId}/scorecard/${player.score.id}`)
+        if (res.ok) {
+          const data = await res.json()
+          if (data.score?.holeScores?.length) {
+            const loaded = Array(18).fill(null) as (number | null)[]
+            data.score.holeScores.forEach((h: any) => {
+              if (h.holeNumber >= 1 && h.holeNumber <= 18) {
+                loaded[h.holeNumber - 1] = h.grossScore
+              }
+            })
+            setAdminCardScores(loaded)
+          }
+        }
+      } catch {
+        // Non-critical — start with empty card
+      } finally {
+        setAdminCardLoading(false)
+      }
+    }
+  }
+
+  // Calculate hole data for admin card entry
+  const getAdminCardHoleData = (holeIndex: number) => {
+    if (!courseSetup || !adminCardPlayer) return null
+    const holes = (courseSetup.tee as any).holes as Array<{ hole: number; par: number; strokeIndex: number }> | undefined
+    if (!holes || !holes[holeIndex]) return null
+
+    const hole = holes[holeIndex]
+    const effectiveCut = adminCardPlayer.handicapCut && !adminCardPlayer.cutFromThisOuting ? adminCardPlayer.handicapCut : 0
+    const cutAdj = (adminCardPlayer.handicap ?? 0) - effectiveCut
+    const ph = calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par)
+    const strokesReceived = calculateStrokesReceived(ph, hole.strokeIndex)
+    const gross = adminCardScores[holeIndex]
+    const isBlob = gross === 0
+    const points = gross === null ? null : isBlob ? 0 : calculateStablefordPoints(gross, hole.par, strokesReceived)
+
+    return { par: hole.par, strokeIndex: hole.strokeIndex, strokesReceived, gross, points, isBlob }
+  }
+
+  const getAdminCardTotal = (start: number, end: number) => {
+    let total = 0
+    for (let i = start; i < end; i++) {
+      const h = getAdminCardHoleData(i)
+      if (h?.points != null) total += h.points
+    }
+    return total
+  }
+
+  // Save admin card entry
+  const saveAdminCard = async () => {
+    if (!adminCardPlayer || !courseSetup) return
+    setAdminCardSaving(true)
+    try {
+      let scoreId = adminCardPlayer.score?.id
+
+      // If no score record exists, create one first via bulk save
+      if (!scoreId) {
+        const holes = (courseSetup.tee as any).holes as Array<{ hole: number; par: number; strokeIndex: number }>
+        const effectiveCut = adminCardPlayer.handicapCut && !adminCardPlayer.cutFromThisOuting ? adminCardPlayer.handicapCut : 0
+        const cutAdj = (adminCardPlayer.handicap ?? 0) - effectiveCut
+        const ph = calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par)
+
+        // Calculate total for the initial score record
+        const pointsArray = adminCardScores.map((gross, i) => {
+          if (gross === null) return 0
+          if (gross === 0) return 0
+          const h = holes[i]
+          const sr = calculateStrokesReceived(ph, h.strokeIndex)
+          return calculateStablefordPoints(gross, h.par, sr)
+        })
+        const total = pointsArray.reduce((a, b) => a + b, 0)
+
+        const createRes = await fetch(`/api/admin/outings/${outingId}/scores`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            scores: [{
+              playerId: adminCardPlayer.isGuest ? null : (adminCardPlayer.id.startsWith('guest-') ? null : adminCardPlayer.id),
+              guestName: adminCardPlayer.isGuest ? adminCardPlayer.name : null,
+              isGuest: adminCardPlayer.isGuest,
+              bookingId: adminCardPlayer.bookingId,
+              totalPoints: total,
+              playingHandicap: ph,
+            }]
+          })
+        })
+        if (!createRes.ok) throw new Error('Failed to create score record')
+
+        // Refetch to get the new score ID
+        await fetchScores()
+        const updatedPlayer = players.find(p => p.id === adminCardPlayer.id)
+        scoreId = updatedPlayer?.score?.id
+        if (!scoreId) throw new Error('Score record not found after creation')
+      }
+
+      // Save hole-by-hole via existing admin scorecard API
+      const holesPayload = adminCardScores.map((gross, i) => ({
+        holeNumber: i + 1,
+        grossScore: gross,
+      }))
+
+      const res = await fetch(`/api/admin/outings/${outingId}/scorecard/${scoreId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ holes: holesPayload })
+      })
+
+      if (!res.ok) {
+        const data = await res.json()
+        throw new Error(data.error || 'Failed to save scorecard')
+      }
+
+      toast({ title: 'Scorecard saved', description: `${adminCardPlayer.name}'s card has been entered` })
+      setAdminCardPlayer(null)
+      fetchScores()
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' })
+    } finally {
+      setAdminCardSaving(false)
     }
   }
 
@@ -1457,6 +1596,18 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                           placeholder="Pts"
                         />
 
+                        {courseSetup && !didNotPlay && !player.score?.isVerified && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 px-2 text-[10px] text-blue-600 border-blue-200"
+                            onClick={() => openAdminCardEntry(player)}
+                          >
+                            <ClipboardList className="w-3 h-3 mr-0.5" />
+                            Card
+                          </Button>
+                        )}
+
                         <Button
                           variant="ghost"
                           size="sm"
@@ -2378,6 +2529,165 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
               Done
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Admin Card Entry Modal */}
+      <Dialog open={!!adminCardPlayer} onOpenChange={(open) => { if (!open) setAdminCardPlayer(null) }}>
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto p-0">
+          <DialogHeader className="p-4 pb-2">
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <ClipboardList className="w-5 h-5" />
+              {adminCardPlayer?.name}
+            </DialogTitle>
+            <DialogDescription>
+              {(() => {
+                if (!adminCardPlayer || !courseSetup) return null
+                const eCut = adminCardPlayer.handicapCut && !adminCardPlayer.cutFromThisOuting ? adminCardPlayer.handicapCut : 0
+                const cutAdj = (adminCardPlayer.handicap ?? 0) - eCut
+                const ph = calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par)
+                return `HI: ${cutAdj.toFixed(1)} · PH: ${ph} · ${courseSetup.tee.name} Tee`
+              })()}
+            </DialogDescription>
+          </DialogHeader>
+
+          {adminCardLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-6 h-6 animate-spin text-blue-600" />
+            </div>
+          ) : courseSetup && (courseSetup.tee as any).holes ? (
+            <div className="px-4 pb-4">
+              {/* Front/Back tabs */}
+              <div className="flex gap-1 mb-3">
+                <Button
+                  size="sm"
+                  variant={adminCardNine === 'front' ? 'default' : 'outline'}
+                  className={`flex-1 h-9 text-xs ${adminCardNine === 'front' ? 'bg-green-600 hover:bg-green-700' : ''}`}
+                  onClick={() => setAdminCardNine('front')}
+                >
+                  Front 9 ({getAdminCardTotal(0, 9)} pts)
+                </Button>
+                <Button
+                  size="sm"
+                  variant={adminCardNine === 'back' ? 'default' : 'outline'}
+                  className={`flex-1 h-9 text-xs ${adminCardNine === 'back' ? 'bg-green-600 hover:bg-green-700' : ''}`}
+                  onClick={() => setAdminCardNine('back')}
+                >
+                  Back 9 ({getAdminCardTotal(9, 18)} pts)
+                </Button>
+              </div>
+
+              {/* Hole cards */}
+              <div className="space-y-2">
+                {((courseSetup.tee as any).holes as Array<{ hole: number; par: number; strokeIndex: number }>)
+                  .slice(adminCardNine === 'front' ? 0 : 9, adminCardNine === 'front' ? 9 : 18)
+                  .map((hole, idx) => {
+                    const holeIndex = adminCardNine === 'front' ? idx : idx + 9
+                    const hData = getAdminCardHoleData(holeIndex)
+                    if (!hData) return null
+                    const quickScores = [hData.par - 1, hData.par, hData.par + 1, hData.par + 2, hData.par + 3, hData.par + 4].filter(s => s >= 1)
+
+                    return (
+                      <div key={hole.hole} className={`p-2.5 rounded-lg border ${
+                        hData.gross === 0 ? 'bg-slate-50 border-slate-200' :
+                        hData.points != null && hData.points >= 3 ? 'bg-green-50 border-green-200' :
+                        hData.points != null && hData.points === 0 ? 'bg-red-50 border-red-200' :
+                        hData.gross != null ? 'bg-gray-50 border-gray-200' :
+                        'border-gray-200'
+                      }`}>
+                        {/* Hole info row */}
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex items-center gap-2">
+                            <span className="w-7 h-7 rounded-full bg-gray-800 text-white flex items-center justify-center text-xs font-bold">{hole.hole}</span>
+                            <span className="text-xs text-gray-600">Par {hData.par}</span>
+                            <span className="text-[10px] text-gray-400">SI {hData.strokeIndex}</span>
+                            {hData.strokesReceived > 0 && (
+                              <span className="text-[10px] px-1 py-0.5 bg-blue-100 text-blue-700 rounded">+{hData.strokesReceived}</span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {hData.gross != null && (
+                              <GolfScoreNotation gross={hData.gross} par={hData.par} size="sm" />
+                            )}
+                            <span className={`text-sm font-bold ${
+                              hData.points == null ? 'text-gray-300' :
+                              hData.points >= 3 ? 'text-green-700' :
+                              hData.points === 0 ? 'text-red-600' :
+                              'text-gray-700'
+                            }`}>
+                              {hData.points ?? '-'}
+                            </span>
+                          </div>
+                        </div>
+                        {/* Quick score buttons */}
+                        <div className="flex gap-1">
+                          {quickScores.map(s => (
+                            <button
+                              key={s}
+                              type="button"
+                              onClick={() => {
+                                const next = [...adminCardScores]
+                                next[holeIndex] = s
+                                setAdminCardScores(next)
+                              }}
+                              className={`flex-1 h-9 rounded text-sm font-medium border transition-colors ${
+                                adminCardScores[holeIndex] === s
+                                  ? 'bg-green-100 border-green-400 text-green-800 ring-2 ring-green-500'
+                                  : 'bg-white border-gray-300 text-gray-800 active:bg-gray-100'
+                              }`}
+                            >
+                              {s}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = [...adminCardScores]
+                              next[holeIndex] = 0
+                              setAdminCardScores(next)
+                            }}
+                            className={`w-9 h-9 rounded text-xs font-medium border transition-colors ${
+                              adminCardScores[holeIndex] === 0
+                                ? 'bg-slate-200 border-slate-400 text-slate-600 ring-2 ring-slate-500'
+                                : 'bg-white border-gray-300 text-gray-500 active:bg-gray-100'
+                            }`}
+                            title="Picked up / No score"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
+              </div>
+
+              {/* Total bar */}
+              <div className="mt-3 bg-green-50 border border-green-200 rounded-lg p-3 flex items-center justify-between">
+                <div className="flex gap-4 text-xs text-green-700">
+                  <span>Front: <strong>{getAdminCardTotal(0, 9)}</strong></span>
+                  <span>Back: <strong>{getAdminCardTotal(9, 18)}</strong></span>
+                </div>
+                <div className="text-lg font-black text-green-800">
+                  {getAdminCardTotal(0, 18)} pts
+                </div>
+              </div>
+
+              {/* Save/Cancel */}
+              <div className="flex gap-2 mt-3">
+                <Button variant="outline" className="flex-1" onClick={() => setAdminCardPlayer(null)} disabled={adminCardSaving}>
+                  Cancel
+                </Button>
+                <Button className="flex-1 bg-green-600 hover:bg-green-700" onClick={saveAdminCard} disabled={adminCardSaving}>
+                  {adminCardSaving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Save className="w-4 h-4 mr-2" />}
+                  {adminCardSaving ? 'Saving...' : 'Save Card'}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="p-8 text-center text-gray-500">
+              <p>Course setup required to enter hole-by-hole scores</p>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 
