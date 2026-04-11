@@ -299,11 +299,12 @@ export async function GET(
         profileImageUrl: s.player?.profileImageUrl || null,
       }))
     // Deduplicate by name (in case of duplicates from the bug)
-    const seenGuestNames = new Set<string | null>()
+    const seenGuestNames = new Set<string>()
     const dedupedGuests = [...allPlayers.filter(p => p.isGuest), ...scoredGuests.filter(s => !allPlayers.some(p => p.id === s.id))]
       .filter(g => {
-        if (seenGuestNames.has(g.name)) return false
-        seenGuestNames.add(g.name)
+        const n = g.name ?? ''
+        if (seenGuestNames.has(n)) return false
+        seenGuestNames.add(n)
         return true
       })
     const guests = [...dedupedGuests, ...unscoredGuests]

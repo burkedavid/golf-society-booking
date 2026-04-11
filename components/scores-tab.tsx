@@ -164,6 +164,8 @@ interface ScoresTabProps {
 export function ScoresTab({ outingId, outingName, eventDate, eventType }: ScoresTabProps) {
   const { toast } = useToast()
   const [activeView, setActiveView] = useState<'entry' | 'leaderboard' | 'prizes'>('entry')
+  const [scoreSort, setScoreSort] = useState<'default' | 'alpha'>('default')
+  const [scoreFilter, setScoreFilter] = useState<'all' | 'missing'>('all')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [players, setPlayers] = useState<Player[]>([])
@@ -1294,9 +1296,40 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
             </div>
           </div>
 
+          {/* Sort & Filter */}
+          <div className="flex items-center gap-1.5">
+            <Button
+              variant={scoreSort === 'alpha' ? 'default' : 'outline'}
+              size="sm"
+              className={`h-7 px-2 text-xs ${scoreSort === 'alpha' ? 'bg-blue-600 hover:bg-blue-700' : ''}`}
+              onClick={() => setScoreSort(scoreSort === 'alpha' ? 'default' : 'alpha')}
+            >
+              A-Z
+            </Button>
+            <Button
+              variant={scoreFilter === 'missing' ? 'default' : 'outline'}
+              size="sm"
+              className={`h-7 px-2 text-xs ${scoreFilter === 'missing' ? 'bg-amber-600 hover:bg-amber-700' : ''}`}
+              onClick={() => setScoreFilter(scoreFilter === 'missing' ? 'all' : 'missing')}
+            >
+              No Score ({players.filter(p => p.score?.totalPoints == null && !p.score?.didNotPlay).length})
+            </Button>
+          </div>
+
           {/* Score Entry Cards */}
           <div className="space-y-2">
-            {players.map(player => {
+            {players
+              .filter(player => {
+                if (scoreFilter === 'missing') {
+                  return player.score?.totalPoints == null && !player.score?.didNotPlay
+                }
+                return true
+              })
+              .sort((a, b) => {
+                if (scoreSort === 'alpha') return a.name.localeCompare(b.name)
+                return 0 // default order from API
+              })
+              .map(player => {
               const isExpanded = expandedPlayers.has(player.id)
               const totalPoints = getNumericScoreValue(player, 'totalPoints')
               const didNotPlay = getBooleanScoreValue(player, 'didNotPlay')
