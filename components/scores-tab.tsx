@@ -503,12 +503,13 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
     if (player.score?.id) {
       setAdminCardLoading(true)
       try {
-        const res = await fetch(`/api/admin/outings/${outingId}/scorecard/${player.score.id}`)
+        const res = await fetch(`/api/admin/outings/${outingId}/scorecard`)
         if (res.ok) {
           const data = await res.json()
-          if (data.score?.holeScores?.length) {
+          const playerScore = data.scores?.find((s: any) => s.id === player.score?.id)
+          if (playerScore?.holeScores?.length) {
             const loaded = Array(18).fill(null) as (number | null)[]
-            data.score.holeScores.forEach((h: any) => {
+            playerScore.holeScores.forEach((h: any) => {
               if (h.holeNumber >= 1 && h.holeNumber <= 18) {
                 loaded[h.holeNumber - 1] = h.grossScore
               }
