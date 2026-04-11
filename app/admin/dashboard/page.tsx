@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AdminOutingTabs } from '@/components/admin-outing-tabs'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
 import { ScrollToTop } from '@/components/scroll-to-top'
@@ -398,28 +399,13 @@ export default async function AdminDashboard() {
           </Card>
         )}
 
-        {/* Enhanced Outings List */}
-        <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-          <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-3 sm:p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 min-w-0">
-                <CalendarDays className="w-4 h-4 sm:w-6 sm:h-6 flex-shrink-0" />
-                <div className="min-w-0">
-                  <CardTitle data-testid="upcoming-outings-header" className="text-base sm:text-2xl">
-                    <span className="sm:hidden">Outings</span>
-                    <span className="hidden sm:inline">Upcoming Outings</span>
-                  </CardTitle>
-                  <CardDescription className="text-blue-100 text-xs sm:text-sm hidden sm:block">
-                    Events open for booking
-                  </CardDescription>
-                </div>
-              </div>
-              <div className="bg-blue-500/30 rounded-lg px-2 sm:px-3 py-1 text-xs sm:text-sm text-blue-100">
-                {upcomingOutings.length} event{upcomingOutings.length !== 1 ? 's' : ''}
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="p-3 sm:p-8">
+        {/* Outings with Tabs */}
+        <AdminOutingTabs
+          upcomingCount={upcomingOutings.length}
+          pastCount={pastOutings.length}
+          upcomingContent={
+            <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm">
+              <CardContent className="p-3 sm:p-6">
             {upcomingOutings.length === 0 ? (
               <div className="text-center py-4 sm:py-12">
                 <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-full w-12 h-12 sm:w-20 sm:h-20 flex items-center justify-center mx-auto mb-2 sm:mb-4">
@@ -569,54 +555,46 @@ export default async function AdminDashboard() {
               </div>
             )}
           </CardContent>
-        </Card>
-
-        {/* Past Outings Section */}
-        {pastOutings.length > 0 && (
-          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm mt-4 sm:mt-6">
-            <CardContent className="p-2 sm:p-4">
-              <details className="group">
-                <summary className="cursor-pointer list-none">
-                  <div className="flex items-center justify-between p-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors">
-                    <div className="flex items-center">
-                      <History className="w-4 h-4 mr-1.5 sm:mr-2 text-gray-600" />
-                      <h3 className="font-semibold text-gray-700 text-sm">Previous</h3>
-                      <span className="ml-1.5 text-xs text-gray-500">({pastOutings.length})</span>
-                    </div>
-                    <ChevronDown className="w-4 h-4 text-gray-500 group-open:rotate-180 transition-transform" />
-                  </div>
-                </summary>
-
-                <p className="mt-2 text-xs text-gray-500 items-center px-1 hidden sm:flex">
-                  <span>Tap any event to view details and manage bookings</span>
-                </p>
-                <div className="mt-2 space-y-2 sm:space-y-3">
-                  {pastOutings.map((outing: any) => {
-                    const totalPeople = outing.bookings.reduce((total: number, booking: any) => {
-                      const guests = JSON.parse(booking.guests || '[]')
-                      return total + 1 + guests.length
-                    }, 0)
-                    const totalRevenue = outing.bookings.reduce((sum: number, booking: any) => sum + booking.totalCost, 0)
-                    const unpaidCount = outing.bookings.filter((b: any) => b.paymentStatus === 'pending').length
-
-                    return (
-                      <PastOutingCardLink
-                        key={outing.id}
-                        id={outing.id}
-                        name={outing.name}
-                        date={new Date(outing.date)}
-                        totalPeople={totalPeople}
-                        totalRevenue={totalRevenue}
-                        unpaidCount={unpaidCount}
-                        eventType={outing.eventType}
-                      />
-                    )
-                  })}
-                </div>
-              </details>
             </CardContent>
-          </Card>
-        )}
+            </Card>
+          }
+          pastContent={
+            <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm">
+              <CardContent className="p-3 sm:p-6">
+                {pastOutings.length === 0 ? (
+                  <div className="text-center py-8 text-gray-500">
+                    <History className="w-8 h-8 mx-auto mb-2 text-gray-300" />
+                    <p className="text-sm">No previous outings yet</p>
+                  </div>
+                ) : (
+                  <div className="space-y-2 sm:space-y-3">
+                    {pastOutings.map((outing: any) => {
+                      const totalPeople = outing.bookings.reduce((total: number, booking: any) => {
+                        const guests = JSON.parse(booking.guests || '[]')
+                        return total + 1 + guests.length
+                      }, 0)
+                      const totalRevenue = outing.bookings.reduce((sum: number, booking: any) => sum + booking.totalCost, 0)
+                      const unpaidCount = outing.bookings.filter((b: any) => b.paymentStatus === 'pending').length
+
+                      return (
+                        <PastOutingCardLink
+                          key={outing.id}
+                          id={outing.id}
+                          name={outing.name}
+                          date={new Date(outing.date)}
+                          totalPeople={totalPeople}
+                          totalRevenue={totalRevenue}
+                          unpaidCount={unpaidCount}
+                          eventType={outing.eventType}
+                        />
+                      )
+                    })}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          }
+        />
       </div>
     </div>
   )
