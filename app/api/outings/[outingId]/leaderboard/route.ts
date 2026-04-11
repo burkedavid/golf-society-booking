@@ -124,7 +124,10 @@ export async function GET(
           deduped.push(s)
         } else if (
           (s.totalPoints != null && existing.totalPoints == null) ||
-          (s.isBestGuest && !existing.isBestGuest)
+          (s.isBestGuest && !existing.isBestGuest) ||
+          (s.isWinner && !existing.isWinner) ||
+          (s.isRunnerUp && !existing.isRunnerUp) ||
+          (s.isThird && !existing.isThird)
         ) {
           // Replace with better record
           const idx = deduped.indexOf(existing)

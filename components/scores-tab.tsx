@@ -495,9 +495,9 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
 
   // Open admin card entry modal for a player
   const openAdminCardEntry = async (player: Player) => {
-    setAdminCardPlayer(player)
     setAdminCardScores(Array(18).fill(null))
     setAdminCardNine('front')
+    setAdminCardPlayer(player)
 
     // Load existing hole scores if the player has a score record
     if (player.score?.id) {
@@ -565,6 +565,10 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
   // Save admin card entry
   const saveAdminCard = async () => {
     if (!adminCardPlayer || !courseSetup) return
+    if (outingInfo?.scoresFinalized) {
+      toast({ title: 'Scores locked', description: 'Toggle Finalize off to make changes', variant: 'destructive' })
+      return
+    }
     setAdminCardSaving(true)
     try {
       let scoreId = adminCardPlayer.score?.id
@@ -2480,6 +2484,13 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
             </div>
           ) : courseSetup && (courseSetup.tee as any).holes ? (
             <div className="px-4 pb-4">
+              {/* Warning if replacing a total-only score */}
+              {adminCardPlayer?.score?.totalPoints != null && adminCardScores.every(s => s === null) && (
+                <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mb-3 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                  <p className="text-xs text-amber-700">This player has <strong>{adminCardPlayer.score.totalPoints} pts</strong> entered. Saving a full card will replace this with the calculated total.</p>
+                </div>
+              )}
               {/* Front/Back tabs */}
               <div className="flex gap-1 mb-3">
                 <Button

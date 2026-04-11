@@ -263,27 +263,41 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
         }
 
         if (serverScores && draftScores) {
-          // Both exist — merge: for each hole, prefer whichever has a score
-          // If both have a score for the same hole, prefer the draft (it's newer)
+          // Both exist — merge carefully to avoid restoring stale offline data
           const serverFilled = serverScores.filter(s => s !== null).length
           const draftFilled = draftScores.filter(s => s !== null).length
 
-          if (draftFilled > serverFilled) {
-            // Draft has more scores — use draft as base, it has offline entries
+          // Check draft age — only prefer draft if saved within last 2 hours
+          let draftAge = Infinity
+          try {
+            const raw = localStorage.getItem(draftKey)
+            if (raw) {
+              const parsed = JSON.parse(raw)
+              if (parsed.savedAt) {
+                draftAge = Date.now() - new Date(parsed.savedAt).getTime()
+              }
+            }
+          } catch { /* ignore */ }
+          const draftIsRecent = draftAge < 2 * 60 * 60 * 1000 // 2 hours
+
+          if (draftFilled > serverFilled && draftIsRecent) {
+            // Draft has more recent scores — use draft, it has offline entries
             loadedScores = draftScores
             setScores(draftScores)
             setHasDraft(true)
-            // Schedule sync to push the unsynced holes to server
-            // (auto-save effect won't fire yet because initialLoadComplete is false)
             setSyncFailed(true)
             setTimeout(() => {
               scoresRef.current = draftScores
               autoSaveRef.current()
             }, 500)
           } else {
-            // Server is up to date or ahead
+            // Server is up to date, or draft is stale — use server
             loadedScores = serverScores
             setScores(serverScores)
+            if (draftFilled > serverFilled && !draftIsRecent) {
+              // Stale draft — clean it up
+              localStorage.removeItem(draftKey)
+            }
           }
           setVersion(json.score.version)
         } else if (serverScores) {
