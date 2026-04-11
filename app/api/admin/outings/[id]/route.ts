@@ -88,17 +88,29 @@ export async function PUT(
       })
 
       // When finalizing scores, auto-cleanup:
-      // 1. Verify all submitted + admin-entered scores
-      // 2. Mark stale unscored entries as DNS
+      // 1. Batch submit all unsubmitted scores that have points (member entered but didn't tap Submit)
+      // 2. Batch verify ALL scores with points (submitted, admin-entered, or just auto-submitted)
+      // 3. Mark stale entries with no points as DNS
       if (scoresFinalized) {
+        // Step 1: Auto-submit unsubmitted scores that have points
+        await prisma.score.updateMany({
+          where: {
+            outingId: id,
+            isSubmitted: false,
+            totalPoints: { not: null },
+          },
+          data: {
+            isSubmitted: true,
+            submittedAt: new Date(),
+          }
+        })
+
+        // Step 2: Auto-verify all scores with points
         await prisma.score.updateMany({
           where: {
             outingId: id,
             isVerified: false,
-            OR: [
-              { isSubmitted: true },
-              { entryMethod: 'admin' }
-            ]
+            totalPoints: { not: null },
           },
           data: {
             isVerified: true,
@@ -106,11 +118,11 @@ export async function PUT(
           }
         })
 
+        // Step 3: Mark entries with no points as DNS
         await prisma.score.updateMany({
           where: {
             outingId: id,
             totalPoints: null,
-            isSubmitted: false,
             didNotPlay: false,
           },
           data: { didNotPlay: true }

@@ -2396,10 +2396,13 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                 </p>
                 <div className="bg-blue-50 rounded-lg p-3 border border-blue-200 space-y-1">
                   <p className="text-xs text-blue-800">
-                    <strong>{players.filter(p => (p.score?.isSubmitted || p.score?.entryMethod === 'admin') && !p.score?.isVerified).length}</strong> scores will be auto-verified
+                    <strong>{players.filter(p => p.score?.totalPoints != null && !p.score?.isSubmitted).length}</strong> unsubmitted cards will be auto-submitted
                   </p>
                   <p className="text-xs text-blue-800">
-                    <strong>{players.filter(p => p.score?.totalPoints == null && !p.score?.isSubmitted && !p.score?.didNotPlay).length}</strong> players with no score marked as DNS
+                    <strong>{players.filter(p => p.score?.totalPoints != null && !p.score?.isVerified).length}</strong> scores will be auto-verified
+                  </p>
+                  <p className="text-xs text-blue-800">
+                    <strong>{players.filter(p => p.score?.totalPoints == null && !p.score?.didNotPlay).length}</strong> players with no score marked as DNS
                   </p>
                   <p className="text-xs text-blue-800">
                     Pending scorecards removed from all members
