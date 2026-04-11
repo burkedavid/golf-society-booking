@@ -175,6 +175,7 @@ export async function POST(
               isGuest: true,
               isBestGuest: true,
               didNotPlay: false,
+              recordedById: session.user.id,
             }
           }))
         }
