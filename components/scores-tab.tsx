@@ -561,20 +561,10 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
 
       // If no score record exists, create one first via bulk save
       if (!scoreId) {
-        const holes = (courseSetup.tee as any).holes as Array<{ hole: number; par: number; strokeIndex: number }>
+        const holeSetup = (courseSetup.tee as any).holes as Array<{ hole: number; par: number; strokeIndex: number }>
         const effectiveCut = adminCardPlayer.handicapCut && !adminCardPlayer.cutFromThisOuting ? adminCardPlayer.handicapCut : 0
         const cutAdj = (adminCardPlayer.handicap ?? 0) - effectiveCut
         const ph = calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par)
-
-        // Calculate total for the initial score record
-        const pointsArray = adminCardScores.map((gross, i) => {
-          if (gross === null) return 0
-          if (gross === 0) return 0
-          const h = holes[i]
-          const sr = calculateStrokesReceived(ph, h.strokeIndex)
-          return calculateStablefordPoints(gross, h.par, sr)
-        })
-        const total = pointsArray.reduce((a, b) => a + b, 0)
 
         const createRes = await fetch(`/api/admin/outings/${outingId}/scores`, {
           method: 'POST',
@@ -585,18 +575,30 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
               guestName: adminCardPlayer.isGuest ? adminCardPlayer.name : null,
               isGuest: adminCardPlayer.isGuest,
               bookingId: adminCardPlayer.bookingId,
-              totalPoints: total,
+              totalPoints: 0,
               playingHandicap: ph,
             }]
           })
         })
-        if (!createRes.ok) throw new Error('Failed to create score record')
+        if (!createRes.ok) {
+          const errData = await createRes.json().catch(() => ({}))
+          throw new Error(errData.error || 'Failed to create score record')
+        }
 
-        // Refetch to get the new score ID
-        await fetchScores()
-        const updatedPlayer = players.find(p => p.id === adminCardPlayer.id)
-        scoreId = updatedPlayer?.score?.id
-        if (!scoreId) throw new Error('Score record not found after creation')
+        // Fetch the score ID from the scores API directly (avoids stale state issue)
+        const scoresRes = await fetch(`/api/admin/outings/${outingId}/scorecard`)
+        if (scoresRes.ok) {
+          const scoresData = await scoresRes.json()
+          // Find the newly created score by matching player
+          const matchingScore = scoresData.scores?.find((s: any) => {
+            if (adminCardPlayer.isGuest) {
+              return s.isGuest && s.guestName === adminCardPlayer.name && s.bookingId === adminCardPlayer.bookingId
+            }
+            return s.playerId === adminCardPlayer.id
+          })
+          scoreId = matchingScore?.id
+        }
+        if (!scoreId) throw new Error('Could not find score record — please try saving again')
       }
 
       // Save hole-by-hole via existing admin scorecard API
@@ -2588,8 +2590,9 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                             placeholder="+"
                             onChange={(e) => {
                               const val = e.target.value.replace(/[^0-9]/g, '')
+                              const num = val === '' ? null : Math.min(15, parseInt(val))
                               const next = [...adminCardScores]
-                              next[holeIndex] = val === '' ? null : parseInt(val)
+                              next[holeIndex] = num
                               setAdminCardScores(next)
                             }}
                             className={`w-9 h-9 rounded text-sm font-medium border text-center transition-colors ${
