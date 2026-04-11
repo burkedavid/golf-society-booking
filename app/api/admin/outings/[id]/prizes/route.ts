@@ -55,8 +55,11 @@ export async function POST(
 
     // Fetch scores being assigned to validate eligibility
     // Deduplicate IDs — a player can hold multiple prizes (e.g., guest wins podium + best guest)
+    // Exclude "unscored-" IDs (guests without score records) — they'll be created during assignment
     const scoreIdsToValidate = Array.from(new Set(
-      [winnerId, runnerUpId, thirdId, bestGuestId, longestDriveId, nearestPinId].filter(Boolean) as string[]
+      [winnerId, runnerUpId, thirdId, bestGuestId, longestDriveId, nearestPinId]
+        .filter(Boolean)
+        .filter(id => !id!.startsWith('unscored-')) as string[]
     ))
 
     if (scoreIdsToValidate.length > 0) {
@@ -87,8 +90,8 @@ export async function POST(
         }
       }
 
-      // Validate: Best Guest must actually be a guest
-      if (bestGuestId) {
+      // Validate: Best Guest must actually be a guest (skip for unscored guests — they're always guests)
+      if (bestGuestId && !bestGuestId.startsWith('unscored-')) {
         const bestGuestScore = scoreMap.get(bestGuestId)
         if (bestGuestScore && !bestGuestScore.isGuest) {
           const memberName = bestGuestScore.player?.name || 'Member'
@@ -137,10 +140,50 @@ export async function POST(
     }
 
     if (bestGuestId) {
-      updates.push(prisma.score.update({
-        where: { id: bestGuestId },
-        data: { isBestGuest: true }
-      }))
+      if (bestGuestId.startsWith('unscored-')) {
+        // Guest has no score record — create one with the prize flag
+        const parts = bestGuestId.split('-')
+        const bookingId = parts.slice(1, -1).join('-') // handle CUIDs with hyphens
+        const guestName = parts[parts.length - 1]
+        // Actually parse properly: "unscored-{bookingId}-{guestName}" where bookingId is a CUID
+        const unscoredPrefix = 'unscored-'
+        const rest = bestGuestId.slice(unscoredPrefix.length)
+        // Find the booking to get the guest name (bookingId is everything before the last hyphen-separated name)
+        const bookingsForGuest = await prisma.booking.findMany({
+          where: { outingId },
+          select: { id: true, guests: true }
+        })
+        let foundBookingId: string | null = null
+        let foundGuestName: string | null = null
+        for (const b of bookingsForGuest) {
+          const gList = JSON.parse((b.guests as string) || '[]') as Array<{ name: string }>
+          for (const g of gList) {
+            if (`unscored-${b.id}-${g.name}` === bestGuestId) {
+              foundBookingId = b.id
+              foundGuestName = g.name
+              break
+            }
+          }
+          if (foundBookingId) break
+        }
+        if (foundBookingId && foundGuestName) {
+          updates.push(prisma.score.create({
+            data: {
+              outingId,
+              bookingId: foundBookingId,
+              guestName: foundGuestName,
+              isGuest: true,
+              isBestGuest: true,
+              didNotPlay: false,
+            }
+          }))
+        }
+      } else {
+        updates.push(prisma.score.update({
+          where: { id: bestGuestId },
+          data: { isBestGuest: true }
+        }))
+      }
     }
 
     if (longestDriveId) {
@@ -215,7 +258,29 @@ export async function GET(
       }))
       .sort((a, b) => (b.totalPoints ?? 0) - (a.totalPoints ?? 0))
 
-    const guests = allPlayers.filter(p => p.isGuest)
+    // For best guest dropdown: include guests from bookings who may not have scores
+    const bookings = await prisma.booking.findMany({
+      where: { outingId },
+      select: { id: true, guests: true, user: { select: { name: true } } }
+    })
+    const guestScoreNames = new Set(allPlayers.filter(p => p.isGuest).map(p => p.name))
+    const unscoredGuests: typeof allPlayers = []
+    for (const b of bookings) {
+      const guestList = JSON.parse((b.guests as string) || '[]') as Array<{ name: string; handicap?: number }>
+      for (const g of guestList) {
+        if (!guestScoreNames.has(g.name)) {
+          unscoredGuests.push({
+            id: `unscored-${b.id}-${g.name}`,
+            playerId: null,
+            name: g.name,
+            isGuest: true,
+            totalPoints: null,
+            profileImageUrl: null,
+          })
+        }
+      }
+    }
+    const guests = [...allPlayers.filter(p => p.isGuest), ...unscoredGuests]
 
     return NextResponse.json({
       currentPrizes: {
