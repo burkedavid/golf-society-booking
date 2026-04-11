@@ -354,34 +354,34 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
             {(() => {
               const totalExpectedGuests = outing.bookings.reduce((sum: number, b: any) => sum + (b.expectedGuests || 0), 0)
               const showPotential = totalExpectedGuests > 0
-              const colCount = showPotential ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
+              const colCount = showPotential ? 'sm:grid-cols-5' : 'sm:grid-cols-4'
               return (
-                <div className={`grid grid-cols-2 ${colCount} gap-2 sm:gap-3`}>
-                  <div className="bg-green-50 rounded-lg p-2 sm:p-4">
-                    <span className="font-semibold text-green-800 text-xs sm:text-sm">Date:</span>
-                    <div className="text-sm sm:text-lg font-bold text-gray-900 whitespace-nowrap">
+                <div className={`grid grid-cols-3 ${colCount} gap-1.5 sm:gap-3`}>
+                  <div className="bg-green-50 rounded-lg p-1.5 sm:p-4">
+                    <span className="font-semibold text-green-800 text-[10px] sm:text-sm">Date</span>
+                    <div className="text-xs sm:text-lg font-bold text-gray-900 whitespace-nowrap">
                       <span className="sm:hidden">{formatDateShort(new Date(outing.date))}</span>
                       <span className="hidden sm:inline">{formatDateUK(new Date(outing.date))}</span>
                     </div>
                   </div>
-                  <div className="bg-purple-50 rounded-lg p-2 sm:p-4">
-                    <span className="font-semibold text-purple-800 text-xs sm:text-sm">Capacity:</span>
-                    <div className="text-sm sm:text-lg font-bold text-gray-900">{totalPeople}/{outing.capacity}</div>
+                  <div className="bg-purple-50 rounded-lg p-1.5 sm:p-4">
+                    <span className="font-semibold text-purple-800 text-[10px] sm:text-sm">Capacity</span>
+                    <div className="text-xs sm:text-lg font-bold text-gray-900">{totalPeople}/{outing.capacity}</div>
                   </div>
-                  <div className="bg-yellow-50 rounded-lg p-2 sm:p-4">
-                    <span className="font-semibold text-yellow-800 text-xs sm:text-sm">Available:</span>
-                    <div className={`text-sm sm:text-lg font-bold ${availableSpaces > 0 ? 'text-green-600' : 'text-red-600'}`}>
+                  <div className="bg-yellow-50 rounded-lg p-1.5 sm:p-4">
+                    <span className="font-semibold text-yellow-800 text-[10px] sm:text-sm">Available</span>
+                    <div className={`text-xs sm:text-lg font-bold ${availableSpaces > 0 ? 'text-green-600' : 'text-red-600'}`}>
                       {availableSpaces}
                     </div>
                   </div>
-                  <div className="bg-blue-50 rounded-lg p-2 sm:p-4">
-                    <span className="font-semibold text-blue-800 text-xs sm:text-sm">Guests:</span>
-                    <div className="text-sm sm:text-lg font-bold text-gray-900">{totalGuests}</div>
+                  <div className="bg-blue-50 rounded-lg p-1.5 sm:p-4">
+                    <span className="font-semibold text-blue-800 text-[10px] sm:text-sm">Guests</span>
+                    <div className="text-xs sm:text-lg font-bold text-gray-900">{totalGuests}</div>
                   </div>
                   {showPotential && (
-                    <div className="bg-amber-50 rounded-lg p-2 sm:p-4">
-                      <span className="font-semibold text-amber-800 text-xs sm:text-sm">Potential:</span>
-                      <div className="text-sm sm:text-lg font-bold text-amber-700">~{totalExpectedGuests}</div>
+                    <div className="bg-amber-50 rounded-lg p-1.5 sm:p-4">
+                      <span className="font-semibold text-amber-800 text-[10px] sm:text-sm">Potential</span>
+                      <div className="text-xs sm:text-lg font-bold text-amber-700">~{totalExpectedGuests}</div>
                     </div>
                   )}
                 </div>

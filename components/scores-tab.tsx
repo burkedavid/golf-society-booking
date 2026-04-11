@@ -1421,7 +1421,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
               </Button>
               <Button
                 onClick={saveScores}
-                disabled={saving || !hasUnsavedChanges}
+                disabled={saving || !hasUnsavedChanges || !!outingInfo?.scoresFinalized}
                 size="sm"
                 className="bg-green-600 hover:bg-green-700"
               >
@@ -1434,6 +1434,14 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
               </Button>
             </div>
           </div>
+
+          {/* Finalized warning */}
+          {outingInfo?.scoresFinalized && (
+            <div className="bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 flex items-center gap-2">
+              <Lock className="w-4 h-4 text-amber-600 flex-shrink-0" />
+              <p className="text-xs text-amber-700">Scores are locked. Toggle <strong>Finalize</strong> off above to make changes.</p>
+            </div>
+          )}
 
           {/* Sort & Filter */}
           <div className="flex items-center gap-2">
@@ -1596,11 +1604,12 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                           placeholder="Pts"
                         />
 
-                        {courseSetup && !didNotPlay && !player.score?.isVerified && (
+                        {courseSetup && !didNotPlay && (
                           <Button
                             variant="outline"
                             size="sm"
                             className="h-8 px-2 text-[10px] text-blue-600 border-blue-200"
+                            disabled={!!outingInfo?.scoresFinalized}
                             onClick={() => openAdminCardEntry(player)}
                           >
                             <ClipboardList className="w-3 h-3 mr-0.5" />
