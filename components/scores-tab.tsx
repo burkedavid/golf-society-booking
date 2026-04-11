@@ -526,15 +526,25 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
   }
 
   // Calculate hole data for admin card entry
+  // Uses the stored playing handicap from the Score record if available,
+  // otherwise calculates from current handicap (for new entries)
+  const getAdminCardPlayingHandicap = (): number => {
+    if (adminCardPlayer?.score?.playingHandicap != null) {
+      return adminCardPlayer.score.playingHandicap
+    }
+    if (!courseSetup || !adminCardPlayer) return 0
+    const effectiveCut = adminCardPlayer.handicapCut && !adminCardPlayer.cutFromThisOuting ? adminCardPlayer.handicapCut : 0
+    const cutAdj = (adminCardPlayer.handicap ?? 0) - effectiveCut
+    return calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par)
+  }
+
   const getAdminCardHoleData = (holeIndex: number) => {
     if (!courseSetup || !adminCardPlayer) return null
     const holes = (courseSetup.tee as any).holes as Array<{ hole: number; par: number; strokeIndex: number }> | undefined
     if (!holes || !holes[holeIndex]) return null
 
     const hole = holes[holeIndex]
-    const effectiveCut = adminCardPlayer.handicapCut && !adminCardPlayer.cutFromThisOuting ? adminCardPlayer.handicapCut : 0
-    const cutAdj = (adminCardPlayer.handicap ?? 0) - effectiveCut
-    const ph = calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par)
+    const ph = getAdminCardPlayingHandicap()
     const strokesReceived = calculateStrokesReceived(ph, hole.strokeIndex)
     const gross = adminCardScores[holeIndex]
     const isBlob = gross === 0
@@ -561,10 +571,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
 
       // If no score record exists, create one first via bulk save
       if (!scoreId) {
-        const holeSetup = (courseSetup.tee as any).holes as Array<{ hole: number; par: number; strokeIndex: number }>
-        const effectiveCut = adminCardPlayer.handicapCut && !adminCardPlayer.cutFromThisOuting ? adminCardPlayer.handicapCut : 0
-        const cutAdj = (adminCardPlayer.handicap ?? 0) - effectiveCut
-        const ph = calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par)
+        const ph = getAdminCardPlayingHandicap()
 
         const createRes = await fetch(`/api/admin/outings/${outingId}/scores`, {
           method: 'POST',
@@ -2461,7 +2468,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                 if (!adminCardPlayer || !courseSetup) return null
                 const eCut = adminCardPlayer.handicapCut && !adminCardPlayer.cutFromThisOuting ? adminCardPlayer.handicapCut : 0
                 const cutAdj = (adminCardPlayer.handicap ?? 0) - eCut
-                const ph = calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par)
+                const ph = adminCardPlayer.score?.playingHandicap ?? calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par)
                 return `HI: ${cutAdj.toFixed(1)} · PH: ${ph} · ${courseSetup.tee.name} Tee`
               })()}
             </DialogDescription>

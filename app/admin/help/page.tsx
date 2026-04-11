@@ -265,47 +265,113 @@ export default function AdminHelpPage() {
             </p>
           </div>
 
-          <h4 className="font-semibold">Recording Scores</h4>
+          <h4 className="font-semibold">Two Ways to Record Scores</h4>
+
+          <div className="grid gap-3 mt-2">
+            <div className="bg-green-50 border border-green-200 rounded-lg p-3">
+              <h5 className="font-semibold text-green-800 text-sm mb-1">Option 1: Quick Entry (Total Only)</h5>
+              <p className="text-sm text-green-700">Type the total Stableford points directly into the <strong>Pts</strong> field next to each player. Use this when you just need to record a final score quickly.</p>
+            </div>
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+              <h5 className="font-semibold text-blue-800 text-sm mb-1">Option 2: Full Card Entry</h5>
+              <p className="text-sm text-blue-700">Tap the <strong>Card</strong> button to enter all 18 hole scores. Points, total, and countback are calculated automatically. Use this when you have the physical scorecard and want full hole-by-hole data.</p>
+            </div>
+          </div>
+
+          <h4 className="font-semibold mt-6">Score Entry Workflow</h4>
           <ol className="space-y-2 text-sm list-decimal list-inside">
-            <li>Go to the outing's booking management page</li>
+            <li>Go to the outing&apos;s booking management page</li>
             <li>Click the <strong>Scores</strong> tab (visible on/after event date)</li>
-            <li>For each player, enter their total Stableford points (0-50)</li>
-            <li>Enter countback data for tiebreakers:
-              <ul className="ml-6 mt-1 space-y-1 list-disc">
-                <li><strong>Back 9</strong> - Points on holes 10-18</li>
-                <li><strong>Back 6</strong> - Points on holes 13-18</li>
-                <li><strong>Back 3</strong> - Points on holes 16-18</li>
-                <li><strong>Last Hole</strong> - Points on hole 18</li>
-              </ul>
-            </li>
-            <li>Mark players who didn't play as <strong>DNS</strong></li>
-            <li>Click <strong>Save</strong> to save your changes</li>
+            <li>Use <strong>A-Z</strong> to sort players alphabetically, <strong>Missing</strong> to filter players without scores</li>
+            <li>For each player, either type total points OR tap <strong>Card</strong> to enter the full scorecard</li>
+            <li>Mark players who didn&apos;t play as <strong>DNS</strong></li>
+            <li>Click <strong>Save All</strong> to save quick-entry changes</li>
           </ol>
+
+          <h4 className="font-semibold mt-6">Full Card Entry</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Tap quick score buttons (par-1 to par+4) for fast entry, or type any score in the <strong>+</strong> field</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Tap <strong>✕</strong> to mark a hole as picked up (blob = 0 points)</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Switch between <strong>Front 9</strong> and <strong>Back 9</strong> tabs</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Running total updates as you enter each hole</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>You can view and edit cards already submitted by members</span>
+            </li>
+          </ul>
 
           <h4 className="font-semibold mt-6">Leaderboard</h4>
           <p className="text-sm text-gray-600">
-            The leaderboard automatically calculates positions based on total points.
-            Ties are resolved using countback comparison (Back 9 → Back 6 → Back 3 → Last Hole).
+            The leaderboard calculates positions from total points. Ties are resolved by: prize assignments first (admin&apos;s decision is final), then countback (Back 9 → Back 6 → Back 3 → Last Hole). Countback is auto-calculated when full cards are entered.
           </p>
+
+          <h4 className="font-semibold mt-6">Finalizing Scores</h4>
+          <p className="text-sm text-gray-600 mb-2">
+            When the event is complete and all scores are in, toggle <strong>Finalize Scores</strong>:
+          </p>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Unsubmitted cards with scores are <strong>auto-submitted</strong></span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>All scores with points are <strong>auto-verified</strong></span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Players with no score are marked as <strong>DNS</strong></span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Pending scorecards are <strong>removed</strong> from all members&apos; My Golf</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Leaderboard shows <strong>Final</strong> badge</span>
+            </li>
+          </ul>
+          <div className="bg-green-50 border border-green-200 rounded-lg p-3 mt-2">
+            <p className="text-sm text-green-700">
+              <strong>Reversible:</strong> Toggle Finalize off to unlock scores for corrections, then re-finalize when done.
+            </p>
+          </div>
 
           <h4 className="font-semibold mt-6">Prize Assignment</h4>
           <div className="grid gap-2 text-sm">
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 text-yellow-500" />
-              <span><strong>1st, 2nd, 3rd</strong> - Auto-suggested from leaderboard, can override</span>
+              <span><strong>1st, 2nd, 3rd</strong> &mdash; auto-suggested from leaderboard. Admin can override for players who only have a total score (no countback).</span>
             </div>
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 text-emerald-500" />
-              <span><strong>Best Guest</strong> - Auto-selects highest scoring guest</span>
+              <span><strong>Best Guest</strong> &mdash; shows all guests including those without a scorecard in the app. Admin can assign best guest to any guest.</span>
             </div>
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 text-blue-500" />
-              <span><strong>Longest Drive</strong> - Manual selection from dropdown</span>
+              <span><strong>Longest Drive</strong> &mdash; manual selection from all players</span>
             </div>
             <div className="flex items-center gap-2">
               <Award className="w-4 h-4 text-purple-500" />
-              <span><strong>Nearest Pin</strong> - Manual selection from dropdown</span>
+              <span><strong>Nearest Pin</strong> &mdash; manual selection from all players</span>
             </div>
+          </div>
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mt-2">
+            <p className="text-sm text-blue-700">
+              <strong>Prize overrides:</strong> When admin assigns a prize (e.g. 3rd place), that player moves to the correct position on the leaderboard &mdash; even if they only have a total score and no countback data. Admin&apos;s decision from physical scorecards is final.
+            </p>
           </div>
           <p className="text-sm text-gray-600 mt-2">
             Toggle <strong>Guests Eligible for Podium</strong> to allow guests to win 1st/2nd/3rd places.
@@ -561,11 +627,12 @@ export default function AdminHelpPage() {
 
           <h4 className="font-semibold mt-6">Admin Verification</h4>
           <ol className="space-y-2 text-sm list-decimal list-inside">
-            <li>Member-entered scores appear in the <strong>Scores</strong> tab with a "Member Entered" badge</li>
+            <li>Member-entered scores appear with a <strong>Submitted</strong> badge</li>
             <li>Click <strong>View</strong> to see the hole-by-hole scorecard breakdown</li>
-            <li>Verify the scores are correct (you can edit if needed)</li>
+            <li>Click <strong>Card</strong> to edit any hole scores if needed</li>
             <li>Click <strong>Approve</strong> to verify the scorecard</li>
-            <li>Once approved, scores contribute to the leaderboard and countback calculations</li>
+            <li>Click <strong>Return</strong> (amber badge) to send the card back to the member for re-entry</li>
+            <li>Or use <strong>Finalize Scores</strong> to batch-approve all submitted cards at once</li>
           </ol>
 
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
