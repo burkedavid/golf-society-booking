@@ -1620,18 +1620,6 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                           </Button>
                         )}
 
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-8 w-8 p-0"
-                          onClick={() => togglePlayer(player.id)}
-                        >
-                          {isExpanded ? (
-                            <ChevronUp className="w-4 h-4" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4" />
-                          )}
-                        </Button>
                       </div>
                     </div>
                   </div>
@@ -1679,18 +1667,6 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                     </div>
                   )}
 
-                  {/* Notes (expanded) */}
-                  {isExpanded && (
-                    <div className="mt-3 pt-3 border-t border-gray-200">
-                      <Label className="text-xs text-gray-500">Notes</Label>
-                      <Input
-                        value={getStringScoreValue(player, 'notes') ?? ''}
-                        onChange={(e) => handleScoreChange(player.id, 'notes', e.target.value)}
-                        className="mt-1"
-                        placeholder="Optional notes..."
-                      />
-                    </div>
-                  )}
                 </div>
               )
             })}
