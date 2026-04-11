@@ -555,7 +555,6 @@ export default async function AdminDashboard() {
               </div>
             )}
           </CardContent>
-            </CardContent>
             </Card>
           }
           pastContent={
