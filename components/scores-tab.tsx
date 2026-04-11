@@ -1667,88 +1667,16 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                     </div>
                   )}
 
-                  {/* Expanded Countback Entry */}
+                  {/* Notes (expanded) */}
                   {isExpanded && (
                     <div className="mt-3 pt-3 border-t border-gray-200">
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        <div>
-                          <Label className="text-xs text-gray-500">Back 9</Label>
-                          <Input
-                            type="number"
-                            min={0}
-                            max={27}
-                            value={getNumericScoreValue(player, 'back9Points') ?? ''}
-                            onChange={(e) => handleScoreChange(
-                              player.id,
-                              'back9Points',
-                              e.target.value ? parseInt(e.target.value) : null
-                            )}
-                            disabled={!!didNotPlay}
-                            className="mt-1"
-                            placeholder="B9"
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-xs text-gray-500">Back 6</Label>
-                          <Input
-                            type="number"
-                            min={0}
-                            max={18}
-                            value={getNumericScoreValue(player, 'back6Points') ?? ''}
-                            onChange={(e) => handleScoreChange(
-                              player.id,
-                              'back6Points',
-                              e.target.value ? parseInt(e.target.value) : null
-                            )}
-                            disabled={!!didNotPlay}
-                            className="mt-1"
-                            placeholder="B6"
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-xs text-gray-500">Back 3</Label>
-                          <Input
-                            type="number"
-                            min={0}
-                            max={9}
-                            value={getNumericScoreValue(player, 'back3Points') ?? ''}
-                            onChange={(e) => handleScoreChange(
-                              player.id,
-                              'back3Points',
-                              e.target.value ? parseInt(e.target.value) : null
-                            )}
-                            disabled={!!didNotPlay}
-                            className="mt-1"
-                            placeholder="B3"
-                          />
-                        </div>
-                        <div>
-                          <Label className="text-xs text-gray-500">Last Hole</Label>
-                          <Input
-                            type="number"
-                            min={0}
-                            max={5}
-                            value={getNumericScoreValue(player, 'lastHolePoints') ?? ''}
-                            onChange={(e) => handleScoreChange(
-                              player.id,
-                              'lastHolePoints',
-                              e.target.value ? parseInt(e.target.value) : null
-                            )}
-                            disabled={!!didNotPlay}
-                            className="mt-1"
-                            placeholder="H18"
-                          />
-                        </div>
-                      </div>
-                      <div className="mt-3">
-                        <Label className="text-xs text-gray-500">Notes</Label>
-                        <Input
-                          value={getStringScoreValue(player, 'notes') ?? ''}
-                          onChange={(e) => handleScoreChange(player.id, 'notes', e.target.value)}
-                          className="mt-1"
-                          placeholder="Optional notes..."
-                        />
-                      </div>
+                      <Label className="text-xs text-gray-500">Notes</Label>
+                      <Input
+                        value={getStringScoreValue(player, 'notes') ?? ''}
+                        onChange={(e) => handleScoreChange(player.id, 'notes', e.target.value)}
+                        className="mt-1"
+                        placeholder="Optional notes..."
+                      />
                     </div>
                   )}
                 </div>
