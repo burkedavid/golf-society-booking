@@ -212,9 +212,10 @@ export class ScoringApiClient {
     totalCost: number
     memberMeals?: any
     guestMeals?: any[]
+    memberHandicap?: number | null
   }) {
     return this.post('/api/admin/bookings/create-for-member', {
-      memberHandicap: 0,
+      memberHandicap: data.memberHandicap ?? null,
       guests: data.guests || [],
       memberMeals: data.memberMeals || {},
       guestMeals: data.guestMeals || [],

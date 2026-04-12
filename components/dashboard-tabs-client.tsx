@@ -4,7 +4,8 @@ import React, { useState, lazy, Suspense } from 'react'
 import Link from 'next/link'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
-import { CalendarDays, Users, Clock, MapPin, PoundSterling, TreePine, UserCheck, History, ChevronDown, ChevronRight, Settings, Trophy, Copy, CheckCircle } from 'lucide-react'
+import { CalendarDays, Users, Clock, MapPin, PoundSterling, TreePine, UserCheck, History, ChevronDown, ChevronRight, Settings, Trophy, Copy, CheckCircle, Utensils } from 'lucide-react'
+import { WhosGoing } from '@/components/whos-going'
 import { formatDateUK } from '@/lib/utils'
 import { calculatePlayingHandicap, calculateCourseHandicap } from '@/lib/stableford'
 
@@ -242,6 +243,14 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                       )}
                     </div>
 
+                    {/* Who's Going — only when open for booking */}
+                    {outing.status === 'open' && outing.bookings?.length > 0 && (
+                      <WhosGoing
+                        attendees={outing.bookings.map((b: any) => b.user?.name || 'Member').sort()}
+                        guestCount={outing.bookings.reduce((sum: number, b: any) => sum + JSON.parse(b.guests || '[]').length, 0)}
+                      />
+                    )}
+
                     {/* Book Now Button */}
                     <div className="flex-shrink-0 lg:ml-8">
                       <div className="text-center lg:text-right">
@@ -276,13 +285,11 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
       {/* My Bookings Tab */}
       <TabsContent value="bookings" className="mt-0 p-3 sm:p-6">
         {userBookings.length === 0 ? (
-          <div className="text-center py-8 sm:py-16">
-            <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-full w-16 h-16 sm:w-24 sm:h-24 flex items-center justify-center mx-auto mb-3 sm:mb-6">
-              <Users className="h-8 w-8 sm:h-12 sm:w-12 text-gray-400" />
-            </div>
-            <h3 className="text-base sm:text-xl font-semibold text-gray-900 mb-2">No upcoming bookings</h3>
-            <p className="text-gray-600 max-w-md mx-auto text-xs sm:text-base">
-              Browse the Events tab to book your next society outing.
+          <div className="bg-green-50 border border-green-200 rounded-xl p-4 sm:p-6 text-center mb-4">
+            <CalendarDays className="w-10 h-10 text-green-300 mx-auto mb-2" />
+            <h3 className="text-sm sm:text-base font-semibold text-green-800 mb-1">No Upcoming Bookings</h3>
+            <p className="text-xs sm:text-sm text-green-600">
+              When you book an outing, your booking details and meal choices will appear here.
             </p>
           </div>
         ) : (
@@ -369,7 +376,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                     </div>
 
                     {/* Golf Info - compact single line */}
-                    {booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap && (
+                    {booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap != null && (
                       booking.outing.courseSetup ? (
                         <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
                           <div className="flex items-center justify-between">
@@ -396,45 +403,32 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                     )}
 
                     {/* Who's Going */}
-                    {(booking.outing.attendees?.length ?? 0) > 0 && (() => {
-                      const isOpen = expandedAttendees.has(booking.id)
-                      return (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => setExpandedAttendees(prev => {
-                              const next = new Set(prev)
-                              isOpen ? next.delete(booking.id) : next.add(booking.id)
-                              return next
-                            })}
-                            className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 flex items-center justify-between min-h-[40px] active:bg-gray-100 transition-colors"
-                          >
-                            <div className="flex items-center gap-1.5">
-                              <Users className="w-3.5 h-3.5 text-gray-500" />
-                              <span className="text-xs font-medium text-gray-600">
-                                Who&apos;s Going ({booking.outing.attendees.length}{(booking.outing.guestCount ?? 0) > 0 ? ` + ${booking.outing.guestCount} guests` : ''})
-                              </span>
-                            </div>
-                            {isOpen ? <ChevronDown className="w-3.5 h-3.5 text-gray-400" /> : <ChevronRight className="w-3.5 h-3.5 text-gray-400" />}
-                          </button>
-                          {isOpen && (
-                            <div className="bg-gray-50 border border-gray-200 border-t-0 rounded-b-lg -mt-1 px-3 pb-2 pt-0.5">
-                              <p className="text-xs text-gray-600 leading-relaxed">{booking.outing.attendees.join(', ')}</p>
-                            </div>
-                          )}
-                        </>
-                      )
-                    })()}
+                    {(booking.outing.attendees?.length ?? 0) > 0 && (
+                      <WhosGoing
+                        attendees={booking.outing.attendees as string[]}
+                        guestCount={booking.outing.guestCount ?? 0}
+                      />
+                    )}
 
-                    {/* Booking Details */}
+                    {/* Booking Details — only show if there's content */}
+                    {(() => {
+                      const showHandicap = booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap != null && !booking.outing.courseSetup
+                      const hasMeals = memberMeals.starter || memberMeals.mainCourse || memberMeals.dessert
+                      const hasGuests = guests.length > 0
+                      if (!showHandicap && !hasMeals && !hasGuests) return null
+                      return (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-2 sm:gap-4">
+                      {(showHandicap || hasMeals) && (
                       <div className="bg-green-50 rounded-lg p-2 sm:p-4 border border-green-200">
                         <h5 className="font-semibold text-green-800 mb-2 sm:mb-3 flex items-center text-xs sm:text-sm">
-                          <Users className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" />
-                          Your Booking
+                          {hasMeals ? (
+                            <><Utensils className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" /> Your Meal Order</>
+                          ) : (
+                            <><Users className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2" /> Your Booking</>
+                          )}
                         </h5>
                         <div className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
-                          {booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap && !booking.outing.courseSetup && (
+                          {!!showHandicap && (
                             <div className="flex justify-between items-center">
                               <span className="text-gray-600">Handicap:</span>
                               <span className="font-medium flex items-center gap-1">
@@ -463,6 +457,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                           )}
                         </div>
                       </div>
+                      )}
 
                       {guests.length > 0 && (
                         <div className="bg-blue-50 rounded-lg p-2 sm:p-4 border border-blue-200">
@@ -497,6 +492,8 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                         </div>
                       )}
                     </div>
+                      )
+                    })()}
 
                     {memberMeals.specialRequests && (
                       <div className="bg-yellow-50 rounded-lg p-2 sm:p-3 border border-yellow-200">

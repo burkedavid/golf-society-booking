@@ -52,7 +52,7 @@ export default async function Dashboard() {
         registrationDeadline: true,
         time: true,
         bookings: {
-          select: { guests: true }
+          select: { guests: true, user: { select: { name: true } } }
         },
         _count: {
           select: {
