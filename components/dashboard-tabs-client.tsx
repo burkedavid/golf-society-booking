@@ -472,8 +472,16 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                                 <div key={index} className="bg-white rounded p-2 sm:p-3 border border-blue-100">
                                   <div className="flex justify-between items-center mb-1 sm:mb-2">
                                     <span className="font-medium text-xs sm:text-sm">{guest.name}</span>
-                                    {booking.outing.eventType !== 'christmas_dinner' && (
-                                      <span className="text-xs text-gray-500">HC: {guest.handicap}</span>
+                                    {booking.outing.eventType !== 'christmas_dinner' && guest.handicap != null && (
+                                      <div className="flex items-center gap-2 text-xs text-gray-500">
+                                        <span>HI: {guest.handicap}</span>
+                                        {booking.outing.courseSetup && (
+                                          <>
+                                            <span className="text-green-700">CH: {calculateCourseHandicap(guest.handicap, booking.outing.courseSetup.tee.slopeRating)}</span>
+                                            <span className="text-blue-700 font-semibold">PH: {calculatePlayingHandicap(guest.handicap, booking.outing.courseSetup.tee.courseRating, booking.outing.courseSetup.tee.slopeRating, booking.outing.courseSetup.tee.par)}</span>
+                                          </>
+                                        )}
+                                      </div>
                                     )}
                                   </div>
                                   {guestMeal.starter && (

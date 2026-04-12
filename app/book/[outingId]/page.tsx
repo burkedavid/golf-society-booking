@@ -547,33 +547,33 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                 <CardDescription className="text-green-100 text-sm sm:text-base">{outing.description}</CardDescription>
               </CardHeader>
               <CardContent className="p-4 sm:p-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:gap-6 text-gray-700">
-                  <div className="flex items-center bg-green-50 rounded-lg p-3">
-                    <CalendarDays className="w-5 h-5 mr-3 text-green-600 flex-shrink-0" />
+                <div className="grid grid-cols-2 gap-2 sm:gap-4 text-gray-700">
+                  <div className="flex items-center bg-green-50 rounded-lg p-2 sm:p-3">
+                    <CalendarDays className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-green-600 flex-shrink-0" />
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wide">Date</p>
-                      <p className="font-semibold text-sm sm:text-base">{formatDateUK(outing.date)}</p>
+                      <p className="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wide">Date</p>
+                      <p className="font-semibold text-xs sm:text-base">{formatDateUK(outing.date)}</p>
                     </div>
                   </div>
-                  <div className="flex items-center bg-blue-50 rounded-lg p-3">
-                    <Clock className="w-5 h-5 mr-3 text-blue-600 flex-shrink-0" />
+                  <div className="flex items-center bg-blue-50 rounded-lg p-2 sm:p-3">
+                    <Clock className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-blue-600 flex-shrink-0" />
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wide">Time</p>
-                      <p className="font-semibold text-sm sm:text-base">{outing.time}</p>
+                      <p className="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wide">Time</p>
+                      <p className="font-semibold text-xs sm:text-base">{outing.time}</p>
                     </div>
                   </div>
-                  <div className="flex items-center bg-red-50 rounded-lg p-3 sm:col-span-2 lg:col-span-1">
-                    <MapPin className="w-5 h-5 mr-3 text-red-600 flex-shrink-0" />
+                  <div className="flex items-center bg-red-50 rounded-lg p-2 sm:p-3">
+                    <MapPin className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-red-600 flex-shrink-0" />
                     <div className="min-w-0">
-                      <p className="text-xs text-gray-500 uppercase tracking-wide">Venue</p>
-                      <p className="font-semibold text-sm sm:text-base truncate">{outing.venue}</p>
+                      <p className="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wide">Venue</p>
+                      <p className="font-semibold text-xs sm:text-base truncate">{outing.venue}</p>
                     </div>
                   </div>
-                  <div className="flex items-center bg-blue-50 rounded-lg p-3">
-                    <Users className="w-5 h-5 mr-3 text-blue-600 flex-shrink-0" />
+                  <div className="flex items-center bg-blue-50 rounded-lg p-2 sm:p-3">
+                    <Users className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-blue-600 flex-shrink-0" />
                     <div>
-                      <p className="text-xs text-gray-500 uppercase tracking-wide">Available</p>
-                      <p className="font-semibold text-sm sm:text-base">{availableSpaces} spaces</p>
+                      <p className="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wide">Available</p>
+                      <p className="font-semibold text-xs sm:text-base">{availableSpaces} spaces</p>
                     </div>
                   </div>
                 </div>
