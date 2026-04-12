@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { z } from 'zod'
+import { calculatePlayingHandicap } from '@/lib/stableford'
 
 // Schema for score validation
 // Stableford: 0-5 points per hole, typically max ~54 for 18 holes (3 pts/hole avg)
@@ -12,11 +13,11 @@ const scoreSchema = z.object({
   guestName: z.string().nullable().optional(),
   isGuest: z.boolean(),
   bookingId: z.string().nullable().optional(),
-  totalPoints: z.number().min(0).max(54).nullable().optional(),
-  back9Points: z.number().min(0).max(27).nullable().optional(),
-  back6Points: z.number().min(0).max(18).nullable().optional(),
-  back3Points: z.number().min(0).max(9).nullable().optional(),
-  lastHolePoints: z.number().min(0).max(5).nullable().optional(),
+  totalPoints: z.number().min(0).nullable().optional(),
+  back9Points: z.number().min(0).nullable().optional(),
+  back6Points: z.number().min(0).nullable().optional(),
+  back3Points: z.number().min(0).nullable().optional(),
+  lastHolePoints: z.number().min(0).nullable().optional(),
   didNotPlay: z.boolean().optional(),
   playingHandicap: z.number().nullable().optional(),
   notes: z.string().nullable().optional(),
@@ -284,6 +285,28 @@ export async function POST(
     const { scores } = validation.data
     const recordedById = session.user.id
 
+    // Fetch course setup for PH calculation
+    const courseSetup = await prisma.courseSetup.findUnique({
+      where: { outingId },
+      include: { tee: true }
+    })
+
+    // Pre-fetch player handicap data for PH calculation
+    const now = new Date()
+    const playerIds = scores.filter(s => s.playerId && !s.isGuest).map(s => s.playerId!).filter(Boolean)
+    const playerData = playerIds.length > 0 ? await prisma.user.findMany({
+      where: { id: { in: playerIds } },
+      select: {
+        id: true,
+        handicap: true,
+        handicapCuts: {
+          where: { expiresAt: { gt: now } },
+          select: { amount: true, outingId: true }
+        }
+      }
+    }) : []
+    const playerMap = new Map(playerData.map(p => [p.id, p]))
+
     let saved = 0
     let updated = 0
     const errors: Array<{ index: number; message: string }> = []
@@ -291,6 +314,19 @@ export async function POST(
     // Process each score
     for (let i = 0; i < scores.length; i++) {
       const score = scores[i]
+
+      // Calculate playing handicap if not provided
+      let ph = score.playingHandicap
+      if (ph == null && courseSetup && score.playerId) {
+        const player = playerMap.get(score.playerId)
+        if (player) {
+          const totalCut = player.handicapCuts
+            .filter(c => c.outingId !== outingId)
+            .reduce((sum, c) => sum + c.amount, 0)
+          const cutAdj = player.handicap - totalCut
+          ph = calculatePlayingHandicap(cutAdj, (courseSetup.tee as any).courseRating, (courseSetup.tee as any).slopeRating, courseSetup.tee.par)
+        }
+      }
 
       try {
         if (score.id) {
@@ -304,7 +340,7 @@ export async function POST(
               back3Points: score.back3Points,
               lastHolePoints: score.lastHolePoints,
               didNotPlay: score.didNotPlay ?? false,
-              playingHandicap: score.playingHandicap,
+              playingHandicap: ph,
               notes: score.notes,
             }
           })
@@ -324,7 +360,7 @@ export async function POST(
               back3Points: score.back3Points,
               lastHolePoints: score.lastHolePoints,
               didNotPlay: score.didNotPlay ?? false,
-              playingHandicap: score.playingHandicap,
+              playingHandicap: ph,
               notes: score.notes,
               recordedById,
             }

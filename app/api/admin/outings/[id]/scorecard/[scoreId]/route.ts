@@ -6,6 +6,7 @@ import { z } from 'zod'
 import {
   calculateStrokesReceived,
   calculateStablefordPoints,
+  calculatePlayingHandicap,
   calculateTotalPoints,
   calculateCountback,
   HoleSetup
@@ -92,7 +93,34 @@ export async function PUT(
 
     const tee = score.outing.courseSetup.tee
     const holeSetup = tee.holes as unknown as HoleSetup[]
-    const playingHandicap = score.playingHandicap || 0
+
+    // Use stored playing handicap, or calculate from player's handicap if not set
+    let playingHandicap = score.playingHandicap ?? 0
+    if (score.playingHandicap == null && score.playerId) {
+      const now = new Date()
+      const player = await prisma.user.findUnique({
+        where: { id: score.playerId },
+        select: {
+          handicap: true,
+          handicapCuts: {
+            where: { expiresAt: { gt: now } },
+            select: { amount: true, outingId: true }
+          }
+        }
+      })
+      if (player) {
+        const totalCut = player.handicapCuts
+          .filter(c => c.outingId !== outingId) // Don't apply cuts from this outing
+          .reduce((sum, c) => sum + c.amount, 0)
+        const cutAdj = player.handicap - totalCut
+        playingHandicap = calculatePlayingHandicap(
+          cutAdj,
+          (tee as any).courseRating,
+          (tee as any).slopeRating,
+          tee.par
+        )
+      }
+    }
 
     // Calculate hole scores with Stableford points
     const calculatedHoles = submittedHoles.map((hole, index) => {
@@ -132,6 +160,7 @@ export async function PUT(
           back6Points: countback.back6Points,
           back3Points: countback.back3Points,
           lastHolePoints: countback.lastHolePoints,
+          playingHandicap: playingHandicap,
           entryMethod: 'admin',
           version: { increment: 1 },
         }

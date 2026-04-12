@@ -1605,7 +1605,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                           type="number"
                           inputMode="numeric"
                           min={0}
-                          max={54}
+                          max={120}
                           value={totalPoints ?? ''}
                           onChange={(e) => handleScoreChange(
                             player.id,

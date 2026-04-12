@@ -643,22 +643,54 @@ export default function AdminHelpPage() {
             </p>
           </div>
 
-          <h4 className="font-semibold mt-6">Member View</h4>
+          <h4 className="font-semibold mt-6">What Members See</h4>
+          <p className="text-sm text-gray-600 mb-2">
+            Members access their golf data from <strong>My Golf</strong> in the bottom navigation. Here&apos;s what they experience:
+          </p>
+
+          <div className="space-y-3">
+            <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
+              <h5 className="font-semibold text-emerald-800 text-sm mb-1">Pending Scorecards</h5>
+              <p className="text-xs text-emerald-700">Outings where scores need to be entered. Shows deadline, score progress, and submit button. Disappears when admin finalizes scores or deadline passes.</p>
+            </div>
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+              <h5 className="font-semibold text-blue-800 text-sm mb-1">Performance History</h5>
+              <p className="text-xs text-blue-700">A stats strip showing rounds played, average points, best score, and wins. Below that, achievement badges (wins, runner-ups, longest drives, nearest pins). Score history cards show each outing with points and position (top 3 only — no embarrassing positions for others).</p>
+            </div>
+            <div className="bg-purple-50 border border-purple-200 rounded-lg p-3">
+              <h5 className="font-semibold text-purple-800 text-sm mb-1">Scorecard &amp; Leaderboard Links</h5>
+              <p className="text-xs text-purple-700">Each past outing has a &ldquo;Card&rdquo; button to view their hole-by-hole scorecard with golf notation (circles for birdies, boxes for bogeys), and a &ldquo;Board&rdquo; button to view the full leaderboard for that event.</p>
+            </div>
+            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+              <h5 className="font-semibold text-amber-800 text-sm mb-1">Offline Score Entry</h5>
+              <p className="text-xs text-amber-700">Members can enter scores on the course even with poor signal. Scores save to the device automatically and sync to the leaderboard when connection returns. A wifi icon shows connection status. No data is lost.</p>
+            </div>
+            <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
+              <h5 className="font-semibold text-gray-800 text-sm mb-1">Who&apos;s Going</h5>
+              <p className="text-xs text-gray-700">When booking an outing or viewing their booking on the dashboard, members see a &ldquo;Who&apos;s Going&rdquo; collapsible section showing the names of all other members booked on the event.</p>
+            </div>
+          </div>
+
+          <h4 className="font-semibold mt-6">After Finalization</h4>
           <p className="text-sm text-gray-600">
-            Members access their scorecards from <strong>My Golf</strong> in their profile. They see:
+            Once admin finalizes scores, members see:
           </p>
           <ul className="space-y-2 text-sm mt-2">
             <li className="flex items-start gap-2">
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Pending Scorecards</strong> - Outings where scores need to be entered</span>
+              <span>Pending scorecards disappear from My Golf</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>My Scores</strong> - Historical scores with points and prizes won</span>
+              <span>Leaderboard shows &ldquo;Final&rdquo; badge with champion celebration card</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Draft Recovery</strong> - Unsaved scores are preserved if the app closes</span>
+              <span>Score history updates with final positions and prizes</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Scores can no longer be edited by members</span>
             </li>
           </ul>
         </div>
@@ -729,11 +761,34 @@ export default function AdminHelpPage() {
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
             <h4 className="font-semibold text-blue-800 mb-2">Member Access</h4>
             <p className="text-sm text-blue-700">
-              Members see a <strong>View Leaderboard</strong> link on their dashboard and from the scoring hub.
-              The leaderboard shows all submitted scores with positions, points, and completion status.
-              It's also accessible from the outing detail page.
+              Members see the leaderboard on their dashboard (top 3 members, no guests) and a full
+              leaderboard from the scoring hub with Members and Best Guest tabs.
             </p>
           </div>
+
+          <h4 className="font-semibold mt-6">Leaderboard Features</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Members / Best Guest tabs</strong> &mdash; separate leaderboards for members and guests</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Hole-by-hole breakdown</strong> &mdash; tap a player to see their scorecard with standard golf notation (circles for birdies, boxes for bogeys)</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Notable scores ticker</strong> &mdash; scrolling banner shows birdies, eagles, and aces as they come in</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Prize badges</strong> &mdash; after admin assigns prizes, winners show 1st/2nd/3rd badges and the leaderboard re-sorts accordingly</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Tie handling</strong> &mdash; all tied players are shown (none disappear). Prize assignments break ties on the leaderboard</span>
+            </li>
+          </ul>
         </div>
       )
     },
