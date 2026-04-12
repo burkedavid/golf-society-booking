@@ -1107,6 +1107,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
           <div className="flex gap-2 mb-3">
             <button
               type="button"
+              data-testid="tab-front-9"
               onClick={() => setActiveNine('front')}
               className={`flex-1 py-2.5 px-4 rounded-lg font-medium text-sm transition-colors ${
                 activeNine === 'front'
@@ -1126,6 +1127,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
             </button>
             <button
               type="button"
+              data-testid="tab-back-9"
               onClick={() => setActiveNine('back')}
               className={`flex-1 py-2.5 px-4 rounded-lg font-medium text-sm transition-colors ${
                 activeNine === 'back'
@@ -1668,7 +1670,15 @@ function HoleRow({
   }
 
   return (
-    <div className={`p-3 rounded-lg border ${getCardStyle()}`}>
+    <div
+      data-testid={`hole-row-${holeNumber}`}
+      data-hole={holeNumber}
+      data-par={par}
+      data-gross={grossScore}
+      data-points={points}
+      data-strokes-received={strokesReceived}
+      className={`p-3 rounded-lg border ${getCardStyle()}`}
+    >
       {/* Main row */}
       <div className="flex items-center gap-2">
         {/* Hole Number */}
@@ -1745,6 +1755,7 @@ function HoleRow({
               <button
                 key={score}
                 type="button"
+                data-testid={`hole-${holeNumber}-score-${score}`}
                 onClick={() => handleQuickScore(score)}
                 className={`w-10 h-9 rounded-md text-sm font-medium border transition-colors ${
                   !isBlob && grossScore === score
@@ -1767,6 +1778,7 @@ function HoleRow({
             {/* Blob button - picked up / no score */}
             <button
               type="button"
+              data-testid={`hole-${holeNumber}-blob`}
               onClick={handleBlob}
               className={`w-10 h-9 rounded-md text-sm font-medium border transition-colors ${
                 isBlob

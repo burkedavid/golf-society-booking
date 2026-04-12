@@ -1499,7 +1499,16 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
               return (
                 <div
                   key={player.id}
-                  data-testid="player-score-card"
+                  data-testid={`player-score-card-${player.name.replace(/\s+/g, '-').toLowerCase()}`}
+                  data-player={player.name}
+                  data-points={totalPoints}
+                  data-handicap={player.handicap}
+                  data-playing-handicap={(() => {
+                    if (!courseSetup || !player.handicap) return null
+                    const eCut = player.handicapCut && !player.cutFromThisOuting ? player.handicapCut : 0
+                    const cutAdj = player.handicap - eCut
+                    return calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par)
+                  })()}
                   className={`border rounded-lg p-3 transition-all ${
                     hasEdits ? 'border-yellow-400 bg-yellow-50' : 'border-gray-200 bg-white'
                   }`}

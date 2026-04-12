@@ -173,6 +173,10 @@ function LeaderCard({
 }) {
   return (
     <div
+      data-testid={`lb-entry-${entry.playerName.replace(/\s+/g, '-').toLowerCase()}`}
+      data-player={entry.playerName}
+      data-points={entry.totalPoints}
+      data-position={entry.position}
       className={`mx-3 my-1 rounded-xl border bg-gradient-to-r from-yellow-50 to-amber-50 border-yellow-300 overflow-hidden cursor-pointer ${
         isCurrentUser ? 'ring-2 ring-green-500' : ''
       }`}
@@ -270,6 +274,10 @@ function PodiumRow({
 
   return (
     <div
+      data-testid={`lb-entry-${entry.playerName.replace(/\s+/g, '-').toLowerCase()}`}
+      data-player={entry.playerName}
+      data-points={entry.totalPoints}
+      data-position={entry.position}
       className={`mx-3 my-1 rounded-xl border bg-gradient-to-r ${bgConfig} overflow-hidden cursor-pointer transition-colors duration-700 ${
         flash === 'up' ? '!bg-green-50' : flash === 'down' ? '!bg-red-50' : ''
       } ${isCurrentUser ? 'ring-2 ring-green-500' : ''}`}
@@ -377,6 +385,10 @@ function PlayerRow({
 
   return (
     <div
+      data-testid={`lb-entry-${entry.playerName.replace(/\s+/g, '-').toLowerCase()}`}
+      data-player={entry.playerName}
+      data-points={entry.totalPoints}
+      data-position={entry.position}
       className={`mx-3 my-1 rounded-lg cursor-pointer transition-colors duration-700 ${rowBg} ${
         flash === 'up' ? '!bg-green-50' : flash === 'down' ? '!bg-red-50' : ''
       } ${isCurrentUser ? 'ring-2 ring-green-500 bg-green-50 !bg-green-50' : ''}`}
@@ -446,9 +458,15 @@ function CompactRow({ entry, position, isCurrentUser }: { entry: LeaderboardEntr
   }
 
   return (
-    <div className={`flex items-center gap-2.5 px-3 py-2.5 ${
-      isCurrentUser ? 'bg-green-50 ring-1 ring-green-300 rounded-lg mx-1' : ''
-    }`}>
+    <div
+      data-testid={`lb-compact-${entry.playerName.replace(/\s+/g, '-').toLowerCase()}`}
+      data-player={entry.playerName}
+      data-points={entry.totalPoints}
+      data-position={position}
+      className={`flex items-center gap-2.5 px-3 py-2.5 ${
+        isCurrentUser ? 'bg-green-50 ring-1 ring-green-300 rounded-lg mx-1' : ''
+      }`}
+    >
       <div className={`w-7 h-7 rounded-full bg-gradient-to-br ${medalColors[position] || 'from-gray-200 to-gray-300'} flex items-center justify-center text-white text-xs font-bold flex-shrink-0 shadow-sm`}>
         {position}
       </div>
