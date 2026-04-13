@@ -159,9 +159,12 @@ test.describe('Booking Persistence and Score Entry', () => {
       await page.goto('/dashboard')
       await page.waitForLoadState('networkidle')
 
+      // Click My Bookings tab to reveal content
+      await page.locator('button:has-text("My Bookings")').click()
+
       // Verify booking appears in My Event Bookings section
       const myBookingsSection = page.locator('[data-testid="my-event-bookings"]')
-      await expect(myBookingsSection).toBeVisible({ timeout: 15000 })
+      await expect(myBookingsSection).toBeVisible({ timeout: 10000 })
 
       // The outing name should appear in the bookings section
       await expect(page.locator(`text=${testOuting!.name}`)).toBeVisible({ timeout: 10000 })
@@ -185,7 +188,8 @@ test.describe('Booking Persistence and Score Entry', () => {
       await page.goto('/dashboard')
       await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
 
-      // Verify booking still appears in My Event Bookings
+      // Click My Bookings tab and verify booking still appears
+      await page.locator('button:has-text("My Bookings")').click()
       const myBookingsSection = page.locator('[data-testid="my-event-bookings"]')
       await expect(myBookingsSection).toBeVisible({ timeout: 10000 })
       await expect(page.locator(`text=${testOuting!.name}`)).toBeVisible({ timeout: 10000 })

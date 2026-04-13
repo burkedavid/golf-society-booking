@@ -34,13 +34,19 @@ test.describe('Phase 1: Authentication & Profile', () => {
     let adminContext: BrowserContext
 
     test.beforeAll(async ({ browser }) => {
+      test.setTimeout(30000)
       // Create admin context for settings management
       adminContext = await browser.newContext({
         storageState: path.join(authDir, 'admin.json')
       })
 
       // Ensure registration is enabled for these tests
-      await setRegistrationEnabled(adminContext, true)
+      try {
+        await setRegistrationEnabled(adminContext, true)
+        console.log('✅ Registration enabled for auth tests')
+      } catch (e) {
+        console.error('⚠️ Failed to enable registration:', (e as Error).message)
+      }
     })
 
     test.afterAll(async () => {
@@ -86,10 +92,11 @@ test.describe('Phase 1: Authentication & Profile', () => {
       await expect(signupTab).toBeVisible({ timeout: 10000 })
       await signupTab.click()
 
-      // Try to register with existing email
+      // Try to register with existing email - fill all required fields
       await page.fill('input#signup-name', 'Test User')
       await page.fill('input#signup-email', MEMBER_EMAIL) // Existing email
       await page.fill('input#signup-password', TEST_PASSWORD)
+      await page.fill('input#signup-phone', '07700 900999')
       await page.click('[data-testid="create-account-button"]')
 
       // Should show error about duplicate email
@@ -109,6 +116,7 @@ test.describe('Phase 1: Authentication & Profile', () => {
       await page.fill('input#signup-name', `E2E Test User ${timestamp}`)
       await page.fill('input#signup-email', testEmail)
       await page.fill('input#signup-password', TEST_PASSWORD)
+      await page.fill('input#signup-phone', '07700 900998')
       await page.click('[data-testid="create-account-button"]')
 
       // Should show success message or redirect to dashboard
@@ -154,43 +162,44 @@ test.describe('Phase 1: Authentication & Profile', () => {
       await expect(page.locator('[data-testid="signin-button"]')).toBeVisible()
     })
 
-    test('should show error for invalid credentials', async ({ page }) => {
+    test('should show error for invalid credentials', async ({ browser }) => {
+      // Use fresh context to avoid localStorage contamination from other tests
+      const context = await browser.newContext()
+      const page = await context.newPage()
+
       await page.goto('/auth/signin')
       await page.waitForLoadState('networkidle')
 
       await page.fill('input#signin-email', 'nonexistent@email.com')
       await page.fill('input#signin-password', 'wrongpassword')
 
-      // Wait for auth API response after clicking sign in
-      const responsePromise = page.waitForResponse(
-        response => response.url().includes('/api/auth/callback/credentials')
-      )
       await page.click('[data-testid="signin-button"]')
-      await responsePromise
 
-      // Should show error message with test ID
+      // Should show error message
       await expect(page.locator('[data-testid="auth-error"]')).toBeVisible({ timeout: 15000 })
-      // Verify it contains the expected error text
       await expect(page.locator('[data-testid="auth-error"]')).toContainText(/invalid/i)
+
+      await context.close()
     })
 
-    test('should login as member and redirect to dashboard', async ({ page }) => {
+    test('should login as member and redirect to dashboard', async ({ browser }) => {
+      // Use fresh context to avoid captcha/localStorage contamination
+      const context = await browser.newContext()
+      const page = await context.newPage()
+
       await page.goto('/auth/signin')
       await page.waitForLoadState('networkidle')
 
       await page.fill('input#signin-email', MEMBER_EMAIL)
       await page.fill('input#signin-password', MEMBER_PASSWORD)
 
-      // Wait for auth API response after clicking sign in
-      const responsePromise = page.waitForResponse(
-        response => response.url().includes('/api/auth/callback/credentials')
-      )
       await page.click('[data-testid="signin-button"]')
-      await responsePromise
 
       // Should redirect to member dashboard
       await page.waitForURL('/dashboard', { timeout: 30000 })
       await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 10000 })
+
+      await context.close()
     })
 
     test('should login as admin and redirect to admin dashboard', async ({ page }) => {

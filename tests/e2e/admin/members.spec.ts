@@ -180,8 +180,8 @@ test.describe('Phase 7: Admin Member Management', () => {
       await page.goto('/admin/members')
       await page.waitForLoadState('networkidle')
 
-      // Look for add member button
-      const addButton = page.locator('[data-testid="add-member-button"], button:has-text("Add Member"), button:has-text("New Member")')
+      // Look for add member button (desktop only has data-testid)
+      const addButton = page.locator('[data-testid="add-member-button"]')
       await expect(addButton).toBeVisible({ timeout: 10000 })
 
       await context.close()
@@ -196,7 +196,7 @@ test.describe('Phase 7: Admin Member Management', () => {
       await page.goto('/admin/members')
       await page.waitForLoadState('networkidle')
 
-      const addButton = page.locator('[data-testid="add-member-button"], button:has-text("Add Member")')
+      const addButton = page.locator('[data-testid="add-member-button"]')
       if (await addButton.isVisible()) {
         await addButton.click()
 
@@ -218,7 +218,7 @@ test.describe('Phase 7: Admin Member Management', () => {
       await page.goto('/admin/members')
       await page.waitForLoadState('networkidle')
 
-      const addButton = page.locator('[data-testid="add-member-button"], button:has-text("Add Member")')
+      const addButton = page.locator('[data-testid="add-member-button"]')
       if (await addButton.isVisible()) {
         await addButton.click()
 
@@ -239,6 +239,12 @@ test.describe('Phase 7: Admin Member Management', () => {
         const passwordInput = page.getByLabel(/^password/i)
         if (await passwordInput.isVisible({ timeout: 2000 }).catch(() => false)) {
           await passwordInput.fill(TEST_PASSWORD)
+        }
+
+        // Fill phone if visible
+        const phoneInput = dialog.locator('input[placeholder*="phone" i], input[id*="phone"]').first()
+        if (await phoneInput.isVisible({ timeout: 1000 }).catch(() => false)) {
+          await phoneInput.fill('07700 900997')
         }
 
         // Submit - click "Create Member" button in dialog
@@ -488,11 +494,9 @@ test.describe('Phase 7: Admin Member Management', () => {
       await page.goto('/admin/members')
       await page.waitForLoadState('networkidle')
 
-      // Look for reset all button (yearly reset)
-      const resetButton = page.locator('[data-testid="reset-subscriptions"], button:has-text("Reset")')
-      if (await resetButton.isVisible({ timeout: 5000 })) {
-        await expect(resetButton).toBeVisible()
-      }
+      // Look for reset all button (yearly reset) - "Start YYYY Renewals" button
+      const resetButton = page.locator('[data-testid="reset-subscriptions"]')
+      await expect(resetButton).toBeVisible({ timeout: 5000 })
 
       await context.close()
     })

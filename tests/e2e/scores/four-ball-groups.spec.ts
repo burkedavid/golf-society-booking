@@ -65,6 +65,7 @@ test.describe('4-Ball Group Generator', () => {
   const GUESTS_COUNT = 10
 
   test.beforeAll(async ({ browser }) => {
+    test.setTimeout(180000) // 3 minutes for creating 50 members + bookings
     adminContext = await browser.newContext({
       storageState: path.join(authDir, 'admin.json')
     })

@@ -353,11 +353,12 @@ test.describe('Phase 8: Admin Course Library', () => {
       const deleteButton = page.locator('[data-testid="delete-course-button"], button:has-text("Delete")').first()
       await deleteButton.click()
 
-      // Should show confirmation
-      await expect(page.locator('text=/confirm|are you sure/i').first()).toBeVisible({ timeout: 5000 })
+      // Should show confirmation dialog
+      const dialog = page.locator('[role="alertdialog"], [role="dialog"]')
+      await expect(dialog.locator('text=/are you sure|delete|confirm/i').first()).toBeVisible({ timeout: 5000 })
 
-      // Cancel
-      const cancelButton = page.locator('button:has-text("Cancel"), button:has-text("No")')
+      // Cancel — scope to the dialog
+      const cancelButton = dialog.locator('button:has-text("Cancel")').first()
       if (await cancelButton.isVisible()) {
         await cancelButton.click()
       }
@@ -545,11 +546,12 @@ test.describe('Phase 8: Admin Course Library', () => {
         if (await deleteTeeButton.isVisible({ timeout: 5000 }).catch(() => false)) {
           await deleteTeeButton.click()
 
-          // Should show confirmation
-          await expect(page.locator('text=/confirm|are you sure/i').first()).toBeVisible({ timeout: 3000 })
+          // Should show confirmation dialog
+          const dialog = page.locator('[role="alertdialog"], [role="dialog"]')
+          await expect(dialog.locator('text=/are you sure|delete|confirm/i').first()).toBeVisible({ timeout: 3000 })
 
-          // Cancel
-          const cancelButton = page.locator('button:has-text("Cancel")')
+          // Cancel — scope to dialog
+          const cancelButton = dialog.locator('button:has-text("Cancel")').first()
           if (await cancelButton.isVisible()) {
             await cancelButton.click()
           }

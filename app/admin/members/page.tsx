@@ -197,7 +197,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
                 </Tooltip>
               </TooltipProvider>
               <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
-              <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
+              <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} data-testid="reset-subscriptions" />
               <BulkSubscriptionEmailButton unpaidCount={unpaidCount} />
               <MembersExcelExport />
               <Link href="/admin/invites">
@@ -207,7 +207,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
                 </Button>
               </Link>
               <InviteMemberModal />
-              <AddMemberModal />
+              <AddMemberModal data-testid="add-member-button" />
               <ClientUserMenu variant="header" />
             </div>
             {/* Mobile: just user menu */}

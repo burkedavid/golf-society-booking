@@ -15,7 +15,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import { ScoringApiClient } from '../helpers/scoring-api-client'
+import { ScoringApiClient } from '../../e2e/helpers/scoring-api-client'
 import {
   TEST_PLAYERS,
   GUEST_TOTALS,
@@ -26,7 +26,7 @@ import {
   buildExpectedLeaderboard,
   calculateExpected,
   type TestPlayer,
-} from './competition-data'
+} from '../../e2e/scores/competition-data'
 
 // Test state
 let admin: ScoringApiClient

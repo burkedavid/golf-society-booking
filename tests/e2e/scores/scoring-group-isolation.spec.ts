@@ -106,9 +106,7 @@ test.describe('Scoring Group — Guest Score Isolation', () => {
       storageState: path.join(authDir, 'admin.json')
     })
 
-    // Cleanup orphans
-    await cleanupOrphanedTestOutings(adminContext)
-    await cleanupOrphanedTestCourses(adminContext)
+    // Orphan cleanup removed — handled by global-teardown.ts after all tests
 
     // Create course + tee
     const ts = Date.now()

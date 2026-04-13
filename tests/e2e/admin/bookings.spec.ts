@@ -354,16 +354,17 @@ test.describe('Phase 4: Admin Booking Management', () => {
       await expect(bookingCard).toBeVisible({ timeout: 15000 })
 
       // Look for delete button
-      const deleteButton = bookingCard.locator('[data-testid="delete-booking-button"], button:has-text("Delete"), button:has-text("Remove")')
+      const deleteButton = bookingCard.locator('[data-testid="delete-booking-button"], button:has-text("Delete"), button:has-text("Remove")').first()
 
       if (await deleteButton.isVisible()) {
         await deleteButton.click()
 
         // Should show confirmation dialog
-        await expect(page.locator('text=/confirm|are you sure|delete/i').first()).toBeVisible({ timeout: 5000 })
+        await expect(page.locator('[role="alertdialog"], [role="dialog"]').locator('text=/are you sure|delete/i').first()).toBeVisible({ timeout: 5000 })
 
-        // Cancel to avoid actually deleting
-        const cancelButton = page.locator('button:has-text("Cancel"), button:has-text("No")')
+        // Cancel to avoid actually deleting — scope to the dialog
+        const dialog = page.locator('[role="alertdialog"], [role="dialog"]')
+        const cancelButton = dialog.locator('button:has-text("Cancel")').first()
         if (await cancelButton.isVisible()) {
           await cancelButton.click()
         }

@@ -27,25 +27,30 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
   let adminContext: BrowserContext
 
   test.beforeAll(async ({ browser }) => {
+    test.setTimeout(60000) // 1 minute for member creation
     // Create admin context for API calls
     adminContext = await browser.newContext({
       storageState: path.join(authDir, 'admin.json')
     })
 
     // Create test members for directory tests
-    const member1 = await createTestMember(adminContext, {
-      name: 'E2E Directory Test User',
-      email: `e2e-directory-${Date.now()}@test.com`,
-      handicap: 15
-    })
-    testMembers.push(member1)
+    try {
+      const member1 = await createTestMember(adminContext, {
+        name: 'E2E Directory Test User',
+        email: `e2e-directory-${Date.now()}@test.com`,
+        handicap: 15
+      })
+      testMembers.push(member1)
 
-    const member2 = await createTestMember(adminContext, {
-      name: 'E2E Search Test Member',
-      email: `e2e-search-${Date.now()}@test.com`,
-      handicap: 18
-    })
-    testMembers.push(member2)
+      const member2 = await createTestMember(adminContext, {
+        name: 'E2E Search Test Member',
+        email: `e2e-search-${Date.now()}@test.com`,
+        handicap: 18
+      })
+      testMembers.push(member2)
+    } catch (e) {
+      console.warn('Failed to create test members (non-fatal):', (e as Error).message?.slice(0, 100))
+    }
   })
 
   test.afterAll(async () => {

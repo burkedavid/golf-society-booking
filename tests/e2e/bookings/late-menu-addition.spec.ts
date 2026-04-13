@@ -77,7 +77,7 @@ test.describe('Late Menu Addition — Book First, Add Menu Later', () => {
     adminContext = await browser.newContext({
       storageState: path.join(authDir, 'admin.json'),
     })
-    await cleanupOrphanedTestOutings(adminContext)
+    // Orphan cleanup removed — handled by global-teardown.ts after all tests
   })
 
   test.afterAll(async () => {

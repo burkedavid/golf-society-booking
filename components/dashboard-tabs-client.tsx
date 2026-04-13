@@ -283,7 +283,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
       </TabsContent>
 
       {/* My Bookings Tab */}
-      <TabsContent value="bookings" className="mt-0 p-3 sm:p-6">
+      <TabsContent value="bookings" data-testid="my-event-bookings" className="mt-0 p-3 sm:p-6">
         {userBookings.length === 0 ? (
           <div className="bg-green-50 border border-green-200 rounded-xl p-4 sm:p-6 text-center mb-4">
             <CalendarDays className="w-10 h-10 text-green-300 mx-auto mb-2" />

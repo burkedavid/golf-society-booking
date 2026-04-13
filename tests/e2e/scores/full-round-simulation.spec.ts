@@ -216,9 +216,8 @@ test.describe('Full Round E2E Simulation', () => {
       storageState: path.join(authDir, 'admin.json')
     })
 
-    // Clean up orphaned test data from previous runs
-    await cleanupOrphanedTestOutings(adminContext)
-    await cleanupOrphanedTestCourses(adminContext)
+    // Note: Do NOT run orphan cleanup here — it deletes other parallel workers' data.
+    // Orphan cleanup is handled by global-teardown.ts after all tests complete.
 
     // Create course + tee
     const ts = Date.now()

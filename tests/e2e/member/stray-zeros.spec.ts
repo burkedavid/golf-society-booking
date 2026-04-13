@@ -83,12 +83,13 @@ test.describe('Stray zeros regression', () => {
       await page.waitForTimeout(1000)
     }
 
-    // Find the booking card
-    const card = page.locator('text=SZ-Stray Zeros Test').first()
+    // Find the booking card — it's inside the My Bookings tab content
+    const bookingsContent = page.locator('[data-testid="my-event-bookings"]')
+    const card = bookingsContent.locator('text=SZ-Stray Zeros Test').first()
     await expect(card).toBeVisible({ timeout: 10000 })
 
     // Get the full text of the booking card container
-    const cardContainer = page.locator('div:has(> div:has-text("SZ-Stray Zeros Test"))').first()
+    const cardContainer = bookingsContent.locator('div:has-text("SZ-Stray Zeros Test")').first()
     const cardText = await cardContainer.innerText()
 
     // Check for stray "0" — it should not appear as standalone text

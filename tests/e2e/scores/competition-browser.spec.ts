@@ -132,10 +132,10 @@ test.describe('Browser E2E: 10-Member Competition', () => {
     // Use API client for setup (faster than browser for data creation)
     admin = await ScoringApiClient.loginAsAdmin()
 
-    // Clean up leftover data from previous failed runs + clear handicap cuts
-    const { cleanupCompetitionTestData } = await import('../helpers/db-cleanup')
-    cleanupCompetitionTestData()
-    console.log('✅ Cleaned up old test data + handicap cuts')
+    // Clear handicap cuts for deterministic results (don't clean outings — parallel tests may share PW- prefix)
+    const { cleanupHandicapCuts } = await import('../helpers/db-cleanup')
+    cleanupHandicapCuts()
+    console.log('✅ Cleared handicap cuts for deterministic results')
 
     // Create course + tee
     const courseRes = await admin.createCourse(`PW-${Date.now()} Championship`, 'Test Venue')

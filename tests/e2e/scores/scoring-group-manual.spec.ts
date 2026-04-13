@@ -44,8 +44,7 @@ test.describe('Scoring Group — Manual UI Setup', () => {
     adminContext = await browser.newContext({
       storageState: path.join(authDir, 'admin.json')
     })
-    await cleanupOrphanedTestOutings(adminContext)
-    await cleanupOrphanedTestCourses(adminContext)
+    // Orphan cleanup removed — handled by global-teardown.ts after all tests
   })
 
   test.afterAll(async () => {

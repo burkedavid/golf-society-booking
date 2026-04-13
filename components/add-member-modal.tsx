@@ -20,9 +20,10 @@ import { useMobileDialog } from '@/hooks/use-mobile-dialog'
 
 interface AddMemberModalProps {
   onMemberAdded?: () => void
+  'data-testid'?: string
 }
 
-export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
+export function AddMemberModal({ onMemberAdded, 'data-testid': dataTestId }: AddMemberModalProps) {
   const [isOpen, setIsOpen] = useMobileDialog()
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
@@ -147,7 +148,7 @@ export function AddMemberModal({ onMemberAdded }: AddMemberModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
-        <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white h-9 text-xs sm:text-sm">
+        <Button data-testid={dataTestId} size="sm" className="bg-blue-600 hover:bg-blue-700 text-white h-9 text-xs sm:text-sm">
           <UserPlus className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-1.5" />
           Add
           <span className="hidden sm:inline ml-1">Member</span>

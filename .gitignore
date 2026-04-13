@@ -16,6 +16,7 @@ dist/
 
 # Local documentation 
 README.local.md
+TECHNICAL_REVIEW.html
 
 # Docs (internal notes, audits, plans)
 docs/
