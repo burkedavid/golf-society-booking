@@ -95,7 +95,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
         },
         body: JSON.stringify({
           memberHandicap: parseFloat(memberHandicap) || 0,
-          guests: guestData.map((g: any) => ({ ...g, handicap: parseFloat(g.handicap) || 28 })),
+          guests: guestData.map((g: any) => ({ name: g.name, handicap: parseFloat(g.handicap) || 28 })),
           memberMeals: {
             starter: memberStarter,
             mainCourse: memberMainCourse,
@@ -114,7 +114,7 @@ export function BookingEditModal({ booking, outing }: BookingEditModalProps) {
         router.refresh()
       } else {
         const error = await response.json()
-        alert(`Update failed: ${error.message}`)
+        alert(`Update failed: ${error.error || 'Unknown error'}`)
       }
     } catch (error) {
       console.error('Error updating booking:', error)

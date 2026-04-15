@@ -12,8 +12,8 @@ const updateBookingSchema = z.object({
   })),
   memberMeals: z.object({
     starter: z.string().optional(),
-    mainCourse: z.string(),
-    dessert: z.string(),
+    mainCourse: z.string().optional(),
+    dessert: z.string().optional(),
     specialRequests: z.string().optional()
   }),
   guestMeals: z.array(z.object({
@@ -60,6 +60,15 @@ export async function PUT(
 
     if (validatedData.memberHandicap !== undefined) {
       updateData.memberHandicap = validatedData.memberHandicap
+
+      // Also update the member's profile handicap — admin editing a booking handicap
+      // is an authoritative update (e.g. member reported new official handicap)
+      if (validatedData.memberHandicap !== null && validatedData.memberHandicap !== existingBooking.memberHandicap) {
+        await prisma.user.update({
+          where: { id: existingBooking.userId },
+          data: { handicap: validatedData.memberHandicap }
+        })
+      }
     }
     if (validatedData.guests !== undefined) {
       updateData.guests = JSON.stringify(validatedData.guests)
