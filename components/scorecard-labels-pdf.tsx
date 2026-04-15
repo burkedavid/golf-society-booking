@@ -147,7 +147,7 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
         doc.setFont('helvetica', 'normal')
         doc.setTextColor(darkText[0], darkText[1], darkText[2])
         if (courseSetup) {
-          const courseHcp = calculateCourseHandicap(player.handicap, courseSetup.slopeRating)
+          const courseHcp = calculateCourseHandicap(player.handicap, courseSetup.slopeRating, courseSetup.courseRating, courseSetup.par)
           doc.text(`Course HCP: ${courseHcp}`, x + pad, hcpLineY)
         } else {
           doc.text(`HCP: ${player.handicap.toFixed(1)}`, x + pad, hcpLineY)

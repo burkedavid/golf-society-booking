@@ -896,7 +896,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                   const cutAdjusted = booking.user.handicap - booking.user.handicapCut
                                   const cs = outing.courseSetup
                                   const courseHcap = cs
-                                    ? calculateCourseHandicap(cutAdjusted, cs.slopeRating)
+                                    ? calculateCourseHandicap(cutAdjusted, cs.slopeRating, cs.courseRating, cs.par)
                                     : null
                                   const playingHcap = cs
                                     ? calculatePlayingHandicap(cutAdjusted, cs.courseRating, cs.slopeRating, cs.par)
@@ -1172,7 +1172,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                               {outing.courseSetup && (
                                                 <>
                                                   <span className="bg-green-100 text-green-700 px-1.5 py-0.5 rounded border border-green-200 font-medium text-xs">
-                                                    CH: {calculateCourseHandicap(guest.handicap, outing.courseSetup.slopeRating)}
+                                                    CH: {calculateCourseHandicap(guest.handicap, outing.courseSetup.slopeRating, outing.courseSetup.courseRating, outing.courseSetup.par)}
                                                   </span>
                                                   <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-medium text-xs">
                                                     PH: {calculatePlayingHandicap(guest.handicap, outing.courseSetup.courseRating, outing.courseSetup.slopeRating, outing.courseSetup.par)}

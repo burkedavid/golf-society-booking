@@ -532,7 +532,9 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                     <span className="text-sm font-semibold text-green-700 mt-0.5 block">
                       {calculateCourseHandicap(
                         (session.user as any).handicap - ((session.user as any).handicapCut || 0),
-                        booking.outing.courseSetup.tee.slopeRating
+                        booking.outing.courseSetup.tee.slopeRating,
+                        booking.outing.courseSetup.tee.courseRating,
+                        booking.outing.courseSetup.tee.par
                       )}
                     </span>
                   </div>

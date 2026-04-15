@@ -385,7 +385,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                             </p>
                             <div className="flex items-center gap-3 text-xs">
                               <span className="text-gray-500">HI <span className="font-semibold text-gray-700">{(session.user.handicap - session.user.handicapCut).toFixed(1)}</span></span>
-                              <span className="text-gray-500">CH <span className="font-semibold text-green-700">{calculateCourseHandicap(session.user.handicap - session.user.handicapCut, booking.outing.courseSetup.tee.slopeRating)}</span></span>
+                              <span className="text-gray-500">CH <span className="font-semibold text-green-700">{calculateCourseHandicap(session.user.handicap - session.user.handicapCut, booking.outing.courseSetup.tee.slopeRating, booking.outing.courseSetup.tee.courseRating, booking.outing.courseSetup.tee.par)}</span></span>
                               <span className="text-gray-500">PH <span className="font-bold text-blue-700 text-sm">{calculatePlayingHandicap(session.user.handicap - session.user.handicapCut, booking.outing.courseSetup.tee.courseRating, booking.outing.courseSetup.tee.slopeRating, booking.outing.courseSetup.tee.par)}</span></span>
                             </div>
                           </div>
@@ -477,7 +477,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                                         <span>HI: {guest.handicap}</span>
                                         {booking.outing.courseSetup && (
                                           <>
-                                            <span className="text-green-700">CH: {calculateCourseHandicap(guest.handicap, booking.outing.courseSetup.tee.slopeRating)}</span>
+                                            <span className="text-green-700">CH: {calculateCourseHandicap(guest.handicap, booking.outing.courseSetup.tee.slopeRating, booking.outing.courseSetup.tee.courseRating, booking.outing.courseSetup.tee.par)}</span>
                                             <span className="text-blue-700 font-semibold">PH: {calculatePlayingHandicap(guest.handicap, booking.outing.courseSetup.tee.courseRating, booking.outing.courseSetup.tee.slopeRating, booking.outing.courseSetup.tee.par)}</span>
                                           </>
                                         )}
