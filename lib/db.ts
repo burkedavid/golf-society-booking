@@ -12,6 +12,34 @@ export const prisma =
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma
 
+/**
+ * Retry a database operation up to `maxRetries` times with delay between attempts.
+ * Handles transient Neon connection failures (cold starts, pooler blips).
+ */
+export async function withRetry<T>(
+  fn: () => Promise<T>,
+  maxRetries = 2,
+  delayMs = 1000
+): Promise<T> {
+  let lastError: unknown
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn()
+    } catch (error: unknown) {
+      lastError = error
+      const isConnectionError =
+        error instanceof Error &&
+        (error.message.includes("Can't reach database server") ||
+         error.message.includes('Connection refused') ||
+         error.message.includes('Connection timed out') ||
+         error.name === 'PrismaClientInitializationError')
+      if (!isConnectionError || attempt === maxRetries) throw error
+      await new Promise(r => setTimeout(r, delayMs * (attempt + 1)))
+    }
+  }
+  throw lastError
+}
+
 // Upsert hole scores in parallel — avoids delete+recreate pattern
 // which causes lock contention and brief windows of missing data
 export async function upsertHoleScores(

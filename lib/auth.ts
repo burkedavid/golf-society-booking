@@ -1,7 +1,7 @@
 import { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import bcrypt from 'bcryptjs'
-import { prisma } from './db'
+import { prisma, withRetry } from './db'
 import { getEffectiveCut } from './handicap-cuts'
 import { logLoginEvent, updateUserLoginStats, extractIpAddress } from './login-tracking'
 import { checkRateLimit } from './rate-limit'
@@ -76,11 +76,11 @@ export const authOptions: NextAuthOptions = {
 
         const normalizedEmail = credentials.email.toLowerCase()
 
-        const user = await prisma.user.findUnique({
+        const user = await withRetry(() => prisma.user.findUnique({
           where: {
             email: normalizedEmail
           }
-        })
+        }))
 
         if (!user) {
           // Log failed login - use generic message to hide whether email exists
@@ -137,7 +137,9 @@ export const authOptions: NextAuthOptions = {
         }
 
         // Calculate effective cut from new HandicapCut table
-        const effectiveCut = await getEffectiveCut(user.id)
+        // Wrap in withRetry — if Neon is cold, the user lookup may succeed but this fails,
+        // causing login to return null ("Invalid credentials") despite correct password
+        const effectiveCut = await withRetry(() => getEffectiveCut(user.id))
 
         return {
           id: user.id,
@@ -176,10 +178,10 @@ export const authOptions: NextAuthOptions = {
         const fiveMinutes = 5 * 60 * 1000
         if (Date.now() - lastRefresh > fiveMinutes) {
           try {
-            const freshUser = await prisma.user.findUnique({
+            const freshUser = await withRetry(() => prisma.user.findUnique({
               where: { id: token.sub },
               select: { handicap: true, phone: true, email: true, profileImageUrl: true, homeGolfClub: true }
-            })
+            }))
             if (freshUser) {
               token.handicap = freshUser.handicap
               token.handicapCut = await getEffectiveCut(token.sub)

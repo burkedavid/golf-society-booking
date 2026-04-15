@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth'
 import Link from 'next/link'
 import Image from 'next/image'
 import { authOptions } from '@/lib/auth'
-import { prisma } from '@/lib/db'
+import { prisma, withRetry } from '@/lib/db'
 import { getEffectiveCut } from '@/lib/handicap-cuts'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -35,8 +35,8 @@ export default async function Dashboard() {
     redirect('/auth/signin')
   }
 
-  // Run queries in parallel — include fresh handicap cut from DB (not session cache)
-  const [allOutings, allUserBookings, freshHandicapCut] = await Promise.all([
+  // Run queries in parallel with retry for transient Neon connection failures
+  const [allOutings, allUserBookings, freshHandicapCut] = await withRetry(() => Promise.all([
     prisma.outing.findMany({
       select: {
         id: true,
@@ -85,7 +85,7 @@ export default async function Dashboard() {
       }
     }),
     getEffectiveCut(session.user.id)
-  ])
+  ]))
 
   // Enrich user bookings with attendee names for "Who's Going"
   const outingIds = Array.from(new Set(allUserBookings.map(b => b.outingId)))
