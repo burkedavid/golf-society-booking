@@ -4,6 +4,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
+import { getEffectiveCut } from '@/lib/handicap-cuts'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
@@ -34,8 +35,8 @@ export default async function Dashboard() {
     redirect('/auth/signin')
   }
 
-  // Run both queries in parallel to save a full DB round-trip
-  const [allOutings, allUserBookings] = await Promise.all([
+  // Run queries in parallel — include fresh handicap cut from DB (not session cache)
+  const [allOutings, allUserBookings, freshHandicapCut] = await Promise.all([
     prisma.outing.findMany({
       select: {
         id: true,
@@ -82,7 +83,8 @@ export default async function Dashboard() {
       orderBy: {
         createdAt: 'desc'
       }
-    })
+    }),
+    getEffectiveCut(session.user.id)
   ])
 
   // Enrich user bookings with attendee names for "Who's Going"
@@ -346,28 +348,28 @@ export default async function Dashboard() {
 
           {/* Handicap - Yellow/Gold (achievement/trophy) - Shows cut if applicable */}
           <Card className={`shadow-lg hover:shadow-xl transition-all duration-300 ${
-            session.user.handicapCut > 0
+            freshHandicapCut > 0
               ? 'bg-gradient-to-br from-amber-50 to-yellow-100 border-amber-300 ring-2 ring-amber-200'
               : 'bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-200'
           }`}>
             <CardContent className="p-1.5 sm:p-3 lg:p-6">
               <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
                 <div className={`p-1 sm:p-2 lg:p-3 rounded-full ${
-                  session.user.handicapCut > 0 ? 'bg-amber-500' : 'bg-yellow-600'
+                  freshHandicapCut > 0 ? 'bg-amber-500' : 'bg-yellow-600'
                 }`}>
                   <Trophy className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
                 </div>
                 <div>
                   <p className={`text-[10px] sm:text-xs font-medium leading-tight ${
-                    session.user.handicapCut > 0 ? 'text-amber-700' : 'text-yellow-700'
+                    freshHandicapCut > 0 ? 'text-amber-700' : 'text-yellow-700'
                   }`}>Handicap</p>
                   <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900 flex items-center justify-center gap-0.5">
-                    {session.user.handicapCut > 0
-                      ? (session.user.handicap - session.user.handicapCut).toFixed(1)
+                    {freshHandicapCut > 0
+                      ? (session.user.handicap - freshHandicapCut).toFixed(1)
                       : session.user.handicap
                     }
-                    {session.user.handicapCut > 0 && (
-                      <span className="text-[10px] sm:text-xs text-amber-600 font-semibold">↓{session.user.handicapCut}<span className="hidden sm:inline"> cut</span></span>
+                    {freshHandicapCut > 0 && (
+                      <span className="text-[10px] sm:text-xs text-amber-600 font-semibold">↓{freshHandicapCut}<span className="hidden sm:inline"> cut</span></span>
                     )}
                   </p>
                 </div>
@@ -382,7 +384,7 @@ export default async function Dashboard() {
             upcomingOutings={JSON.parse(JSON.stringify(upcomingOutings))}
             userBookings={JSON.parse(JSON.stringify(userBookings))}
             pastUserBookings={JSON.parse(JSON.stringify(pastUserBookings))}
-            session={{ user: { handicap: session.user.handicap, handicapCut: session.user.handicapCut } }}
+            session={{ user: { handicap: session.user.handicap, handicapCut: freshHandicapCut } }}
             liveLeaderboardOutingId={liveLeaderboardOuting?.id}
             currentUserId={session.user.id}
           />

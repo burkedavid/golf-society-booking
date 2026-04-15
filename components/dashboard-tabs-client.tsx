@@ -375,8 +375,8 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                       )}
                     </div>
 
-                    {/* Golf Info - compact single line */}
-                    {booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap != null && (
+                    {/* Golf Info - compact single line — show if member has a handicap (from profile, not just booking) */}
+                    {booking.outing.eventType !== 'christmas_dinner' && session.user.handicap != null && (
                       booking.outing.courseSetup ? (
                         <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
                           <div className="flex items-center justify-between">
@@ -412,7 +412,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
 
                     {/* Booking Details — only show if there's content */}
                     {(() => {
-                      const showHandicap = booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap != null && !booking.outing.courseSetup
+                      const showHandicap = booking.outing.eventType !== 'christmas_dinner' && session.user.handicap != null && !booking.outing.courseSetup
                       const hasMeals = memberMeals.starter || memberMeals.mainCourse || memberMeals.dessert
                       const hasGuests = guests.length > 0
                       if (!showHandicap && !hasMeals && !hasGuests) return null

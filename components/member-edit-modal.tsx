@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -40,6 +41,7 @@ interface MemberEditModalProps {
 }
 
 export function MemberEditModal({ member, onCutChange, onMemberUpdate }: MemberEditModalProps) {
+  const router = useRouter()
   const [isOpen, setIsOpen] = useMobileDialog()
   const [activeTab, setActiveTab] = useState<'details' | 'cuts'>('details')
   const [loading, setLoading] = useState(false)
@@ -183,6 +185,7 @@ export function MemberEditModal({ member, onCutChange, onMemberUpdate }: MemberE
       if (response.ok) {
         setNewCutReason('')
         fetchCuts()
+        router.refresh() // Revalidate server components (dashboard, profile)
       }
     } catch (error) {
       console.error('Error adding cut:', error)
@@ -199,6 +202,7 @@ export function MemberEditModal({ member, onCutChange, onMemberUpdate }: MemberE
 
       if (response.ok) {
         fetchCuts()
+        router.refresh() // Revalidate server components (dashboard, profile)
       }
     } catch (error) {
       console.error('Error cancelling cut:', error)

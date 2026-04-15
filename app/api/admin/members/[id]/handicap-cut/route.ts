@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
+import { revalidatePath } from 'next/cache'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { applyCut, getEffectiveCut, hasCutForOuting } from '@/lib/handicap-cuts'
@@ -82,6 +83,11 @@ export async function POST(
     const newCut = await getEffectiveCut(userId)
 
     console.log(`Handicap cut applied: ${member.name} - ${previousCut} -> ${newCut} (${reason})`)
+
+    // Revalidate pages that display handicap data
+    revalidatePath('/dashboard')
+    revalidatePath('/profile')
+    revalidatePath('/admin/cuts')
 
     return NextResponse.json({
       success: true,

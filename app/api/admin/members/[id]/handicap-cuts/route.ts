@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
+import { revalidatePath } from 'next/cache'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { getAllCuts, getActiveCuts, getEffectiveCut, applyCut, updateCut, removeCut, getDaysUntilExpiry, isCutExpired } from '@/lib/handicap-cuts'
@@ -143,6 +144,11 @@ export async function POST(
       ...(parsedExpiresAt ? { expiresAt: parsedExpiresAt } : {}),
     })
 
+    // Revalidate pages that display handicap data
+    revalidatePath('/dashboard')
+    revalidatePath('/profile')
+    revalidatePath('/admin/cuts')
+
     return NextResponse.json({
       success: true,
       cut: {
@@ -193,6 +199,11 @@ export async function DELETE(
 
     // Delete the cut
     await removeCut(cutId)
+
+    // Revalidate pages that display handicap data
+    revalidatePath('/dashboard')
+    revalidatePath('/profile')
+    revalidatePath('/admin/cuts')
 
     return NextResponse.json({
       success: true,
@@ -260,6 +271,11 @@ export async function PUT(
       ...(reason !== undefined ? { reason: reason.trim() } : {}),
       ...(parsedExpiresAt ? { expiresAt: parsedExpiresAt } : {}),
     })
+
+    // Revalidate pages that display handicap data
+    revalidatePath('/dashboard')
+    revalidatePath('/profile')
+    revalidatePath('/admin/cuts')
 
     return NextResponse.json({
       success: true,

@@ -130,6 +130,9 @@ docs/security-review-prompt.md
 tests/load/load-test-config.json
 tests/load/results.json
 
+# Test defect tracking (local only)
+tests/e2e/DEFECTS.md
+
 # PWA service worker (generated at build time)
 public/sw.js
 public/sw.js.map

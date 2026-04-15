@@ -158,13 +158,41 @@ export async function PUT(
       }
     })
 
-    return NextResponse.json({ 
+    // If prices changed, recalculate totalCost for all bookings without a costOverride
+    const newMemberPrice = updatedOuting.memberPrice
+    const newGuestPrice = updatedOuting.guestPrice
+    const oldMemberPrice = existingOuting.memberPrice
+    const oldGuestPrice = existingOuting.guestPrice
+
+    if (newMemberPrice !== null && (newMemberPrice !== oldMemberPrice || newGuestPrice !== oldGuestPrice)) {
+      const bookings = await prisma.booking.findMany({
+        where: { outingId: id, costOverride: null },
+        select: { id: true, guests: true }
+      })
+
+      for (const booking of bookings) {
+        const guests = JSON.parse((booking.guests as string) || '[]')
+        const guestCount = Array.isArray(guests) ? guests.length : 0
+        const newTotal = newMemberPrice + (guestCount * (newGuestPrice || 0))
+
+        await prisma.booking.update({
+          where: { id: booking.id },
+          data: { totalCost: newTotal }
+        })
+      }
+
+      if (bookings.length > 0) {
+        console.log(`Recalculated ${bookings.length} booking(s) for outing ${id}: member £${newMemberPrice}, guest £${newGuestPrice}`)
+      }
+    }
+
+    return NextResponse.json({
       message: 'Outing updated successfully',
       outing: updatedOuting
     })
   } catch (error) {
     console.error('Error updating outing:', error)
-    
+
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }

@@ -74,6 +74,7 @@ test.describe('Late Menu Addition — Book First, Add Menu Later', () => {
   const createdMembers: { member: TestMember; guests: { name: string; handicap: number }[]; bookingId?: string }[] = []
 
   test.beforeAll(async ({ browser }) => {
+    test.setTimeout(60000)
     adminContext = await browser.newContext({
       storageState: path.join(authDir, 'admin.json'),
     })

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import { useMobileDialog } from '@/hooks/use-mobile-dialog'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -47,6 +48,7 @@ interface Outing {
 type FilterStatus = 'all' | 'active' | 'expired' | 'expiring'
 
 export function AdminCutsClient() {
+  const router = useRouter()
   const [cuts, setCuts] = useState<Cut[]>([])
   const [stats, setStats] = useState<Stats>({ total: 0, active: 0, expired: 0, expiringSoon: 0 })
   const [loading, setLoading] = useState(true)
@@ -181,6 +183,7 @@ export function AdminCutsClient() {
       if (res.ok) {
         setShowAddModal(false)
         fetchCuts()
+        router.refresh() // Revalidate server components (dashboard, profile)
       } else {
         const data = await res.json()
         alert(data.error || 'Failed to add cut')
@@ -201,6 +204,7 @@ export function AdminCutsClient() {
       })
       if (res.ok) {
         fetchCuts()
+        router.refresh() // Revalidate server components (dashboard, profile)
       } else {
         alert('Failed to remove cut')
       }
@@ -237,6 +241,7 @@ export function AdminCutsClient() {
         setShowEditModal(false)
         setEditingCut(null)
         fetchCuts()
+        router.refresh() // Revalidate server components (dashboard, profile)
       } else {
         const data = await res.json()
         alert(data.error || 'Failed to update cut')
