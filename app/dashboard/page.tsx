@@ -36,7 +36,7 @@ export default async function Dashboard() {
   }
 
   // Run queries in parallel with retry for transient Neon connection failures
-  const [allOutings, allUserBookings, freshHandicapCut] = await withRetry(() => Promise.all([
+  const [allOutings, allUserBookings, freshHandicapCut, freshHandicap] = await withRetry(() => Promise.all([
     prisma.outing.findMany({
       select: {
         id: true,
@@ -84,7 +84,8 @@ export default async function Dashboard() {
         createdAt: 'desc'
       }
     }),
-    getEffectiveCut(session.user.id)
+    getEffectiveCut(session.user.id),
+    prisma.user.findUnique({ where: { id: session.user.id }, select: { handicap: true } }).then(u => u?.handicap ?? session.user.handicap)
   ]))
 
   // Enrich user bookings with attendee names for "Who's Going"
@@ -238,7 +239,7 @@ export default async function Dashboard() {
               <div className="hidden sm:block text-right text-xs text-green-100 bg-green-900/30 rounded-lg p-2 backdrop-blur-sm">
                 <div className="flex items-center">
                   <Star className="w-3 h-3 mr-1 text-yellow-400" />
-                  <span>Member #{session.user.memberNumber} • HC: {session.user.handicap}</span>
+                  <span>Member #{session.user.memberNumber} • HC: {freshHandicap}</span>
                 </div>
               </div>
               {session.user.role === 'admin' && (
@@ -365,8 +366,8 @@ export default async function Dashboard() {
                   }`}>Handicap</p>
                   <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900 flex items-center justify-center gap-0.5">
                     {freshHandicapCut > 0
-                      ? (session.user.handicap - freshHandicapCut).toFixed(1)
-                      : session.user.handicap
+                      ? (freshHandicap - freshHandicapCut).toFixed(1)
+                      : freshHandicap
                     }
                     {freshHandicapCut > 0 && (
                       <span className="text-[10px] sm:text-xs text-amber-600 font-semibold">↓{freshHandicapCut}<span className="hidden sm:inline"> cut</span></span>
@@ -384,7 +385,7 @@ export default async function Dashboard() {
             upcomingOutings={JSON.parse(JSON.stringify(upcomingOutings))}
             userBookings={JSON.parse(JSON.stringify(userBookings))}
             pastUserBookings={JSON.parse(JSON.stringify(pastUserBookings))}
-            session={{ user: { handicap: session.user.handicap, handicapCut: freshHandicapCut } }}
+            session={{ user: { handicap: freshHandicap, handicapCut: freshHandicapCut } }}
             liveLeaderboardOutingId={liveLeaderboardOuting?.id}
             currentUserId={session.user.id}
           />
