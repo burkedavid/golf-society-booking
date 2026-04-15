@@ -15,7 +15,7 @@ import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils,
 import Link from 'next/link'
 import { useToast } from '@/components/ui/use-toast'
 import { formatDateUK } from '@/lib/utils'
-import { calculatePlayingHandicap, calculateCourseHandicap } from '@/lib/stableford'
+import { calculatePlayingHandicap } from '@/lib/stableford'
 
 interface Booking {
   id: string
@@ -527,20 +527,9 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                       )}
                     </div>
                   </div>
-                  <div className="text-center">
-                    <span className="text-[10px] text-gray-500 font-medium block">CH</span>
-                    <span className="text-sm font-semibold text-green-700 mt-0.5 block">
-                      {calculateCourseHandicap(
-                        (session.user as any).handicap - ((session.user as any).handicapCut || 0),
-                        booking.outing.courseSetup.tee.slopeRating,
-                        booking.outing.courseSetup.tee.courseRating,
-                        booking.outing.courseSetup.tee.par
-                      )}
-                    </span>
-                  </div>
                 </div>
                 <div className="text-center">
-                  <span className="text-[10px] text-gray-500 font-medium block">PH</span>
+                  <span className="text-[10px] text-gray-500 font-medium block">Playing Handicap</span>
                   <span className="text-3xl sm:text-4xl font-bold text-blue-700 block leading-tight">
                     {calculatePlayingHandicap(
                       (session.user as any).handicap - ((session.user as any).handicapCut || 0),

@@ -17,7 +17,7 @@ import { FourBallsTab } from '@/components/four-balls-tab'
 import { Home, Users, UsersRound, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail, FileText, FileSpreadsheet } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK, formatDateShort } from '@/lib/utils'
-import { calculatePlayingHandicap, calculateCourseHandicap } from '@/lib/stableford'
+import { calculatePlayingHandicap } from '@/lib/stableford'
 import { useRouter } from 'next/navigation'
 
 // Lazy load heavy PDF/Excel libraries (~250KB combined) - only loaded when needed
@@ -895,9 +895,6 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                 {(() => {
                                   const cutAdjusted = booking.user.handicap - booking.user.handicapCut
                                   const cs = outing.courseSetup
-                                  const courseHcap = cs
-                                    ? calculateCourseHandicap(cutAdjusted, cs.slopeRating, cs.courseRating, cs.par)
-                                    : null
                                   const playingHcap = cs
                                     ? calculatePlayingHandicap(cutAdjusted, cs.courseRating, cs.slopeRating, cs.par)
                                     : null
@@ -916,20 +913,15 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                           HI: {booking.user.handicap}
                                         </span>
                                       )}
-                                      {courseHcap !== null ? (
-                                        <span className="bg-green-100 text-green-700 px-1.5 py-0.5 rounded border border-green-200 font-medium">
-                                          CH: {courseHcap}
+                                      {playingHcap !== null ? (
+                                        <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-bold">
+                                          PH: {playingHcap}
                                         </span>
                                       ) : outing.eventType === 'golf_outing' ? (
                                         <span className="bg-gray-50 text-gray-400 px-1.5 py-0.5 rounded border border-gray-200 italic">
-                                          CH/PH: awaiting course
+                                          PH: awaiting course
                                         </span>
                                       ) : null}
-                                      {playingHcap !== null && (
-                                        <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-medium">
-                                          PH: {playingHcap}
-                                        </span>
-                                      )}
                                     </>
                                   )
                                 })()}
@@ -1170,14 +1162,9 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                             <span className="flex items-center gap-1.5 flex-wrap">
                                               <span className="text-gray-500">HI: {guest.handicap}</span>
                                               {outing.courseSetup && (
-                                                <>
-                                                  <span className="bg-green-100 text-green-700 px-1.5 py-0.5 rounded border border-green-200 font-medium text-xs">
-                                                    CH: {calculateCourseHandicap(guest.handicap, outing.courseSetup.slopeRating, outing.courseSetup.courseRating, outing.courseSetup.par)}
-                                                  </span>
-                                                  <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-medium text-xs">
-                                                    PH: {calculatePlayingHandicap(guest.handicap, outing.courseSetup.courseRating, outing.courseSetup.slopeRating, outing.courseSetup.par)}
-                                                  </span>
-                                                </>
+                                                <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-bold text-xs">
+                                                  PH: {calculatePlayingHandicap(guest.handicap, outing.courseSetup.courseRating, outing.courseSetup.slopeRating, outing.courseSetup.par)}
+                                                </span>
                                               )}
                                             </span>
                                           )}

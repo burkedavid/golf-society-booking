@@ -409,6 +409,118 @@ export function AdminHelpClient() {
       )
     },
     {
+      id: 'handicap-explained',
+      title: 'HI, CH & PH Explained',
+      icon: <Trophy className="w-5 h-5" />,
+      description: 'How Handicap Index, Course Handicap and Playing Handicap work under WHS',
+      content: (
+        <div className="space-y-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <h4 className="font-semibold text-blue-800 mb-2">Three Layers of Handicap (WHS 2024)</h4>
+            <p className="text-sm text-blue-700">
+              Since the World Handicap System came in (with updates from April 2024), there are three layers
+              to understand. Each booking card in the app shows all three so members always know where they stand.
+            </p>
+          </div>
+
+          <div className="grid gap-3 mt-4">
+            <div className="flex items-start gap-3 p-4 bg-gray-50 rounded-lg border border-gray-200">
+              <div className="w-10 h-10 bg-gray-600 rounded-full flex items-center justify-center flex-shrink-0">
+                <span className="text-white font-bold text-sm">HI</span>
+              </div>
+              <div>
+                <strong className="text-gray-800">Handicap Index</strong>
+                <p className="text-sm text-gray-600 mt-1">
+                  Your &ldquo;portable&rdquo; number that travels with you to any course.
+                  This is the official handicap from Golf Ireland (or your national body).
+                  It doesn&apos;t change based on which course you play.
+                </p>
+                <p className="text-xs text-gray-500 mt-1">Example: HI 16.1</p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center">
+              <ChevronDown className="w-5 h-5 text-gray-400" />
+            </div>
+
+            <div className="flex items-start gap-3 p-4 bg-green-50 rounded-lg border border-green-200">
+              <div className="w-10 h-10 bg-green-600 rounded-full flex items-center justify-center flex-shrink-0">
+                <span className="text-white font-bold text-sm">CH</span>
+              </div>
+              <div>
+                <strong className="text-green-800">Course Handicap</strong>
+                <p className="text-sm text-green-700 mt-1">
+                  Adjusts your index for the <strong>specific course and tees</strong> you&apos;re playing.
+                  A harder course (higher slope) gives you more strokes. An easier course gives fewer.
+                </p>
+                <p className="text-xs text-green-600 mt-1">
+                  Formula: HI &times; (Slope &divide; 113) + (Course Rating &minus; Par)
+                </p>
+                <p className="text-xs text-green-600">
+                  Example: 16.1 &times; (113 &divide; 113) + (69.3 &minus; 72) = 13
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-center">
+              <ChevronDown className="w-5 h-5 text-gray-400" />
+            </div>
+
+            <div className="flex items-start gap-3 p-4 bg-blue-50 rounded-lg border border-blue-200">
+              <div className="w-10 h-10 bg-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
+                <span className="text-white font-bold text-sm">PH</span>
+              </div>
+              <div>
+                <strong className="text-blue-800">Playing Handicap</strong>
+                <p className="text-sm text-blue-700 mt-1">
+                  What you <strong>actually play off</strong> in a competition, after applying the handicap allowance.
+                  Different formats use different allowances:
+                </p>
+                <ul className="mt-2 space-y-1 text-sm text-blue-700">
+                  <li>&bull; <strong>Singles Stableford/Strokeplay</strong>: 95% of CH (default)</li>
+                  <li>&bull; <strong>Singles Match Play</strong>: 100% of CH</li>
+                  <li>&bull; <strong>Four-Ball Stableford</strong>: 85% of CH</li>
+                  <li>&bull; <strong>Four-Ball Match Play</strong>: 90% of CH</li>
+                </ul>
+                <p className="text-xs text-blue-600 mt-2">
+                  Example (95% Singles Stableford): CH 13 &times; 0.95 = 12.35 &rarr; PH <strong>12</strong>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-emerald-50 border border-emerald-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-emerald-800 mb-2">What Our App Shows</h4>
+            <p className="text-sm text-emerald-700">
+              On each booking card, members see all three values: <strong>HI</strong> (their index),{' '}
+              <strong>CH</strong> (adjusted for the course), and <strong>PH</strong> (what they play off).
+              For society outings we use <strong>100% allowance</strong> (social golf), so CH and PH will
+              be the same number. In formal club competitions with a 95% allowance, PH would be slightly lower.
+            </p>
+          </div>
+
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-amber-800 mb-2">April 2024 Change</h4>
+            <p className="text-sm text-amber-700">
+              Before April 2024, Course Handicap was just HI &times; (Slope &divide; 113) &mdash; without
+              the (Course Rating &minus; Par) adjustment. The 2024 update added this so that 36 Stableford
+              points always represents playing to handicap, regardless of which tees you play from. This
+              means mixed-tee competitions no longer need manual adjustments.
+            </p>
+          </div>
+
+          <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-gray-800 mb-2">Golf Ireland Flexibility (from April 2025)</h4>
+            <p className="text-sm text-gray-600">
+              Golf Ireland now allows clubs to adjust the singles allowance between 85% and 100%
+              (default remains 95%). Four-ball allowances can be set between 75% and 90%.
+              Each club&apos;s competition committee decides their policy.
+            </p>
+          </div>
+        </div>
+      )
+    },
+    {
       id: 'handicap-cuts',
       title: "Winner's Handicap Cuts",
       icon: <TrendingDown className="w-5 h-5" />,
