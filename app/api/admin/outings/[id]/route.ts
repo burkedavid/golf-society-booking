@@ -165,9 +165,10 @@ export async function PUT(
     const oldGuestPrice = existingOuting.guestPrice
 
     if (newMemberPrice !== null && (newMemberPrice !== oldMemberPrice || newGuestPrice !== oldGuestPrice)) {
+      // Recalculate ALL bookings — including those with costOverride
       const bookings = await prisma.booking.findMany({
-        where: { outingId: id, costOverride: null },
-        select: { id: true, guests: true }
+        where: { outingId: id },
+        select: { id: true, guests: true, costOverride: true }
       })
 
       for (const booking of bookings) {
@@ -175,9 +176,16 @@ export async function PUT(
         const guestCount = Array.isArray(guests) ? guests.length : 0
         const newTotal = newMemberPrice + (guestCount * (newGuestPrice || 0))
 
+        // Update totalCost to the new price
+        // If booking had a costOverride that now matches the new price, clear it (no longer needed)
+        const clearOverride = booking.costOverride !== null && booking.costOverride === newTotal
+
         await prisma.booking.update({
           where: { id: booking.id },
-          data: { totalCost: newTotal }
+          data: {
+            totalCost: newTotal,
+            ...(clearOverride ? { costOverride: null } : {})
+          }
         })
       }
 

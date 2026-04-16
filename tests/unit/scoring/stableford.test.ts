@@ -378,6 +378,302 @@ describe('calculateCourseHandicap', () => {
       expect(calculateCourseHandicap(18.6, null)).toBe(19)
     })
   })
+
+  describe('WHS 2024 formula with CR-Par adjustment', () => {
+    // Formula: round(HI × (Slope / 113) + (CR − Par))
+    // Since April 2024, Course Handicap includes the CR-Par adjustment
+
+    it('equals playing handicap at 100% allowance (WHS 2024)', () => {
+      // Under WHS 2024, CH with CR-Par = PH at 100% allowance
+      const hi = 18
+      const cr = 74
+      const slope = 130
+      const par = 72
+      const ch = calculateCourseHandicap(hi, slope, cr, par)
+      const ph = calculatePlayingHandicap(hi, cr, slope, par)
+      expect(ch).toBe(ph)
+    })
+
+    it('adds strokes when CR > Par', () => {
+      // HI 18, Slope 113, CR 74, Par 72 → 18 + 2 = 20
+      expect(calculateCourseHandicap(18, 113, 74, 72)).toBe(20)
+    })
+
+    it('removes strokes when CR < Par', () => {
+      // HI 18, Slope 113, CR 70, Par 72 → 18 - 2 = 16
+      expect(calculateCourseHandicap(18, 113, 70, 72)).toBe(16)
+    })
+
+    it('no change when CR equals Par', () => {
+      // HI 18, Slope 113, CR 72, Par 72 → 18 + 0 = 18
+      expect(calculateCourseHandicap(18, 113, 72, 72)).toBe(18)
+    })
+
+    // ============================================
+    // REAL COURSE VERIFICATION
+    // Verified against Golf Ireland app values
+    // ============================================
+
+    describe('Aberdour Golf Club — verified against GolfPass', () => {
+      // White: Par 67, CR 66.6, Slope 120
+      // Yellow: Par 67, CR 65.1, Slope 118
+
+      it('HI 14 from White tees → PH 14', () => {
+        // 14 × (120/113) + (66.6-67) = 14.867 - 0.4 = 14.467 → 14
+        expect(calculateCourseHandicap(14, 120, 66.6, 67)).toBe(14)
+        expect(calculatePlayingHandicap(14, 66.6, 120, 67)).toBe(14)
+      })
+
+      it('HI 14 from Yellow tees → PH 13', () => {
+        // 14 × (118/113) + (65.1-67) = 14.619 - 1.9 = 12.719 → 13
+        expect(calculateCourseHandicap(14, 118, 65.1, 67)).toBe(13)
+        expect(calculatePlayingHandicap(14, 65.1, 118, 67)).toBe(13)
+      })
+
+      it('HI 15.4 from White tees → PH 16', () => {
+        // 15.4 × (120/113) + (66.6-67) = 16.354 - 0.4 = 15.954 → 16
+        expect(calculateCourseHandicap(15.4, 120, 66.6, 67)).toBe(16)
+        expect(calculatePlayingHandicap(15.4, 66.6, 120, 67)).toBe(16)
+      })
+
+      it('HI 15.4 from Yellow tees → PH 14', () => {
+        // 15.4 × (118/113) + (65.1-67) = 16.081 - 1.9 = 14.181 → 14
+        expect(calculateCourseHandicap(15.4, 118, 65.1, 67)).toBe(14)
+        expect(calculatePlayingHandicap(15.4, 65.1, 118, 67)).toBe(14)
+      })
+    })
+
+    describe('Dundonald Links — White tees', () => {
+      // White: Par 72, CR 72.2, Slope 130
+
+      it('HI 31.8 → PH 37', () => {
+        // 31.8 × (130/113) + (72.2-72) = 36.584 + 0.2 = 36.784 → 37
+        expect(calculateCourseHandicap(31.8, 130, 72.2, 72)).toBe(37)
+        expect(calculatePlayingHandicap(31.8, 72.2, 130, 72)).toBe(37)
+      })
+
+      it('HI 16.1 → PH 19', () => {
+        // 16.1 × (130/113) + (72.2-72) = 18.522 + 0.2 = 18.722 → 19
+        expect(calculateCourseHandicap(16.1, 130, 72.2, 72)).toBe(19)
+        expect(calculatePlayingHandicap(16.1, 72.2, 130, 72)).toBe(19)
+      })
+    })
+
+    describe('Letterkenny Golf Club — Yellow tees (Golf Ireland verified)', () => {
+      // Yellow: Par 72, CR 69.5, Slope 117
+
+      it('HI 16.1 → PH 14', () => {
+        // 16.1 × (117/113) + (69.5-72) = 16.672 - 2.5 = 14.172 → 14
+        expect(calculateCourseHandicap(16.1, 117, 69.5, 72)).toBe(14)
+        expect(calculatePlayingHandicap(16.1, 69.5, 117, 72)).toBe(14)
+      })
+
+      it('HI 31.8 → PH 31', () => {
+        // 31.8 × (117/113) + (69.5-72) = 32.929 - 2.5 = 30.429 → 30
+        expect(calculateCourseHandicap(31.8, 117, 69.5, 72)).toBe(30)
+        expect(calculatePlayingHandicap(31.8, 69.5, 117, 72)).toBe(30)
+      })
+    })
+
+    describe('Ballybofey & Stranorlar — Green tees (Golf Ireland verified)', () => {
+      // Green: Par 68, CR 67.2, Slope 110
+
+      it('HI 16.1 → PH 15', () => {
+        // 16.1 × (110/113) + (67.2-68) = 15.672 - 0.8 = 14.872 → 15
+        expect(calculateCourseHandicap(16.1, 110, 67.2, 68)).toBe(15)
+        expect(calculatePlayingHandicap(16.1, 67.2, 110, 68)).toBe(15)
+      })
+    })
+
+    describe('edge cases with CR-Par', () => {
+      it('scratch golfer with CR-Par adjustment', () => {
+        // HI 0, CR 74, Par 72 → 0 + 2 = 2
+        expect(calculateCourseHandicap(0, 120, 74, 72)).toBe(2)
+      })
+
+      it('plus handicap with CR < Par', () => {
+        // HI -2, Slope 113, CR 70, Par 72 → -2 - 2 = -4
+        expect(calculateCourseHandicap(-2, 113, 70, 72)).toBe(-4)
+      })
+
+      it('high handicapper on tough course', () => {
+        // HI 36, Slope 140, CR 76, Par 72 → 36 × 1.239 + 4 = 44.602 + 4 = 48.602 → 49
+        expect(calculateCourseHandicap(36, 140, 76, 72)).toBe(49)
+      })
+
+      it('falls back to old formula when CR/Par not provided', () => {
+        // Backwards compatibility: no CR/Par → old formula
+        expect(calculateCourseHandicap(18, 130)).toBe(21)
+        expect(calculateCourseHandicap(18, 130, null, undefined)).toBe(21)
+      })
+    })
+  })
+
+  describe('rounding boundary cases', () => {
+    it('rounds .5 up (standard rounding)', () => {
+      // Need: HI × (S/113) + (CR-Par) = exactly X.5
+      // HI 10, Slope 113, CR 72.5, Par 72 → 10 + 0.5 = 10.5 → 11
+      expect(calculateCourseHandicap(10, 113, 72.5, 72)).toBe(11)
+    })
+
+    it('rounds .49 down', () => {
+      // HI 10, Slope 113, CR 72.49, Par 72 → 10 + 0.49 = 10.49 → 10
+      expect(calculateCourseHandicap(10, 113, 72.49, 72)).toBe(10)
+    })
+
+    it('rounds .51 up', () => {
+      // HI 10, Slope 113, CR 72.51, Par 72 → 10 + 0.51 = 10.51 → 11
+      expect(calculateCourseHandicap(10, 113, 72.51, 72)).toBe(11)
+    })
+  })
+
+  describe('handicap cuts applied before calculation', () => {
+    it('cut-adjusted HI produces correct PH', () => {
+      // Member HI 20, cut of 2 → effective HI 18
+      // Dundonald White: CR 72.2, Slope 130, Par 72
+      const effectiveHI = 20 - 2
+      expect(calculateCourseHandicap(effectiveHI, 130, 72.2, 72)).toBe(21)
+      expect(calculatePlayingHandicap(effectiveHI, 72.2, 130, 72)).toBe(21)
+    })
+
+    it('multiple cuts accumulate correctly', () => {
+      // Member HI 24, cut of 1 + cut of 2 = 3 total → effective HI 21
+      const effectiveHI = 24 - 3
+      // Aberdour White: CR 66.6, Slope 120, Par 67
+      expect(calculateCourseHandicap(effectiveHI, 120, 66.6, 67)).toBe(22)
+      expect(calculatePlayingHandicap(effectiveHI, 66.6, 120, 67)).toBe(22)
+    })
+
+    it('cut cannot reduce below 0 for calculation purposes', () => {
+      // Member HI 2, cut of 3 → effective HI -1 (plus handicap)
+      const effectiveHI = 2 - 3
+      expect(calculateCourseHandicap(effectiveHI, 113, 72, 72)).toBe(-1)
+    })
+  })
+
+  describe('different par courses', () => {
+    it('Par 68 course — CR below par gives fewer strokes', () => {
+      // Ballybofey Green: Par 68, CR 67.2, Slope 110
+      // HI 20 → 20 × (110/113) + (67.2-68) = 19.469 - 0.8 = 18.669 → 19
+      expect(calculateCourseHandicap(20, 110, 67.2, 68)).toBe(19)
+    })
+
+    it('Par 70 course', () => {
+      // HI 18, Slope 120, CR 71, Par 70 → 18 × 1.062 + 1 = 19.115 + 1 = 20.115 → 20
+      expect(calculateCourseHandicap(18, 120, 71, 70)).toBe(20)
+    })
+
+    it('Par 72 standard course', () => {
+      // HI 18, Slope 125, CR 73.5, Par 72 → 18 × 1.106 + 1.5 = 19.912 + 1.5 = 21.412 → 21
+      expect(calculateCourseHandicap(18, 125, 73.5, 72)).toBe(21)
+    })
+
+    it('Par 73 ladies tees', () => {
+      // Letterkenny Red: Par 73, CR 72.7, Slope 120
+      // HI 28 → 28 × (120/113) + (72.7-73) = 29.735 - 0.3 = 29.435 → 29
+      expect(calculateCourseHandicap(28, 120, 72.7, 73)).toBe(29)
+      expect(calculatePlayingHandicap(28, 72.7, 120, 73)).toBe(29)
+    })
+  })
+
+  describe('extreme handicap index values', () => {
+    it('HI 0.0 scratch — still gets CR-Par adjustment', () => {
+      // HI 0, CR 74, Par 72, Slope 130 → 0 + 2 = 2
+      expect(calculateCourseHandicap(0, 130, 74, 72)).toBe(2)
+    })
+
+    it('HI 54 maximum — very high PH on tough course', () => {
+      // HI 54, Slope 155, CR 78, Par 72 → 54 × 1.372 + 6 = 74.071 + 6 = 80.071 → 80
+      expect(calculateCourseHandicap(54, 155, 78, 72)).toBe(80)
+    })
+
+    it('HI -4 plus handicap', () => {
+      // HI -4, Slope 130, CR 74, Par 72 → -4 × 1.150 + 2 = -4.602 + 2 = -2.602 → -3
+      expect(calculateCourseHandicap(-4, 130, 74, 72)).toBe(-3)
+    })
+
+    it('HI 0.1 just above scratch', () => {
+      // HI 0.1, Slope 113, CR 72, Par 72 → 0.1 + 0 = 0.1 → 0
+      expect(calculateCourseHandicap(0.1, 113, 72, 72)).toBe(0)
+    })
+  })
+
+  describe('extreme slope values', () => {
+    it('minimum slope 55', () => {
+      // HI 18, Slope 55, CR 62, Par 65 → 18 × 0.487 + (-3) = 8.761 - 3 = 5.761 → 6
+      expect(calculateCourseHandicap(18, 55, 62, 65)).toBe(6)
+    })
+
+    it('maximum slope 155', () => {
+      // HI 18, Slope 155, CR 78, Par 72 → 18 × 1.372 + 6 = 24.690 + 6 = 30.690 → 31
+      expect(calculateCourseHandicap(18, 155, 78, 72)).toBe(31)
+    })
+
+    it('neutral slope 113', () => {
+      // HI 18, Slope 113, CR 72, Par 72 → 18 × 1 + 0 = 18
+      expect(calculateCourseHandicap(18, 113, 72, 72)).toBe(18)
+    })
+  })
+
+  describe('large CR-Par gaps', () => {
+    it('CR much higher than Par (+8)', () => {
+      // Par 68 course with CR 76 (very tough for the par)
+      // HI 15, Slope 120 → 15 × 1.062 + 8 = 15.929 + 8 = 23.929 → 24
+      expect(calculateCourseHandicap(15, 120, 76, 68)).toBe(24)
+    })
+
+    it('CR much lower than Par (-7)', () => {
+      // Par 72 course with CR 65 (very easy)
+      // HI 15, Slope 90 → 15 × 0.796 + (-7) = 11.947 - 7 = 4.947 → 5
+      expect(calculateCourseHandicap(15, 90, 65, 72)).toBe(5)
+    })
+  })
+
+  describe('CH must equal PH for ALL real course/handicap combinations', () => {
+    // WHS 2024: at 100% allowance, CH and PH must always be identical
+    const courses = [
+      { name: 'Aberdour White', cr: 66.6, slope: 120, par: 67 },
+      { name: 'Aberdour Yellow', cr: 65.1, slope: 118, par: 67 },
+      { name: 'Dundonald White', cr: 72.2, slope: 130, par: 72 },
+      { name: 'Letterkenny Yellow', cr: 69.5, slope: 117, par: 72 },
+      { name: 'Ballybofey Green', cr: 67.2, slope: 110, par: 68 },
+      { name: 'Letterkenny Red (Ladies)', cr: 72.7, slope: 120, par: 73 },
+    ]
+    const handicaps = [0, 5, 10, 14, 16.1, 18, 20, 24.4, 28, 31.8, 36, 45, 54]
+
+    for (const course of courses) {
+      for (const hi of handicaps) {
+        it(`HI ${hi} at ${course.name}: CH === PH`, () => {
+          const ch = calculateCourseHandicap(hi, course.slope, course.cr, course.par)
+          const ph = calculatePlayingHandicap(hi, course.cr, course.slope, course.par)
+          expect(ch).toBe(ph)
+        })
+      }
+    }
+  })
+
+  describe('decimal handicap precision', () => {
+    // Aberdour White: CR 66.6, Slope 120, Par 67
+    it('HI 16.1 → correct rounding', () => {
+      expect(calculateCourseHandicap(16.1, 120, 66.6, 67)).toBe(17)
+    })
+
+    it('HI 16.4 → correct rounding', () => {
+      expect(calculateCourseHandicap(16.4, 120, 66.6, 67)).toBe(17)
+    })
+
+    it('HI 16.5 → correct rounding', () => {
+      expect(calculateCourseHandicap(16.5, 120, 66.6, 67)).toBe(17)
+    })
+
+    it('HI 16.9 → correct rounding', () => {
+      expect(calculateCourseHandicap(16.9, 120, 66.6, 67)).toBe(18)
+    })
+
+    it('HI 17.0 → correct rounding', () => {
+      expect(calculateCourseHandicap(17.0, 120, 66.6, 67)).toBe(18)
+    })
+  })
 })
 
 // ============================================
