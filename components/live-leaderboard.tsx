@@ -637,17 +637,13 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
   // ============================================================
   // FULL MODE — showpiece leaderboard
   // ============================================================
-  // Podium: all players at positions 1, 2, 3 (handles ties)
+  // Podium: all players at positions 1, 2, 3 (handles ties — tied players stay adjacent)
+  // Preserve array order so tied leaders render next to each other
   const podiumPlayers = activePlayers.filter(e => e.position <= 3)
+  // For the Finalized Champion banner — first entry at each position
   const leader = podiumPlayers.find(e => e.position === 1) || null
   const second = podiumPlayers.find(e => e.position === 2) || null
   const third = podiumPlayers.find(e => e.position === 3) || null
-  // Extra tied players at podium positions (beyond the first at each position)
-  const extraPodium = podiumPlayers.filter(e =>
-    (e.position === 1 && e !== leader) ||
-    (e.position === 2 && e !== second) ||
-    (e.position === 3 && e !== third)
-  )
   // Rest: everyone not in the podium
   const maxPodiumPosition = podiumPlayers.length > 0 ? Math.max(...podiumPlayers.map(e => e.position)) : 0
   const rest = activePlayers.filter(e => e.position > maxPodiumPosition)
@@ -784,53 +780,35 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
         </div>
       )}
 
-      {/* Leader card — members only, guests get flat list */}
-      {leader && filter !== 'guests' && (
-        <LeaderCard
-          entry={leader}
-          isCurrentUser={!!currentUserId && leader.playerId === currentUserId}
-          expanded={expandedId === leader.id}
-          onToggle={() => toggleExpand(leader.id)}
-        />
-      )}
-
-      {/* 2nd & 3rd place — members only */}
-      {filter !== 'guests' && second && (
-        <PodiumRow
-          entry={second}
-          isCurrentUser={!!currentUserId && second.playerId === currentUserId}
-          position={2}
-          previousPosition={previousPositionsRef.current.get(second.id)}
-          scoreChange={scoreChanges.get(second.id)}
-          expanded={expandedId === second.id}
-          onToggle={() => toggleExpand(second.id)}
-        />
-      )}
-      {filter !== 'guests' && third && (
-        <PodiumRow
-          entry={third}
-          isCurrentUser={!!currentUserId && third.playerId === currentUserId}
-          position={3}
-          previousPosition={previousPositionsRef.current.get(third.id)}
-          scoreChange={scoreChanges.get(third.id)}
-          expanded={expandedId === third.id}
-          onToggle={() => toggleExpand(third.id)}
-        />
-      )}
-
-      {/* Extra tied players at podium positions (shown as regular rows) */}
-      {filter !== 'guests' && extraPodium.map((entry) => (
-        <PlayerRow
-          key={entry.id}
-          entry={entry}
-          isCurrentUser={!!currentUserId && entry.playerId === currentUserId}
-          rank={entry.position}
-          previousPosition={previousPositionsRef.current.get(entry.id)}
-          scoreChange={scoreChanges.get(entry.id)}
-          expanded={expandedId === entry.id}
-          onToggle={() => toggleExpand(entry.id)}
-        />
-      ))}
+      {/* Podium rendering — iterate in sorted order so tied players stay adjacent.
+          - Tied at position 1 → all render as LeaderCard (gold)
+          - Position 2 → PodiumRow silver
+          - Position 3 → PodiumRow bronze */}
+      {filter !== 'guests' && podiumPlayers.map((entry) => {
+        if (entry.position === 1) {
+          return (
+            <LeaderCard
+              key={entry.id}
+              entry={entry}
+              isCurrentUser={!!currentUserId && entry.playerId === currentUserId}
+              expanded={expandedId === entry.id}
+              onToggle={() => toggleExpand(entry.id)}
+            />
+          )
+        }
+        return (
+          <PodiumRow
+            key={entry.id}
+            entry={entry}
+            isCurrentUser={!!currentUserId && entry.playerId === currentUserId}
+            position={entry.position as 2 | 3}
+            previousPosition={previousPositionsRef.current.get(entry.id)}
+            scoreChange={scoreChanges.get(entry.id)}
+            expanded={expandedId === entry.id}
+            onToggle={() => toggleExpand(entry.id)}
+          />
+        )
+      })}
 
       {/* Divider between podium and rest — members only */}
       {filter !== 'guests' && rest.length > 0 && (
