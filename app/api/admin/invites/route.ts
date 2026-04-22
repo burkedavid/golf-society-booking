@@ -88,7 +88,9 @@ export async function POST(request: NextRequest) {
         name: invite.name,
         status: invite.status,
         expiresAt: invite.expiresAt,
-        createdAt: invite.createdAt
+        createdAt: invite.createdAt,
+        // Return the URL so admin can share via WhatsApp/SMS if email fails (e.g. Yahoo blocks Resend)
+        inviteUrl,
       }
     }, { status: 201 })
 

@@ -3,7 +3,16 @@
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Send, RotateCcw, XCircle, Loader2, Mail, Clock, CheckCircle2, AlertCircle } from 'lucide-react'
+import { Input } from '@/components/ui/input'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Send, RotateCcw, XCircle, Loader2, Mail, Clock, CheckCircle2, AlertCircle, Copy, Check, MessageCircle, Phone, Share2 } from 'lucide-react'
 import { useToast } from '@/components/ui/use-toast'
 import { formatDistanceToNow } from 'date-fns'
 
@@ -22,6 +31,8 @@ interface Invite {
 
 export function AdminInvitesClient() {
   const [invites, setInvites] = useState<Invite[]>([])
+  const [shareState, setShareState] = useState<{ url: string; email: string } | null>(null)
+  const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(true)
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const { toast } = useToast()
@@ -44,12 +55,18 @@ export function AdminInvitesClient() {
     fetchInvites()
   }, [])
 
-  const handleResend = async (id: string) => {
+  const handleResend = async (id: string, email: string) => {
     setActionLoading(id)
     try {
       const response = await fetch(`/api/admin/invites/${id}/resend`, { method: 'POST' })
       if (response.ok) {
-        toast({ title: 'Invite resent', description: 'A new invitation email has been sent' })
+        const data = await response.json()
+        toast({ title: 'Invite resent', description: 'Email sent. You can also share via WhatsApp/SMS.' })
+        // Open share dialog with the fresh link
+        if (data.inviteUrl) {
+          setShareState({ url: data.inviteUrl, email })
+          setCopied(false)
+        }
         fetchInvites()
       } else {
         const data = await response.json()
@@ -61,6 +78,49 @@ export function AdminInvitesClient() {
       setActionLoading(null)
     }
   }
+
+  const shareMessage = shareState
+    ? `You've been invited to join the Irish Golf Society Scotland. Click this link to sign up (valid 7 days):\n\n${shareState.url}`
+    : ''
+
+  const handleCopy = async () => {
+    if (!shareState) return
+    try {
+      await navigator.clipboard.writeText(shareState.url)
+      setCopied(true)
+      toast({ title: 'Link copied' })
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      toast({ title: 'Could not copy', variant: 'destructive' })
+    }
+  }
+
+  const handleWhatsApp = () => {
+    if (!shareState) return
+    window.open(`https://wa.me/?text=${encodeURIComponent(shareMessage)}`, '_blank')
+  }
+
+  const handleSms = () => {
+    if (!shareState) return
+    window.location.href = `sms:?body=${encodeURIComponent(shareMessage)}`
+  }
+
+  const handleNativeShare = async () => {
+    if (!shareState) return
+    if (typeof navigator !== 'undefined' && 'share' in navigator) {
+      try {
+        await navigator.share({
+          title: 'Irish Golf Society Scotland - Invitation',
+          text: shareMessage,
+          url: shareState.url,
+        })
+      } catch { /* cancelled */ }
+    } else {
+      handleCopy()
+    }
+  }
+
+  const hasNativeShare = typeof navigator !== 'undefined' && 'share' in navigator
 
   const handleRevoke = async (id: string) => {
     setActionLoading(id)
@@ -170,7 +230,7 @@ export function AdminInvitesClient() {
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => handleResend(invite.id)}
+                    onClick={() => handleResend(invite.id, invite.email)}
                     disabled={actionLoading === invite.id}
                     className="h-8"
                   >
@@ -179,7 +239,7 @@ export function AdminInvitesClient() {
                     ) : (
                       <>
                         <RotateCcw className="w-3.5 h-3.5 mr-1" />
-                        Resend
+                        Resend &amp; Share
                       </>
                     )}
                   </Button>
@@ -207,6 +267,78 @@ export function AdminInvitesClient() {
           </CardContent>
         </Card>
       ))}
+
+      {/* Share invite link dialog — opens after resend so admin can share via WhatsApp/SMS if email fails */}
+      <Dialog open={!!shareState} onOpenChange={(open) => { if (!open) setShareState(null) }}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center text-xl">
+              <Share2 className="w-5 h-5 mr-2 text-amber-600" />
+              Share Invite Link
+            </DialogTitle>
+            <DialogDescription>
+              Email sent to <strong>{shareState?.email}</strong>. If they don&apos;t receive it (common with Yahoo),
+              share the link below via WhatsApp, SMS or any messaging app.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div>
+              <Input
+                readOnly
+                value={shareState?.url || ''}
+                className="text-xs font-mono bg-gray-50"
+                style={{ fontSize: '12px' }}
+                onClick={(e) => (e.target as HTMLInputElement).select()}
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleWhatsApp}
+                className="h-11 bg-green-50 hover:bg-green-100 border-green-200 text-green-800"
+              >
+                <MessageCircle className="w-4 h-4 mr-2" />
+                WhatsApp
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleSms}
+                className="h-11 bg-blue-50 hover:bg-blue-100 border-blue-200 text-blue-800"
+              >
+                <Phone className="w-4 h-4 mr-2" />
+                Text (SMS)
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="button" variant="outline" onClick={handleCopy} className="h-11">
+                {copied ? <Check className="w-4 h-4 mr-2 text-green-600" /> : <Copy className="w-4 h-4 mr-2" />}
+                {copied ? 'Copied!' : 'Copy link'}
+              </Button>
+              {hasNativeShare && (
+                <Button type="button" variant="outline" onClick={handleNativeShare} className="h-11">
+                  <Share2 className="w-4 h-4 mr-2" />
+                  More…
+                </Button>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              className="bg-amber-600 hover:bg-amber-700"
+              onClick={() => setShareState(null)}
+            >
+              Done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

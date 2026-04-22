@@ -70,7 +70,8 @@ export async function POST(
       })
     }
 
-    return NextResponse.json({ success: true })
+    // Return inviteUrl so admin can share via WhatsApp/SMS if email fails
+    return NextResponse.json({ success: true, inviteUrl })
 
   } catch (error) {
     console.error('Error resending invite:', error)
