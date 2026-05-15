@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { getAllCuts, getActiveCuts, getEffectiveCut, applyCut, updateCut, removeCut, getDaysUntilExpiry, isCutExpired } from '@/lib/handicap-cuts'
+import { recalculateScoresForMember } from '@/lib/score-recalc'
 
 // GET - Get member's full cut history (including expired)
 export async function GET(
@@ -144,6 +145,12 @@ export async function POST(
       ...(parsedExpiresAt ? { expiresAt: parsedExpiresAt } : {}),
     })
 
+    // Recalculate any in-progress scores — cut affects playing handicap
+    const recalcResults = await recalculateScoresForMember(memberId)
+    if (recalcResults.length > 0) {
+      console.log(`Cut applied — recalculated ${recalcResults.length} in-progress score(s) for ${memberId}`)
+    }
+
     // Revalidate pages that display handicap data
     revalidatePath('/dashboard')
     revalidatePath('/profile')
@@ -199,6 +206,12 @@ export async function DELETE(
 
     // Delete the cut
     await removeCut(cutId)
+
+    // Recalculate any in-progress scores — cut removal changes playing handicap
+    const recalcResults = await recalculateScoresForMember(memberId)
+    if (recalcResults.length > 0) {
+      console.log(`Cut removed — recalculated ${recalcResults.length} in-progress score(s) for ${memberId}`)
+    }
 
     // Revalidate pages that display handicap data
     revalidatePath('/dashboard')
@@ -271,6 +284,14 @@ export async function PUT(
       ...(reason !== undefined ? { reason: reason.trim() } : {}),
       ...(parsedExpiresAt ? { expiresAt: parsedExpiresAt } : {}),
     })
+
+    // Recalculate any in-progress scores — cut amount/expiry may affect PH
+    if (amount !== undefined || parsedExpiresAt) {
+      const recalcResults = await recalculateScoresForMember(memberId)
+      if (recalcResults.length > 0) {
+        console.log(`Cut updated — recalculated ${recalcResults.length} in-progress score(s) for ${memberId}`)
+      }
+    }
 
     // Revalidate pages that display handicap data
     revalidatePath('/dashboard')

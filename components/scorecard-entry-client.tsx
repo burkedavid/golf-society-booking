@@ -982,7 +982,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
                 {data.member.handicapCut > 0 ? (
                   <>
                     <p className="text-sm text-gray-500">Playing H/cap</p>
-                    <p className="font-bold text-xl text-green-700 flex items-center justify-end gap-1.5">
+                    <p className="font-bold text-xl text-green-700 flex items-center justify-end gap-1.5" data-testid="member-playing-handicap">
                       {data.score?.playingHandicap ?? data.member.playingHandicap}
                       <span className="inline-flex items-center gap-0.5 text-xs font-medium text-amber-700">
                         <Trophy className="w-3 h-3 text-amber-600" />
@@ -996,7 +996,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
                 ) : (
                   <>
                     <p className="text-sm text-gray-500">Playing H/cap</p>
-                    <p className="font-semibold text-lg">
+                    <p className="font-semibold text-lg" data-testid="member-playing-handicap">
                       {data.score?.playingHandicap ?? data.member.playingHandicap}
                     </p>
                     {!data.score && (

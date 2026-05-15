@@ -1503,6 +1503,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                   data-player={player.name}
                   data-points={totalPoints}
                   data-handicap={player.handicap}
+                  data-score-ph={player.score?.playingHandicap ?? ''}
                   data-playing-handicap={(() => {
                     if (!courseSetup || !player.handicap) return null
                     const eCut = player.handicapCut && !player.cutFromThisOuting ? player.handicapCut : 0

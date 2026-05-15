@@ -94,9 +94,10 @@ export async function PUT(
     const tee = score.outing.courseSetup.tee
     const holeSetup = tee.holes as unknown as HoleSetup[]
 
-    // Use stored playing handicap, or calculate from player's handicap if not set
+    // Always recalculate playing handicap fresh from current tee + member handicap minus cuts
+    // (defensive — the stored value may be stale if admin changed tee data after the round started)
     let playingHandicap = score.playingHandicap ?? 0
-    if (score.playingHandicap == null && score.playerId) {
+    if (score.playerId) {
       const now = new Date()
       const player = await prisma.user.findUnique({
         where: { id: score.playerId },
@@ -115,6 +116,23 @@ export async function PUT(
         const cutAdj = player.handicap - totalCut
         playingHandicap = calculatePlayingHandicap(
           cutAdj,
+          (tee as any).courseRating,
+          (tee as any).slopeRating,
+          tee.par
+        )
+      }
+    } else if (score.isGuest && score.bookingId) {
+      // Guest — get handicap from booking JSON
+      const booking = await prisma.booking.findUnique({
+        where: { id: score.bookingId },
+        select: { guests: true }
+      })
+      if (booking) {
+        const guests = JSON.parse((booking.guests as string) || '[]') as Array<{ name: string; handicap?: number }>
+        const guest = guests.find(g => g.name === score.guestName)
+        const guestHandicap = guest?.handicap ?? 28
+        playingHandicap = calculatePlayingHandicap(
+          guestHandicap,
           (tee as any).courseRating,
           (tee as any).slopeRating,
           tee.par

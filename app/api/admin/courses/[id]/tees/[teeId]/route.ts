@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { z } from 'zod'
 import { validateHoleSetup, HoleSetup } from '@/lib/stableford'
+import { recalculateScoresForTee } from '@/lib/score-recalc'
 
 // Schema for hole setup
 const holeSetupSchema = z.object({
@@ -126,7 +127,29 @@ export async function PUT(
       data
     })
 
-    return NextResponse.json({ tee })
+    // Check if anything that affects PH/scoring changed
+    const phAffectingChange =
+      data.slopeRating !== undefined ||
+      data.courseRating !== undefined ||
+      data.par !== undefined ||
+      data.holes !== undefined
+
+    // Recalculate all in-progress scores that use this tee
+    let recalculated = 0
+    if (phAffectingChange) {
+      try {
+        const results = await recalculateScoresForTee(teeId)
+        recalculated = results.length
+        if (recalculated > 0) {
+          console.log(`Tee ${teeId} updated — recalculated ${recalculated} in-progress score(s)`)
+        }
+      } catch (recalcErr) {
+        // Don't fail the tee update if recalc fails — log and continue
+        console.error('[score-recalc] Failed to recalculate scores after tee update:', recalcErr)
+      }
+    }
+
+    return NextResponse.json({ tee, recalculated })
   } catch (error) {
     console.error('Error updating tee:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

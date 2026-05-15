@@ -451,7 +451,48 @@ export async function PUT(
 
     const tee = outing.courseSetup.tee
     const holeSetup = tee.holes as unknown as HoleSetup[]
-    const playingHandicap = score?.playingHandicap || 0
+
+    // Defensive PH recalculation — always compute fresh from current tee + member handicap.
+    // The stored score.playingHandicap may be stale if admin changed slope/CR/par after the round started.
+    let playingHandicap = score?.playingHandicap || 0
+    if (isGuestEntry && targetGuestName) {
+      // Guest — use handicap from booking JSON
+      const guests = JSON.parse(booking.guests as string || '[]') as Array<{ name: string; handicap?: number }>
+      const guestInfo = guests.find(g => g.name === targetGuestName)
+      const guestHandicap = guestInfo?.handicap ?? 28
+      playingHandicap = calculatePlayingHandicap(
+        guestHandicap,
+        tee.courseRating,
+        tee.slopeRating,
+        tee.par
+      )
+    } else {
+      // Member — use their current profile handicap minus active cuts (excluding this outing's own cut)
+      const member = await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { handicap: true }
+      })
+      if (member) {
+        const cuts = await prisma.handicapCut.findMany({
+          where: {
+            userId: session.user.id,
+            expiresAt: { gt: new Date() },
+            OR: [
+              { outingId: null },
+              { outingId: { not: outingId } }
+            ]
+          },
+          select: { amount: true }
+        })
+        const totalCut = cuts.reduce((sum, c) => sum + c.amount, 0)
+        playingHandicap = calculatePlayingHandicap(
+          member.handicap - totalCut,
+          tee.courseRating,
+          tee.slopeRating,
+          tee.par
+        )
+      }
+    }
 
     // Calculate hole scores
     const calculatedHoles = submittedHoles.map((hole, index) => {
@@ -499,6 +540,7 @@ export async function PUT(
           data: {
             // Only set playerId for member scores, not guest scores
             ...(score.isGuest ? {} : { playerId: session.user.id }),
+            playingHandicap, // Refresh — protects against stale PH if admin changed tee mid-round
             totalPoints,
             back9Points: countback.back9Points,
             back6Points: countback.back6Points,

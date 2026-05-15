@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { z } from 'zod'
+import { recalculateOutingScores } from '@/lib/score-recalc'
 
 // Schema for course setup
 const courseSetupSchema = z.object({
@@ -103,6 +104,13 @@ export async function POST(
       return NextResponse.json({ error: 'Tee not found' }, { status: 404 })
     }
 
+    // Check if tee is changing for an existing setup
+    const previousSetup = await prisma.courseSetup.findUnique({
+      where: { outingId },
+      select: { teeId: true }
+    })
+    const teeChanged = previousSetup && previousSetup.teeId !== teeId
+
     // Upsert course setup (create or update)
     const courseSetup = await prisma.courseSetup.upsert({
       where: { outingId },
@@ -122,7 +130,17 @@ export async function POST(
       }
     })
 
-    return NextResponse.json({ courseSetup })
+    // If tee changed for an outing with in-progress scores, recalculate them
+    let recalculated = 0
+    if (teeChanged) {
+      const results = await recalculateOutingScores(outingId)
+      recalculated = results.length
+      if (recalculated > 0) {
+        console.log(`Course setup tee changed for outing ${outingId} — recalculated ${recalculated} in-progress score(s)`)
+      }
+    }
+
+    return NextResponse.json({ courseSetup, recalculated })
   } catch (error) {
     console.error('Error saving course setup:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { applyCut, getEffectiveCut, hasCutForOuting } from '@/lib/handicap-cuts'
+import { recalculateScoresForMember } from '@/lib/score-recalc'
 
 /**
  * POST - Apply handicap cut from competition win
@@ -83,6 +84,12 @@ export async function POST(
     const newCut = await getEffectiveCut(userId)
 
     console.log(`Handicap cut applied: ${member.name} - ${previousCut} -> ${newCut} (${reason})`)
+
+    // Recalculate any in-progress scores — cut affects playing handicap
+    const recalcResults = await recalculateScoresForMember(userId)
+    if (recalcResults.length > 0) {
+      console.log(`Cut applied — recalculated ${recalcResults.length} in-progress score(s) for ${userId}`)
+    }
 
     // Revalidate pages that display handicap data
     revalidatePath('/dashboard')
