@@ -37,19 +37,20 @@ interface ScorecardLabelsPDFProps {
   asMenuItem?: boolean
 }
 
-// Match existing society label template: 45.7mm x 25.4mm, 4 columns x 10 rows = 40 per A4
-// Margins measured from the Cruden Bay Word template that aligns with the label sheet:
-//   left: 552 twips = 9.7mm, top: 1214 twips = 21.4mm
-//   (11 rows would overflow A4 at this top margin; 10 rows = 275.4mm, fits within 297mm)
+// Exact dimensions from Cruden Bay Word template (twips → mm at 25.4/1440):
+//   552 twips = 9.737mm left margin, 1214 twips = 21.414mm top margin
+//   2592 twips = 45.72mm label width, 1440 twips = 25.40mm label height
+//   144 twips = 2.54mm column gap
+//   10 rows per A4 page (row 11 bottom would be at 300.8mm, exceeding 297mm)
 const LABEL = {
-  width: 45.7,
-  height: 25.4,
+  width: 45.72,
+  height: 25.40,
   cols: 4,
   rows: 10,
   perPage: 40,
-  marginLeft: 9.7,
-  marginTop: 21.4,
-  gapX: 2.5,
+  marginLeft: 9.737,
+  marginTop: 21.414,
+  gapX: 2.54,
   gapY: 0,
 }
 
@@ -82,11 +83,43 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
       const guestOrange: [number, number, number] = [194, 65, 12]
       const cutLine: [number, number, number] = [200, 200, 200]
 
+      // Grid geometry: vertical separator lines sit at the centre of each gap so
+      // each column separator is a single dashed line (not two lines 2.54mm apart).
+      // Outer edges extend half a gap beyond the label area for visual symmetry.
+      const halfGap = LABEL.gapX / 2
+      const gridLeft  = LABEL.marginLeft - halfGap
+      const gridRight = LABEL.marginLeft + LABEL.cols * LABEL.width + (LABEL.cols - 1) * LABEL.gapX + halfGap
+
+      const drawPageGrid = () => {
+        doc.setDrawColor(cutLine[0], cutLine[1], cutLine[2])
+        doc.setLineWidth(0.2)
+        doc.setLineDashPattern([1.5, 1.5], 0)
+        const top    = LABEL.marginTop
+        const bottom = LABEL.marginTop + LABEL.rows * LABEL.height
+        // Full-width horizontal line per row boundary
+        for (let row = 0; row <= LABEL.rows; row++) {
+          const y = top + row * LABEL.height
+          doc.line(gridLeft, y, gridRight, y)
+        }
+        // Single vertical line per column separator (outer edges + gap centres)
+        doc.line(gridLeft, top, gridLeft, bottom)
+        for (let col = 0; col < LABEL.cols - 1; col++) {
+          const gapCx = LABEL.marginLeft + (col + 1) * LABEL.width + col * LABEL.gapX + halfGap
+          doc.line(gapCx, top, gapCx, bottom)
+        }
+        doc.line(gridRight, top, gridRight, bottom)
+        doc.setLineDashPattern([], 0)
+      }
+
+      // Draw the full 10-row grid on the first page
+      drawPageGrid()
+
       let labelIndex = 0
 
       for (let pi = 0; pi < allPlayers.length; pi++) {
         if (labelIndex > 0 && labelIndex % LABEL.perPage === 0) {
           doc.addPage()
+          drawPageGrid()
         }
 
         const posOnPage = labelIndex % LABEL.perPage
@@ -94,7 +127,7 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
         const row = Math.floor(posOnPage / LABEL.cols)
 
         const x = LABEL.marginLeft + col * (LABEL.width + LABEL.gapX)
-        const y = LABEL.marginTop + row * (LABEL.height + LABEL.gapY)
+        const y = LABEL.marginTop + row * LABEL.height
 
         const player = allPlayers[pi]
 
@@ -108,20 +141,6 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
             break
           }
         }
-
-        // --- Dashed border around label for cutting ---
-        doc.setDrawColor(cutLine[0], cutLine[1], cutLine[2])
-        doc.setLineWidth(0.2)
-        doc.setLineDashPattern([1.5, 1.5], 0)
-        doc.rect(x, y, LABEL.width, LABEL.height)
-        doc.setLineDashPattern([], 0)
-
-        // --- Label layout (45.7mm x 25.4mm) — matches old Word template ---
-        //   ┌──────────────────────────┐
-        //   │  PLAYER NAME             │
-        //   │  Course HCP: 21          │
-        //   │  Group 3 (12:50)         │
-        //   └──────────────────────────┘
 
         const pad = 1.5
 
