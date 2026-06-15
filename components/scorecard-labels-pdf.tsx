@@ -37,17 +37,19 @@ interface ScorecardLabelsPDFProps {
   asMenuItem?: boolean
 }
 
-// Match existing society label template: 45.7mm x 25.4mm, 4 columns x 11 rows = 44 per A4
-// Same dimensions as the Word template used for previous outings
+// Match existing society label template: 45.7mm x 25.4mm, 4 columns x 10 rows = 40 per A4
+// Margins measured from the Cruden Bay Word template that aligns with the label sheet:
+//   left: 552 twips = 9.7mm, top: 1214 twips = 21.4mm
+//   (11 rows would overflow A4 at this top margin; 10 rows = 275.4mm, fits within 297mm)
 const LABEL = {
   width: 45.7,
   height: 25.4,
   cols: 4,
-  rows: 11,
-  perPage: 44,
-  marginLeft: 9.6,   // (210 - 4*45.7 - 3*2.5) / 2 ≈ 9.6
-  marginTop: 5.3,    // (297 - 11*25.4) / 2 ≈ 8.8, nudge up slightly
-  gapX: 2.5,         // gap between columns
+  rows: 10,
+  perPage: 40,
+  marginLeft: 9.7,
+  marginTop: 21.4,
+  gapX: 2.5,
   gapY: 0,
 }
 
