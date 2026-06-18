@@ -244,6 +244,22 @@ export async function DELETE(
       where: { id: id }
     })
 
+    // Remove this booking's players from four-ball groups if groups exist
+    const outingWithGroups = await prisma.outing.findUnique({
+      where: { id: existingBooking.outing.id },
+      select: { fourBallGroups: true },
+    })
+    if (outingWithGroups?.fourBallGroups) {
+      const groups = outingWithGroups.fourBallGroups as Array<{ id: string; teeTime: string | null; players: Array<{ bookingId: string }> }>
+      const updated = groups
+        .map(g => ({ ...g, players: g.players.filter(p => p.bookingId !== id) }))
+        .filter(g => g.players.length > 0)
+      await prisma.outing.update({
+        where: { id: existingBooking.outing.id },
+        data: { fourBallGroups: JSON.parse(JSON.stringify(updated)) },
+      })
+    }
+
     return NextResponse.json({
       message: 'Booking cancelled successfully'
     })

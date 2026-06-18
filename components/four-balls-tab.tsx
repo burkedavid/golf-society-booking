@@ -2,6 +2,17 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import dynamic from 'next/dynamic'
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  useDraggable,
+  useDroppable,
+  type DragStartEvent,
+  type DragEndEvent,
+} from '@dnd-kit/core'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,10 +40,8 @@ import {
   Users,
   Shuffle,
   Save,
-
   Clock,
   AlertTriangle,
-  Check,
   X,
   Loader2,
   UserPlus,
@@ -40,6 +49,7 @@ import {
   ChevronUp,
   ChevronDown,
   Download,
+  GripVertical,
 } from 'lucide-react'
 
 const FourBallsPDF = dynamic(
@@ -80,6 +90,218 @@ interface FourBallsTabProps {
   outingVenue?: string
 }
 
+// ─── Draggable player row ─────────────────────────────────────────────────────
+
+interface DraggablePlayerRowProps {
+  player: FourBallPlayer
+  groupIndex: number
+  playerIndex: number
+  isSelected: boolean
+  isOtherSelected: boolean
+  isDraggingAny: boolean
+  allGroups: FourBallGroup[]
+  courseSetup: { courseName: string; teeName: string; par: number; courseRating: number | null; slopeRating: number | null } | null
+  onTap: (groupIndex: number, playerIndex: number) => void
+}
+
+function DraggablePlayerRow({
+  player, groupIndex, playerIndex,
+  isSelected, isOtherSelected, isDraggingAny,
+  allGroups, courseSetup, onTap,
+}: DraggablePlayerRowProps) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: player.bookingId,
+    data: { groupIndex, playerIndex },
+  })
+
+  return (
+    <div ref={setNodeRef}>
+      <button
+        type="button"
+        className={`w-full flex items-center justify-between px-3 py-3 text-left border-t transition-colors min-h-[44px]
+          ${isDragging ? 'opacity-40' : ''}
+          ${isSelected ? 'bg-blue-50 ring-2 ring-blue-500 ring-inset' : ''}
+          ${isOtherSelected ? 'hover:bg-green-50 active:bg-green-100 cursor-pointer' : 'hover:bg-gray-50 active:bg-gray-100'}
+        `}
+        onClick={() => onTap(groupIndex, playerIndex)}
+        {...attributes}
+        {...listeners}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <GripVertical className="w-3.5 h-3.5 text-gray-300 flex-shrink-0 touch-none" aria-hidden />
+          <ProfileAvatar
+            user={{ name: player.name, profileImageUrl: player.profileImageUrl }}
+            size="sm"
+          />
+          <div className="min-w-0">
+            <span className="text-sm font-medium truncate block">{player.name}</span>
+            {player.isGuest && (() => {
+              const host = allGroups.flatMap(g => g.players).find(p => p.bookingId === player.bookingId && !p.isGuest)
+              const hostName = host ? host.name.split(' ')[0] : null
+              return (
+                <span className="text-[11px] text-orange-600">
+                  {hostName ? `${hostName}'s Guest` : 'Guest'}
+                </span>
+              )
+            })()}
+          </div>
+        </div>
+        <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
+          <Badge
+            variant="secondary"
+            className="text-xs bg-gray-100 text-gray-600"
+            title="Official Handicap Index"
+          >
+            {player.handicap.toFixed(1)}
+          </Badge>
+          {courseSetup && (() => {
+            const ph = calculatePlayingHandicap(
+              player.handicap,
+              courseSetup.courseRating || courseSetup.par,
+              courseSetup.slopeRating || 113,
+              courseSetup.par
+            )
+            return (
+              <Badge
+                className={`text-xs font-bold ${
+                  ph <= 10 ? 'bg-green-100 text-green-800' :
+                  ph <= 20 ? 'bg-blue-100 text-blue-800' :
+                  'bg-orange-100 text-orange-800'
+                }`}
+                title="Playing Handicap"
+              >
+                PH {ph}
+              </Badge>
+            )
+          })()}
+        </div>
+      </button>
+    </div>
+  )
+}
+
+// ─── Droppable group card ─────────────────────────────────────────────────────
+
+type CourseSetup = {
+  courseName: string
+  teeName: string
+  par: number
+  courseRating: number | null
+  slopeRating: number | null
+} | null
+
+function DroppableGroupCard({
+  group, groupIndex, isFirst, isLast,
+  isDraggingAny, selectedPlayer, allGroups, courseSetup,
+  onTap, onMoveGroup, onTeeTimeChange,
+}: {
+  group: FourBallGroup
+  groupIndex: number
+  isFirst: boolean
+  isLast: boolean
+  isDraggingAny: boolean
+  selectedPlayer: { groupIndex: number; playerIndex: number } | null
+  allGroups: FourBallGroup[]
+  courseSetup: CourseSetup
+  onTap: (groupIndex: number, playerIndex: number) => void
+  onMoveGroup: (fromIndex: number, direction: 'up' | 'down') => void
+  onTeeTimeChange: (groupIndex: number, value: string) => void
+}) {
+  const isFull = group.players.length >= 4
+  const { setNodeRef, isOver } = useDroppable({
+    id: `group-${groupIndex}`,
+    disabled: isFull,
+  })
+
+  const showDropZone = isDraggingAny && !isFull
+  const cardBorder = showDropZone && isOver
+    ? 'border-green-400 shadow-md'
+    : 'border shadow-sm'
+
+  return (
+    <Card className={`transition-all ${cardBorder}`}>
+      <CardHeader className="p-3 pb-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <div className="flex flex-col">
+              <Button
+                variant="ghost" size="sm" className="h-5 w-5 p-0"
+                onClick={() => onMoveGroup(groupIndex, 'up')}
+                disabled={isFirst}
+                title="Move group earlier"
+              >
+                <ChevronUp className="w-3.5 h-3.5" />
+              </Button>
+              <Button
+                variant="ghost" size="sm" className="h-5 w-5 p-0"
+                onClick={() => onMoveGroup(groupIndex, 'down')}
+                disabled={isLast}
+                title="Move group later"
+              >
+                <ChevronDown className="w-3.5 h-3.5" />
+              </Button>
+            </div>
+            <CardTitle className="text-base font-semibold">
+              Group {groupIndex + 1}
+              <span className="text-xs font-normal text-gray-500 ml-2">
+                ({group.players.length} players)
+              </span>
+              {isDraggingAny && isFull && (
+                <span className="ml-2 text-xs font-normal text-red-400">Full</span>
+              )}
+            </CardTitle>
+          </div>
+          <div className="flex items-center gap-1">
+            <Clock className="w-3.5 h-3.5 text-gray-400" />
+            <Input
+              type="time"
+              value={group.teeTime || ''}
+              onChange={(e) => onTeeTimeChange(groupIndex, e.target.value)}
+              className="w-24 h-8 text-sm"
+              placeholder="Tee time"
+              style={{ fontSize: '16px' }}
+            />
+          </div>
+        </div>
+      </CardHeader>
+
+      <CardContent className="p-0" ref={setNodeRef}>
+        {group.players.map((player, playerIndex) => {
+          const isSelected = selectedPlayer?.groupIndex === groupIndex && selectedPlayer?.playerIndex === playerIndex
+          const isOtherSelected = selectedPlayer !== null && !isSelected
+          return (
+            <DraggablePlayerRow
+              key={player.id}
+              player={player}
+              groupIndex={groupIndex}
+              playerIndex={playerIndex}
+              isSelected={isSelected}
+              isOtherSelected={isOtherSelected}
+              isDraggingAny={isDraggingAny}
+              allGroups={allGroups}
+              courseSetup={courseSetup}
+              onTap={onTap}
+            />
+          )
+        })}
+
+        {/* Drop target indicator — only shown while a drag is active */}
+        {showDropZone && (
+          <div className={`border-t border-dashed py-2.5 text-xs text-center transition-colors ${
+            isOver
+              ? 'border-green-400 bg-green-50 text-green-700 font-medium'
+              : 'border-gray-300 text-gray-400'
+          }`}>
+            {isOver ? '↓ Drop to move here' : 'Drop player here'}
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+// ─── Main component ───────────────────────────────────────────────────────────
+
 export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: FourBallsTabProps) {
   const { toast } = useToast()
   const [loading, setLoading] = useState(true)
@@ -96,13 +318,14 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
   const [teeIntervalStr, setTeeIntervalStr] = useState('10')
   const [jitterStr, setJitterStr] = useState('4')
   const [mealsByBookingId, setMealsByBookingId] = useState<Record<string, { memberMeals: string; guestMeals: string; guests: string }>>({})
-  const [courseSetup, setCourseSetup] = useState<{
-    courseName: string
-    teeName: string
-    par: number
-    courseRating: number | null
-    slopeRating: number | null
-  } | null>(null)
+  const [courseSetup, setCourseSetup] = useState<CourseSetup>(null)
+
+  // Drag state
+  const [activeDragInfo, setActiveDragInfo] = useState<{ player: FourBallPlayer; groupIndex: number } | null>(null)
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
+  )
 
   const fetchData = useCallback(async () => {
     try {
@@ -124,16 +347,11 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
     }
   }, [outingId, toast])
 
-  useEffect(() => {
-    fetchData()
-  }, [fetchData])
+  useEffect(() => { fetchData() }, [fetchData])
 
-  // Warn before navigating away with unsaved changes
   useEffect(() => {
     if (!hasChanges) return
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault()
-    }
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => { e.preventDefault() }
     window.addEventListener('beforeunload', handleBeforeUnload)
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [hasChanges])
@@ -197,30 +415,55 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
     }
   }
 
+  // Click-to-swap (unchanged)
   const handlePlayerTap = (groupIndex: number, playerIndex: number) => {
     if (!groups) return
-
     if (!selectedPlayer) {
-      // First tap — select
       setSelectedPlayer({ groupIndex, playerIndex })
       return
     }
-
     if (selectedPlayer.groupIndex === groupIndex && selectedPlayer.playerIndex === playerIndex) {
-      // Tap same player — deselect
       setSelectedPlayer(null)
       return
     }
-
-    // Swap players between groups
     const newGroups = groups.map(g => ({ ...g, players: [...g.players] }))
     const from = newGroups[selectedPlayer.groupIndex].players[selectedPlayer.playerIndex]
     const to = newGroups[groupIndex].players[playerIndex]
     newGroups[selectedPlayer.groupIndex].players[selectedPlayer.playerIndex] = to
     newGroups[groupIndex].players[playerIndex] = from
-
     setGroups(newGroups)
     setSelectedPlayer(null)
+    setHasChanges(true)
+  }
+
+  // Drag-to-move handlers
+  const handleDragStart = (event: DragStartEvent) => {
+    if (!groups) return
+    const { groupIndex, playerIndex } = event.active.data.current as { groupIndex: number; playerIndex: number }
+    setActiveDragInfo({ player: groups[groupIndex].players[playerIndex], groupIndex })
+    setSelectedPlayer(null) // clear any pending swap when drag starts
+  }
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    setActiveDragInfo(null)
+    const { active, over } = event
+    if (!over || !groups) return
+
+    const { groupIndex: sourceGroupIndex, playerIndex: sourcePlayerIndex } =
+      active.data.current as { groupIndex: number; playerIndex: number }
+
+    const match = over.id.toString().match(/^group-(\d+)$/)
+    if (!match) return
+    const targetGroupIndex = parseInt(match[1])
+
+    if (sourceGroupIndex === targetGroupIndex) return
+    if (groups[targetGroupIndex].players.length >= 4) return
+
+    const newGroups = groups.map(g => ({ ...g, players: [...g.players] }))
+    const [movedPlayer] = newGroups[sourceGroupIndex].players.splice(sourcePlayerIndex, 1)
+    newGroups[targetGroupIndex].players.push(movedPlayer)
+
+    setGroups(newGroups)
     setHasChanges(true)
   }
 
@@ -234,7 +477,6 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
 
   const handleAddUngrouped = (player: FourBallPlayer) => {
     if (!groups || groups.length === 0) return
-    // Add to the group with fewest players
     const newGroups = groups.map(g => ({ ...g, players: [...g.players] }))
     const smallest = newGroups.reduce((min, g, i) =>
       g.players.length < newGroups[min].players.length ? i : min, 0)
@@ -252,8 +494,7 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
       const totalMinutes = hours * 60 + minutes + i * interval
       const h = Math.floor(totalMinutes / 60) % 24
       const m = totalMinutes % 60
-      const teeTime = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
-      return { ...g, teeTime }
+      return { ...g, teeTime: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}` }
     })
     setGroups(newGroups)
     setHasChanges(true)
@@ -263,16 +504,12 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
     if (!groups) return
     const toIndex = direction === 'up' ? fromIndex - 1 : fromIndex + 1
     if (toIndex < 0 || toIndex >= groups.length) return
-
     const newGroups = [...groups]
-    // Swap groups but keep tee times in their original positions
     const fromTeetime = newGroups[fromIndex].teeTime
     const toTeetime = newGroups[toIndex].teeTime
     ;[newGroups[fromIndex], newGroups[toIndex]] = [newGroups[toIndex], newGroups[fromIndex]]
-    // Restore tee times to positions (not groups) so times stay sequential
     newGroups[fromIndex] = { ...newGroups[fromIndex], teeTime: fromTeetime }
     newGroups[toIndex] = { ...newGroups[toIndex], teeTime: toTeetime }
-
     setGroups(newGroups)
     setHasChanges(true)
   }
@@ -285,6 +522,8 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
       </div>
     )
   }
+
+  const isDraggingAny = activeDragInfo !== null
 
   return (
     <div className="space-y-4 pb-20">
@@ -320,21 +559,11 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
           </Button>
         ) : (
           <>
-            <Button
-              onClick={() => setConfirmRegenerate(true)}
-              disabled={generating}
-              variant="outline"
-              size="sm"
-            >
+            <Button onClick={() => setConfirmRegenerate(true)} disabled={generating} variant="outline" size="sm">
               <Shuffle className="w-4 h-4 sm:mr-1" />
               <span className="hidden sm:inline">Re-generate</span>
             </Button>
-            <Button
-              onClick={() => setConfirmClear(true)}
-              variant="outline"
-              size="sm"
-              className="text-red-600 hover:text-red-700"
-            >
+            <Button onClick={() => setConfirmClear(true)} variant="outline" size="sm" className="text-red-600 hover:text-red-700">
               <Trash2 className="w-4 h-4 sm:mr-1" />
               <span className="hidden sm:inline">Clear</span>
             </Button>
@@ -358,15 +587,8 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
                 <div className="mt-2 space-y-1">
                   {ungroupedPlayers.map(p => (
                     <div key={p.id} className="flex items-center justify-between">
-                      <span className="text-sm text-amber-700">
-                        {p.name} (Hcp {p.handicap})
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-7 text-xs"
-                        onClick={() => handleAddUngrouped(p)}
-                      >
+                      <span className="text-sm text-amber-700">{p.name} (Hcp {p.handicap})</span>
+                      <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => handleAddUngrouped(p)}>
                         <UserPlus className="w-3 h-3 mr-1" />
                         Add
                       </Button>
@@ -385,12 +607,7 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
           <span className="text-sm font-medium">
             Selected: {groups[selectedPlayer.groupIndex].players[selectedPlayer.playerIndex].name} — tap another to swap
           </span>
-          <Button
-            size="sm"
-            variant="ghost"
-            className="text-white hover:bg-blue-700 h-7"
-            onClick={() => setSelectedPlayer(null)}
-          >
+          <Button size="sm" variant="ghost" className="text-white hover:bg-blue-700 h-7" onClick={() => setSelectedPlayer(null)}>
             <X className="w-4 h-4" />
           </Button>
         </div>
@@ -423,11 +640,7 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
                   style={{ fontSize: '16px' }}
                 />
               </div>
-              <Button
-                onClick={applyTeeTimes}
-                className="h-10 bg-blue-600 hover:bg-blue-700 px-4"
-                size="sm"
-              >
+              <Button onClick={applyTeeTimes} className="h-10 bg-blue-600 hover:bg-blue-700 px-4" size="sm">
                 <Clock className="w-4 h-4 mr-1" />
                 Apply
               </Button>
@@ -436,130 +649,45 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
         </Card>
       )}
 
-      {/* Group cards */}
-      {groups && groups.map((group, groupIndex) => (
-        <Card
-          key={group.id}
-          className="border shadow-sm"
+      {/* Group cards — wrapped in DndContext */}
+      {groups && (
+        <DndContext
+          sensors={sensors}
+          onDragStart={handleDragStart}
+          onDragEnd={handleDragEnd}
         >
-          <CardHeader className="p-3 pb-2">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5">
-                <div className="flex flex-col">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-5 w-5 p-0"
-                    onClick={() => handleMoveGroup(groupIndex, 'up')}
-                    disabled={groupIndex === 0}
-                    title="Move group earlier"
-                  >
-                    <ChevronUp className="w-3.5 h-3.5" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-5 w-5 p-0"
-                    onClick={() => handleMoveGroup(groupIndex, 'down')}
-                    disabled={!groups || groupIndex === groups.length - 1}
-                    title="Move group later"
-                  >
-                    <ChevronDown className="w-3.5 h-3.5" />
-                  </Button>
-                </div>
-                <CardTitle className="text-base font-semibold">
-                  Group {groupIndex + 1}
-                  <span className="text-xs font-normal text-gray-500 ml-2">
-                    ({group.players.length} players)
-                  </span>
-                </CardTitle>
-              </div>
-              <div className="flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-gray-400" />
-                <Input
-                  type="time"
-                  value={group.teeTime || ''}
-                  onChange={(e) => handleTeeTimeChange(groupIndex, e.target.value)}
-                  className="w-24 h-8 text-sm"
-                  placeholder="Tee time"
-                  style={{ fontSize: '16px' }}
-                />
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            {group.players.map((player, playerIndex) => {
-              const isSelected =
-                selectedPlayer?.groupIndex === groupIndex &&
-                selectedPlayer?.playerIndex === playerIndex
-              const isOtherSelected = selectedPlayer !== null && !isSelected
+          <div className="space-y-4">
+            {groups.map((group, groupIndex) => (
+              <DroppableGroupCard
+                key={group.id}
+                group={group}
+                groupIndex={groupIndex}
+                isFirst={groupIndex === 0}
+                isLast={groupIndex === groups.length - 1}
+                isDraggingAny={isDraggingAny}
+                selectedPlayer={selectedPlayer}
+                allGroups={groups}
+                courseSetup={courseSetup}
+                onTap={handlePlayerTap}
+                onMoveGroup={handleMoveGroup}
+                onTeeTimeChange={handleTeeTimeChange}
+              />
+            ))}
+          </div>
 
-              return (
-                <button
-                  key={player.id}
-                  type="button"
-                  className={`w-full flex items-center justify-between px-3 py-3 text-left border-t transition-colors min-h-[44px]
-                    ${isSelected ? 'bg-blue-50 ring-2 ring-blue-500 ring-inset' : ''}
-                    ${isOtherSelected ? 'hover:bg-green-50 active:bg-green-100 cursor-pointer' : 'hover:bg-gray-50 active:bg-gray-100'}
-                  `}
-                  onClick={() => handlePlayerTap(groupIndex, playerIndex)}
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <ProfileAvatar
-                      user={{ name: player.name, profileImageUrl: player.profileImageUrl }}
-                      size="sm"
-                    />
-                    <div className="min-w-0">
-                      <span className="text-sm font-medium truncate block">{player.name}</span>
-                      {player.isGuest && (() => {
-                        const allGroupPlayers = groups!.flatMap(g => g.players)
-                        const host = allGroupPlayers.find(p => p.bookingId === player.bookingId && !p.isGuest)
-                        const hostName = host ? host.name.split(' ')[0] : null
-                        return (
-                          <span className="text-[11px] text-orange-600">
-                            {hostName ? `${hostName}'s Guest` : 'Guest'}
-                          </span>
-                        )
-                      })()}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
-                    <Badge
-                      variant="secondary"
-                      className="text-xs bg-gray-100 text-gray-600"
-                      title="Official Handicap Index"
-                    >
-                      {player.handicap.toFixed(1)}
-                    </Badge>
-                    {courseSetup && (() => {
-                      const ph = calculatePlayingHandicap(
-                        player.handicap,
-                        courseSetup.courseRating || courseSetup.par,
-                        courseSetup.slopeRating || 113,
-                        courseSetup.par
-                      )
-                      return (
-                        <Badge
-                          className={`text-xs font-bold ${
-                            ph <= 10 ? 'bg-green-100 text-green-800' :
-                            ph <= 20 ? 'bg-blue-100 text-blue-800' :
-                            'bg-orange-100 text-orange-800'
-                          }`}
-                          title="Playing Handicap"
-                        >
-                          PH {ph}
-                        </Badge>
-                      )
-                    })()}
-                  </div>
-                </button>
-              )
-            })}
-          </CardContent>
-        </Card>
-      ))}
+          {/* Floating ghost that follows the cursor/finger during drag */}
+          <DragOverlay dropAnimation={null}>
+            {activeDragInfo ? (
+              <div className="bg-white border-2 border-blue-400 rounded-lg shadow-xl px-3 py-2 text-sm font-medium text-gray-800 flex items-center gap-2 pointer-events-none">
+                <GripVertical className="w-3.5 h-3.5 text-gray-400" />
+                {activeDragInfo.player.name}
+              </div>
+            ) : null}
+          </DragOverlay>
+        </DndContext>
+      )}
 
-      {/* No groups yet message */}
+      {/* No groups yet */}
       {!groups && allPlayers.length > 0 && (
         <Card className="border-dashed border-2 border-gray-300">
           <CardContent className="p-8 text-center text-gray-500">
@@ -600,43 +728,23 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" side="top" className="w-64">
-              <FourBallsPDF
-                groups={groups}
-                outingName={outingName}
-                outingDate={outingDate}
-                outingVenue={outingVenue}
-                courseSetup={courseSetup}
-                asMenuItem
-              />
+              <FourBallsPDF groups={groups} outingName={outingName} outingDate={outingDate} outingVenue={outingVenue} courseSetup={courseSetup} asMenuItem />
               <DropdownMenuSeparator />
-              <ScorecardLabelsPDF
-                groups={groups}
-                outingName={outingName}
-                outingDate={outingDate}
-                courseSetup={courseSetup}
-                asMenuItem
-              />
+              <ScorecardLabelsPDF groups={groups} outingName={outingName} outingDate={outingDate} courseSetup={courseSetup} asMenuItem />
               <DropdownMenuSeparator />
-              <MealOrdersPDF
-                groups={groups}
-                outingName={outingName}
-                outingDate={outingDate}
-                mealsByBookingId={mealsByBookingId}
-                asMenuItem
-              />
+              <MealOrdersPDF groups={groups} outingName={outingName} outingDate={outingDate} mealsByBookingId={mealsByBookingId} asMenuItem />
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       )}
 
-      {/* Confirm re-generate dialog */}
+      {/* Confirm re-generate */}
       <AlertDialog open={confirmRegenerate} onOpenChange={setConfirmRegenerate}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Re-generate groups?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will replace the current groups with a new random arrangement.
-              Any manual swaps and tee times will be lost.
+              This will replace the current groups with a new random arrangement. Any manual swaps and tee times will be lost.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -649,7 +757,7 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Confirm clear dialog */}
+      {/* Confirm clear */}
       <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
         <AlertDialogContent>
           <AlertDialogHeader>
