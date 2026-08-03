@@ -255,6 +255,7 @@ export function AdminHelpClient() {
             <li>Create an outing with event type <strong>Captain&apos;s Pick</strong></li>
             <li><strong>Capacity = team size</strong> - this is how many players you&apos;ll pick</li>
             <li>The <strong>Interest Deadline</strong> replaces the registration deadline - it only gates interest, not booking</li>
+            <li>The <strong>member price can be left TBC</strong> while gathering interest - but it must be set (via Edit Outing) before you can announce the team, since picked members are asked to book and pay</li>
             <li>Guests are always off (members only); meal ordering works as normal if enabled</li>
             <li>Set status to <strong>Open</strong> - members can now register interest</li>
             <li>Optionally use <strong>Announce</strong> (the regular event announcement) to email all members that interest is open</li>

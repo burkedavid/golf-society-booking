@@ -124,14 +124,14 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
     await expect(adminPage.getByText(/Meet Time/)).toBeVisible()
   })
 
-  test('admin creates the outing (API) with meals menu', async () => {
+  test('admin creates the outing (API) with meals menu and TBC price', async () => {
     const deadline = new Date()
     deadline.setDate(deadline.getDate() + 7)
     outing = await createTestOuting(adminContext, {
       name: OUTING_NAME,
       eventType: 'captains_pick',
       capacity: 3,
-      memberPrice: 60,
+      memberPriceOverride: null, // price not known during the interest phase
       guestPrice: 0,
       status: 'open',
       mealOrderingEnabled: true,
@@ -140,6 +140,7 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
       registrationDeadline: deadline
     })
     expect(outing.id).toBeTruthy()
+    expect(outing.memberPrice).toBeNull()
 
     await updateOutingMenu(adminContext, {
       outingId: outing.id,
@@ -248,9 +249,11 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
   test('interest is blocked after the deadline passes (picking phase)', async () => {
     const yesterday = new Date()
     yesterday.setDate(yesterday.getDate() - 1)
+    // Price stays TBC here - also covers the PUT relaxation that allows
+    // updating an open captains_pick outing without a member price
     await updateTestOuting(adminContext, {
       id: outing.id, name: OUTING_NAME, date: outing.date,
-      venue: 'Test Golf Club', capacity: 3, memberPrice: 60, guestPrice: 0
+      venue: 'Test Golf Club', capacity: 3, memberPrice: null, guestPrice: 0
     }, {
       registrationDeadline: yesterday.toISOString().split('T')[0],
       mealOrderingEnabled: true,
@@ -268,6 +271,33 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
     // Dashboard shows the picking state
     await dave.page.goto('/dashboard')
     await expect(outingCard(dave.page).getByText('Team Being Selected')).toBeVisible()
+  })
+
+  test('announcing is blocked while the price is TBC, then admin sets the price', async () => {
+    // Real announce must be rejected while memberPrice is null
+    const blocked = await adminContext.request.post(`/api/admin/outings/${outing.id}/team-announce`, { data: {} })
+    expect(blocked.status()).toBe(400)
+    expect((await blocked.json()).error).toContain('member price')
+
+    // Preview surfaces the missing price to the dialog
+    const preview = await adminContext.request.get(`/api/admin/outings/${outing.id}/team-announce`)
+    expect((await preview.json()).outing.priceMissing).toBeTruthy()
+
+    // Nothing was announced by the blocked attempt
+    const team = await (await adminContext.request.get(`/api/admin/outings/${outing.id}/team`)).json()
+    expect(team.outing.teamAnnouncedAt).toBeNull()
+
+    // Admin now sets the price via the outing update (Edit Outing)
+    const yesterday = new Date()
+    yesterday.setDate(yesterday.getDate() - 1)
+    await updateTestOuting(adminContext, {
+      id: outing.id, name: OUTING_NAME, date: outing.date,
+      venue: 'Test Golf Club', capacity: 3, memberPrice: 60, guestPrice: 0
+    }, {
+      registrationDeadline: yesterday.toISOString().split('T')[0],
+      mealOrderingEnabled: true,
+      guestsEnabled: false
+    })
   })
 
   test('admin announces the team (real send to Resend test inbox)', async () => {

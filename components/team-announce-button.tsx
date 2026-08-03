@@ -35,6 +35,7 @@ interface PreviewData {
     teamAnnouncedAt: string | null
     registrationDeadline: string | null
     deadlinePassed: boolean
+    priceMissing?: boolean
   }
   pickedCount: number
   reserveCount: number
@@ -231,6 +232,16 @@ export function TeamAnnounceButton({ outingId, onAnnounced }: TeamAnnounceButton
                     </div>
                   )}
 
+                  {/* Price missing - blocks a real announce */}
+                  {preview && preview.outing.priceMissing && (
+                    <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-red-600 mt-0.5 flex-shrink-0" />
+                      <p className="text-red-800 text-sm">
+                        The member price is still TBC. Set it via <strong>Edit Outing</strong> before announcing - picked members are asked to book and pay. (Test emails still work.)
+                      </p>
+                    </div>
+                  )}
+
                   {/* No picks warning */}
                   {preview && preview.pickedCount === 0 && (
                     <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-start gap-2">
@@ -418,7 +429,7 @@ export function TeamAnnounceButton({ outingId, onAnnounced }: TeamAnnounceButton
                 isLoadingPreview ||
                 (isTestMode
                   ? !testEmail || !testEmail.includes('@')
-                  : (!preview || preview.pickedCount === 0 || willReceiveTotal === 0))
+                  : (!preview || preview.pickedCount === 0 || willReceiveTotal === 0 || preview.outing.priceMissing))
               }
               className={isTestMode ? 'bg-purple-600 hover:bg-purple-700 text-white' : 'bg-amber-600 hover:bg-amber-700 text-white'}
             >

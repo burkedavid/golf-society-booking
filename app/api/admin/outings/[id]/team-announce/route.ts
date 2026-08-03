@@ -111,7 +111,8 @@ export async function GET(
         name: outing.name,
         teamAnnouncedAt: outing.teamAnnouncedAt,
         registrationDeadline: outing.registrationDeadline,
-        deadlinePassed
+        deadlinePassed,
+        priceMissing: outing.memberPrice == null
       },
       pickedCount: picked.length,
       reserveCount: reserves.length,
@@ -159,6 +160,16 @@ export async function POST(
     const outing = await loadOuting(outingId)
     if (!outing) {
       return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
+    }
+
+    // Announcing opens booking for picked members, and the picked email quotes
+    // the price - so a real announce requires the price to be set. (Test sends
+    // are allowed so the admin can still preview the templates.)
+    if (!testEmail && outing.memberPrice == null) {
+      return NextResponse.json(
+        { error: 'Set the member price (Edit Outing) before announcing - picked members are asked to book and pay' },
+        { status: 400 }
+      )
     }
 
     const replyTo = process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL

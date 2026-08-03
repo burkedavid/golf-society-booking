@@ -40,6 +40,15 @@ export async function PUT(
     // Check if this is a partial update (only specific fields)
     const isPartialUpdate = (allowMemberScoreEntry !== undefined || showLiveLeaderboard !== undefined || scoresFinalized !== undefined) && name === undefined
 
+    // Check if outing exists (needed before validation - price rules depend on eventType)
+    const existingOuting = await prisma.outing.findUnique({
+      where: { id: id }
+    })
+
+    if (!existingOuting) {
+      return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
+    }
+
     // Validate required fields for full updates
     if (!isPartialUpdate) {
       const isDraft = status === 'draft'
@@ -57,22 +66,15 @@ export async function PUT(
         if (!time) {
           return NextResponse.json({ error: 'Time is required for non-draft events' }, { status: 400 })
         }
-        if (memberPrice === undefined || memberPrice === null) {
+        // Captain's Pick: price may stay TBC during the interest phase
+        // (announcing the team is blocked until a price is set)
+        if ((memberPrice === undefined || memberPrice === null) && existingOuting.eventType !== 'captains_pick') {
           return NextResponse.json({ error: 'Member price is required for non-draft events' }, { status: 400 })
         }
         if (!registrationDeadline) {
           return NextResponse.json({ error: 'Registration deadline is required for non-draft events' }, { status: 400 })
         }
       }
-    }
-
-    // Check if outing exists
-    const existingOuting = await prisma.outing.findUnique({
-      where: { id: id }
-    })
-
-    if (!existingOuting) {
-      return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
     }
 
     // Handle partial update (just allowMemberScoreEntry toggle)

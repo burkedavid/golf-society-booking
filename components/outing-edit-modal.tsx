@@ -235,7 +235,7 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
             <div>
               <Label htmlFor="memberPrice" className="text-sm font-medium text-gray-700 flex items-center">
                 <PoundSterling className="w-4 h-4 mr-1" />
-                Member Price {formData.status !== 'draft' && '*'}
+                Member Price {formData.status !== 'draft' && outing.eventType !== 'captains_pick' && '*'}
               </Label>
               <Input
                 id="memberPrice"
@@ -243,14 +243,16 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
                 step="0.01"
                 value={formData.memberPrice}
                 onChange={(e) => handleChange('memberPrice', e.target.value)}
-                placeholder={formData.status === 'draft' ? "TBC - leave empty" : "0.00"}
+                placeholder={formData.status === 'draft' || outing.eventType === 'captains_pick' ? "TBC - leave empty" : "0.00"}
                 className="mt-1"
                 min="0"
-                required={formData.status !== 'draft'}
+                required={formData.status !== 'draft' && outing.eventType !== 'captains_pick'}
               />
-              {formData.status === 'draft' && (
+              {formData.status === 'draft' ? (
                 <p className="text-xs text-gray-500 mt-1">Leave empty if pricing TBC</p>
-              )}
+              ) : outing.eventType === 'captains_pick' ? (
+                <p className="text-xs text-gray-500 mt-1">Must be set before announcing the team</p>
+              ) : null}
             </div>
 
             <div>

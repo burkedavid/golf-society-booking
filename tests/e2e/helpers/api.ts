@@ -66,6 +66,8 @@ export interface CreateOutingOptions {
   maxGuests?: number
   allowMemberScoreEntry?: boolean
   registrationDeadline?: Date
+  /** Pass null explicitly for a TBC price (Captain's Pick interest phase) */
+  memberPriceOverride?: number | null
 }
 
 /**
@@ -86,7 +88,7 @@ export async function createTestOuting(
     time: '09:00',
     venue: options.venue || 'Test Golf Club',
     capacity: options.capacity || 40,
-    memberPrice: options.memberPrice ?? 75,
+    memberPrice: options.memberPriceOverride !== undefined ? options.memberPriceOverride : (options.memberPrice ?? 75),
     guestPrice: options.guestPrice ?? 85,
     status: options.status || 'open',
     mealOrderingEnabled: options.mealOrderingEnabled ?? false,
@@ -117,7 +119,7 @@ export async function createTestOuting(
  */
 export async function updateTestOuting(
   context: BrowserContext,
-  outing: { id: string; name: string; date: string; venue: string; capacity: number; memberPrice: number; guestPrice?: number },
+  outing: { id: string; name: string; date: string; venue: string; capacity: number; memberPrice: number | null; guestPrice?: number | null },
   overrides: Record<string, unknown>
 ): Promise<void> {
   const api = getApiContext(context)

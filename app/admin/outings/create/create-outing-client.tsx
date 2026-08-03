@@ -276,10 +276,13 @@ export function CreateOutingClient() {
       return
     }
 
-    // Warn admin if prices are zero/empty for non-draft outings
+    // Warn admin if prices are zero/empty for non-draft outings.
+    // Captain's Pick: an EMPTY price means TBC (allowed until the team is
+    // announced), so only warn there when an explicit 0 was entered.
+    const priceTbc = formData.eventType === 'captains_pick' && formData.memberPrice === ''
     const memberPriceNum = formData.memberPrice ? parseFloat(formData.memberPrice) : 0
     const guestPriceNum = formData.guestPrice ? parseFloat(formData.guestPrice) : 0
-    if (formData.status !== 'draft' && (memberPriceNum === 0 || (formData.guestsEnabled && guestPriceNum === 0))) {
+    if (formData.status !== 'draft' && !priceTbc && (memberPriceNum === 0 || (formData.guestsEnabled && guestPriceNum === 0))) {
       const zeroParts = []
       if (memberPriceNum === 0) zeroParts.push('Member price is £0')
       if (formData.guestsEnabled && guestPriceNum === 0) zeroParts.push('Guest price is £0')
@@ -551,7 +554,7 @@ export function CreateOutingClient() {
                 {/* Pricing */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
-                    <Label htmlFor="memberPrice">Member Price (£) {formData.status !== 'draft' && '*'}</Label>
+                    <Label htmlFor="memberPrice">Member Price (£) {formData.status !== 'draft' && formData.eventType !== 'captains_pick' && '*'}</Label>
                     <div className="relative mt-1">
                       <PoundSterling className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
                       <Input
@@ -561,15 +564,17 @@ export function CreateOutingClient() {
                         step="0.01"
                         value={formData.memberPrice}
                         onChange={handleInputChange}
-                        placeholder={formData.status === 'draft' ? "TBC - leave empty" : "0.00"}
-                        required={formData.status !== 'draft'}
+                        placeholder={formData.status === 'draft' || formData.eventType === 'captains_pick' ? "TBC - leave empty" : "0.00"}
+                        required={formData.status !== 'draft' && formData.eventType !== 'captains_pick'}
                         min="0"
                         className="pl-10"
                       />
                     </div>
-                    {formData.status === 'draft' && (
+                    {formData.status === 'draft' ? (
                       <p className="text-sm text-gray-500 mt-1">Leave empty if pricing not yet confirmed</p>
-                    )}
+                    ) : formData.eventType === 'captains_pick' ? (
+                      <p className="text-sm text-gray-500 mt-1">Optional while gathering interest - must be set before you announce the team</p>
+                    ) : null}
                   </div>
 
                   {formData.guestsEnabled && (
