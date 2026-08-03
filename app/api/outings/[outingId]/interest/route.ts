@@ -75,7 +75,9 @@ export async function POST(
           withdrawn: false,
           withdrawnAt: null,
           withdrawnReason: null,
-          registeredAt: new Date()
+          registeredAt: new Date(),
+          // Self-registration - clear any admin-added flag from a previous entry
+          addedByAdmin: false
         }
       })
     } else {
