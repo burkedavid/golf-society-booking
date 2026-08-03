@@ -22,6 +22,7 @@ export interface CaptainsPickInfo {
   interestCount: number
   teamAnnouncedAt: string | null
   team?: string[]
+  interested?: string[]
   my: {
     interested: boolean
     picked: boolean
@@ -92,21 +93,25 @@ function EventDetailsCard({ outing, interestCount }: { outing: CaptainsPickStatu
   )
 }
 
-function TeamListCard({ team }: { team?: string[] }) {
-  if (!team || team.length === 0) return null
+function NamesListCard({ title, names, icon }: { title: string; names?: string[]; icon?: React.ReactNode }) {
+  if (!names || names.length === 0) return null
   return (
     <div className="bg-white rounded-lg border border-amber-200 text-left mb-6 overflow-hidden">
       <div className="bg-amber-50 px-3 py-2 border-b border-amber-200 flex items-center gap-2">
-        <Star className="w-4 h-4 text-amber-600" />
-        <span className="font-semibold text-amber-800 text-sm">The Team ({team.length})</span>
+        {icon ?? <Star className="w-4 h-4 text-amber-600" />}
+        <span className="font-semibold text-amber-800 text-sm">{title} ({names.length})</span>
       </div>
       <ul className="divide-y divide-gray-100">
-        {team.map(name => (
+        {names.map(name => (
           <li key={name} className="px-3 py-2.5 text-gray-900 font-medium text-sm">{name}</li>
         ))}
       </ul>
     </div>
   )
+}
+
+function TeamListCard({ team }: { team?: string[] }) {
+  return <NamesListCard title="The Team" names={team} />
 }
 
 function ScreenShell({ children }: { children: React.ReactNode }) {
@@ -187,6 +192,12 @@ export function CaptainsPickStatus({ outing, captainsPick, onChanged }: Captains
 
           <EventDetailsCard outing={outing} interestCount={interestCount} />
 
+          <NamesListCard
+            title="Who's Interested"
+            names={captainsPick.interested}
+            icon={<Users className="w-4 h-4 text-amber-600" />}
+          />
+
           {error && (
             <p className="text-sm text-red-600 mb-4">{error}</p>
           )}
@@ -261,6 +272,11 @@ export function CaptainsPickStatus({ outing, captainsPick, onChanged }: Captains
               <span className="font-semibold text-green-800">You registered your interest</span>
             </div>
           )}
+          <NamesListCard
+            title="Who's Interested"
+            names={captainsPick.interested}
+            icon={<Users className="w-4 h-4 text-amber-600" />}
+          />
           <EventDetailsCard outing={outing} />
         </div>
       </ScreenShell>

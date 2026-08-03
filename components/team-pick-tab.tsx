@@ -181,6 +181,9 @@ export function TeamPickTab({ outingId }: { outingId: string }) {
 
   const { outing, team, reserves, withdrawn } = data
   const announced = !!outing.teamAnnouncedAt
+  // Position numbers + reorder arrows only mean something once picking has
+  // started (the unpicked list is then the prospective reserve order)
+  const showReserveControls = announced || team.length > 0
   const phaseBadge = PHASE_LABELS[outing.phase]
   const overCapacity = team.length > outing.capacity
   const bookedCount = team.filter(t => t.hasBooked).length
@@ -206,17 +209,17 @@ export function TeamPickTab({ outingId }: { outingId: string }) {
 
       {/* Phase banner */}
       <div className="bg-amber-50 border border-amber-200 rounded-xl p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border whitespace-nowrap ${phaseBadge.classes}`}>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border whitespace-nowrap flex-shrink-0 ${phaseBadge.classes}`}>
               {phaseBadge.pulse && <span className="w-1.5 h-1.5 bg-current rounded-full animate-pulse opacity-70"></span>}
               {phaseBadge.label}
             </span>
-            <div className="text-sm text-gray-700">
+            <div className="text-sm text-gray-700 min-w-0">
               {outing.phase === 'interest_open' && outing.registrationDeadline && (
-                <span className="flex items-center gap-1">
-                  <Clock className="w-4 h-4 text-amber-600" />
-                  Interest closes {formatDateShort(outing.registrationDeadline)}
+                <span className="flex items-center gap-1 whitespace-nowrap">
+                  <Clock className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                  Closes {formatDateShort(outing.registrationDeadline)}
                 </span>
               )}
               {outing.phase === 'picking' && 'Interest closed - pick the team, then announce'}
@@ -225,7 +228,9 @@ export function TeamPickTab({ outingId }: { outingId: string }) {
               )}
             </div>
           </div>
-          <TeamAnnounceButton outingId={outingId} onAnnounced={fetchData} />
+          <div className="w-full sm:w-auto [&>button]:w-full sm:[&>button]:w-auto">
+            <TeamAnnounceButton outingId={outingId} onAnnounced={fetchData} />
+          </div>
         </div>
         {announced && (
           <p className="text-xs text-gray-500 mt-2">
@@ -318,16 +323,25 @@ export function TeamPickTab({ outingId }: { outingId: string }) {
       {/* Interested / Reserves */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-base sm:text-lg font-semibold text-gray-800 flex items-center">
-            <Users className="w-5 h-5 mr-2 text-gray-600" />
-            {announced ? 'Reserve List' : 'Interested Members'}
-            <span className="ml-2 text-sm font-bold text-gray-500">{reserves.length}</span>
+          <h3 className="text-base sm:text-lg font-semibold text-gray-800 flex items-center whitespace-nowrap">
+            <Users className="w-5 h-5 mr-2 text-gray-600 flex-shrink-0" />
+            {announced ? 'Reserves' : 'Interested'} ({reserves.length})
           </h3>
           <Button variant="outline" size="sm" className="min-h-[44px]" onClick={openAddDialog}>
             <UserPlus className="w-4 h-4 mr-1.5" />
             Add Member
           </Button>
         </div>
+
+        {showReserveControls && reserves.length > 1 && (
+          <p className="text-xs text-gray-500 mb-3 flex items-center gap-1.5">
+            <span className="inline-flex items-center">
+              <ArrowUp className="w-3 h-3" />
+              <ArrowDown className="w-3 h-3" />
+            </span>
+            The arrows set the reserve order - the member at the top is first in line to be promoted if a place opens up.
+          </p>
+        )}
 
         {reserves.length === 0 ? (
           <p className="text-sm text-gray-500 bg-gray-50 border border-gray-200 rounded-lg p-4 text-center">
@@ -338,9 +352,11 @@ export function TeamPickTab({ outingId }: { outingId: string }) {
             {reserves.map((member, index) => (
               <div key={member.id} className="bg-white border border-gray-200 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3" data-testid="reserve-member-card">
                 <div className="flex items-center gap-3 flex-1 min-w-0">
-                  <span className="w-7 h-7 rounded-full bg-gray-100 text-gray-600 text-sm font-bold flex items-center justify-center flex-shrink-0">
-                    {index + 1}
-                  </span>
+                  {showReserveControls && (
+                    <span className="w-7 h-7 rounded-full bg-gray-100 text-gray-600 text-sm font-bold flex items-center justify-center flex-shrink-0">
+                      {index + 1}
+                    </span>
+                  )}
                   <ProfileAvatar user={member.user} size="sm" />
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-gray-900 truncate">{member.user.name}</p>
@@ -357,26 +373,32 @@ export function TeamPickTab({ outingId }: { outingId: string }) {
                       Emailed
                     </span>
                   )}
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-11 w-11"
-                    disabled={index === 0 || actioningId !== null}
-                    onClick={() => handleReorder(index, -1)}
-                    aria-label="Move up"
-                  >
-                    <ArrowUp className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    className="h-11 w-11"
-                    disabled={index === reserves.length - 1 || actioningId !== null}
-                    onClick={() => handleReorder(index, 1)}
-                    aria-label="Move down"
-                  >
-                    <ArrowDown className="w-4 h-4" />
-                  </Button>
+                  {showReserveControls && (
+                    <>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-11 w-11"
+                        disabled={index === 0 || actioningId !== null}
+                        onClick={() => handleReorder(index, -1)}
+                        aria-label="Move up"
+                        title="Move up the reserve order (closer to promotion)"
+                      >
+                        <ArrowUp className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-11 w-11"
+                        disabled={index === reserves.length - 1 || actioningId !== null}
+                        onClick={() => handleReorder(index, 1)}
+                        aria-label="Move down"
+                        title="Move down the reserve order"
+                      >
+                        <ArrowDown className="w-4 h-4" />
+                      </Button>
+                    </>
+                  )}
                   {announced ? (
                     <Button
                       size="sm"

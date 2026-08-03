@@ -49,35 +49,37 @@ export async function GET(
       return sum + guests.length
     }, 0)
 
-    // Captain's Pick: session-aware phase + my interest/picked status
-    // (never includes reserve position)
+    // Captain's Pick: session-aware phase + my interest/picked status.
+    // Interested NAMES are visible to all members before the announcement
+    // (like Who's Going); after it, only the picked team is shown - never
+    // reserves or positions.
     let captainsPick = null
     if (outing.eventType === 'captains_pick') {
-      const [interestCount, myInterest, pickedInterests] = await Promise.all([
-        prisma.outingInterest.count({
-          where: { outingId, withdrawn: false }
+      const [activeInterests, myInterest] = await Promise.all([
+        prisma.outingInterest.findMany({
+          where: { outingId, withdrawn: false },
+          select: { picked: true, user: { select: { name: true } } }
         }),
         prisma.outingInterest.findUnique({
           where: {
             outingId_userId: { outingId, userId: session.user.id }
           }
-        }),
-        // The picked team is public to all members once announced
-        outing.teamAnnouncedAt
-          ? prisma.outingInterest.findMany({
-              where: { outingId, withdrawn: false, picked: true },
-              select: { user: { select: { name: true } } }
-            })
-          : Promise.resolve([])
+        })
       ])
 
-      const team = pickedInterests.map(i => i.user.name).sort()
+      const team = outing.teamAnnouncedAt
+        ? activeInterests.filter(i => i.picked).map(i => i.user.name).sort()
+        : []
+      const interested = outing.teamAnnouncedAt
+        ? []
+        : activeInterests.map(i => i.user.name).sort()
 
       captainsPick = {
         phase: getCaptainsPickPhase(outing),
-        interestCount,
+        interestCount: activeInterests.length,
         teamAnnouncedAt: outing.teamAnnouncedAt,
         team,
+        interested,
         my: {
           interested: !!myInterest && !myInterest.withdrawn,
           picked: !!myInterest && !myInterest.withdrawn && myInterest.picked

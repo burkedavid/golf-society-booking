@@ -171,9 +171,14 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
     await page.getByTestId('register-interest-button').click()
     await expect(page.getByText("You're interested")).toBeVisible({ timeout: 15000 })
 
-    // Dashboard now shows Interested state
+    // Interested members are visible to everyone during the interest phase
+    await expect(page.getByText(/Who's Interested \(1\)/)).toBeVisible()
+    await expect(page.getByText(alice.member.name)).toBeVisible()
+
+    // Dashboard now shows Interested state + Who's Interested list
     await page.goto('/dashboard')
     await expect(outingCard(page).getByTestId('captains-pick-interested-link')).toBeVisible()
+    await expect(outingCard(page).getByText("Who's Interested")).toBeVisible()
   })
 
   test('two more members register interest via API', async () => {
@@ -184,6 +189,26 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
     // Duplicate registration is rejected
     const dup = await bob.context.request.post(`/api/outings/${outing.id}/interest`)
     expect(dup.status()).toBe(409)
+  })
+
+  test('interest-phase reminder targets members without interest', async () => {
+    const res = await adminContext.request.get(`/api/admin/outings/${outing.id}/remind`)
+    expect(res.ok()).toBeTruthy()
+    const preview = await res.json()
+    expect(preview.captainsPick?.phase).toBe('interest')
+    expect(preview.captainsPick?.interestedCount).toBe(3)
+    // Recipients = members without interest (never the 3 who registered)
+    expect(preview.unbookedCount).toBe(preview.totalMembers - 3)
+    // The preview email is the interest-phase copy with live status
+    expect(preview.emailPreview.subject).toContain('Register Your Interest')
+    expect(preview.emailPreview.html).toContain('registered interest so far')
+
+    // Test-mode send works (goes to the Resend blackhole inbox, no logs)
+    const testSend = await adminContext.request.post(`/api/admin/outings/${outing.id}/remind`, {
+      data: { testEmail: testEmail('remind-test') }
+    })
+    expect(testSend.ok()).toBeTruthy()
+    expect((await testSend.json()).isTest).toBeTruthy()
   })
 
   test('booking is blocked before the team is announced', async () => {
@@ -318,6 +343,15 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
     expect(teamData.outing.teamAnnouncedAt).toBeTruthy()
     expect(teamData.outing.phase).toBe('team_announced')
     expect(teamData.team.every((m: any) => m.emailSent)).toBeTruthy()
+  })
+
+  test('post-announce reminder targets picked members without a booking', async () => {
+    const res = await adminContext.request.get(`/api/admin/outings/${outing.id}/remind`)
+    const preview = await res.json()
+    expect(preview.captainsPick?.phase).toBe('picked_unbooked')
+    // Alice + Bob picked, neither has booked yet
+    expect(preview.unbookedCount).toBe(2)
+    expect(preview.emailPreview.subject).toContain('complete your booking')
   })
 
   test('re-announcing skips everyone already notified', async () => {

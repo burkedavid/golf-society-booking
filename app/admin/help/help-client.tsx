@@ -238,7 +238,7 @@ export function AdminHelpClient() {
           <ul className="space-y-2 text-sm mt-2">
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-amber-600" />
-              <span><strong>Interest Open</strong> - While the event is Open and before the Interest Deadline, members register/withdraw interest from their dashboard. Interest is unlimited (not capped by capacity).</span>
+              <span><strong>Interest Open</strong> - While the event is Open and before the Interest Deadline, members register/withdraw interest from their dashboard. Interest is unlimited (not capped by capacity). Everyone can see <strong>who&apos;s interested</strong> (like Who&apos;s Going); after the announcement this switches to the picked team. Reserves are never shown to members. Use <strong>Remind</strong> to email members who haven&apos;t registered interest yet - it includes the deadline and who&apos;s in so far.</span>
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-amber-600" />
@@ -274,7 +274,7 @@ export function AdminHelpClient() {
           <ul className="space-y-2 text-sm">
             <li className="flex items-start gap-2">
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span>The Team tab shows each picked member&apos;s status: <strong>Emailed / Booked / Paid</strong> - chase stragglers with the normal payment reminder</span>
+              <span>The Team tab shows each picked member&apos;s status: <strong>Emailed / Booked / Paid</strong> - the <strong>Remind</strong> button now targets picked members who haven&apos;t booked yet</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />

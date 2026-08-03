@@ -4,11 +4,34 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { Resend } from 'resend'
 import { getBookingReminderEmailContent } from '@/lib/booking-reminder-email'
+import { getTeamPickedEmailContent } from '@/lib/captains-pick-email'
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
 // Service account email to exclude from member emails
 const SERVICE_ACCOUNT_EMAIL = process.env.REPLY_TO_EMAIL || 'igss1994@yahoo.co.uk'
+
+/**
+ * Captain's Pick reminders are phase-aware:
+ *  - before the announcement: remind members who have NOT registered interest
+ *    (copy: event details + interest deadline + who/how many are in so far)
+ *  - after the announcement: remind PICKED members who have NOT booked yet
+ *    (copy: the "you've been picked" email with a reminder subject)
+ */
+async function getCaptainsPickContext(outing: { id: string; eventType: string; teamAnnouncedAt: Date | null }) {
+  if (outing.eventType !== 'captains_pick') return null
+  const interests = await prisma.outingInterest.findMany({
+    where: { outingId: outing.id, withdrawn: false },
+    select: { userId: true, picked: true, user: { select: { name: true } } }
+  })
+  return {
+    phase: outing.teamAnnouncedAt ? ('picked_unbooked' as const) : ('interest' as const),
+    interestedUserIds: new Set(interests.map(i => i.userId)),
+    pickedUserIds: new Set(interests.filter(i => i.picked).map(i => i.userId)),
+    interestedNames: interests.map(i => i.user.name).sort(),
+    interestedCount: interests.length
+  }
+}
 
 /**
  * DELETE - Reset reminder logs for an outing
@@ -75,13 +98,17 @@ export async function GET(
         guestPrice: true,
         guestsEnabled: true,
         registrationDeadline: true,
-        capacity: true
+        capacity: true,
+        mealOrderingEnabled: true,
+        teamAnnouncedAt: true
       }
     })
 
     if (!outing) {
       return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
     }
+
+    const cp = await getCaptainsPickContext(outing)
 
     // Get all members (excluding service account)
     const allMembers = await prisma.user.findMany({
@@ -113,30 +140,50 @@ export async function GET(
     })
     const alreadyRemindedUserIds = new Set(alreadyRemindedLogs.map(log => log.userId))
 
-    // Calculate unbooked members
-    const unbookedMembers = allMembers.filter(m => !bookedUserIds.has(m.id))
-    const willReceiveCount = unbookedMembers.filter(m => !alreadyRemindedUserIds.has(m.id)).length
+    // Calculate target members per event type / phase
+    const targetMembers = cp
+      ? (cp.phase === 'interest'
+          ? allMembers.filter(m => !cp.interestedUserIds.has(m.id))
+          : allMembers.filter(m => cp.pickedUserIds.has(m.id) && !bookedUserIds.has(m.id)))
+      : allMembers.filter(m => !bookedUserIds.has(m.id))
+    const willReceiveCount = targetMembers.filter(m => !alreadyRemindedUserIds.has(m.id)).length
 
     // Generate initial email preview
-    const emailPreview = getBookingReminderEmailContent({
-      memberName: 'John Smith',
-      memberEmail: 'preview@example.com',
-      outing: {
-        id: outing.id,
-        name: outing.name,
-        description: outing.description,
-        eventType: outing.eventType,
-        date: outing.date,
-        time: outing.time,
-        venue: outing.venue,
-        memberPrice: outing.memberPrice,
-        guestPrice: outing.guestPrice,
-        guestsEnabled: outing.guestsEnabled,
-        registrationDeadline: outing.registrationDeadline,
-        capacity: outing.capacity
-      },
-      availableSpaces
-    })
+    const emailPreview = cp && cp.phase === 'picked_unbooked'
+      ? getTeamPickedEmailContent({
+          memberName: 'John Smith',
+          outing: {
+            id: outing.id,
+            name: outing.name,
+            date: outing.date,
+            time: outing.time,
+            venue: outing.venue,
+            memberPrice: outing.memberPrice,
+            mealOrderingEnabled: outing.mealOrderingEnabled
+          }
+        }, { customSubject: `⏰ Reminder: complete your booking - ${outing.name}` })
+      : getBookingReminderEmailContent({
+          memberName: 'John Smith',
+          memberEmail: 'preview@example.com',
+          outing: {
+            id: outing.id,
+            name: outing.name,
+            description: outing.description,
+            eventType: outing.eventType,
+            date: outing.date,
+            time: outing.time,
+            venue: outing.venue,
+            memberPrice: outing.memberPrice,
+            guestPrice: outing.guestPrice,
+            guestsEnabled: outing.guestsEnabled,
+            registrationDeadline: outing.registrationDeadline,
+            capacity: outing.capacity
+          },
+          availableSpaces,
+          captainsPick: cp && cp.phase === 'interest'
+            ? { interestedCount: cp.interestedCount, interestedNames: cp.interestedNames }
+            : undefined
+        })
 
     return NextResponse.json({
       outing: {
@@ -148,10 +195,11 @@ export async function GET(
       },
       totalMembers: allMembers.length,
       bookedCount: bookedUserIds.size,
-      unbookedCount: unbookedMembers.length,
+      unbookedCount: targetMembers.length,
       alreadyRemindedCount: alreadyRemindedUserIds.size,
       willReceiveCount,
       availableSpaces,
+      captainsPick: cp ? { phase: cp.phase, interestedCount: cp.interestedCount } : null,
       emailPreview
     })
 
@@ -206,12 +254,59 @@ export async function POST(
         guestsEnabled: true,
         registrationDeadline: true,
         status: true,
-        capacity: true
+        capacity: true,
+        mealOrderingEnabled: true,
+        teamAnnouncedAt: true
       }
     })
 
     if (!outing) {
       return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
+    }
+
+    const cp = await getCaptainsPickContext(outing)
+
+    // Shared per-recipient content builder (phase-aware for Captain's Pick)
+    const buildReminderContent = (memberName: string, memberEmail: string) => {
+      if (cp && cp.phase === 'picked_unbooked') {
+        return getTeamPickedEmailContent({
+          memberName,
+          outing: {
+            id: outing.id,
+            name: outing.name,
+            date: outing.date,
+            time: outing.time,
+            venue: outing.venue,
+            memberPrice: outing.memberPrice,
+            mealOrderingEnabled: outing.mealOrderingEnabled
+          }
+        }, {
+          customSubject: overrides.customSubject || `⏰ Reminder: complete your booking - ${outing.name}`,
+          customMessage: overrides.customMessage
+        })
+      }
+      return getBookingReminderEmailContent({
+        memberName,
+        memberEmail,
+        outing: {
+          id: outing.id,
+          name: outing.name,
+          description: outing.description,
+          eventType: outing.eventType,
+          date: outing.date,
+          time: outing.time,
+          venue: outing.venue,
+          memberPrice: outing.memberPrice,
+          guestPrice: outing.guestPrice,
+          guestsEnabled: outing.guestsEnabled,
+          registrationDeadline: outing.registrationDeadline,
+          capacity: outing.capacity
+        },
+        availableSpaces,
+        captainsPick: cp && cp.phase === 'interest'
+          ? { interestedCount: cp.interestedCount, interestedNames: cp.interestedNames }
+          : undefined
+      }, overrides)
     }
 
     // Calculate available spaces
@@ -236,25 +331,7 @@ export async function POST(
       const recipientName = testMember?.name || session.user.name || 'Test User'
 
       try {
-        const { subject, html } = getBookingReminderEmailContent({
-          memberName: recipientName,
-          memberEmail: testEmail,
-          outing: {
-            id: outing.id,
-            name: outing.name,
-            description: outing.description,
-            eventType: outing.eventType,
-            date: outing.date,
-            time: outing.time,
-            venue: outing.venue,
-            memberPrice: outing.memberPrice,
-            guestPrice: outing.guestPrice,
-            guestsEnabled: outing.guestsEnabled,
-            registrationDeadline: outing.registrationDeadline,
-            capacity: outing.capacity
-          },
-          availableSpaces
-        }, overrides)
+        const { subject, html } = buildReminderContent(recipientName, testEmail)
 
         const replyTo = process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL
 
@@ -300,38 +377,27 @@ export async function POST(
     })
     const alreadyRemindedUserIds = new Set(alreadyRemindedLogs.map(log => log.userId))
 
-    // Filter to unbooked AND un-reminded members only
-    const recipients = allMembers.filter(m => !bookedUserIds.has(m.id) && !alreadyRemindedUserIds.has(m.id))
+    // Filter to target members (phase-aware for Captain's Pick) minus already-reminded
+    const recipients = (cp
+      ? (cp.phase === 'interest'
+          ? allMembers.filter(m => !cp.interestedUserIds.has(m.id))
+          : allMembers.filter(m => cp.pickedUserIds.has(m.id) && !bookedUserIds.has(m.id)))
+      : allMembers.filter(m => !bookedUserIds.has(m.id))
+    ).filter(m => !alreadyRemindedUserIds.has(m.id))
 
     const results = {
       sent: 0,
       failed: 0,
-      skipped: bookedUserIds.size + alreadyRemindedUserIds.size
+      skipped: alreadyRemindedUserIds.size + (cp
+        ? (cp.phase === 'interest' ? cp.interestedCount : bookedUserIds.size)
+        : bookedUserIds.size)
     }
 
     const replyTo = process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL
 
     // Build batch of emails
     const emailBatch = recipients.map(member => {
-      const { subject, html } = getBookingReminderEmailContent({
-        memberName: member.name,
-        memberEmail: member.email,
-        outing: {
-          id: outing.id,
-          name: outing.name,
-          description: outing.description,
-          eventType: outing.eventType,
-          date: outing.date,
-          time: outing.time,
-          venue: outing.venue,
-          memberPrice: outing.memberPrice,
-          guestPrice: outing.guestPrice,
-          guestsEnabled: outing.guestsEnabled,
-          registrationDeadline: outing.registrationDeadline,
-          capacity: outing.capacity
-        },
-        availableSpaces
-      }, overrides)
+      const { subject, html } = buildReminderContent(member.name, member.email)
 
       return {
         from: 'Irish Golf Society Scotland <notifications@irishgolfsocietyscotland.com>',

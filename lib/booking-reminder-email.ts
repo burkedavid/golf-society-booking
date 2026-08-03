@@ -24,6 +24,11 @@ export interface BookingReminderData {
     capacity: number
   }
   availableSpaces: number
+  /** Present = Captain's Pick interest-phase reminder (register interest, not book) */
+  captainsPick?: {
+    interestedCount: number
+    interestedNames: string[]
+  }
 }
 
 export interface BookingReminderEmailContent {
@@ -108,12 +113,30 @@ export function getBookingReminderEmailContent(
 
   const availableSpacesSection = ''
 
+  // Captain's Pick interest-phase reminder: different verb ("register interest",
+  // not "book"), interest deadline label, and a live who's-interested status box
+  const cp = data.captainsPick
+
   const deadlineSection = deadlineText ? `
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 24px 0;">
       <tr>
         <td style="background-color: #fee2e2; border-radius: 12px; padding: 16px; text-align: center;">
-          <p style="margin: 0 0 4px 0; color: #991b1b; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Booking Deadline</p>
+          <p style="margin: 0 0 4px 0; color: #991b1b; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">${cp ? 'Interest Closes' : 'Booking Deadline'}</p>
           <p style="margin: 0; font-size: 18px; font-weight: 700; color: #dc2626;">${deadlineText}</p>
+        </td>
+      </tr>
+    </table>
+  ` : ''
+
+  const interestStatusSection = cp ? `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 24px 0; border-radius: 12px; overflow: hidden; border: 1px solid #fde68a;">
+      <tr>
+        <td style="background-color: #fffbeb; padding: 16px 20px;">
+          <p style="margin: 0 0 6px 0; color: #92400e; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Interest so far</p>
+          <p style="margin: 0 0 ${cp.interestedNames.length > 0 ? '8px' : '0'} 0; color: #374151; font-size: 15px; line-height: 1.6;">
+            <strong>${cp.interestedCount}</strong> member${cp.interestedCount !== 1 ? 's have' : ' has'} registered interest so far.
+          </p>
+          ${cp.interestedNames.length > 0 ? `<p style="margin: 0; color: #6b7280; font-size: 13px; line-height: 1.6;">${cp.interestedNames.map(escapeHtml).join(' &bull; ')}</p>` : ''}
         </td>
       </tr>
     </table>
@@ -162,7 +185,9 @@ export function getBookingReminderEmailContent(
                     ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${config.accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
 
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">
-                      Just a wee reminder that we haven't seen a booking from you yet for our upcoming ${config.name.toLowerCase()}. Here are the details in case you missed the announcement:
+                      ${cp
+                        ? `Just a wee reminder that you haven't registered your interest yet for our <strong>Captain's Pick</strong> event. The captain picks the team from interested members - put your name forward before the deadline and you'll get an email if you're selected. Here are the details:`
+                        : `Just a wee reminder that we haven't seen a booking from you yet for our upcoming ${config.name.toLowerCase()}. Here are the details in case you missed the announcement:`}
                     </p>
 
                     <!-- Event Details Box -->
@@ -193,6 +218,8 @@ export function getBookingReminderEmailContent(
 
                     ${availableSpacesSection}
 
+                    ${interestStatusSection}
+
                     ${deadlineSection}
 
                     <!-- CTA Button -->
@@ -200,7 +227,7 @@ export function getBookingReminderEmailContent(
                       <tr>
                         <td align="center">
                           <a href="${bookingUrl}" style="display: inline-block; background-color: ${config.accent}; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 600; padding: 14px 32px; border-radius: 8px;">
-                            Book Your Place Now
+                            ${cp ? 'Register Your Interest' : 'Book Your Place Now'}
                           </a>
                         </td>
                       </tr>
@@ -237,7 +264,9 @@ export function getBookingReminderEmailContent(
   `
 
   return {
-    subject: overrides?.customSubject || `${config.emoji} Reminder: ${outing.name} - Have You Booked Yet?`,
+    subject: overrides?.customSubject || (cp
+      ? `${config.emoji} Reminder: ${outing.name} - Register Your Interest!`
+      : `${config.emoji} Reminder: ${outing.name} - Have You Booked Yet?`),
     html: emailHtml
   }
 }

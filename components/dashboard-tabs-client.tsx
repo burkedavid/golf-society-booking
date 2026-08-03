@@ -294,10 +294,20 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                         </div>
                       )}
 
-                      {/* Who's Going — the announced team for Captain's Pick, otherwise booked attendees */}
-                      {isCaptainsPick && cpPhase === 'team_announced' && (outing.interests?.length ?? 0) > 0 ? (
+                      {/* Who's Going — Captain's Pick shows who's interested pre-announce
+                          and the picked team after; other events show booked attendees */}
+                      {isCaptainsPick && cpPhase === 'team_announced' && (outing.interests?.filter((i: any) => i.picked).length ?? 0) > 0 ? (
                         <div className="mt-3">
                           <WhosGoing
+                            title="The Team"
+                            attendees={outing.interests.filter((i: any) => i.picked).map((i: any) => i.user?.name || 'Member').sort()}
+                            guestCount={0}
+                          />
+                        </div>
+                      ) : isCaptainsPick && (cpPhase === 'interest_open' || cpPhase === 'picking') && (outing.interests?.length ?? 0) > 0 ? (
+                        <div className="mt-3">
+                          <WhosGoing
+                            title="Who's Interested"
                             attendees={outing.interests.map((i: any) => i.user?.name || 'Member').sort()}
                             guestCount={0}
                           />

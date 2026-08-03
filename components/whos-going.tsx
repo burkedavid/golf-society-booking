@@ -7,9 +7,10 @@ interface WhosGoingProps {
   attendees: string[]
   guestCount?: number
   defaultOpen?: boolean
+  title?: string
 }
 
-export function WhosGoing({ attendees, guestCount = 0, defaultOpen = false }: WhosGoingProps) {
+export function WhosGoing({ attendees, guestCount = 0, defaultOpen = false, title = "Who's Going" }: WhosGoingProps) {
   const [isOpen, setIsOpen] = useState(defaultOpen)
 
   if (attendees.length === 0) return null
@@ -24,7 +25,7 @@ export function WhosGoing({ attendees, guestCount = 0, defaultOpen = false }: Wh
         <div className="flex items-center gap-1.5">
           <Users className="w-3.5 h-3.5 text-emerald-600" />
           <span className="text-xs font-semibold text-emerald-800">
-            Who&apos;s Going
+            {title}
           </span>
           <span className="text-[10px] bg-emerald-200 text-emerald-800 rounded-full px-1.5 py-0.5 font-bold">
             {attendees.length}{guestCount > 0 ? ` + ${guestCount}` : ''}

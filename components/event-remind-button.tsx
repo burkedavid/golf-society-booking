@@ -50,6 +50,7 @@ interface BookingPreviewData {
   alreadyRemindedCount: number
   willReceiveCount: number
   availableSpaces: number
+  captainsPick?: { phase: 'interest' | 'picked_unbooked'; interestedCount: number } | null
 }
 
 interface GuestPreviewData {
@@ -362,6 +363,15 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
                       </div>
                     ) : reminderType === 'booking' && bookingPreview ? (
                       <div className="space-y-3">
+                        {bookingPreview.captainsPick && (
+                          <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                            <p className="text-amber-800 text-sm">
+                              {bookingPreview.captainsPick.phase === 'interest'
+                                ? "Captain's Pick: this reminds members who haven't registered interest yet, including the interest deadline and who's in so far."
+                                : "Captain's Pick: the team is announced, so this reminds picked members who haven't completed their booking."}
+                            </p>
+                          </div>
+                        )}
                         <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-2">
                           <div className="flex justify-between items-center">
                             <span className="text-gray-600 flex items-center gap-2">
@@ -373,14 +383,18 @@ export function EventRemindButton({ outing }: EventRemindButtonProps) {
                           <div className="flex justify-between items-center">
                             <span className="text-gray-600 flex items-center gap-2">
                               <UserCheck className="w-4 h-4 text-green-600" />
-                              Already booked:
+                              {bookingPreview.captainsPick?.phase === 'interest' ? 'Already interested:' : 'Already booked:'}
                             </span>
-                            <span className="font-semibold text-green-600">{bookingPreview.bookedCount}</span>
+                            <span className="font-semibold text-green-600">
+                              {bookingPreview.captainsPick?.phase === 'interest' ? bookingPreview.captainsPick.interestedCount : bookingPreview.bookedCount}
+                            </span>
                           </div>
                           <div className="flex justify-between items-center">
                             <span className="text-gray-600 flex items-center gap-2">
                               <UserX className="w-4 h-4 text-amber-600" />
-                              Not yet booked:
+                              {bookingPreview.captainsPick?.phase === 'interest' ? 'Not yet interested:'
+                                : bookingPreview.captainsPick?.phase === 'picked_unbooked' ? 'Picked, not booked:'
+                                : 'Not yet booked:'}
                             </span>
                             <span className="font-semibold text-amber-600">{bookingPreview.unbookedCount}</span>
                           </div>

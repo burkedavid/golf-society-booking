@@ -57,10 +57,11 @@ export default async function Dashboard() {
         bookings: {
           select: { guests: true, user: { select: { name: true } } }
         },
-        // Captain's Pick: picked team names (shown to all members once announced)
+        // Captain's Pick: active interest names - members see who's interested
+        // pre-announce, and the picked team after the announcement
         interests: {
-          where: { withdrawn: false, picked: true },
-          select: { user: { select: { name: true } } }
+          where: { withdrawn: false },
+          select: { picked: true, user: { select: { name: true } } }
         },
         _count: {
           select: {
