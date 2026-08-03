@@ -51,6 +51,10 @@ export function getEventAnnouncementEmailContent(
   }
   const config = eventTypeConfig[outing.eventType] || eventTypeConfig.golf_outing
 
+  // Captain's Pick has a different process: members register interest, then
+  // the captain picks the team - so the copy must not say "book now"
+  const isCaptainsPick = outing.eventType === 'captains_pick'
+
   // Format date
   const eventDate = new Date(outing.date).toLocaleDateString('en-GB', {
     weekday: 'long',
@@ -115,8 +119,25 @@ export function getEventAnnouncementEmailContent(
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 24px 0;">
       <tr>
         <td style="background-color: #fef3c7; border-radius: 12px; padding: 16px; text-align: center;">
-          <p style="margin: 0 0 4px 0; color: #92400e; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Registration Deadline</p>
+          <p style="margin: 0 0 4px 0; color: #92400e; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">${isCaptainsPick ? 'Interest Deadline' : 'Registration Deadline'}</p>
           <p style="margin: 0; font-size: 18px; font-weight: 700; color: #d97706;">${deadlineText}</p>
+        </td>
+      </tr>
+    </table>
+  ` : ''
+
+  // Captain's Pick: explain the interest -> pick -> book process
+  const captainsPickHowItWorks = isCaptainsPick ? `
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin: 24px 0; border-radius: 12px; overflow: hidden; border: 1px solid #fde68a;">
+      <tr>
+        <td style="background-color: #fffbeb; padding: 16px 20px;">
+          <p style="margin: 0 0 8px 0; color: #92400e; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">How Captain's Pick works</p>
+          <ol style="margin: 0; padding-left: 20px; color: #374151; font-size: 14px; line-height: 1.8;">
+            <li><strong>Register your interest</strong> on the portal before the deadline - this is not a booking</li>
+            <li>After the deadline, <strong>the captain picks the team</strong> from everyone interested</li>
+            <li>If you're picked you'll get an email to <strong>complete your booking and payment</strong></li>
+            <li>Everyone else joins the <strong>reserve list</strong> - if a place opens up, we'll email you</li>
+          </ol>
         </td>
       </tr>
     </table>
@@ -158,14 +179,16 @@ export function getEventAnnouncementEmailContent(
                 <tr>
                   <td style="padding: 40px;">
                     <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${outing.name}</h2>
-                    <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">Booking is now open!</p>
+                    <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">${isCaptainsPick ? 'Interest registration is now open!' : 'Booking is now open!'}</p>
 
                     <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
 
                     ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${config.accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
 
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">
-                      We're excited to announce that booking is now open for our upcoming ${config.name.toLowerCase()}. Here are the details:
+                      ${isCaptainsPick
+                        ? `We're excited to announce a new <strong>Captain's Pick</strong> event. This one works differently to a normal outing - the captain will pick the team from interested members, so put your name forward before the deadline. Here are the details:`
+                        : `We're excited to announce that booking is now open for our upcoming ${config.name.toLowerCase()}. Here are the details:`}
                     </p>
 
                     <!-- Event Details Box -->
@@ -196,6 +219,8 @@ export function getEventAnnouncementEmailContent(
 
                     ${descriptionSection}
 
+                    ${captainsPickHowItWorks}
+
                     ${deadlineSection}
 
                     <!-- CTA Button -->
@@ -203,7 +228,7 @@ export function getEventAnnouncementEmailContent(
                       <tr>
                         <td align="center">
                           <a href="${portalUrl}" style="display: inline-block; background-color: ${config.accent}; color: #ffffff; text-decoration: none; font-size: 16px; font-weight: 600; padding: 14px 32px; border-radius: 8px;">
-                            Book Your Place Now
+                            ${isCaptainsPick ? 'Register Your Interest' : 'Book Your Place Now'}
                           </a>
                         </td>
                       </tr>
@@ -240,7 +265,7 @@ export function getEventAnnouncementEmailContent(
   `
 
   return {
-    subject: overrides?.customSubject || `${config.emoji} ${outing.name} - Booking Now Open!`,
+    subject: overrides?.customSubject || `${config.emoji} ${outing.name} - ${isCaptainsPick ? 'Register Your Interest!' : 'Booking Now Open!'}`,
     html: emailHtml
   }
 }

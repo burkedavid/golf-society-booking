@@ -85,13 +85,13 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
     adminContext = await browser.newContext({ storageState: adminAuthFile })
     adminPage = await adminContext.newPage()
 
-    // Cast of members (safe Resend test inbox addresses)
-    const [a, b, c, d] = await Promise.all([
-      createTestMember(adminContext, { name: `CP Alice ${RUN_ID}`, email: testEmail('alice'), password: MEMBER_PASSWORD, handicap: 12 }),
-      createTestMember(adminContext, { name: `CP Bob ${RUN_ID}`, email: testEmail('bob'), password: MEMBER_PASSWORD, handicap: 18 }),
-      createTestMember(adminContext, { name: `CP Carol ${RUN_ID}`, email: testEmail('carol'), password: MEMBER_PASSWORD, handicap: 24 }),
-      createTestMember(adminContext, { name: `CP Dave ${RUN_ID}`, email: testEmail('dave'), password: MEMBER_PASSWORD, handicap: 9 })
-    ])
+    // Cast of members (safe Resend test inbox addresses).
+    // Created sequentially: member-number generation races under parallel
+    // load when other specs are creating members at the same time.
+    const a = await createTestMember(adminContext, { name: `CP Alice ${RUN_ID}`, email: testEmail('alice'), password: MEMBER_PASSWORD, handicap: 12 })
+    const b = await createTestMember(adminContext, { name: `CP Bob ${RUN_ID}`, email: testEmail('bob'), password: MEMBER_PASSWORD, handicap: 18 })
+    const c = await createTestMember(adminContext, { name: `CP Carol ${RUN_ID}`, email: testEmail('carol'), password: MEMBER_PASSWORD, handicap: 24 })
+    const d = await createTestMember(adminContext, { name: `CP Dave ${RUN_ID}`, email: testEmail('dave'), password: MEMBER_PASSWORD, handicap: 9 })
     alice = await loginActor(browser, a)
     bob = await loginActor(browser, b)
     carol = await loginActor(browser, c)

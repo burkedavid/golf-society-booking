@@ -67,10 +67,15 @@ test.describe('Booking Persistence and Score Entry', () => {
 
     // Create outing via API
     const api = adminContext.request
+    // Local date string, NOT toISOString(): in BST local midnight converts to
+    // 23:00 UTC the previous day, dating the outing yesterday and hiding it
+    // from the dashboard's upcoming filter.
+    const localDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+
     const outingData = {
       name: uniqueName('E2E Booking Persistence Test'),
       eventType: 'golf_outing',
-      date: today.toISOString().split('T')[0],
+      date: localDate,
       time: '09:00',
       venue: 'Test Golf Club',
       capacity: 40,
@@ -166,8 +171,9 @@ test.describe('Booking Persistence and Score Entry', () => {
       const myBookingsSection = page.locator('[data-testid="my-event-bookings"]')
       await expect(myBookingsSection).toBeVisible({ timeout: 10000 })
 
-      // The outing name should appear in the bookings section
-      await expect(page.locator(`text=${testOuting!.name}`)).toBeVisible({ timeout: 10000 })
+      // The outing name should appear in the bookings section (scoped: the
+      // name also appears in the booked-card header, which trips strict mode)
+      await expect(page.getByTestId('my-event-bookings').getByText(testOuting!.name)).toBeVisible({ timeout: 10000 })
 
       console.log('✓ Booking appears in My Event Bookings')
 
@@ -192,7 +198,7 @@ test.describe('Booking Persistence and Score Entry', () => {
       await page.locator('button:has-text("My Bookings")').click()
       const myBookingsSection = page.locator('[data-testid="my-event-bookings"]')
       await expect(myBookingsSection).toBeVisible({ timeout: 10000 })
-      await expect(page.locator(`text=${testOuting!.name}`)).toBeVisible({ timeout: 10000 })
+      await expect(myBookingsSection.getByText(testOuting!.name)).toBeVisible({ timeout: 10000 })
 
       console.log('✓ Booking persists in fresh browser context')
 

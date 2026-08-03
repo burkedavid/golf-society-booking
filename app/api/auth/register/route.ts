@@ -107,28 +107,15 @@ export async function POST(request: NextRequest) {
 
     // Use transaction to generate member number atomically
     const newMember = await prisma.$transaction(async (tx) => {
-      // Get the highest member number within the transaction
-      const lastMember = await tx.user.findFirst({
-        where: { 
-          role: 'member',
-          memberNumber: {
-            startsWith: 'IGS'
-          }
-        },
-        orderBy: { memberNumber: 'desc' },
-        select: { memberNumber: true }
-      })
-
-      let nextNumber = 1
-      if (lastMember?.memberNumber) {
-        try {
-          const lastNumber = parseInt(lastMember.memberNumber.replace('IGS', ''))
-          nextNumber = lastNumber + 1
-        } catch {
-          // If parsing fails, start from 1
-          nextNumber = 1
-        }
-      }
+      // Get the highest member number within the transaction. Numeric MAX,
+      // not a string sort: 'IGS999' > 'IGS1000' lexicographically, which
+      // regenerates taken numbers forever once the sequence passes 999.
+      const maxResult = await tx.$queryRaw<{ max: number | null }[]>`
+        SELECT MAX(CAST(SUBSTRING("memberNumber" FROM 4) AS INTEGER)) AS max
+        FROM users
+        WHERE "memberNumber" ~ '^IGS[0-9]+$'
+      `
+      const nextNumber = (maxResult[0]?.max ?? 0) + 1
 
       const memberNumber = `IGS${nextNumber.toString().padStart(3, '0')}`
 
