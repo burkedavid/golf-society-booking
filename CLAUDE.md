@@ -28,7 +28,7 @@ When adding new UI elements, check similar existing components for patterns.
 ```bash
 # Development
 npm run dev          # Start development server (http://localhost:3000)
-npm run build        # Production build with database setup and seeding
+npm run build        # Production build: prisma generate + migrate deploy (with Neon cold-start retry) + next build. No seeding.
 npm run start        # Start production server
 
 # Database Management
@@ -42,10 +42,18 @@ npm run lint         # Run ESLint checks
 npm run type-check   # TypeScript type checking (not in package.json - check if available)
 ```
 
+### Local Development Environment (IMPORTANT)
+
+**Run Node tooling on Windows, keep only PostgreSQL in WSL Docker.** `node_modules` contains win32-only native binaries (SWC/rollup/esbuild), so `next build` and `vitest` FAIL in WSL, and running `next dev` from WSL against `/mnt/c` is extremely slow with broken hot reload.
+
+- `start-dev.bat` / `stop-dev.bat` (repo root): start the WSL Docker DB + Windows `npm run dev` on port 3000. Preferred. (`start-dev.sh`/`stop-dev.sh` are the slow WSL fallback.)
+- `.env.local` `DATABASE_URL` must use `127.0.0.1:5434`, NOT `localhost:5434` — Windows Node resolves localhost to `::1` first and WSL port forwarding is IPv4-only, giving Prisma "Can't reach database server".
+- Unit tests: `npx vitest run` from PowerShell. E2E: `npx playwright test --project=chromium` from PowerShell (or WSL, which can reach the Windows dev server on localhost:3000).
+
 ## Architecture Overview
 
 ### Tech Stack
-- **Framework**: Next.js 14 with App Router
+- **Framework**: Next.js 15 with App Router
 - **Database**: PostgreSQL with Prisma ORM
 - **Authentication**: NextAuth.js with credentials provider
 - **UI**: Tailwind CSS + Radix UI components
@@ -54,7 +62,7 @@ npm run type-check   # TypeScript type checking (not in package.json - check if 
 
 ### Core Database Models
 - **Users**: Member profiles, roles (admin/member), auto-generated member numbers (IGS001, IGS002, etc.)
-- **Outings**: Multi-event system (Golf Outings, AGMs, Christmas Dinners) with event-specific features and simplified meal ordering
+- **Outings**: Multi-event system (Golf Outings, AGMs, Christmas Dinners, Captain's Pick) with event-specific features and simplified meal ordering
 - **Bookings**: Member reservations with guest information and individual meal selections
 - **Menus**: Event-specific menus with starter (Christmas Dinner), main courses and desserts
 - **CommonStarter/CommonMainCourse/CommonDessert**: Seeded menu options for reuse across outings
@@ -76,7 +84,7 @@ npm run type-check   # TypeScript type checking (not in package.json - check if 
 ### Key Features
 - **Mobile-First Design**: PWA-ready with Irish Golf Society app icons
 - **Simplified Meal Ordering**: When enabled, members must pre-select meals (no "pick on day" option)
-- **Multi-Event System**: Support for Golf Outings, AGMs, and Christmas Dinners with event-specific styling
+- **Multi-Event System**: Support for Golf Outings, AGMs, Christmas Dinners, and Captain's Pick team events with event-specific styling
 - **Starter Support**: Optional starter course for Christmas Dinners and special events
 - **Bank Transfer Integration**: Automated payment details with copy-to-clipboard
 - **Real-time Capacity Tracking**: Color-coded progress indicators (green/yellow/red)
@@ -87,9 +95,18 @@ npm run type-check   # TypeScript type checking (not in package.json - check if 
 
 ### Environment Variables Required
 ```env
-DATABASE_URL="postgresql://..."     # PostgreSQL connection string
+DATABASE_URL="postgresql://..."     # PostgreSQL connection string (.env.local; use 127.0.0.1:5434 for local Docker)
 NEXTAUTH_URL="http://localhost:3000" # App URL
 NEXTAUTH_SECRET="..."               # JWT signing secret
+```
+
+Optional (features degrade gracefully without them):
+```env
+RESEND_API_KEY="..."                 # Email sending (announce/reminders return "not configured" without it)
+REPLY_TO_EMAIL="..."                 # Reply-to + service-account exclusion (default igss1994@yahoo.co.uk)
+SECRETARY_EMAIL="..."                # Fallback reply-to / registration notifications
+NEXT_PUBLIC_TURNSTILE_SITE_KEY="..." # Cloudflare Turnstile captcha on signup (blocks headless E2E unless test keys)
+TURNSTILE_SECRET_KEY="..."
 ```
 
 ### Development Workflow
@@ -128,7 +145,7 @@ NEXTAUTH_SECRET="..."               # JWT signing secret
 
 The build script (`package.json:7`) automatically handles database migrations:
 ```json
-"build": "prisma generate && prisma migrate deploy && next build"
+"build": "prisma generate && (prisma migrate deploy || (echo 'Retry after Neon cold start...' && sleep 5 && prisma migrate deploy)) && next build"
 ```
 
 **Local Development Workflow:**
@@ -259,7 +276,7 @@ Check your Vercel deployment logs for:
 ### Booking Validation System
 The booking flow includes comprehensive pre-submission validation to ensure meal completeness:
 
-**Validation Function** (`/app/book/[outingId]/page.tsx:165-206`):
+**Validation Function** (`validateMealSelections()` in `/app/book/[outingId]/page.tsx`):
 ```typescript
 const validateMealSelections = (): { isValid: boolean; errors: string[] }
 ```
@@ -322,47 +339,38 @@ interface MenuItem {
 
 3. **Guest Count Limit**: Schema allows max 5 guests
    - Update both Prisma schema and Zod validation when changing
-   - Don't forget to run `npm run db:push`
+   - Create a migration with `npx prisma migrate dev` (never `db push` - see Migrations section)
 
 ### Deployment Notes
 - **Platform**: Vercel with automatic builds
 - **Database**: Neon PostgreSQL hosting
-- **Build Process**: Automatically runs database migrations and seeding
+- **Build Process**: Automatically runs database migrations (no seeding in production)
 - **PWA Support**: Configured with custom app icons and manifest
 
 ### Payment Reference System
 
 **Purpose**: Enable admins to match bank transfers to specific bookings
 
-**Reference Format**: `LASTNAME-EVENTTYPE-MMMDD-XXXX`
+**Reference Format**: `SSSS-ET-MMDD-###` (max 16 chars, bank-safe)
 
 **Example References**:
-- `OSULLIVAN-XMAS-DEC25-Q6DN` (Christmas Dinner on Dec 25)
-- `MURPHY-GOLF-MAR15-A7B2` (Golf Outing on Mar 15)
-- `SMITH-AGM-JAN20-C9D4` (AGM on Jan 20)
+- `MURP-GO-0315-042` (Golf Outing on Mar 15, member IGS042)
+- `OSUL-XM-1225-007` (Christmas Dinner on Dec 25)
+- `BURK-CP-0915-046` (Captain's Pick on Sep 15)
 
 **Components**:
-- **LASTNAME**: Member's last name (uppercase)
-- **EVENTTYPE**: `GOLF`, `XMAS`, or `AGM`
-- **MMMDD**: Event date (e.g., JAN15, DEC25)
-- **XXXX**: Last 4 chars of booking ID (for uniqueness)
+- **SSSS**: First 4 letters of surname (uppercase, X-padded)
+- **ET**: Event type code - `GO` (golf), `XM` (Christmas), `AG` (AGM), `CP` (Captain's Pick), `EV` (fallback)
+- **MMDD**: Event date
+- **###**: Last 3 digits of member number
 
-**Implementation**:
-1. **Schema** (`prisma/schema.prisma:84`): Added `paymentReference String?` to Booking model
-2. **API** (`app/api/bookings/route.ts:160-197`): Generates reference after booking creation
-3. **Frontend** (`app/book/[outingId]/page.tsx:250-252`): Uses API-generated reference
-4. **Admin Display** (`components/admin-booking-page-client.tsx:514-521`): Shows reference below member info
-5. **Modal** (`components/bank-transfer-modal.tsx:208-210`): Removed email confirmation line
+**Implementation**: canonical generator is `generatePaymentReference()` in `lib/booking.ts`; the same map is duplicated inline in `app/api/bookings/route.ts` (member bookings) and `app/api/admin/bookings/create-for-member/route.ts` (admin bookings) - keep all three in sync when adding event types. Reference is written to `Booking.paymentReference` after creation, shown in the bank transfer modal (tap-to-copy) and on admin booking cards at `/admin/bookings/[outingId]`.
 
-**Database Migration**: Run `npm run db:push` to add paymentReference field
-
-**Admin View**: Payment reference appears on booking cards at `/admin/bookings/[outingId]`
-
-### Scores Tracking System (Golf Outings Only)
+### Scores Tracking System (Golf Events Only)
 
 **Overview**: Admins can record Stableford scores for golf outings, view leaderboards with auto-calculated positions, and assign prizes.
 
-**Access**: Scores tab appears on `/admin/bookings/[outingId]` for golf outings on or after the event date.
+**Access**: Scores tab appears on `/admin/bookings/[outingId]` for golf events (`isGolfEvent()`: golf outings AND Captain's Pick), regardless of date.
 
 **Features**:
 - **Score Entry**: Card-based interface to enter total points and countback data (Back 9, Back 6, Back 3, Last Hole)
@@ -479,6 +487,43 @@ All status badges use consistent styling with `whitespace-nowrap` to prevent tex
 </span>
 ```
 
+### Captain's Pick System (Team Selection Events)
+
+**Overview**: A 4th outing eventType (`captains_pick`) where members **register interest** by a deadline, the admin/captain **picks the team** on the admin Team tab, picked members are **emailed to complete the normal booking + payment**, and everyone else forms an ordered **reserve list** with manual promotion.
+
+**Lifecycle** (derived, never stored — `getCaptainsPickPhase()` in `lib/captains-pick.ts`):
+`interest_open` (status=open, before deadline) → `picking` (deadline passed) → `team_announced` (set automatically by the first real announce send) → booking for picked members only. **The outing status stays `open` for the whole lifecycle** — `closed` locks everything; only close after the event.
+
+**Key rules**:
+- Members only (`guestsEnabled=false`, `maxGuests=0`); full golf features apply (`isGolfEvent()` in `lib/booking.ts` covers `golf_outing | captains_pick` — Scores/Groups tabs, handicaps, course setup)
+- `registrationDeadline` doubles as the **Interest Deadline** (relabeled in UI); it gates interest, NOT booking — POST /api/bookings skips the deadline check for this type and instead requires `teamAnnouncedAt` + a picked interest row
+- **Member price may be TBC (null) during the interest phase** — create form/edit modal/PUT relax the requirement; a real announce is blocked (400 + disabled button) until the price is set
+- Picks are private until **Announce Team** (sends "you're in" emails with booking CTA + reserve emails without positions, deduped once-per-member via `OutingTeamEmailLog` unique key); promoting a reserve after announcement emails them inline
+- Payment reference event code: `CP`; capacity = team size ("Picked 8 of 12", warning if over)
+
+**Key files**: `lib/captains-pick.ts` (phase + reserve ordering), `lib/captains-pick-email.ts` (picked/reserve templates), `app/api/outings/[outingId]/interest/route.ts` (member register/withdraw, soft-withdraw + reactivate pattern copied from matchplay), `app/api/admin/outings/[id]/team/route.ts` (pick/unpick/promote/reorder/add/remove), `app/api/admin/outings/[id]/team-announce/route.ts` (preview/test/send/reset-logs), `components/team-pick-tab.tsx`, `components/team-announce-button.tsx`, `components/captains-pick-status.tsx` (member phase screens), models `OutingInterest` + `OutingTeamEmailLog` + `Outing.teamAnnouncedAt`.
+
+### Adding a New Event Type (checklist)
+
+There is NO central event-type registry — config is duplicated across many files. A new eventType must touch:
+1. Zod allow-list: `app/api/admin/outings/route.ts` (the only hard constraint)
+2. Create form: SelectItem + `handleSelectChange` auto-config + `getEventTypeConfig()` in `app/admin/outings/create/create-outing-client.tsx`
+3. Icon/color maps: `app/admin/dashboard/page.tsx` `getEventConfig`, `components/dashboard-tabs-client.tsx` `getEventConfig`, `components/past-outing-card-link.tsx` `getEventIcon`
+4. Payment event-code maps (×3): `lib/booking.ts` `generatePaymentReference`, `app/api/bookings/route.ts`, `app/api/admin/bookings/create-for-member/route.ts`
+5. Email theme maps (×4): `lib/event-announcement-email.ts`, `lib/booking-reminder-email.ts`, `lib/guest-reminder-email.ts`, `app/api/admin/bookings/[id]/send-reminder/route.ts`
+6. Button color maps (×2): `components/event-announce-button.tsx`, `components/event-remind-button.tsx`
+7. `lib/booking.ts` `getMaxGuestsForEventType`; golf-feature gates use `isGolfEvent()` if the type is a golf event
+8. Admin help (`app/admin/help/help-client.tsx`) and API docs (`app/admin/api-docs/page.tsx`)
+
+### E2E Testing Notes (Playwright)
+
+- Auth storage states live in `tests/.auth/` (written by `tests/e2e/setup/auth.setup.ts`); specs reference them via `../../.auth/` from a spec subdirectory
+- **Parallel-run caveat**: `cleanupOrphanedTest*` helpers delete anything matching test-name patterns while OTHER specs are mid-flight, so full parallel runs show false failures. Triage by re-running failed specs with `--workers=1`
+- **Email-sending tests**: use Resend's blackhole test inbox `delivered+<label>@resend.dev` for member emails — real API sends, nothing delivered, no bounces
+- Registration E2E tests require Cloudflare Turnstile TEST keys in `.env` (site `1x00000000000000000000AA`) — with real keys the signup form blocks headless submission
+- Same-day outing dates in tests: build the date string from local components, never `toISOString().split('T')[0]` (BST shifts it to yesterday)
+- `page.goto()` to the same URL with only a `#hash` change does NOT remount the page — add `page.reload()` when a self-fetching tab must refetch
+
 ### Login Activity Tracking
 
 **Admin Page**: `/admin/logins` (accessed via "Activity" button on admin dashboard)
@@ -517,6 +562,8 @@ All status badges use consistent styling with `whitespace-nowrap` to prevent tex
 **Data Purge**: Admin can delete old events via "Purge Old" button (keeps database lean on Neon free tier)
 
 ### Recent Updates (2025)
+- **Captain's Pick Events (2026)**: Interest registration → captain picks team → email-driven booking with reserve list (see Captain's Pick System section)
+- **Member number generation fixed (2026)**: numeric MAX instead of string sort — string ordering breaks past IGS999 (`'IGS999' > 'IGS1000'` lexicographically); never reintroduce `orderBy: { memberNumber: 'desc' }`
 - **Login Activity Tracking**: Track member logins with device type, browser, OS, and PWA detection (see below)
 - **Matchplay Competitions**: Full knockout tournament system with brackets, seeding, and result tracking
 - **Scores Tracking**: Full Stableford scoring with leaderboard and prize management for golf outings

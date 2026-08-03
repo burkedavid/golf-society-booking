@@ -263,16 +263,18 @@ export function TeamPickTab({ outingId }: { outingId: string }) {
         ) : (
           <div className="space-y-2">
             {team.map(member => (
-              <div key={member.id} className="bg-white border border-amber-200 rounded-lg p-3 flex flex-wrap items-center gap-3" data-testid="team-member-card">
-                <ProfileAvatar user={member.user} size="sm" />
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-gray-900 truncate">{member.user.name}</p>
-                  <p className="text-xs text-gray-500">
-                    {member.user.memberNumber} &bull; HC {member.user.handicap}
-                    {member.promotedAt && <span className="text-blue-600"> &bull; Promoted</span>}
-                  </p>
+              <div key={member.id} className="bg-white border border-amber-200 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3" data-testid="team-member-card">
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <ProfileAvatar user={member.user} size="sm" />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-gray-900 truncate">{member.user.name}</p>
+                    <p className="text-xs text-gray-500 truncate">
+                      {member.user.memberNumber} &bull; HC {member.user.handicap}
+                      {member.promotedAt && <span className="text-blue-600"> &bull; Promoted</span>}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
                   {announced && (
                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium whitespace-nowrap ${
                       member.emailSent ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
@@ -297,16 +299,16 @@ export function TeamPickTab({ outingId }: { outingId: string }) {
                       {member.paymentStatus === 'paid' ? 'Paid' : member.paymentStatus === 'comp' ? 'Comp' : 'Payment pending'}
                     </span>
                   )}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="min-h-[44px] text-red-600 border-red-200 hover:bg-red-50 ml-1"
+                    disabled={actioningId === member.id}
+                    onClick={() => setUnpickConfirm(member)}
+                  >
+                    Unpick
+                  </Button>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="min-h-[44px] text-red-600 border-red-200 hover:bg-red-50"
-                  disabled={actioningId === member.id}
-                  onClick={() => setUnpickConfirm(member)}
-                >
-                  Unpick
-                </Button>
               </div>
             ))}
           </div>
@@ -334,25 +336,27 @@ export function TeamPickTab({ outingId }: { outingId: string }) {
         ) : (
           <div className="space-y-2">
             {reserves.map((member, index) => (
-              <div key={member.id} className="bg-white border border-gray-200 rounded-lg p-3 flex flex-wrap items-center gap-3" data-testid="reserve-member-card">
-                <span className="w-7 h-7 rounded-full bg-gray-100 text-gray-600 text-sm font-bold flex items-center justify-center flex-shrink-0">
-                  {index + 1}
-                </span>
-                <ProfileAvatar user={member.user} size="sm" />
-                <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-gray-900 truncate">{member.user.name}</p>
-                  <p className="text-xs text-gray-500">
-                    {member.user.memberNumber} &bull; HC {member.user.handicap} &bull; interested {formatDateShort(member.registeredAt)}
-                    {member.addedByAdmin && ' • added by admin'}
-                  </p>
-                </div>
-                {announced && member.emailSent && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-green-100 text-green-700 whitespace-nowrap">
-                    <Mail className="w-3 h-3" />
-                    Emailed
+              <div key={member.id} className="bg-white border border-gray-200 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3" data-testid="reserve-member-card">
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <span className="w-7 h-7 rounded-full bg-gray-100 text-gray-600 text-sm font-bold flex items-center justify-center flex-shrink-0">
+                    {index + 1}
                   </span>
-                )}
-                <div className="flex items-center gap-1">
+                  <ProfileAvatar user={member.user} size="sm" />
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-gray-900 truncate">{member.user.name}</p>
+                    <p className="text-xs text-gray-500 truncate">
+                      {member.user.memberNumber} &bull; HC {member.user.handicap} &bull; interested {formatDateShort(member.registeredAt)}
+                      {member.addedByAdmin && ' • added by admin'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-end gap-1 flex-wrap">
+                  {announced && member.emailSent && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-green-100 text-green-700 whitespace-nowrap mr-1">
+                      <Mail className="w-3 h-3" />
+                      Emailed
+                    </span>
+                  )}
                   <Button
                     variant="outline"
                     size="icon"
