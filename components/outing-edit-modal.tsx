@@ -183,7 +183,7 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
             <div>
               <Label htmlFor="time" className="text-sm font-medium text-gray-700 flex items-center">
                 <Clock className="w-4 h-4 mr-1" />
-                {outing.eventType === 'golf_outing' ? 'Meet Time' : 'Event Time'}
+                {outing.eventType === 'golf_outing' || outing.eventType === 'captains_pick' ? 'Meet Time' : 'Event Time'}
               </Label>
               <Input
                 id="time"
@@ -280,7 +280,7 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label htmlFor="registrationDeadline" className="text-sm font-medium text-gray-700">
-                Registration Deadline {formData.status !== 'draft' && '*'}
+                {outing.eventType === 'captains_pick' ? 'Interest Deadline' : 'Registration Deadline'} {formData.status !== 'draft' && '*'}
               </Label>
               <Input
                 id="registrationDeadline"

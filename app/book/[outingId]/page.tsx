@@ -14,6 +14,7 @@ import { BankTransferModal } from '@/components/bank-transfer-modal'
 import { MealSelectionCard } from '@/components/meal-selection-card'
 import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Info, AlertTriangle } from 'lucide-react'
 import { WhosGoing } from '@/components/whos-going'
+import { CaptainsPickStatus, type CaptainsPickInfo } from '@/components/captains-pick-status'
 import Link from 'next/link'
 import { formatDateUK } from '@/lib/utils'
 
@@ -52,6 +53,7 @@ interface Outing {
   bookings?: any[]
   attendees?: string[]
   guestCount?: number
+  captainsPick?: CaptainsPickInfo | null
 }
 
 export default function BookOuting({ params }: { params: Promise<{ outingId: string }> }) {
@@ -312,6 +314,26 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
     )
   }
 
+  // Captain's Pick: interest / picking / reserve screens replace the booking
+  // form until this member is picked. Picked members (and anyone already
+  // booked) fall through to the normal flow below.
+  if (outing.eventType === 'captains_pick' && outing.captainsPick && !existingBooking) {
+    const cp = outing.captainsPick
+    if (
+      cp.phase === 'interest_open' ||
+      cp.phase === 'picking' ||
+      (cp.phase === 'team_announced' && !cp.my.picked)
+    ) {
+      return (
+        <CaptainsPickStatus
+          outing={outing}
+          captainsPick={cp}
+          onChanged={fetchOuting}
+        />
+      )
+    }
+  }
+
   // Check if registration is closed for this outing
   if (outing.status === 'closed' || outing.status === 'draft') {
     return (
@@ -540,6 +562,17 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {/* Outing Details & Booking Form */}
           <div className="lg:col-span-2 space-y-6 lg:space-y-8">
+            {/* Captain's Pick: picked-member banner */}
+            {outing.eventType === 'captains_pick' && (
+              <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-amber-900 text-sm sm:text-base">You&apos;ve been picked for the team!</p>
+                  <p className="text-amber-800 text-xs sm:text-sm">Complete your booking below to confirm your place.</p>
+                </div>
+              </div>
+            )}
+
             {/* Mobile-Optimized Outing Details */}
             <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
               <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-4 sm:p-6">
@@ -599,7 +632,8 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
               </CardHeader>
               <CardContent className="p-4 sm:p-6 lg:p-8">
                 <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8">
-                  {/* Guest Count */}
+                  {/* Guest Count - hidden for Captain's Pick (members only) */}
+                  {outing.eventType !== 'captains_pick' && (
                   <div>
                       <Label htmlFor="guestCount" className="text-base sm:text-lg font-semibold text-gray-800">Number of Guests</Label>
                       {outing.guestsEnabled ? (
@@ -652,6 +686,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                         </div>
                       )}
                     </div>
+                  )}
 
                   {/* Meal Ordering Section - Only show if enabled */}
                   {outing.mealOrderingEnabled && (

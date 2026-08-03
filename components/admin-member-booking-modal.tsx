@@ -55,7 +55,7 @@ export function AdminMemberBookingModal({ outing }: AdminMemberBookingModalProps
   } : { starter: [], mainCourse: [], dessert: [] }
 
   const hasStarters = menu.starter.length > 0
-  const isGolfOuting = outing.eventType === 'golf_outing'
+  const isGolfOuting = outing.eventType === 'golf_outing' || outing.eventType === 'captains_pick'
   const maxGuestsAllowed = outing.guestsEnabled ? (outing.maxGuests || 5) : 0
 
   // Update member handicap when member is selected

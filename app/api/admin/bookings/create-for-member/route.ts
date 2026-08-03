@@ -128,7 +128,8 @@ export async function POST(request: NextRequest) {
       const eventTypeMap: { [key: string]: string } = {
         'golf_outing': 'GO',
         'christmas_dinner': 'XM',
-        'agm': 'AG'
+        'agm': 'AG',
+        'captains_pick': 'CP'
       }
       const eventType = eventTypeMap[outing.eventType] || 'EV'
 
@@ -142,6 +143,31 @@ export async function POST(request: NextRequest) {
       const memberNumberShort = member.memberNumber?.replace(/\D/g, '').slice(-3).padStart(3, '0') || '000'
 
       const paymentReference = `${surnameShort}-${eventType}-${dateCode}-${memberNumberShort}`
+
+      // Captain's Pick: an admin-created booking is an intentional override of the
+      // pick gate - upsert a picked interest row so the Team tab stays consistent
+      if (outing.eventType === 'captains_pick') {
+        await tx.outingInterest.upsert({
+          where: {
+            outingId_userId: { outingId: outing.id, userId: member.id }
+          },
+          create: {
+            outingId: outing.id,
+            userId: member.id,
+            addedByAdmin: true,
+            picked: true,
+            pickedAt: new Date()
+          },
+          update: {
+            withdrawn: false,
+            withdrawnAt: null,
+            withdrawnReason: null,
+            picked: true,
+            pickedAt: new Date(),
+            reservePosition: null
+          }
+        })
+      }
 
       // Update booking with payment reference
       return await tx.booking.update({

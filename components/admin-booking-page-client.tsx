@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -14,10 +14,12 @@ import { BookingDeleteButton } from '@/components/booking-delete-button'
 import { ProfileAvatar } from '@/components/profile-avatar'
 import { ScoresTab } from '@/components/scores-tab'
 import { FourBallsTab } from '@/components/four-balls-tab'
-import { Home, Users, UsersRound, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail, FileText, FileSpreadsheet } from 'lucide-react'
+import { TeamPickTab } from '@/components/team-pick-tab'
+import { Home, Users, UsersRound, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail, FileText, FileSpreadsheet, Star } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK, formatDateShort } from '@/lib/utils'
 import { calculatePlayingHandicap } from '@/lib/stableford'
+import { isGolfEvent } from '@/lib/booking'
 import { useRouter } from 'next/navigation'
 
 // Lazy load heavy PDF/Excel libraries (~250KB combined) - only loaded when needed
@@ -113,7 +115,22 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
   const [expandedBookings, setExpandedBookings] = useState<Set<string>>(new Set())
   const [updatingPayment, setUpdatingPayment] = useState<string | null>(null)
   const [sendingReminder, setSendingReminder] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<'bookings' | 'scores' | 'groups'>('bookings')
+  const [activeTab, setActiveTab] = useState<'bookings' | 'scores' | 'groups' | 'team'>(
+    outing.eventType === 'captains_pick' ? 'team' : 'bookings'
+  )
+
+  // Restore tab from URL hash (e.g. #team after a reload), then keep it in sync
+  useEffect(() => {
+    const hash = window.location.hash.replace('#', '')
+    if (hash === 'team' || hash === 'scores' || hash === 'groups' || hash === 'bookings') {
+      setActiveTab(hash)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    window.history.replaceState(null, '', `#${activeTab}`)
+  }, [activeTab])
 
   // Reminder dialog states
   const [reminderConfirm, setReminderConfirm] = useState<{ open: boolean; bookingId: string; memberName: string; email: string } | null>(null)
@@ -125,7 +142,8 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
   today.setHours(0, 0, 0, 0)
   eventDate.setHours(0, 0, 0, 0)
   const isEventDay = eventDate <= today
-  const showScoresTab = outing.eventType === 'golf_outing'
+  const showScoresTab = isGolfEvent(outing.eventType)
+  const showTeamTab = outing.eventType === 'captains_pick'
 
   // Calculate total people
   const totalPeople = outing.bookings.reduce((total: number, booking: any) => {
@@ -390,9 +408,20 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
           </CardContent>
         </Card>
 
-        {/* Tab Navigation - Only show if scores tab is available */}
-        {showScoresTab && (
-          <div className="flex gap-2 mb-6">
+        {/* Tab Navigation - Only show if scores/team tabs are available */}
+        {(showScoresTab || showTeamTab) && (
+          <div className="flex flex-wrap gap-2 mb-6">
+            {showTeamTab && (
+              <Button
+                variant={activeTab === 'team' ? 'default' : 'outline'}
+                onClick={() => setActiveTab('team')}
+                className={activeTab === 'team' ? 'bg-amber-600 hover:bg-amber-700' : ''}
+                data-testid="team-tab"
+              >
+                <Star className="w-4 h-4 mr-2" />
+                Team
+              </Button>
+            )}
             <Button
               variant={activeTab === 'bookings' ? 'default' : 'outline'}
               onClick={() => setActiveTab('bookings')}
@@ -419,6 +448,24 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
               Groups
             </Button>
           </div>
+        )}
+
+        {/* Team Tab Content (Captain's Pick) */}
+        {showTeamTab && activeTab === 'team' && (
+          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
+            <CardHeader className="bg-gradient-to-r from-amber-500 to-amber-700 text-white rounded-t-lg p-4 sm:p-6">
+              <CardTitle className="flex items-center text-lg sm:text-xl">
+                <Star className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
+                Team Selection
+              </CardTitle>
+              <CardDescription className="text-amber-100 text-sm">
+                Pick the team from interested members, manage reserves, and announce
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-4 sm:p-6">
+              <TeamPickTab outingId={outing.id} />
+            </CardContent>
+          </Card>
         )}
 
         {/* Scores Tab Content */}
@@ -467,8 +514,8 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
           </Card>
         )}
 
-        {/* Bookings Tab Content - Show when bookings tab is active or when scores tab is not available */}
-        {(activeTab === 'bookings' || !showScoresTab) && (
+        {/* Bookings Tab Content - Show when bookings tab is active or when no tabs are available */}
+        {(activeTab === 'bookings' || (!showScoresTab && !showTeamTab)) && (
           <>
         {/* Meal Summary for Catering - Mobile Optimized */}
         {outing.bookings.length > 0 && (
@@ -917,7 +964,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                         <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-bold">
                                           PH: {playingHcap}
                                         </span>
-                                      ) : outing.eventType === 'golf_outing' ? (
+                                      ) : isGolfEvent(outing.eventType) ? (
                                         <span className="bg-gray-50 text-gray-400 px-1.5 py-0.5 rounded border border-gray-200 italic">
                                           PH: awaiting course
                                         </span>
@@ -1158,7 +1205,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                       <div key={index} className="text-xs sm:text-sm bg-white rounded p-2">
                                         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-1 space-y-1 sm:space-y-0">
                                           <span className="font-medium">{guest.name}</span>
-                                          {outing.eventType === 'golf_outing' && guest.handicap !== null && (
+                                          {isGolfEvent(outing.eventType) && guest.handicap !== null && (
                                             <span className="flex items-center gap-1.5 flex-wrap">
                                               <span className="text-gray-500">HI: {guest.handicap}</span>
                                               {outing.courseSetup && (

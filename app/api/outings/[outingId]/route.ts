@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { safeJsonParse } from '@/lib/utils'
+import { getCaptainsPickPhase } from '@/lib/captains-pick'
 
 export async function GET(
   request: NextRequest,
@@ -48,11 +49,55 @@ export async function GET(
       return sum + guests.length
     }, 0)
 
+    // Captain's Pick: session-aware phase + my interest/picked status
+    // (never includes reserve position)
+    let captainsPick = null
+    if (outing.eventType === 'captains_pick') {
+      const [interestCount, myInterest, pickedInterests] = await Promise.all([
+        prisma.outingInterest.count({
+          where: { outingId, withdrawn: false }
+        }),
+        prisma.outingInterest.findUnique({
+          where: {
+            outingId_userId: { outingId, userId: session.user.id }
+          }
+        }),
+        // The picked team is public to all members once announced
+        outing.teamAnnouncedAt
+          ? prisma.outingInterest.findMany({
+              where: { outingId, withdrawn: false, picked: true },
+              select: { user: { select: { name: true } } }
+            })
+          : Promise.resolve([])
+      ])
+
+      const team = pickedInterests.map(i => i.user.name).sort()
+
+      captainsPick = {
+        phase: getCaptainsPickPhase(outing),
+        interestCount,
+        teamAnnouncedAt: outing.teamAnnouncedAt,
+        team,
+        my: {
+          interested: !!myInterest && !myInterest.withdrawn,
+          picked: !!myInterest && !myInterest.withdrawn && myInterest.picked
+        }
+      }
+
+      // Once announced, "who's going" = the picked team (not just those who
+      // have completed their booking)
+      if (team.length > 0) {
+        attendees.length = 0
+        attendees.push(...team)
+      }
+    }
+
     // Format the response to match the expected structure
     const formattedOuting = {
       ...outing,
       attendees,
       guestCount,
+      captainsPick,
       menu: outing.menu ? {
         starter: safeJsonParse<any[]>(outing.menu.starterOptions, []),
         mainCourse: safeJsonParse<any[]>(outing.menu.mainCourseOptions, []),

@@ -64,7 +64,8 @@ export function generatePaymentReference(
   const eventTypeMap: Record<string, string> = {
     'golf_outing': 'GO',
     'christmas_dinner': 'XM',
-    'agm': 'AG'
+    'agm': 'AG',
+    'captains_pick': 'CP'
   }
   const eventCode = eventTypeMap[eventType] || 'EV'
 
@@ -270,9 +271,18 @@ export function getMaxGuestsForEventType(eventType: string): number {
       return 5
     case 'agm':
       return 5  // AGM can now have guests (controlled by guestsEnabled toggle)
+    case 'captains_pick':
+      return 0  // Members only - the captain picks the team
     default:
       return 0
   }
+}
+
+/**
+ * Whether an event type is a golf event (handicaps, scores, course setup apply)
+ */
+export function isGolfEvent(eventType: string): boolean {
+  return eventType === 'golf_outing' || eventType === 'captains_pick'
 }
 
 /**

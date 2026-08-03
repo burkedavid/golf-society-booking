@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { authOptions } from '@/lib/auth'
 import { prisma, withRetry } from '@/lib/db'
 import { getEffectiveCut } from '@/lib/handicap-cuts'
+import { isGolfEvent } from '@/lib/booking'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
@@ -51,13 +52,20 @@ export default async function Dashboard() {
         showLiveLeaderboard: true,
         mealOrderingEnabled: true,
         registrationDeadline: true,
+        teamAnnouncedAt: true,
         time: true,
         bookings: {
           select: { guests: true, user: { select: { name: true } } }
         },
+        // Captain's Pick: picked team names (shown to all members once announced)
+        interests: {
+          where: { withdrawn: false, picked: true },
+          select: { user: { select: { name: true } } }
+        },
         _count: {
           select: {
-            bookings: true
+            bookings: true,
+            interests: { where: { withdrawn: false } }
           }
         }
       },
@@ -87,6 +95,12 @@ export default async function Dashboard() {
     getEffectiveCut(session.user.id),
     prisma.user.findUnique({ where: { id: session.user.id }, select: { handicap: true } }).then(u => u?.handicap ?? session.user.handicap)
   ]))
+
+  // Captain's Pick: this member's interest entries (drives card states)
+  const myInterests = await withRetry(() => prisma.outingInterest.findMany({
+    where: { userId: session.user.id, withdrawn: false },
+    select: { outingId: true, picked: true }
+  }))
 
   // Enrich user bookings with attendee names for "Who's Going"
   const outingIds = Array.from(new Set(allUserBookings.map(b => b.outingId)))
@@ -138,7 +152,7 @@ export default async function Dashboard() {
     const d = new Date(booking.outing.date)
     d.setHours(0, 0, 0, 0)
     return d >= activeTodayStart && d < activeTodayEnd
-      && booking.outing.eventType === 'golf_outing'
+      && isGolfEvent(booking.outing.eventType)
       && booking.outing.allowMemberScoreEntry
       && booking.outing.courseSetup
   })
@@ -388,6 +402,7 @@ export default async function Dashboard() {
             session={{ user: { handicap: freshHandicap, handicapCut: freshHandicapCut } }}
             liveLeaderboardOutingId={liveLeaderboardOuting?.id}
             currentUserId={session.user.id}
+            myInterests={JSON.parse(JSON.stringify(myInterests))}
           />
         </Card>
       </div>

@@ -156,7 +156,7 @@ export function AdminCutsClient() {
         const data = await res.json()
         // Filter golf outings, sort by date desc
         const golfOutings = (data.outings || data)
-          .filter((o: any) => o.eventType === 'GOLF_OUTING' || o.eventType === 'golf_outing')
+          .filter((o: any) => o.eventType === 'GOLF_OUTING' || o.eventType === 'golf_outing' || o.eventType === 'captains_pick')
           .sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime())
         setOutings(golfOutings)
       }

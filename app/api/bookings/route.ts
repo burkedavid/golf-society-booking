@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { z } from 'zod'
+import { isGolfEvent } from '@/lib/booking'
 
 const mealChoiceSchema = z.object({
   starter: z.string().optional(),
@@ -72,9 +73,29 @@ export async function POST(request: NextRequest) {
         throw new Error('Outing not found')
       }
 
-      // Check if registration is still open (if deadline is set)
-      if (outing.registrationDeadline && new Date() > new Date(outing.registrationDeadline)) {
-        throw new Error('Registration deadline has passed')
+      if (outing.eventType === 'captains_pick') {
+        // Captain's Pick: only picked members can book, and only after the team
+        // is announced. The registrationDeadline is the interest deadline here,
+        // so it does NOT gate booking.
+        if (!outing.teamAnnouncedAt) {
+          throw new Error('The team has not been announced yet')
+        }
+        const interest = await tx.outingInterest.findUnique({
+          where: {
+            outingId_userId: {
+              outingId: outing.id,
+              userId: session.user.id
+            }
+          }
+        })
+        if (!interest || interest.withdrawn || !interest.picked) {
+          throw new Error('Only selected team members can book this event')
+        }
+      } else {
+        // Check if registration is still open (if deadline is set)
+        if (outing.registrationDeadline && new Date() > new Date(outing.registrationDeadline)) {
+          throw new Error('Registration deadline has passed')
+        }
       }
 
       // Validate meal ordering requirements - if enabled, meals are required
@@ -142,7 +163,7 @@ export async function POST(request: NextRequest) {
       // Prepare guest data with handicaps (only for golf outings)
       const guests = validatedData.guestNames?.map((name, index) => ({
         name,
-        handicap: outing.eventType === 'golf_outing' ? (validatedData.guestHandicaps?.[index] || 28) : null
+        handicap: isGolfEvent(outing.eventType) ? (validatedData.guestHandicaps?.[index] || 28) : null
       })) || []
 
       // Prepare member meals with special requests (only for events with menus)
@@ -158,7 +179,7 @@ export async function POST(request: NextRequest) {
         data: {
           userId: session.user.id,
           outingId: validatedData.outingId,
-          memberHandicap: outing.eventType === 'golf_outing' ? parseFloat((session.user.handicap - (session.user.handicapCut || 0)).toFixed(1)) : null,
+          memberHandicap: isGolfEvent(outing.eventType) ? parseFloat((session.user.handicap - (session.user.handicapCut || 0)).toFixed(1)) : null,
           guests: JSON.stringify(guests),
           memberMeals: JSON.stringify(memberMeals),
           guestMeals: JSON.stringify(validatedData.guestMeals || []),
@@ -190,7 +211,8 @@ export async function POST(request: NextRequest) {
       const eventTypeMap: { [key: string]: string } = {
         'golf_outing': 'GO',
         'christmas_dinner': 'XM',
-        'agm': 'AG'
+        'agm': 'AG',
+        'captains_pick': 'CP'
       }
       const eventType = eventTypeMap[outing.eventType] || 'EV'
 
@@ -250,7 +272,9 @@ export async function POST(request: NextRequest) {
         'Not enough spaces available',
         'Meal selection is required for this event',
         'Meal selection is required for all guests',
-        'Meal selection deadline has passed'
+        'Meal selection deadline has passed',
+        'The team has not been announced yet',
+        'Only selected team members can book this event'
       ]
       
       // Check for guest limit errors (dynamic messages)

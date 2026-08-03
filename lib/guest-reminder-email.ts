@@ -40,7 +40,8 @@ export function getGuestReminderEmailContent(
   const eventTypeConfig: Record<string, { name: string; accent: string }> = {
     golf_outing: { name: 'Golf Outing', accent: '#059669' },
     christmas_dinner: { name: 'Christmas Dinner', accent: '#dc2626' },
-    agm: { name: 'AGM', accent: '#2563eb' }
+    agm: { name: 'AGM', accent: '#2563eb' },
+    captains_pick: { name: "Captain's Pick", accent: '#d97706' }
   }
   const config = eventTypeConfig[outing.eventType] || eventTypeConfig.golf_outing
 

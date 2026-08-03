@@ -4,10 +4,12 @@ import React, { useState, lazy, Suspense } from 'react'
 import Link from 'next/link'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
-import { CalendarDays, Users, Clock, MapPin, PoundSterling, TreePine, UserCheck, History, ChevronDown, ChevronRight, Settings, Trophy, Copy, CheckCircle, Utensils } from 'lucide-react'
+import { CalendarDays, Users, Clock, MapPin, PoundSterling, TreePine, UserCheck, History, ChevronDown, ChevronRight, Settings, Trophy, Copy, CheckCircle, Utensils, Star } from 'lucide-react'
 import { WhosGoing } from '@/components/whos-going'
 import { formatDateUK } from '@/lib/utils'
 import { calculatePlayingHandicap } from '@/lib/stableford'
+import { getCaptainsPickPhase } from '@/lib/captains-pick'
+import { isGolfEvent } from '@/lib/booking'
 
 const DashboardLeaderboardCard = lazy(() =>
   import('@/components/dashboard-leaderboard-card').then(mod => ({ default: mod.DashboardLeaderboardCard }))
@@ -43,6 +45,15 @@ function getEventConfig(eventType: string) {
           cardBorder: 'border-red-100'
         }
       }
+    case 'captains_pick':
+      return {
+        icon: Star,
+        colors: {
+          iconColor: 'text-amber-600',
+          cardBg: 'bg-gradient-to-r from-white to-amber-50',
+          cardBorder: 'border-amber-100'
+        }
+      }
     default:
       return {
         icon: CalendarDays,
@@ -67,9 +78,10 @@ interface DashboardTabsProps {
   }
   liveLeaderboardOutingId?: string
   currentUserId?: string
+  myInterests?: { outingId: string; picked: boolean }[]
 }
 
-export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBookings, session, liveLeaderboardOutingId, currentUserId }: DashboardTabsProps) {
+export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBookings, session, liveLeaderboardOutingId, currentUserId, myInterests = [] }: DashboardTabsProps) {
   const now = new Date()
   const defaultTab = 'events'
   const [copiedRef, setCopiedRef] = useState<string | null>(null)
@@ -143,10 +155,16 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
               const eventConfig = getEventConfig(outing.eventType)
               const EventIcon = eventConfig.icon
 
+              // Captain's Pick card state
+              const isCaptainsPick = outing.eventType === 'captains_pick'
+              const cpPhase = isCaptainsPick ? getCaptainsPickPhase(outing) : null
+              const myInterest = isCaptainsPick ? myInterests.find(i => i.outingId === outing.id) : undefined
+              const interestCount = outing._count?.interests ?? 0
+
               return (
                 <div key={outing.id} className={`${eventConfig.colors.cardBg} border-2 ${eventConfig.colors.cardBorder} rounded-xl p-3 sm:p-8 hover:shadow-lg transition-all duration-300`}>
                   <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-3 lg:gap-6">
-                    <div className="flex-1">
+                    <div className="flex-1 min-w-0">
                       <h3 className="text-base sm:text-2xl font-bold text-gray-900 mb-1 sm:mb-3 flex items-center">
                         <EventIcon className={`w-4 h-4 sm:w-6 sm:h-6 mr-1 sm:mr-3 ${eventConfig.colors.iconColor}`} />
                         {outing.name}
@@ -211,6 +229,21 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                               <Users className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-gray-600" />
                               <span className="font-semibold text-gray-800 text-xs sm:text-sm">Status</span>
                             </div>
+                            {isCaptainsPick ? (
+                              <span className={`inline-flex items-center gap-1.5 px-1 sm:px-2 py-0.5 sm:py-1 rounded-full text-xs font-medium whitespace-nowrap ${
+                                cpPhase === 'interest_open' ? 'bg-amber-100 text-amber-800' :
+                                cpPhase === 'picking' ? 'bg-orange-100 text-orange-800' :
+                                cpPhase === 'team_announced' ? 'bg-blue-100 text-blue-700' :
+                                'bg-red-100 text-red-700'
+                              }`}>
+                                {(cpPhase === 'interest_open' || cpPhase === 'picking') && (
+                                  <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${cpPhase === 'interest_open' ? 'bg-amber-500' : 'bg-orange-500'}`}></span>
+                                )}
+                                {cpPhase === 'interest_open' ? 'Interest Open' :
+                                 cpPhase === 'picking' ? 'Team Being Selected' :
+                                 cpPhase === 'team_announced' ? 'Team Selected' : 'Closed'}
+                              </span>
+                            ) : (
                             <span className={`px-1 sm:px-2 py-0.5 sm:py-1 rounded-full text-xs font-medium ${
                               outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 7 ? 'bg-green-100 text-green-700' :
                               outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 0 ? 'bg-yellow-100 text-yellow-700' :
@@ -219,8 +252,26 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                               {outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 7 ? 'Open' :
                                outing.status === 'open' && daysUntilDeadline !== null && daysUntilDeadline > 0 ? 'Closing Soon' : 'Closed'}
                             </span>
+                            )}
                           </div>
 
+                          {isCaptainsPick && cpPhase !== 'team_announced' ? (
+                            <div className="mb-1 sm:mb-2">
+                              <div className="flex justify-between text-xs sm:text-sm text-gray-600 mb-1">
+                                <span>{interestCount} interested</span>
+                                <span>{outing.capacity} places</span>
+                              </div>
+                              <div className="w-full bg-gray-200 rounded-full h-2 sm:h-3">
+                                <div
+                                  className="h-2 sm:h-3 rounded-full transition-all duration-300 bg-amber-500"
+                                  style={{ width: `${Math.min((interestCount / outing.capacity) * 100, 100)}%` }}
+                                ></div>
+                              </div>
+                              <div className="text-center text-xs text-gray-500 mt-0.5 sm:mt-1">
+                                The captain picks the team from interested members
+                              </div>
+                            </div>
+                          ) : (
                           <div className="mb-1 sm:mb-2">
                             <div className="flex justify-between text-xs sm:text-sm text-gray-600 mb-1">
                               <span>{totalPeople} booked</span>
@@ -239,22 +290,81 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                               {Math.round(progressPercentage)}% full &bull; {outing.capacity} total
                             </div>
                           </div>
+                          )}
                         </div>
                       )}
-                    </div>
 
-                    {/* Who's Going — only when open for booking */}
-                    {outing.status === 'open' && outing.bookings?.length > 0 && (
-                      <WhosGoing
-                        attendees={outing.bookings.map((b: any) => b.user?.name || 'Member').sort()}
-                        guestCount={outing.bookings.reduce((sum: number, b: any) => sum + JSON.parse(b.guests || '[]').length, 0)}
-                      />
-                    )}
+                      {/* Who's Going — the announced team for Captain's Pick, otherwise booked attendees */}
+                      {isCaptainsPick && cpPhase === 'team_announced' && (outing.interests?.length ?? 0) > 0 ? (
+                        <div className="mt-3">
+                          <WhosGoing
+                            attendees={outing.interests.map((i: any) => i.user?.name || 'Member').sort()}
+                            guestCount={0}
+                          />
+                        </div>
+                      ) : !isCaptainsPick && outing.status === 'open' && outing.bookings?.length > 0 ? (
+                        <div className="mt-3">
+                          <WhosGoing
+                            attendees={outing.bookings.map((b: any) => b.user?.name || 'Member').sort()}
+                            guestCount={outing.bookings.reduce((sum: number, b: any) => sum + JSON.parse(b.guests || '[]').length, 0)}
+                          />
+                        </div>
+                      ) : null}
+                    </div>
 
                     {/* Book Now Button */}
                     <div className="flex-shrink-0 lg:ml-8">
                       <div className="text-center lg:text-right">
-                        {outing.status === 'open' && registrationOpen ? (
+                        {isCaptainsPick && cpPhase !== 'closed' ? (
+                          cpPhase === 'interest_open' ? (
+                            myInterest ? (
+                              <Link href={`/book/${outing.id}`} data-testid="captains-pick-interested-link">
+                                <Button
+                                  variant="outline"
+                                  className="w-full lg:w-auto border-green-300 bg-green-50 text-green-800 hover:bg-green-100 font-semibold px-4 sm:px-8 py-2 sm:py-4 rounded-lg text-sm sm:text-lg min-w-[120px] sm:min-w-[140px]"
+                                >
+                                  <CheckCircle className="w-4 h-4 mr-1.5" />
+                                  Interested
+                                </Button>
+                              </Link>
+                            ) : (
+                              <Link href={`/book/${outing.id}`} data-testid="register-interest-link">
+                                <Button className="w-full lg:w-auto bg-amber-600 hover:bg-amber-700 text-white font-semibold px-4 sm:px-8 py-2 sm:py-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 text-sm sm:text-lg min-w-[120px] sm:min-w-[140px]">
+                                  Register Interest
+                                </Button>
+                              </Link>
+                            )
+                          ) : cpPhase === 'picking' ? (
+                            <Button
+                              disabled
+                              className="w-full lg:w-auto bg-orange-500 text-white font-semibold px-4 sm:px-8 py-2 sm:py-4 rounded-lg text-sm sm:text-lg min-w-[120px] sm:min-w-[140px] opacity-70 cursor-not-allowed"
+                            >
+                              Picking Team...
+                            </Button>
+                          ) : cpPhase === 'team_announced' && myInterest?.picked ? (
+                            <Link href={`/book/${outing.id}`} data-testid="complete-booking-link">
+                              <Button className="w-full lg:w-auto bg-green-600 hover:bg-green-700 text-white font-semibold px-4 sm:px-8 py-2 sm:py-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 text-sm sm:text-lg min-w-[120px] sm:min-w-[140px] animate-pulse">
+                                You&apos;re In — Book Now
+                              </Button>
+                            </Link>
+                          ) : cpPhase === 'team_announced' && myInterest ? (
+                            <Link href={`/book/${outing.id}`}>
+                              <Button
+                                variant="outline"
+                                className="w-full lg:w-auto border-gray-300 bg-gray-50 text-gray-600 font-semibold px-4 sm:px-8 py-2 sm:py-4 rounded-lg text-sm sm:text-lg min-w-[120px] sm:min-w-[140px]"
+                              >
+                                Reserve List
+                              </Button>
+                            </Link>
+                          ) : (
+                            <Button
+                              disabled
+                              className="w-full lg:w-auto bg-gray-400 text-white font-semibold px-4 sm:px-8 py-2 sm:py-4 rounded-lg text-sm sm:text-lg min-w-[120px] sm:min-w-[140px] opacity-50 cursor-not-allowed"
+                            >
+                              Team Selected
+                            </Button>
+                          )
+                        ) : outing.status === 'open' && registrationOpen ? (
                           <Link href={`/book/${outing.id}`} data-testid="book-now-button">
                             <Button
                               className={`w-full lg:w-auto ${outing.eventType === 'christmas_dinner' ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'} text-white font-semibold px-4 sm:px-8 py-2 sm:py-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 text-sm sm:text-lg min-w-[120px] sm:min-w-[140px]`}
@@ -363,7 +473,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                               Manage Booking
                             </Button>
                           </Link>
-                          {booking.outing.eventType === 'golf_outing' && booking.outing.scoresStatus && booking.outing.scoresStatus !== 'no_scores' && (
+                          {isGolfEvent(booking.outing.eventType) && booking.outing.scoresStatus && booking.outing.scoresStatus !== 'no_scores' && (
                             <Link href={`/outings/${booking.outing.id}/leaderboard`}>
                               <Button className="bg-yellow-500 hover:bg-yellow-600 text-white shadow-md font-medium py-2 sm:py-1 px-3">
                                 <Trophy className="w-4 h-4 sm:mr-2" />
@@ -535,7 +645,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                   const eventConfig = getEventConfig(booking.outing.eventType)
                   const EventIcon = eventConfig.icon
                   const guestCount = guests.length
-                  const hasScores = booking.outing.eventType === 'golf_outing' && booking.outing.scoresStatus && booking.outing.scoresStatus !== 'no_scores'
+                  const hasScores = isGolfEvent(booking.outing.eventType) && booking.outing.scoresStatus && booking.outing.scoresStatus !== 'no_scores'
 
                   return (
                     <div key={booking.id} className="flex items-center gap-3 bg-white border border-gray-200 rounded-lg px-3 py-2.5">

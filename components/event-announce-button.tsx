@@ -76,7 +76,8 @@ export function EventAnnounceButton({ outing }: EventAnnounceButtonProps) {
   const eventColors: Record<string, { bg: string; text: string; border: string }> = {
     golf_outing: { bg: 'bg-green-50', text: 'text-green-700', border: 'border-green-200' },
     christmas_dinner: { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200' },
-    agm: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' }
+    agm: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' },
+    captains_pick: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' }
   }
   const colors = eventColors[outing.eventType] || eventColors.golf_outing
 

@@ -9,7 +9,7 @@ import { AdminOutingTabs } from '@/components/admin-outing-tabs'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
 import { ScrollToTop } from '@/components/scroll-to-top'
-import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock, Scissors, Home, Shield } from 'lucide-react'
+import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock, Scissors, Home, Shield, Star } from 'lucide-react'
 import { ManageOutingButton } from '@/components/manage-outing-button'
 import { CompetitionCardLink } from '@/components/competition-card-link'
 import { PastOutingCardLink } from '@/components/past-outing-card-link'
@@ -35,6 +35,15 @@ function getEventConfig(eventType: string) {
           iconColor: 'text-yellow-300'
         },
         displayName: 'Christmas Dinner'
+      }
+    case 'captains_pick':
+      return {
+        icon: Star,
+        colors: {
+          bg: 'from-amber-500 to-amber-700',
+          iconColor: 'text-yellow-100'
+        },
+        displayName: "Captain's Pick"
       }
     default:
       return {

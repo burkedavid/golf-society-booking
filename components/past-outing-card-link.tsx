@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronRight, Loader2, Trophy, TreePine, UserCheck } from 'lucide-react'
+import { ChevronRight, Loader2, Trophy, TreePine, UserCheck, Star } from 'lucide-react'
 
 interface PastOutingCardLinkProps {
   id: string
@@ -21,6 +21,8 @@ function getEventIcon(eventType: string) {
       return UserCheck
     case 'christmas_dinner':
       return TreePine
+    case 'captains_pick':
+      return Star
     default:
       return Trophy
   }

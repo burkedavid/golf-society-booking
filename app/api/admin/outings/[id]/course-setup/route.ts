@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { z } from 'zod'
 import { recalculateOutingScores } from '@/lib/score-recalc'
+import { isGolfEvent } from '@/lib/booking'
 
 // Schema for course setup
 const courseSetupSchema = z.object({
@@ -33,8 +34,8 @@ export async function GET(
       return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
     }
 
-    if (outing.eventType !== 'golf_outing') {
-      return NextResponse.json({ error: 'Course setup only applies to golf outings' }, { status: 400 })
+    if (!isGolfEvent(outing.eventType)) {
+      return NextResponse.json({ error: 'Course setup only applies to golf events' }, { status: 400 })
     }
 
     const courseSetup = await prisma.courseSetup.findUnique({
@@ -78,8 +79,8 @@ export async function POST(
       return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
     }
 
-    if (outing.eventType !== 'golf_outing') {
-      return NextResponse.json({ error: 'Course setup only applies to golf outings' }, { status: 400 })
+    if (!isGolfEvent(outing.eventType)) {
+      return NextResponse.json({ error: 'Course setup only applies to golf events' }, { status: 400 })
     }
 
     const body = await request.json()

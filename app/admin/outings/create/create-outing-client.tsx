@@ -124,6 +124,9 @@ export function CreateOutingClient() {
         } else if (value === 'agm') {
           updated.mealOrderingEnabled = false
           updated.guestsEnabled = false  // Default to no guests for AGM (admin can enable)
+        } else if (value === 'captains_pick') {
+          updated.mealOrderingEnabled = false
+          updated.guestsEnabled = false  // Members only - the captain picks the team
         }
         // For golf outings, leave settings as they are (user choice)
       }
@@ -153,6 +156,16 @@ export function CreateOutingClient() {
           requiresMenu: true,
           requiresStarters: true,
           requiresHandicap: false
+        }
+      case 'captains_pick':
+        return {
+          title: "Captain's Pick",
+          description: 'Captain picks the team from interested members',
+          maxGuests: 0,
+          guestLabel: 'Guest',
+          requiresMenu: false,
+          requiresStarters: false,
+          requiresHandicap: true
         }
       default:
         return {
@@ -361,6 +374,7 @@ export function CreateOutingClient() {
                         <SelectItem value="golf_outing">Golf Outing</SelectItem>
                         <SelectItem value="agm">AGM (Annual General Meeting)</SelectItem>
                         <SelectItem value="christmas_dinner">Christmas Dinner</SelectItem>
+                        <SelectItem value="captains_pick">Captain&apos;s Pick (Team Selection)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -380,7 +394,7 @@ export function CreateOutingClient() {
                     </Select>
                     <p className="text-sm text-gray-500 mt-1">
                       {formData.status === 'draft' && "Event visible but bookings disabled. Use for TBC events."}
-                      {formData.status === 'open' && "Members can book this event."}
+                      {formData.status === 'open' && (formData.eventType === 'captains_pick' ? "Members can register their interest." : "Members can book this event.")}
                       {formData.status === 'closed' && "No new bookings allowed."}
                       {formData.status === 'cancelled' && "Event cancelled and hidden from members."}
                     </p>
@@ -481,7 +495,7 @@ export function CreateOutingClient() {
                   </div>
 
                   <div>
-                    <Label htmlFor="time">{formData.eventType === 'golf_outing' ? 'Meet Time' : 'Event Time'} {formData.status !== 'draft' && '*'}</Label>
+                    <Label htmlFor="time">{formData.eventType === 'golf_outing' || formData.eventType === 'captains_pick' ? 'Meet Time' : 'Event Time'} {formData.status !== 'draft' && '*'}</Label>
                     <Input
                       id="time"
                       name="time"
@@ -498,7 +512,18 @@ export function CreateOutingClient() {
                   </div>
                 </div>
 
-                {/* Guest Bookings Configuration */}
+                {/* Guest Bookings Configuration - hidden for Captain's Pick (members only) */}
+                {formData.eventType === 'captains_pick' ? (
+                <div className="flex items-center justify-between p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                  <div>
+                    <p className="font-medium text-amber-800">Members only</p>
+                    <p className="text-sm text-gray-600">
+                      Members register interest, then the captain picks the team. No guest bookings.
+                    </p>
+                  </div>
+                  <Users className="w-5 h-5 text-amber-400" />
+                </div>
+                ) : (
                 <div className="flex items-center justify-between p-4 bg-purple-50 border border-purple-200 rounded-lg">
                   <div className="flex items-center space-x-3">
                     <input
@@ -521,6 +546,7 @@ export function CreateOutingClient() {
                   </div>
                   <Users className="w-5 h-5 text-purple-400" />
                 </div>
+                )}
 
                 {/* Pricing */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -568,9 +594,11 @@ export function CreateOutingClient() {
                   )}
                 </div>
 
-                {/* Registration Deadline */}
+                {/* Registration / Interest Deadline */}
                 <div className="min-w-0 overflow-hidden">
-                  <Label htmlFor="registrationDeadline">Registration Deadline {formData.status !== 'draft' && '*'}</Label>
+                  <Label htmlFor="registrationDeadline">
+                    {formData.eventType === 'captains_pick' ? 'Interest Deadline' : 'Registration Deadline'} {formData.status !== 'draft' && '*'}
+                  </Label>
                   <Input
                     id="registrationDeadline"
                     name="registrationDeadline"
@@ -584,6 +612,8 @@ export function CreateOutingClient() {
                   <p className="text-sm text-gray-500 mt-1">
                     {formData.status === 'draft'
                       ? "Optional for draft events - set when you open bookings"
+                      : formData.eventType === 'captains_pick'
+                      ? "Members register interest until this date - after it, you pick the team and announce"
                       : "Members won't be able to book after this date (deadline is at end of day)"}
                   </p>
                 </div>

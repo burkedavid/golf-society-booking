@@ -45,7 +45,8 @@ export function getBookingReminderEmailContent(
   const eventTypeConfig: Record<string, { name: string; emoji: string; accent: string; accentLight: string }> = {
     golf_outing: { name: 'Golf Outing', emoji: '\u26f3', accent: '#059669', accentLight: '#d1fae5' },
     christmas_dinner: { name: 'Christmas Dinner', emoji: '\ud83c\udf84', accent: '#dc2626', accentLight: '#fee2e2' },
-    agm: { name: 'AGM', emoji: '\ud83d\udccb', accent: '#2563eb', accentLight: '#dbeafe' }
+    agm: { name: 'AGM', emoji: '\ud83d\udccb', accent: '#2563eb', accentLight: '#dbeafe' },
+    captains_pick: { name: "Captain's Pick", emoji: '\u2b50', accent: '#d97706', accentLight: '#fef3c7' }
   }
   const config = eventTypeConfig[outing.eventType] || eventTypeConfig.golf_outing
 

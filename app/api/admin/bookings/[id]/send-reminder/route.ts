@@ -32,7 +32,8 @@ function getPaymentReminderEmail(
   const eventTypeNames: Record<string, string> = {
     'golf_outing': 'Golf Outing',
     'christmas_dinner': 'Christmas Dinner',
-    'agm': 'AGM'
+    'agm': 'AGM',
+    'captains_pick': "Captain's Pick"
   }
   const eventTypeName = eventTypeNames[outing.eventType] || 'Event'
 

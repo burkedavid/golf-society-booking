@@ -97,7 +97,7 @@ export function AdminHelpClient() {
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Create Outing</strong> - Add new golf outings, AGMs, or Christmas dinners</span>
+              <span><strong>Create Outing</strong> - Add new golf outings, AGMs, Christmas dinners, or Captain&apos;s Pick events</span>
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
@@ -115,7 +115,7 @@ export function AdminHelpClient() {
       id: 'outings',
       title: 'Managing Outings & Events',
       icon: <Calendar className="w-5 h-5" />,
-      description: 'Create and manage golf outings, AGMs, and Christmas dinners',
+      description: 'Create and manage golf outings, AGMs, Christmas dinners, and Captain\'s Pick events',
       content: (
         <div className="space-y-4">
           <h4 className="font-semibold">Event Types</h4>
@@ -147,12 +147,21 @@ export function AdminHelpClient() {
                 <p className="text-sm text-blue-700">Members-only meetings. No guests allowed. Simple meal selection if enabled.</p>
               </div>
             </div>
+            <div className="flex items-start gap-3 p-3 bg-amber-50 rounded-lg border border-amber-200">
+              <div className="w-8 h-8 bg-amber-600 rounded-full flex items-center justify-center flex-shrink-0">
+                <Star className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <strong className="text-amber-800">Captain&apos;s Pick</strong>
+                <p className="text-sm text-amber-700">Members register interest, then the captain picks the team. Picked members are emailed and complete their booking; everyone else joins a reserve list. Members only, full golf features (scores, handicaps, groups). See the dedicated Captain&apos;s Pick section below.</p>
+              </div>
+            </div>
           </div>
 
           <h4 className="font-semibold mt-6">Creating an Outing</h4>
           <ol className="space-y-2 text-sm list-decimal list-inside">
             <li>Click <strong>Create Outing</strong> from the dashboard or header</li>
-            <li>Select the event type (Golf Outing, Christmas Dinner, or AGM)</li>
+            <li>Select the event type (Golf Outing, Christmas Dinner, AGM, or Captain&apos;s Pick)</li>
             <li>Fill in event details: name, date, time, venue, description</li>
             <li>Set pricing for members and guests (if applicable)</li>
             <li>Configure capacity and registration deadline</li>
@@ -197,6 +206,102 @@ export function AdminHelpClient() {
               <span>Export booking lists to PDF or Excel for catering and administration</span>
             </li>
           </ul>
+        </div>
+      )
+    },
+    {
+      id: 'captains-pick',
+      title: "Captain's Pick Events",
+      icon: <Star className="w-5 h-5" />,
+      description: 'Interest registration, team selection, announcements, and reserves',
+      content: (
+        <div className="space-y-4">
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+            <h4 className="font-semibold text-amber-800 mb-2">How Captain&apos;s Pick Works</h4>
+            <p className="text-sm text-amber-700">
+              Instead of first-come-first-served booking, members <strong>register interest</strong> by a deadline,
+              the captain <strong>picks the team</strong>, and picked members are emailed to complete their booking
+              and payment. Everyone else goes on an ordered <strong>reserve list</strong>.
+            </p>
+          </div>
+
+          <h4 className="font-semibold">The Lifecycle</h4>
+          <div className="flex flex-wrap gap-2 items-center text-sm">
+            <span className="px-2 py-1 bg-amber-200 text-amber-800 rounded">Interest Open</span>
+            <ChevronRight className="w-4 h-4" />
+            <span className="px-2 py-1 bg-orange-200 text-orange-800 rounded">Picking</span>
+            <ChevronRight className="w-4 h-4" />
+            <span className="px-2 py-1 bg-blue-200 text-blue-800 rounded">Team Announced</span>
+            <ChevronRight className="w-4 h-4" />
+            <span className="px-2 py-1 bg-green-200 text-green-800 rounded">Booking &amp; Payment</span>
+          </div>
+          <ul className="space-y-2 text-sm mt-2">
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-amber-600" />
+              <span><strong>Interest Open</strong> - While the event is Open and before the Interest Deadline, members register/withdraw interest from their dashboard. Interest is unlimited (not capped by capacity).</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-amber-600" />
+              <span><strong>Picking</strong> - After the deadline the list is locked. You can pick earlier, but announcing before the deadline locks interest for everyone (you&apos;ll see a warning).</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-amber-600" />
+              <span><strong>Team Announced</strong> - Happens automatically when you send the announcement emails. Booking opens for picked members only.</span>
+            </li>
+          </ul>
+
+          <h4 className="font-semibold mt-6">Setting Up</h4>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Create an outing with event type <strong>Captain&apos;s Pick</strong></li>
+            <li><strong>Capacity = team size</strong> - this is how many players you&apos;ll pick</li>
+            <li>The <strong>Interest Deadline</strong> replaces the registration deadline - it only gates interest, not booking</li>
+            <li>Guests are always off (members only); meal ordering works as normal if enabled</li>
+            <li>Set status to <strong>Open</strong> - members can now register interest</li>
+            <li>Optionally use <strong>Announce</strong> (the regular event announcement) to email all members that interest is open</li>
+          </ol>
+
+          <h4 className="font-semibold mt-6">Picking &amp; Announcing the Team</h4>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Open the event&apos;s booking page - you land on the <strong>Team tab</strong></li>
+            <li>Tap <strong>Pick</strong> on interested members (the panel shows &quot;X / capacity picked&quot;)</li>
+            <li>Order the remaining members with the up/down arrows - this is the reserve order</li>
+            <li>Tap <strong>Announce Team</strong> - preview counts, optionally add a message from the captain, send a test email first if you like</li>
+            <li>Picked members get a <strong>&quot;You&apos;re in - complete your booking&quot;</strong> email; everyone else gets a reserve-list email (their position is never revealed)</li>
+          </ol>
+
+          <h4 className="font-semibold mt-6">After the Announcement</h4>
+          <ul className="space-y-2 text-sm">
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>The Team tab shows each picked member&apos;s status: <strong>Emailed / Booked / Paid</strong> - chase stragglers with the normal payment reminder</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Drop-out (not booked)</strong>: Unpick them, then <strong>Promote</strong> a reserve - the promoted member is emailed automatically</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Drop-out (already booked)</strong>: Delete their booking on the Bookings tab first, then unpick and promote</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Reserve can no longer play</strong>: Remove them with the ✕ button so the promotion order stays accurate</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span>Emails are sent <strong>once per member</strong> - re-announcing after changes only emails people who haven&apos;t been notified yet</span>
+            </li>
+          </ul>
+
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-blue-800 mb-2">Good to Know</h4>
+            <ul className="text-sm text-blue-700 space-y-1">
+              <li>• Captain&apos;s Pick events are full golf events - Scores, Groups, course setup, and handicaps all work as on a Golf Outing</li>
+              <li>• Payment references use the <strong>CP</strong> event code (e.g. MURP-CP-0915-042)</li>
+              <li>• Only picked members can book - the system rejects anyone else, even via direct link</li>
+              <li>• You can add a member to the interested list yourself with <strong>Add Member</strong> (e.g. if they phoned the Secretary)</li>
+            </ul>
+          </div>
         </div>
       )
     },
@@ -1297,7 +1402,7 @@ export function AdminHelpClient() {
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>GO/XM/AG</strong> - Event type code (Golf/Xmas/AGM)</span>
+              <span><strong>GO/XM/AG/CP</strong> - Event type code (Golf/Xmas/AGM/Captain&apos;s Pick)</span>
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />

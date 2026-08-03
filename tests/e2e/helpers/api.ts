@@ -4,7 +4,7 @@ import { BrowserContext, APIRequestContext } from '@playwright/test'
 export interface TestOuting {
   id: string
   name: string
-  eventType: 'golf_outing' | 'agm' | 'christmas_dinner'
+  eventType: 'golf_outing' | 'agm' | 'christmas_dinner' | 'captains_pick'
   date: string
   venue: string
   capacity: number
@@ -54,7 +54,7 @@ export function getApiContext(context: BrowserContext): APIRequestContext {
 
 export interface CreateOutingOptions {
   name?: string
-  eventType?: 'golf_outing' | 'agm' | 'christmas_dinner'
+  eventType?: 'golf_outing' | 'agm' | 'christmas_dinner' | 'captains_pick'
   date?: Date
   venue?: string
   capacity?: number
@@ -65,6 +65,7 @@ export interface CreateOutingOptions {
   guestsEnabled?: boolean
   maxGuests?: number
   allowMemberScoreEntry?: boolean
+  registrationDeadline?: Date
 }
 
 /**
@@ -92,7 +93,7 @@ export async function createTestOuting(
     guestsEnabled: options.guestsEnabled ?? true,
     guestLabel: 'Guest',
     maxGuests: options.maxGuests ?? 5,
-    registrationDeadline: futureDate.toISOString().split('T')[0],
+    registrationDeadline: (options.registrationDeadline || futureDate).toISOString().split('T')[0],
     allowMemberScoreEntry: options.allowMemberScoreEntry ?? false
   }
 
@@ -107,6 +108,37 @@ export async function createTestOuting(
 
   const result = await response.json()
   return result.outing // API returns { success: true, outing: {...} }
+}
+
+/**
+ * Full update of an outing via admin API (PUT requires the full field set
+ * for non-draft outings). Used e.g. to move the registration/interest
+ * deadline into the past to advance a Captain's Pick outing to 'picking'.
+ */
+export async function updateTestOuting(
+  context: BrowserContext,
+  outing: { id: string; name: string; date: string; venue: string; capacity: number; memberPrice: number; guestPrice?: number },
+  overrides: Record<string, unknown>
+): Promise<void> {
+  const api = getApiContext(context)
+
+  const response = await api.put(`/api/admin/outings/${outing.id}`, {
+    data: {
+      name: outing.name,
+      date: outing.date,
+      time: '09:00',
+      venue: outing.venue,
+      capacity: outing.capacity,
+      memberPrice: outing.memberPrice,
+      guestPrice: outing.guestPrice ?? null,
+      status: 'open',
+      ...overrides
+    }
+  })
+
+  if (!response.ok()) {
+    throw new Error(`Failed to update test outing: ${await response.text()}`)
+  }
 }
 
 /**

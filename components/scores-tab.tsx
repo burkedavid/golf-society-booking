@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { calculatePlayingHandicap, calculateStrokesReceived, calculateStablefordPoints, calculateTotalPoints, calculateCountback } from '@/lib/stableford'
+import { isGolfEvent } from '@/lib/booking'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -247,7 +248,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
   const handicapCutRef = useRef<HTMLDivElement>(null)
 
   // Only show scores tab for golf outings
-  if (eventType !== 'golf_outing') {
+  if (!isGolfEvent(eventType)) {
     return null
   }
 

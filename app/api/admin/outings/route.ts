@@ -14,7 +14,7 @@ const menuOptionSchema = z.object({
 const createOutingSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
-  eventType: z.enum(['golf_outing', 'agm', 'christmas_dinner']).default('golf_outing'),
+  eventType: z.enum(['golf_outing', 'agm', 'christmas_dinner', 'captains_pick']).default('golf_outing'),
   status: z.enum(['draft', 'open', 'closed', 'cancelled']).default('draft'),
   date: z.string(),
   time: z.string(),

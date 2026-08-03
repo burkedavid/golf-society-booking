@@ -570,11 +570,14 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl">Update Your Booking</CardTitle>
             <CardDescription className="text-sm sm:text-base">
-              Modify your guest details, meal choices, or cancel your booking
+              {booking.outing.eventType === 'captains_pick'
+                ? 'Update your meal choices or cancel your booking'
+                : 'Modify your guest details, meal choices, or cancel your booking'}
             </CardDescription>
           </CardHeader>
           <CardContent key={formKey} className="space-y-6 overflow-x-hidden">
-            {/* Guest Count */}
+            {/* Guest Count - hidden entirely for Captain's Pick (members only) */}
+            {booking.outing.eventType !== 'captains_pick' && (
             <div className="overflow-x-hidden">
               {booking.outing.guestsEnabled ? (
                 <div className="space-y-3">
@@ -678,6 +681,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                 </div>
               )}
             </div>
+            )}
 
             {/* Member Meal Choices */}
             {(booking.outing.menu.starter?.length > 0 || booking.outing.menu.mainCourse.length > 0) && (
