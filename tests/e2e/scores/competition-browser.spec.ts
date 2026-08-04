@@ -307,12 +307,12 @@ test.describe('Browser E2E: 10-Member Competition', () => {
     }
     await page.waitForTimeout(2000)
 
-    // Confirm handicap if dialog appears
+    // Confirm handicap - the dialog blocks the card until dismissed.
+    // NOTE: isVisible({timeout}) does NOT wait, so a late-rendering dialog gets
+    // missed and then intercepts every score click; click() waits properly.
     const confirmBtn = page.locator('button:has-text("Yes, Continue")')
-    if (await confirmBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await confirmBtn.click()
-      await page.waitForTimeout(1500)
-    }
+    await confirmBtn.click({ timeout: 15000 }).catch(() => {}) // absent only if already confirmed
+    await expect(confirmBtn).toBeHidden({ timeout: 10000 })
 
     // Enter front 9 using data-testid quick score buttons
     const gross = toGross(SCORES[9])
@@ -353,17 +353,10 @@ test.describe('Browser E2E: 10-Member Competition', () => {
       }
     }
 
-    // Submit the card
-    const submitBtn = page.locator('button:has-text("Submit Card")')
-    if (await submitBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-      await submitBtn.click()
-      await page.waitForTimeout(1000)
-      // Confirm dialog
-      const confirmSubmitBtn = page.locator('button:has-text("Submit")').last()
-      if (await confirmSubmitBtn.isVisible({ timeout: 2000 }).catch(() => false)) {
-        await confirmSubmitBtn.click()
-      }
-    }
+    // Submit the card - single click, no confirmation dialog (the button
+    // becomes a disabled "Submitting..." spinner). Must be present with a
+    // full card, so fail loudly rather than skipping silently.
+    await page.locator('button:has-text("Submit Scorecard")').click({ timeout: 10000 })
 
     await page.waitForTimeout(2000)
     await context.close()

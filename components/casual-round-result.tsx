@@ -130,7 +130,7 @@ export function CasualRoundResult({
   )
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 pb-12">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 pb-28 sm:pb-12">
 
       {/* Header */}
       <div className={`bg-gradient-to-r shadow-xl ${isMatchplay ? 'from-purple-800 via-purple-700 to-indigo-800' : 'from-green-800 via-green-700 to-emerald-800'}`}>

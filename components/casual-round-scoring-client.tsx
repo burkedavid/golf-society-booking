@@ -277,7 +277,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
   const isMatchplay = round.format === 'matchplay'
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 pb-40">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 pb-64 sm:pb-40">
 
       {/* Header */}
       <div className={`bg-gradient-to-r shadow-xl ${isMatchplay ? 'from-purple-800 via-purple-700 to-indigo-800' : 'from-green-800 via-green-700 to-emerald-800'}`}>
@@ -430,10 +430,12 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
             return (
               <Card key={player.position} data-testid={`player-row-${player.position}`}>
                 <CardContent className="p-3">
-                  <div className="flex items-center gap-2">
+                  {/* Stacked on mobile (name row + stepper row) so long names,
+                      shot chips and WON badges never fight the 44px steppers */}
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="font-semibold text-gray-900 truncate">{player.name}</p>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="font-semibold text-gray-900 truncate max-w-[55vw] sm:max-w-none">{player.name}</p>
                         {strokesReceived !== 0 && (
                           <span
                             className={`text-[10px] font-bold rounded-full px-1.5 py-0.5 whitespace-nowrap flex-shrink-0 border ${
@@ -462,6 +464,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                       <p className="text-xs text-gray-500">PH {player.playingHandicap}</p>
                     </div>
 
+                    <div className="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0">
                     {/* Stableford points chip */}
                     {!isMatchplay && (
                       <span className={`text-xs font-bold rounded-full px-2 py-1 whitespace-nowrap ${gross === null || gross === undefined ? 'text-gray-400' : pointsDisplay.colorClass}`}>
@@ -517,6 +520,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                         <Ban className="w-4 h-4" />
                       </Button>
                     </div>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -531,9 +535,10 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
         )}
       </div>
 
-      {/* Sticky status + finish bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-[0_-2px_10px_rgba(0,0,0,0.06)]"
-        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+      {/* Sticky status + finish bar. On mobile the admin bottom nav (h-16 +
+          safe area, sm:hidden, z-100) owns the screen bottom - sit above it
+          or the Finish button is buried underneath and unreachable. */}
+      <div className="fixed left-0 right-0 bg-white border-t border-gray-200 shadow-[0_-2px_10px_rgba(0,0,0,0.06)] bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] sm:bottom-0 sm:pb-[env(safe-area-inset-bottom,0px)]">
         <div className="max-w-3xl mx-auto px-4 py-3 space-y-2">
           {isMatchplay && matchState ? (
             <div className="flex items-center gap-2" data-testid="match-status">
