@@ -4,7 +4,7 @@ import { fileURLToPath } from 'url'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
-const adminAuthFile = path.join(__dirname, '../.auth/admin.json')
+const adminAuthFile = path.join(__dirname, '../../.auth/admin.json')
 
 test('mobile scoring screen: finish bar visible above bottom nav', async ({ browser }) => {
   const context = await browser.newContext({
