@@ -161,7 +161,12 @@ export function formatCountbackString(
     return null
   }
 
-  return `${back9 ?? '-'} / ${back6 ?? '-'} / ${back3 ?? '-'} / ${lastHole ?? '-'}`
+  // 9-hole rounds have no back 9 - show the three-slot form
+  if (back9 === null) {
+    return `${back6 ?? '-'} / ${back3 ?? '-'} / ${lastHole ?? '-'}`
+  }
+
+  return `${back9} / ${back6 ?? '-'} / ${back3 ?? '-'} / ${lastHole ?? '-'}`
 }
 
 /**
@@ -171,8 +176,9 @@ export function formatCountbackString(
  * @returns True if all countback fields are filled
  */
 export function hasCompleteCountback(score: ScoreData): boolean {
+  // back9Points is intentionally null for 9-hole rounds (no back 9 exists),
+  // so completeness is judged on the fields every round length shares
   return (
-    score.back9Points !== null &&
     score.back6Points !== null &&
     score.back3Points !== null &&
     score.lastHolePoints !== null

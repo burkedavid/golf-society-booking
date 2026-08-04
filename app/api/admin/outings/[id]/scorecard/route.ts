@@ -19,14 +19,17 @@ const holeScoreSchema = z.object({
   grossScore: z.number().min(0).max(20).nullable(),
 })
 
-// Schema for admin scorecard submission
+// Schema for admin scorecard submission (9- or 18-hole; handler verifies vs the tee)
 const adminScorecardSchema = z.object({
   scoreId: z.string().optional(),
   playerId: z.string().optional(),
   guestIndex: z.number().optional(),
   playerName: z.string().min(1),
   playingHandicap: z.number(),
-  holes: z.array(holeScoreSchema).length(18),
+  holes: z.array(holeScoreSchema).refine(
+    holes => holes.length === 9 || holes.length === 18,
+    { message: 'Scorecard must have exactly 9 or 18 holes' }
+  ),
 })
 
 // Schema for verification
@@ -203,10 +206,17 @@ export async function POST(
     const tee = outing.courseSetup.tee
     const holeSetup = tee.holes as unknown as HoleSetup[]
 
+    // The submitted card must match the course's hole count (9 or 18)
+    if (holes.length !== holeSetup.length) {
+      return NextResponse.json({
+        error: `This course has ${holeSetup.length} holes - received ${holes.length} hole scores`
+      }, { status: 400 })
+    }
+
     // Calculate hole scores
     const calculatedHoles = holes.map((hole, index) => {
       const setup = holeSetup[index]
-      const strokesReceived = calculateStrokesReceived(playingHandicap, setup.strokeIndex)
+      const strokesReceived = calculateStrokesReceived(playingHandicap, setup.strokeIndex, holeSetup.length)
       // Use !== null to handle blob (0) correctly - 0 is falsy but valid
       const points = hole.grossScore !== null
         ? calculateStablefordPoints(hole.grossScore, setup.par, strokesReceived)

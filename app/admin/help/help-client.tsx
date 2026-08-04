@@ -380,7 +380,7 @@ export function AdminHelpClient() {
             </div>
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
               <h5 className="font-semibold text-blue-800 text-sm mb-1">Option 2: Full Card Entry</h5>
-              <p className="text-sm text-blue-700">Tap the <strong>Card</strong> button to enter all 18 hole scores. Points, total, and countback are calculated automatically. Use this when you have the physical scorecard and want full hole-by-hole data.</p>
+              <p className="text-sm text-blue-700">Tap the <strong>Card</strong> button to enter every hole score (9 or 18 depending on the course). Points, total, and countback are calculated automatically. Use this when you have the physical scorecard and want full hole-by-hole data.</p>
             </div>
           </div>
 
@@ -804,7 +804,7 @@ export function AdminHelpClient() {
             <h4 className="font-semibold text-amber-800 mb-2">Course Setup Required</h4>
             <p className="text-sm text-amber-700">
               Member scorecard entry requires a course setup with tee details (par, slope rating) and stroke indexes
-              for all 18 holes. This is used to calculate Stableford points automatically.
+              for every hole (9 or 18). This is used to calculate Stableford points automatically.
             </p>
           </div>
 
@@ -1087,7 +1087,7 @@ export function AdminHelpClient() {
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <p className="text-sm text-blue-700">
               Course setup is required for member scorecard entry. Each course needs tees configured with
-              par, slope rating, course rating, and stroke indexes for all 18 holes.
+              par, slope rating, course rating, and stroke indexes for every hole. Courses can be set up with 9 or 18 holes.
             </p>
           </div>
 
@@ -1118,7 +1118,7 @@ export function AdminHelpClient() {
                 <li><strong>Slope Rating</strong> - Official slope rating (used for handicap calculations)</li>
               </ul>
             </li>
-            <li>Enter <strong>Stroke Index</strong> for each hole (1-18)</li>
+            <li>Enter <strong>Stroke Index</strong> for each hole (1-18, or 1-9 on a 9-hole course)</li>
             <li>Optionally enter par for each hole if it differs from standard</li>
             <li>Save the tee</li>
           </ol>
@@ -1127,7 +1127,7 @@ export function AdminHelpClient() {
             <h4 className="font-semibold text-amber-800 mb-2">Stroke Index Importance</h4>
             <p className="text-sm text-amber-700">
               Stroke indexes determine which holes a player receives handicap strokes on.
-              SI 1 is the hardest hole, SI 18 is the easiest. This data is essential for
+              SI 1 is the hardest hole, the highest SI the easiest. This data is essential for
               accurate Stableford point calculations.
             </p>
           </div>

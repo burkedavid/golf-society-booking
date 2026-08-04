@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { calculatePlayingHandicap, calculateStrokesReceived, calculateStablefordPoints, calculateTotalPoints, calculateCountback } from '@/lib/stableford'
+import { calculatePlayingHandicap, calculateStrokesReceived, calculateStablefordPoints, calculateTotalPoints, calculateCountback, getHoleCount } from '@/lib/stableford'
 import { isGolfEvent } from '@/lib/booking'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -104,6 +104,7 @@ interface CourseSetup {
     courseRating: number | null
     slopeRating: number | null
     par: number
+    holes?: unknown
     course: {
       id: string
       name: string
@@ -185,6 +186,8 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
 
   // Course setup state
   const [courseSetup, setCourseSetup] = useState<CourseSetup | null>(null)
+  // Round length for the selected tee (9 or 18)
+  const teeHoleCount = courseSetup ? getHoleCount(courseSetup.tee) : 18
   const [courses, setCourses] = useState<Course[]>([])
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null)
   const [selectedTeeId, setSelectedTeeId] = useState<string | null>(null)
@@ -496,7 +499,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
 
   // Open admin card entry modal for a player
   const openAdminCardEntry = async (player: Player) => {
-    setAdminCardScores(Array(18).fill(null))
+    setAdminCardScores(Array(teeHoleCount).fill(null))
     setAdminCardNine('front')
     setAdminCardPlayer(player)
 
@@ -509,9 +512,9 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
           const data = await res.json()
           const playerScore = data.scores?.find((s: any) => s.id === player.score?.id)
           if (playerScore?.holeScores?.length) {
-            const loaded = Array(18).fill(null) as (number | null)[]
+            const loaded = Array(teeHoleCount).fill(null) as (number | null)[]
             playerScore.holeScores.forEach((h: any) => {
-              if (h.holeNumber >= 1 && h.holeNumber <= 18) {
+              if (h.holeNumber >= 1 && h.holeNumber <= teeHoleCount) {
                 loaded[h.holeNumber - 1] = h.grossScore
               }
             })
@@ -536,7 +539,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
     if (!courseSetup || !adminCardPlayer) return 0
     const effectiveCut = adminCardPlayer.handicapCut && !adminCardPlayer.cutFromThisOuting ? adminCardPlayer.handicapCut : 0
     const cutAdj = (adminCardPlayer.handicap ?? 0) - effectiveCut
-    return calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par)
+    return calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par, getHoleCount(courseSetup.tee))
   }
 
   const getAdminCardHoleData = (holeIndex: number) => {
@@ -546,7 +549,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
 
     const hole = holes[holeIndex]
     const ph = getAdminCardPlayingHandicap()
-    const strokesReceived = calculateStrokesReceived(ph, hole.strokeIndex)
+    const strokesReceived = calculateStrokesReceived(ph, hole.strokeIndex, holes.length)
     const gross = adminCardScores[holeIndex]
     const isBlob = gross === 0
     const points = gross === null ? null : isBlob ? 0 : calculateStablefordPoints(gross, hole.par, strokesReceived)
@@ -1509,7 +1512,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                     if (!courseSetup || !player.handicap) return null
                     const eCut = player.handicapCut && !player.cutFromThisOuting ? player.handicapCut : 0
                     const cutAdj = player.handicap - eCut
-                    return calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par)
+                    return calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par, getHoleCount(courseSetup.tee))
                   })()}
                   className={`border rounded-lg p-3 transition-all ${
                     hasEdits ? 'border-yellow-400 bg-yellow-50' : 'border-gray-200 bg-white'
@@ -1570,7 +1573,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                           const cutAdjustedHandicap = player.handicap - effectiveCut
                           const tee = courseSetup?.tee
                           const playingHandicap = tee?.slopeRating && tee?.courseRating != null && tee?.par != null
-                            ? calculatePlayingHandicap(cutAdjustedHandicap, tee.courseRating, tee.slopeRating, tee.par)
+                            ? calculatePlayingHandicap(cutAdjustedHandicap, tee.courseRating, tee.slopeRating, tee.par, getHoleCount(tee))
                             : null
 
                           return (
@@ -2146,9 +2149,9 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
 
           {viewingScorecard && (
             <div className="space-y-4">
-              {/* Front 9 */}
+              {/* Front 9 (all holes for a 9-hole course) */}
               <div>
-                <h4 className="font-medium text-sm text-gray-700 mb-2">Front 9</h4>
+                <h4 className="font-medium text-sm text-gray-700 mb-2">{viewingScorecard.holeScores.length > 9 ? 'Front 9' : 'Holes 1-9'}</h4>
                 <div className="border rounded-lg overflow-hidden">
                   <table className="w-full text-sm">
                     <thead className="bg-gray-50">
@@ -2220,7 +2223,8 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                 </div>
               </div>
 
-              {/* Back 9 */}
+              {/* Back 9 (18-hole rounds only) */}
+              {viewingScorecard.holeScores.length > 9 && (
               <div>
                 <h4 className="font-medium text-sm text-gray-700 mb-2">Back 9</h4>
                 <div className="border rounded-lg overflow-hidden">
@@ -2293,6 +2297,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                   </table>
                 </div>
               </div>
+              )}
 
               {/* Info message when editing */}
               {editingScorecard && (
@@ -2483,7 +2488,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                 if (!adminCardPlayer || !courseSetup) return null
                 const eCut = adminCardPlayer.handicapCut && !adminCardPlayer.cutFromThisOuting ? adminCardPlayer.handicapCut : 0
                 const cutAdj = (adminCardPlayer.handicap ?? 0) - eCut
-                const ph = adminCardPlayer.score?.playingHandicap ?? calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par)
+                const ph = adminCardPlayer.score?.playingHandicap ?? calculatePlayingHandicap(cutAdj, courseSetup.tee.courseRating, courseSetup.tee.slopeRating, courseSetup.tee.par, getHoleCount(courseSetup.tee))
                 return `HI: ${cutAdj.toFixed(1)} · PH: ${ph} · ${courseSetup.tee.name} Tee`
               })()}
             </DialogDescription>
@@ -2502,7 +2507,8 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                   <p className="text-xs text-amber-700">This player has <strong>{adminCardPlayer.score.totalPoints} pts</strong> entered. Saving a full card will replace this with the calculated total.</p>
                 </div>
               )}
-              {/* Front/Back tabs */}
+              {/* Front/Back tabs (single section for 9-hole courses) */}
+              {teeHoleCount === 18 && (
               <div className="flex gap-1 mb-3">
                 <Button
                   size="sm"
@@ -2521,6 +2527,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                   Back 9 ({getAdminCardTotal(9, 18)} pts)
                 </Button>
               </div>
+              )}
 
               {/* Hole cards */}
               <div className="space-y-2">
@@ -2633,11 +2640,17 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
               {/* Total bar */}
               <div className="mt-3 bg-green-50 border border-green-200 rounded-lg p-3 flex items-center justify-between">
                 <div className="flex gap-4 text-xs text-green-700">
-                  <span>Front: <strong>{getAdminCardTotal(0, 9)}</strong></span>
-                  <span>Back: <strong>{getAdminCardTotal(9, 18)}</strong></span>
+                  {teeHoleCount === 18 ? (
+                    <>
+                      <span>Front: <strong>{getAdminCardTotal(0, 9)}</strong></span>
+                      <span>Back: <strong>{getAdminCardTotal(9, 18)}</strong></span>
+                    </>
+                  ) : (
+                    <span>9 holes</span>
+                  )}
                 </div>
                 <div className="text-lg font-black text-green-800">
-                  {getAdminCardTotal(0, 18)} pts
+                  {getAdminCardTotal(0, teeHoleCount)} pts
                 </div>
               </div>
 

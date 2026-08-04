@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { z } from 'zod'
-import { calculatePlayingHandicap } from '@/lib/stableford'
+import { calculatePlayingHandicap, getHoleCount } from '@/lib/stableford'
 
 // Schema for score validation
 // Stableford: 0-5 points per hole, typically max ~54 for 18 holes (3 pts/hole avg)
@@ -324,7 +324,7 @@ export async function POST(
             .filter(c => c.outingId !== outingId)
             .reduce((sum, c) => sum + c.amount, 0)
           const cutAdj = player.handicap - totalCut
-          ph = calculatePlayingHandicap(cutAdj, (courseSetup.tee as any).courseRating, (courseSetup.tee as any).slopeRating, courseSetup.tee.par)
+          ph = calculatePlayingHandicap(cutAdj, (courseSetup.tee as any).courseRating, (courseSetup.tee as any).slopeRating, courseSetup.tee.par, getHoleCount(courseSetup.tee))
         }
       }
 

@@ -736,8 +736,8 @@ describe('calculateCountback', () => {
     expect(result.lastHolePoints).toBeDefined()
   })
 
-  it('throws error for non-18 hole array', () => {
-    expect(() => calculateCountback([2, 2, 2])).toThrow('Must have exactly 18 hole scores')
+  it('throws error for invalid hole-count array', () => {
+    expect(() => calculateCountback([2, 2, 2])).toThrow('Must have exactly 9 or 18 hole scores')
   })
 })
 
@@ -920,11 +920,19 @@ describe('validateHoleSetup', () => {
     expect(result.errors).toHaveLength(0)
   })
 
-  it('fails for non-18 holes', () => {
+  it('fails for invalid hole counts (not 9 or 18)', () => {
+    const holes = dundonaldLinks.slice(0, 7)
+    const result = validateHoleSetup(holes)
+    expect(result.valid).toBe(false)
+    expect(result.errors).toContain('Must have exactly 9 or 18 holes')
+  })
+
+  it('fails for 9 holes carrying 18-hole stroke indexes', () => {
+    // The front 9 of an 18-hole card has SIs drawn from 1-18, not 1-9
     const holes = dundonaldLinks.slice(0, 9)
     const result = validateHoleSetup(holes)
     expect(result.valid).toBe(false)
-    expect(result.errors).toContain('Must have exactly 18 holes')
+    expect(result.errors.join(' ')).toContain('stroke index')
   })
 
   it('fails for duplicate stroke indexes', () => {

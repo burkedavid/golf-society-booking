@@ -325,9 +325,9 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
 
           {viewingScorecard?.holeScores && viewingScorecard.holeScores.length > 0 ? (
             <div className="space-y-4">
-              {/* Front 9 */}
+              {/* Front 9 (all holes for a 9-hole course) */}
               <div>
-                <h4 className="text-sm font-medium text-gray-700 mb-2">Front 9</h4>
+                <h4 className="text-sm font-medium text-gray-700 mb-2">{viewingScorecard.holeScores.length > 9 ? 'Front 9' : 'Holes 1-9'}</h4>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs border-collapse">
                     <thead>
@@ -392,7 +392,8 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
                 </div>
               </div>
 
-              {/* Back 9 */}
+              {/* Back 9 (18-hole rounds only) */}
+              {viewingScorecard.holeScores.length > 9 && (
               <div>
                 <h4 className="text-sm font-medium text-gray-700 mb-2">Back 9</h4>
                 <div className="overflow-x-auto">
@@ -472,6 +473,7 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
                   </table>
                 </div>
               </div>
+              )}
             </div>
           ) : (
             <div className="text-center py-8 text-gray-500">

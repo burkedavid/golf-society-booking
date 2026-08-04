@@ -83,7 +83,7 @@ export default async function Dashboard() {
           include: {
             courseSetup: {
               include: {
-                tee: { select: { name: true, par: true, courseRating: true, slopeRating: true, course: { select: { name: true } } } }
+                tee: { select: { name: true, par: true, courseRating: true, slopeRating: true, holes: true, course: { select: { name: true } } } }
               }
             }
           }

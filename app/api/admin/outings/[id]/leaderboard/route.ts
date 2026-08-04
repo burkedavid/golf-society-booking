@@ -104,10 +104,12 @@ export async function GET(
       if (score.isLongestDrive) prizes.push('🚗 Longest Drive')
       if (score.isNearestPin) prizes.push('🎯 Nearest Pin')
 
-      // Format countback string
+      // Format countback string (three-slot form for 9-hole rounds, which have no back 9)
       const countback = score.back9Points != null
-        ? `${score.back9Points ?? '-'} / ${score.back6Points ?? '-'} / ${score.back3Points ?? '-'} / ${score.lastHolePoints ?? '-'}`
-        : null
+        ? `${score.back9Points} / ${score.back6Points ?? '-'} / ${score.back3Points ?? '-'} / ${score.lastHolePoints ?? '-'}`
+        : score.back6Points != null
+          ? `${score.back6Points} / ${score.back3Points ?? '-'} / ${score.lastHolePoints ?? '-'}`
+          : null
 
       return {
         id: score.id,

@@ -128,6 +128,9 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
   // the prop starts as undefined but data.score.id gets set after the first PUT.
   const scoreId = scoreIdProp ?? data?.score?.id
 
+  // Round length comes from the tee's hole setup (9 or 18)
+  const holeCount = data?.holes?.length === 9 ? 9 : 18
+
   // Local score state
   const [scores, setScores] = useState<(number | null)[]>(Array(18).fill(null))
   const [version, setVersion] = useState(0)
@@ -254,7 +257,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
         if (draft) {
           try {
             const parsed = JSON.parse(draft)
-            if (Array.isArray(parsed.scores) && parsed.scores.length === 18) {
+            if (Array.isArray(parsed.scores) && (parsed.scores.length === 9 || parsed.scores.length === 18)) {
               draftScores = parsed.scores
             }
           } catch {
@@ -308,10 +311,13 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
           loadedScores = draftScores
           setScores(draftScores)
           setHasDraft(true)
+        } else {
+          // Fresh card - size the score array to the course's hole count (9 or 18)
+          setScores(Array(json.holes?.length ?? 18).fill(null))
         }
 
-        // Auto-select Back 9 tab if front 9 is complete and player has moved on
-        if (loadedScores) {
+        // Auto-select Back 9 tab if front 9 is complete and player has moved on (18-hole only)
+        if (loadedScores && (json.holes?.length ?? 18) === 18) {
           const front9Filled = loadedScores.slice(0, 9).every(s => s !== null)
           const back9HasEntry = loadedScores.slice(9).some(s => s !== null)
           if (front9Filled || back9HasEntry) {
@@ -499,7 +505,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
     // Use score's playing handicap if exists, otherwise use calculated from member's handicap index
     const playingHandicap = data.score?.playingHandicap ?? data.member.playingHandicap
     const grossScore = scores[holeIndex]
-    const strokesReceived = calculateStrokesReceived(playingHandicap, setup.strokeIndex)
+    const strokesReceived = calculateStrokesReceived(playingHandicap, setup.strokeIndex, data.holes.length)
 
     // Handle blob (grossScore === 0) - picked up, 0 points
     const isBlob = grossScore === 0
@@ -577,7 +583,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
       const requestBody: any = {
         holes,
         version: currentVersion,
-        isComplete: completedCount === 18
+        isComplete: completedCount === currentScores.length
       }
 
       if (isGuestEntry) {
@@ -741,7 +747,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
         const body: any = {
           holes,
           version: currentVersion,
-          isComplete: completedCount === 18
+          isComplete: completedCount === currentScores.length
         }
         if (isGuestEntry) {
           body.isGuest = true
@@ -775,7 +781,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
 
   const clearDraft = () => {
     localStorage.removeItem(draftKey)
-    setScores(Array(18).fill(null))
+    setScores(Array(holeCount).fill(null))
     setHasDraft(false)
     setConfirmClearDraft(false)
   }
@@ -810,7 +816,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
     }
     // Clear scores last — the auto-save effect will fire but isDirty is false
     // and the timer is cancelled, so no stale save will occur
-    setScores(Array(18).fill(null))
+    setScores(Array(holeCount).fill(null))
   }
 
   const handleSubmitCard = async () => {
@@ -1085,7 +1091,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
                 <span title="Connected"><Wifi className="w-3.5 h-3.5 text-green-500" /></span>
               )}
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-green-700">{getCompletedHoles()}/18</span>
+                <span className="text-xs text-green-700">{getCompletedHoles()}/{holeCount}</span>
               </div>
               {isEditable && getCompletedHoles() > 0 && (
                 <button
@@ -1101,9 +1107,10 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
           </div>
         </div>
 
-        {/* Front 9 / Back 9 Tabs */}
+        {/* Front 9 / Back 9 Tabs (single section for 9-hole courses) */}
         <div className="mt-4">
           {/* Tab Buttons */}
+          {holeCount === 18 && (
           <div className="flex gap-2 mb-3">
             <button
               type="button"
@@ -1146,6 +1153,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
               </div>
             </button>
           </div>
+          )}
 
           {/* Front 9 Holes */}
           {activeNine === 'front' && (
@@ -1172,14 +1180,14 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
                 )
               })}
               <div className="flex justify-between items-center py-3 px-4 bg-green-100 rounded-lg font-semibold text-green-800">
-                <span>Front 9 Total</span>
+                <span>{holeCount === 9 ? 'Total' : 'Front 9 Total'}</span>
                 <span>{getFrontNinePoints()} pts</span>
               </div>
             </div>
           )}
 
-          {/* Back 9 Holes */}
-          {activeNine === 'back' && (
+          {/* Back 9 Holes (18-hole courses only) */}
+          {holeCount === 18 && activeNine === 'back' && (
             <div className="space-y-2 mb-6">
               {[9,10,11,12,13,14,15,16,17].map(index => {
                 const holeData = calculateHoleData(index)
@@ -1214,8 +1222,8 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
       {/* Fixed bottom bar - Submit/Withdraw/Leaderboard */}
       <div className="fixed bottom-16 left-0 right-0 bg-white border-t p-4 shadow-lg z-40 sm:bottom-0">
         <div className="max-w-lg mx-auto space-y-2">
-          {/* Submit button - show when all 18 holes filled and not yet submitted */}
-          {!isSubmitted && !isVerified && getCompletedHoles() === 18 && (
+          {/* Submit button - show when all holes filled and not yet submitted */}
+          {!isSubmitted && !isVerified && getCompletedHoles() === holeCount && (
             <Button
               className="w-full h-12 text-base font-semibold bg-green-600 hover:bg-green-700"
               onClick={handleSubmitCard}

@@ -100,7 +100,7 @@ interface DraggablePlayerRowProps {
   isOtherSelected: boolean
   isDraggingAny: boolean
   allGroups: FourBallGroup[]
-  courseSetup: { courseName: string; teeName: string; par: number; courseRating: number | null; slopeRating: number | null } | null
+  courseSetup: { courseName: string; teeName: string; par: number; courseRating: number | null; slopeRating: number | null; holeCount?: number } | null
   onTap: (groupIndex: number, playerIndex: number) => void
 }
 
@@ -159,7 +159,8 @@ function DraggablePlayerRow({
               player.handicap,
               courseSetup.courseRating || courseSetup.par,
               courseSetup.slopeRating || 113,
-              courseSetup.par
+              courseSetup.par,
+              courseSetup.holeCount ?? 18
             )
             return (
               <Badge

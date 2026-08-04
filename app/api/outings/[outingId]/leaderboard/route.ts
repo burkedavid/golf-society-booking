@@ -72,6 +72,9 @@ export async function GET(
         },
         bookings: {
           select: { guests: true }
+        },
+        courseSetup: {
+          select: { tee: { select: { holes: true } } }
         }
       }
     })
@@ -79,6 +82,11 @@ export async function GET(
     if (!outing) {
       return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
     }
+
+    // Round length (9 or 18) - used by clients for "x/N" progress badges
+    const holeCount = Array.isArray(outing.courseSetup?.tee?.holes)
+      ? (outing.courseSetup.tee.holes as unknown[]).length
+      : 18
 
     // Allow access if live leaderboard is on OR if scores exist (past events)
     const hasScores = outing.scoresStatus && outing.scoresStatus !== 'no_scores'
@@ -212,6 +220,7 @@ export async function GET(
         scoresFinalized: outing.scoresFinalized,
         allowMemberScoreEntry: outing.allowMemberScoreEntry,
         memberEntryDeadline: outing.memberEntryDeadline,
+        holeCount,
       },
       leaderboard: enrichedLeaderboard,
       stats: {

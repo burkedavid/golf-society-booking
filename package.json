@@ -96,7 +96,7 @@
     "jspdf-autotable": "5.0.2",
     "lucide-react": "0.303.0",
     "next": "15.5.12",
-    "next-auth": "4.24.13",
+    "next-auth": "4.24.15",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-hook-form": "7.57.0",

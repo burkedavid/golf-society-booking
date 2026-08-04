@@ -10,6 +10,7 @@ import {
   calculatePlayingHandicap,
   calculateTotalPoints,
   calculateCountback,
+  getHoleCount,
   HoleSetup
 } from '@/lib/stableford'
 import { getEffectiveCut } from '@/lib/handicap-cuts'
@@ -42,9 +43,13 @@ const holeScoreSchema = z.object({
   grossScore: z.number().min(0).max(20).nullable(),
 })
 
-// Schema for scorecard submission
+// Schema for scorecard submission (9- or 18-hole rounds; the handler also
+// verifies the array length matches the outing's tee)
 const scorecardSchema = z.object({
-  holes: z.array(holeScoreSchema).length(18),
+  holes: z.array(holeScoreSchema).refine(
+    holes => holes.length === 9 || holes.length === 18,
+    { message: 'Scorecard must have exactly 9 or 18 holes' }
+  ),
   isComplete: z.boolean().default(false),
   // Guest entry fields
   isGuest: z.boolean().optional(),
@@ -217,7 +222,8 @@ export async function GET(
       memberHandicapIndex,
       tee.courseRating || tee.par,
       tee.slopeRating || 113,
-      tee.par
+      tee.par,
+      holes.length
     )
 
     // For guest entries, get the guest's handicap from the booking JSON
@@ -234,7 +240,8 @@ export async function GET(
         guestHandicapIndex,
         tee.courseRating || tee.par,
         tee.slopeRating || 113,
-        tee.par
+        tee.par,
+        holes.length
       )
       guestInfo = { handicapIndex: guestHandicapIndex, playingHandicap: guestPlayingHandicap }
     }
@@ -452,6 +459,13 @@ export async function PUT(
     const tee = outing.courseSetup.tee
     const holeSetup = tee.holes as unknown as HoleSetup[]
 
+    // The submitted card must match the course's hole count (9 or 18)
+    if (submittedHoles.length !== holeSetup.length) {
+      return NextResponse.json({
+        error: `This course has ${holeSetup.length} holes - received ${submittedHoles.length} hole scores`
+      }, { status: 400 })
+    }
+
     // Defensive PH recalculation — always compute fresh from current tee + member handicap.
     // The stored score.playingHandicap may be stale if admin changed slope/CR/par after the round started.
     let playingHandicap = score?.playingHandicap || 0
@@ -464,7 +478,8 @@ export async function PUT(
         guestHandicap,
         tee.courseRating,
         tee.slopeRating,
-        tee.par
+        tee.par,
+        holeSetup.length
       )
     } else {
       // Member — use their current profile handicap minus active cuts (excluding this outing's own cut)
@@ -489,7 +504,8 @@ export async function PUT(
           member.handicap - totalCut,
           tee.courseRating,
           tee.slopeRating,
-          tee.par
+          tee.par,
+          holeSetup.length
         )
       }
     }
@@ -497,7 +513,7 @@ export async function PUT(
     // Calculate hole scores
     const calculatedHoles = submittedHoles.map((hole, index) => {
       const setup = holeSetup[index]
-      const strokesReceived = calculateStrokesReceived(playingHandicap, setup.strokeIndex)
+      const strokesReceived = calculateStrokesReceived(playingHandicap, setup.strokeIndex, holeSetup.length)
       // Use !== null to handle blob (0) correctly - 0 is falsy but valid
       const points = hole.grossScore !== null
         ? calculateStablefordPoints(hole.grossScore, setup.par, strokesReceived)
@@ -571,7 +587,8 @@ export async function PUT(
             guestHandicap,
             tee.courseRating || tee.par,
             tee.slopeRating || 113,
-            tee.par
+            tee.par,
+            holeSetup.length
           )
 
           const newScore = await tx.score.create({
@@ -618,7 +635,8 @@ export async function PUT(
             memberHandicapIndex,
             tee.courseRating || tee.par,
             tee.slopeRating || 113,
-            tee.par
+            tee.par,
+            holeSetup.length
           )
 
           const newScore = await tx.score.create({
@@ -715,15 +733,23 @@ export async function PATCH(
 
     const { action } = validation.data
 
-    // Get outing
+    // Get outing (incl. tee holes so we know the round's hole count)
     const outing = await prisma.outing.findUnique({
       where: { id: outingId },
-      select: { id: true, allowMemberScoreEntry: true }
+      select: {
+        id: true,
+        allowMemberScoreEntry: true,
+        courseSetup: { select: { tee: { select: { holes: true } } } }
+      }
     })
 
     if (!outing) {
       return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
     }
+
+    const submitHoleCount = Array.isArray(outing.courseSetup?.tee?.holes)
+      ? (outing.courseSetup.tee.holes as unknown[]).length
+      : 18
 
     if (!outing.allowMemberScoreEntry) {
       return NextResponse.json({ error: 'Member score entry is not enabled for this outing' }, { status: 400 })
@@ -779,9 +805,9 @@ export async function PATCH(
         return NextResponse.json({ error: 'Card already submitted' }, { status: 400 })
       }
 
-      // Validate all 18 holes have scores
+      // Validate all holes have scores (9 or 18 depending on the course)
       const missingHoles: number[] = []
-      for (let h = 1; h <= 18; h++) {
+      for (let h = 1; h <= submitHoleCount; h++) {
         const holeScore = score.holeScores.find(hs => hs.holeNumber === h)
         if (!holeScore || holeScore.grossScore === null) {
           missingHoles.push(h)
@@ -897,7 +923,8 @@ export async function POST(
               select: {
                 par: true,
                 courseRating: true,
-                slopeRating: true
+                slopeRating: true,
+                holes: true
               }
             }
           }
@@ -948,7 +975,8 @@ export async function POST(
         guestHandicapIndex,
         tee.courseRating || tee.par,
         tee.slopeRating || 113,
-        tee.par
+        tee.par,
+        getHoleCount(tee)
       )
 
       const result = await prisma.$transaction(async (tx) => {
@@ -1046,7 +1074,8 @@ export async function POST(
       handicapToUse,
       tee.courseRating || tee.par,
       tee.slopeRating || 113,
-      tee.par
+      tee.par,
+      getHoleCount(tee)
     )
 
     const result = await prisma.$transaction(async (tx) => {

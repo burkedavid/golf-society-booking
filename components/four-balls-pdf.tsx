@@ -27,6 +27,7 @@ interface CourseSetup {
   par: number
   courseRating: number | null
   slopeRating: number | null
+  holeCount?: number
 }
 
 interface FourBallsPDFProps {
@@ -113,7 +114,8 @@ export function FourBallsPDF({ groups, outingName, outingDate, outingVenue, cour
           handicapIndex,
           courseSetup.courseRating || courseSetup.par,
           courseSetup.slopeRating || 113,
-          courseSetup.par
+          courseSetup.par,
+          courseSetup.holeCount ?? 18
         )
       }
 

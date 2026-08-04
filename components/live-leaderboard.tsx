@@ -112,7 +112,7 @@ function HoleScoreGrid({ holes }: { holes: HoleScoreData[] }) {
       <div className="overflow-x-auto -mx-1">
         <div className="min-w-[400px] px-1">
           {/* Hole numbers row */}
-          <div className="grid grid-cols-[28px_repeat(18,1fr)_32px] gap-px text-center">
+          <div className="grid gap-px text-center" style={{ gridTemplateColumns: `28px repeat(${holes.length}, 1fr) 32px` }}>
             <div className="text-[9px] font-semibold text-gray-500 py-0.5">Hole</div>
             {holes.map(h => (
               <div key={`h${h.hole}`} className={`text-[9px] font-semibold py-0.5 ${h.hole === 10 ? 'border-l border-gray-200' : ''} text-gray-500`}>{h.hole}</div>
@@ -120,7 +120,7 @@ function HoleScoreGrid({ holes }: { holes: HoleScoreData[] }) {
             <div className="text-[9px] font-semibold text-gray-500 py-0.5">Tot</div>
           </div>
           {/* Par row */}
-          <div className="grid grid-cols-[28px_repeat(18,1fr)_32px] gap-px text-center">
+          <div className="grid gap-px text-center" style={{ gridTemplateColumns: `28px repeat(${holes.length}, 1fr) 32px` }}>
             <div className="text-[9px] text-gray-400 bg-gray-50 py-0.5">Par</div>
             {holes.map(h => (
               <div key={`p${h.hole}`} className={`text-[9px] text-gray-400 bg-gray-50 py-0.5 ${h.hole === 10 ? 'border-l border-gray-200' : ''}`}>{h.par}</div>
@@ -128,7 +128,7 @@ function HoleScoreGrid({ holes }: { holes: HoleScoreData[] }) {
             <div className="text-[9px] text-gray-400 bg-gray-50 py-0.5">{holes.reduce((s, h) => s + h.par, 0)}</div>
           </div>
           {/* Gross score row — standard golf notation */}
-          <div className="grid grid-cols-[28px_repeat(18,1fr)_32px] gap-px text-center items-center">
+          <div className="grid gap-px text-center items-center" style={{ gridTemplateColumns: `28px repeat(${holes.length}, 1fr) 32px` }}>
             <div className="text-[10px] font-semibold text-gray-600 py-1">Scr</div>
             {holes.map(h => (
               <ScoreCell key={`g${h.hole}`} gross={h.gross} par={h.par} hole={h.hole} />
@@ -136,7 +136,7 @@ function HoleScoreGrid({ holes }: { holes: HoleScoreData[] }) {
             <div className="text-[10px] font-semibold text-gray-600 py-1">{holes.reduce((s, h) => s + (h.gross ?? 0), 0) || '-'}</div>
           </div>
           {/* Points row */}
-          <div className="grid grid-cols-[28px_repeat(18,1fr)_32px] gap-px text-center">
+          <div className="grid gap-px text-center" style={{ gridTemplateColumns: `28px repeat(${holes.length}, 1fr) 32px` }}>
             <div className="text-[10px] font-bold bg-green-50 text-green-700 py-1">Pts</div>
             {holes.map(h => (
               <div key={`s${h.hole}`} className={`text-[10px] font-bold py-1 ${h.hole === 10 ? 'border-l border-gray-200' : ''} ${h.gross === null ? 'text-gray-400' : 'text-gray-700'}`}>
@@ -219,8 +219,8 @@ function LeaderCard({
         {/* Points + holes combined */}
         <div className="flex-shrink-0 text-right">
           <span className="text-lg font-bold text-gray-900 tabular-nums">{entry.totalPoints ?? '-'}<span className="text-[10px] text-amber-700 ml-0.5 font-medium">pts</span></span>
-          {entry.holesCompleted > 0 && entry.holesCompleted < 18 && (
-            <p className="text-[10px] text-amber-600 tabular-nums">{entry.holesCompleted}/18</p>
+          {entry.holesCompleted > 0 && entry.holesCompleted < (entry.holeScores?.length || 18) && (
+            <p className="text-[10px] text-amber-600 tabular-nums">{entry.holesCompleted}/{entry.holeScores?.length || 18}</p>
           )}
         </div>
         <ChevronDown className={`w-4 h-4 text-amber-400 transition-transform flex-shrink-0 ${expanded ? 'rotate-180' : ''}`} />
@@ -325,8 +325,8 @@ function PodiumRow({
               <span className="inline-flex items-center px-1 py-0.5 rounded-full text-[9px] font-bold bg-green-500 text-white animate-pulse">+{scoreChange}</span>
             ) : null}
           </div>
-          {entry.holesCompleted > 0 && entry.holesCompleted < 18 && (
-            <p className="text-[10px] text-gray-400 tabular-nums">{entry.holesCompleted}/18</p>
+          {entry.holesCompleted > 0 && entry.holesCompleted < (entry.holeScores?.length || 18) && (
+            <p className="text-[10px] text-gray-400 tabular-nums">{entry.holesCompleted}/{entry.holeScores?.length || 18}</p>
           )}
         </div>
         <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${expanded ? 'rotate-180' : ''}`} />
@@ -433,8 +433,8 @@ function PlayerRow({
               <span className="inline-flex items-center px-1 py-0.5 rounded-full text-[9px] font-bold bg-green-500 text-white animate-pulse">+{scoreChange}</span>
             ) : null}
           </div>
-          {entry.holesCompleted > 0 && entry.holesCompleted < 18 && (
-            <p className="text-[10px] text-gray-400 tabular-nums">{entry.holesCompleted}/18</p>
+          {entry.holesCompleted > 0 && entry.holesCompleted < (entry.holeScores?.length || 18) && (
+            <p className="text-[10px] text-gray-400 tabular-nums">{entry.holesCompleted}/{entry.holeScores?.length || 18}</p>
           )}
         </div>
         <ChevronDown className={`w-4 h-4 text-gray-300 transition-transform flex-shrink-0 ${expanded ? 'rotate-180' : ''}`} />

@@ -72,6 +72,7 @@ interface AdminBookingPageClientProps {
       par: number
       courseRating: number | null
       slopeRating: number | null
+      holeCount?: number
     } | null
     bookings: {
       id: string
@@ -943,7 +944,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                   const cutAdjusted = booking.user.handicap - booking.user.handicapCut
                                   const cs = outing.courseSetup
                                   const playingHcap = cs
-                                    ? calculatePlayingHandicap(cutAdjusted, cs.courseRating, cs.slopeRating, cs.par)
+                                    ? calculatePlayingHandicap(cutAdjusted, cs.courseRating, cs.slopeRating, cs.par, cs.holeCount ?? 18)
                                     : null
                                   return (
                                     <>
@@ -1210,7 +1211,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                               <span className="text-gray-500">HI: {guest.handicap}</span>
                                               {outing.courseSetup && (
                                                 <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded border border-blue-200 font-bold text-xs">
-                                                  PH: {calculatePlayingHandicap(guest.handicap, outing.courseSetup.courseRating, outing.courseSetup.slopeRating, outing.courseSetup.par)}
+                                                  PH: {calculatePlayingHandicap(guest.handicap, outing.courseSetup.courseRating, outing.courseSetup.slopeRating, outing.courseSetup.par, outing.courseSetup.holeCount ?? 18)}
                                                 </span>
                                               )}
                                             </span>

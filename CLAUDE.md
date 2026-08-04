@@ -415,9 +415,11 @@ const playingHandicap = calculatePlayingHandicap(
 **Why this matters**: The simplified formula `handicapIndex × slope / 113` is WRONG - it ignores the `(courseRating - par)` adjustment which can be +2 or more shots.
 
 **Other shared functions**:
-- `calculateStrokesReceived(playingHandicap, strokeIndex)` - Strokes per hole
+- `calculateStrokesReceived(playingHandicap, strokeIndex, holeCount?)` - Strokes per hole
 - `calculateStablefordPoints(grossScore, par, strokesReceived)` - Points per hole
-- `calculateCountback(holeScores)` - Tiebreaker data (back9, back6, back3, lastHole)
+- `calculateCountback(holeScores)` - Tiebreaker data (back9, back6, back3, lastHole; accepts 9 or 18 entries)
+
+**9-hole courses (2026)**: hole count is derived from `tee.holes.length` everywhere (no schema field) - use `getHoleCount(tee)` from `lib/stableford.ts`. WHS 9-hole playing handicap = **half the handicap index** × (9-hole slope ÷ 113) + (9-hole CR − 9-hole par); pass `holeCount` as the 5th arg to `calculatePlayingHandicap`/`calculateCourseHandicap` and 3rd arg to `calculateStrokesReceived` wherever a 9-hole tee can occur. 9-hole countback is back 6 → back 3 → last hole with `back9Points = null` (comparators use `?? 0` so nulls fall through). Tee create/edit accepts 9 or 18 holes (par 25-45 for 9, 60-80 for 18). Scorecard APIs validate the submitted card length against the tee.
 
 ### Matchplay Competition System
 

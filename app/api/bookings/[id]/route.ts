@@ -29,7 +29,7 @@ export async function GET(
             courseSetup: {
               include: {
                 tee: {
-                  select: { name: true, par: true, courseRating: true, slopeRating: true, course: { select: { name: true } } }
+                  select: { name: true, par: true, courseRating: true, slopeRating: true, holes: true, course: { select: { name: true } } }
                 }
               }
             }

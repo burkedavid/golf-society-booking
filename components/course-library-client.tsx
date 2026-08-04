@@ -31,7 +31,7 @@ import {
 import { Plus, Edit, Trash2, MapPin, Flag, Loader2, AlertCircle, Info } from 'lucide-react'
 
 // Empty template for new tees - user must fill in actual course data
-const EMPTY_HOLE_TEMPLATE: HoleSetup[] = Array.from({ length: 18 }, (_, i) => ({
+const emptyHoles = (holeCount: 9 | 18): HoleSetup[] => Array.from({ length: holeCount }, (_, i) => ({
   hole: i + 1,
   par: 4,  // Default to par 4, user will change
   strokeIndex: 0,  // Must be filled in
@@ -96,7 +96,8 @@ export function CourseLibraryClient() {
   const [teeCourseRating, setTeeCourseRating] = useState('')
   const [teeSlopeRating, setTeeSlopeRating] = useState('')
   const [teePar, setTeePar] = useState('72')
-  const [teeHoles, setTeeHoles] = useState<HoleSetup[]>(EMPTY_HOLE_TEMPLATE)
+  const [teeHoleCount, setTeeHoleCount] = useState<9 | 18>(18)
+  const [teeHoles, setTeeHoles] = useState<HoleSetup[]>(emptyHoles(18))
   const [savingTee, setSavingTee] = useState(false)
 
   // Delete confirmation state
@@ -177,7 +178,8 @@ export function CourseLibraryClient() {
     setTeeCourseRating('')
     setTeeSlopeRating('')
     setTeePar('72')
-    setTeeHoles(EMPTY_HOLE_TEMPLATE)
+    setTeeHoleCount(18)
+    setTeeHoles(emptyHoles(18))
     setError(null)
     setTeeModalOpen(true)
   }
@@ -191,13 +193,32 @@ export function CourseLibraryClient() {
     setTeeCourseRating(tee.courseRating?.toString() || '')
     setTeeSlopeRating(tee.slopeRating?.toString() || '')
     setTeePar(tee.par.toString())
-    setTeeHoles(tee.holes || EMPTY_HOLE_TEMPLATE)
+    const holes = tee.holes || emptyHoles(18)
+    setTeeHoleCount(holes.length === 9 ? 9 : 18)
+    setTeeHoles(holes)
     setError(null)
     setTeeModalOpen(true)
   }
 
+  // Switch a new tee between 9 and 18 holes (resizes the grid, keeps entered data)
+  const changeHoleCount = (count: 9 | 18) => {
+    if (count === teeHoleCount) return
+    setTeeHoleCount(count)
+    setTeeHoles(prev => {
+      if (count === 9) return prev.slice(0, 9)
+      return [...prev, ...emptyHoles(18).slice(prev.length)]
+    })
+    // Nudge the par default when the field still holds the other format's default
+    setTeePar(prev => {
+      if (count === 9 && prev === '72') return '35'
+      if (count === 18 && prev === '35') return '72'
+      return prev
+    })
+  }
+
   // Validate stroke indexes are complete and unique
   const validateHoles = (): string | null => {
+    const holeCount = teeHoles.length
     const strokeIndexes = teeHoles.map(h => h.strokeIndex)
     const hasEmpty = strokeIndexes.some(si => si === 0)
     if (hasEmpty) {
@@ -205,12 +226,12 @@ export function CourseLibraryClient() {
     }
 
     const uniqueSI = new Set(strokeIndexes)
-    if (uniqueSI.size !== 18) {
-      return 'Each Stroke Index must be unique (1-18)'
+    if (uniqueSI.size !== holeCount) {
+      return `Each Stroke Index must be unique (1-${holeCount})`
     }
 
     const missing: number[] = []
-    for (let i = 1; i <= 18; i++) {
+    for (let i = 1; i <= holeCount; i++) {
       if (!strokeIndexes.includes(i)) missing.push(i)
     }
     if (missing.length > 0) {
@@ -458,6 +479,11 @@ export function CourseLibraryClient() {
                             </div>
                             {/* Stats row */}
                             <div className="flex gap-2 mt-2 flex-wrap">
+                              {(tee.holes?.length ?? 18) === 9 && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800">
+                                  9 holes
+                                </span>
+                              )}
                               <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800">
                                 Par {tee.par}
                               </span>
@@ -624,25 +650,44 @@ export function CourseLibraryClient() {
 
             {/* Hole Setup */}
             <div className="space-y-3">
-              <div className="flex justify-between items-center">
-                <Label>Hole Setup</Label>
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <div className="flex items-center gap-3">
+                  <Label>Hole Setup</Label>
+                  {/* 9 / 18 hole selector */}
+                  <div className="flex rounded-lg border border-gray-200 overflow-hidden">
+                    {([9, 18] as const).map(count => (
+                      <button
+                        key={count}
+                        type="button"
+                        onClick={() => changeHoleCount(count)}
+                        className={`px-3 py-1.5 text-sm font-medium min-h-[36px] ${
+                          teeHoleCount === count
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-white text-gray-600 hover:bg-gray-50'
+                        }`}
+                      >
+                        {count} holes
+                      </button>
+                    ))}
+                  </div>
+                </div>
                 <div className="text-sm space-x-3">
                   <span className="text-gray-500">Par: {calculateParFromHoles()}</span>
                   {(() => {
                     const filledSI = teeHoles.filter(h => h.strokeIndex > 0).length
-                    if (filledSI === 18) {
+                    if (filledSI === teeHoleCount) {
                       return <span className="text-green-600">SI: ✓ Complete</span>
                     }
-                    return <span className="text-amber-600">SI: {filledSI}/18 filled</span>
+                    return <span className="text-amber-600">SI: {filledSI}/{teeHoleCount} filled</span>
                   })()}
                 </div>
               </div>
 
               {/* Mobile: Vertical card layout */}
               <div className="md:hidden space-y-4">
-                {/* Front 9 */}
+                {/* Front 9 (all holes for a 9-hole course) */}
                 <div className="space-y-2">
-                  <h5 className="text-sm font-medium text-gray-700 sticky top-0 bg-white py-1">Front 9</h5>
+                  <h5 className="text-sm font-medium text-gray-700 sticky top-0 bg-white py-1">{teeHoleCount === 18 ? 'Front 9' : 'Holes 1-9'}</h5>
                   <div className="grid grid-cols-3 gap-2">
                     {teeHoles.slice(0, 9).map((hole, i) => (
                       <div key={i} className="bg-gray-50 rounded-lg p-3 space-y-2">
@@ -682,7 +727,8 @@ export function CourseLibraryClient() {
                   </div>
                 </div>
 
-                {/* Back 9 */}
+                {/* Back 9 (18-hole courses only) */}
+                {teeHoleCount === 18 && (
                 <div className="space-y-2">
                   <h5 className="text-sm font-medium text-gray-700 sticky top-0 bg-white py-1">Back 9</h5>
                   <div className="grid grid-cols-3 gap-2">
@@ -723,13 +769,14 @@ export function CourseLibraryClient() {
                     ))}
                   </div>
                 </div>
+                )}
               </div>
 
               {/* Desktop: Horizontal table layout */}
               <div className="hidden md:block space-y-4">
-                {/* Front 9 */}
+                {/* Front 9 (all holes for a 9-hole course) */}
                 <div className="space-y-2">
-                  <h5 className="text-sm font-medium text-gray-700">Front 9</h5>
+                  <h5 className="text-sm font-medium text-gray-700">{teeHoleCount === 18 ? 'Front 9' : 'Holes 1-9'}</h5>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
@@ -784,7 +831,8 @@ export function CourseLibraryClient() {
                   </div>
                 </div>
 
-                {/* Back 9 */}
+                {/* Back 9 (18-hole courses only) */}
+                {teeHoleCount === 18 && (
                 <div className="space-y-2">
                   <h5 className="text-sm font-medium text-gray-700">Back 9</h5>
                   <div className="overflow-x-auto">
@@ -840,6 +888,7 @@ export function CourseLibraryClient() {
                     </table>
                   </div>
                 </div>
+                )}
               </div>
             </div>
           </div>

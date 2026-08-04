@@ -63,6 +63,7 @@ export default async function AdminBookingsPage({ params }: { params: Promise<{ 
             par: outing.courseSetup.tee.par,
             courseRating: outing.courseSetup.tee.courseRating,
             slopeRating: outing.courseSetup.tee.slopeRating,
+            holeCount: Array.isArray(outing.courseSetup.tee.holes) ? (outing.courseSetup.tee.holes as unknown[]).length : 18,
           } : null,
           bookings: outing.bookings.map(booking => ({
             ...booking,

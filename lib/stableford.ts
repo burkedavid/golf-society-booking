@@ -9,11 +9,23 @@
 // ============================================
 
 export interface HoleSetup {
-  hole: number        // 1-18
+  hole: number        // 1..holeCount (9 or 18)
   par: number         // 3, 4, or 5
-  strokeIndex: number // 1-18
+  strokeIndex: number // 1..holeCount, each used exactly once
   yards?: number      // optional
   name?: string       // optional, e.g., "Plateau"
+}
+
+/** Supported round lengths. Hole count is derived from tee.holes.length. */
+export const VALID_HOLE_COUNTS = [9, 18] as const
+
+/**
+ * Derive the hole count from a tee (or anything carrying a holes array).
+ * Falls back to 18 when holes are absent from the payload.
+ */
+export function getHoleCount(tee: { holes?: unknown } | null | undefined): number {
+  const holes = (tee as { holes?: unknown } | null | undefined)?.holes
+  return Array.isArray(holes) && holes.length === 9 ? 9 : 18
 }
 
 export interface HoleScoreData {
@@ -58,18 +70,19 @@ export type ScoresStatus = 'no_scores' | 'partial' | 'complete' | 'finalized'
  */
 export function calculateStrokesReceived(
   playingHandicap: number,
-  strokeIndex: number
+  strokeIndex: number,
+  holeCount: number = 18
 ): number {
   if (playingHandicap >= 0) {
     // Receives strokes (normal case)
-    const fullStrokes = Math.floor(playingHandicap / 18)
-    const extraStrokes = playingHandicap % 18
+    const fullStrokes = Math.floor(playingHandicap / holeCount)
+    const extraStrokes = playingHandicap % holeCount
     return fullStrokes + (strokeIndex <= extraStrokes ? 1 : 0)
   } else {
     // Plus handicap - GIVES strokes (rare but valid)
     const strokesToGive = Math.abs(playingHandicap)
-    const fullStrokes = Math.floor(strokesToGive / 18)
-    const extraStrokes = strokesToGive % 18
+    const fullStrokes = Math.floor(strokesToGive / holeCount)
+    const extraStrokes = strokesToGive % holeCount
     return -(fullStrokes + (strokeIndex <= extraStrokes ? 1 : 0))
   }
 }
@@ -129,12 +142,17 @@ export function calculateCourseHandicap(
   handicapIndex: number,
   slopeRating: number | null,
   courseRating?: number | null,
-  par?: number
+  par?: number,
+  holeCount: number = 18
 ): number {
+  // WHS 9-hole rounds: half the 18-hole Handicap Index, then apply the
+  // 9-hole ratings (slope as rated, 9-hole CR minus 9-hole par)
+  const effectiveIndex = holeCount === 9 ? handicapIndex / 2 : handicapIndex
+
   if (slopeRating === null) {
-    return Math.round(handicapIndex)
+    return Math.round(effectiveIndex)
   }
-  const base = handicapIndex * (slopeRating / 113)
+  const base = effectiveIndex * (slopeRating / 113)
   // Apply CR-Par adjustment when both values are provided (WHS 2024)
   if (courseRating != null && par != null) {
     return Math.round(base + (courseRating - par))
@@ -159,16 +177,21 @@ export function calculatePlayingHandicap(
   handicapIndex: number,
   courseRating: number | null,
   slopeRating: number | null,
-  par: number
+  par: number,
+  holeCount: number = 18
 ): number {
+  // WHS 9-hole rounds: half the 18-hole Handicap Index, then apply the
+  // 9-hole ratings (slope as rated, 9-hole CR minus 9-hole par)
+  const effectiveIndex = holeCount === 9 ? handicapIndex / 2 : handicapIndex
+
   // Quick Setup mode - no slope/rating available
   // Use handicap index directly (rounded)
   if (courseRating === null || slopeRating === null) {
-    return Math.round(handicapIndex)
+    return Math.round(effectiveIndex)
   }
 
   // Full WHS calculation
-  const rawHandicap = handicapIndex * (slopeRating / 113) + (courseRating - par)
+  const rawHandicap = effectiveIndex * (slopeRating / 113) + (courseRating - par)
   return Math.round(rawHandicap)
 }
 
@@ -197,19 +220,21 @@ export function getMaxScore(par: number, strokesReceived: number): number {
 export function validateHoleSetup(holes: HoleSetup[]): { valid: boolean; errors: string[] } {
   const errors: string[] = []
 
-  if (holes.length !== 18) {
-    errors.push('Must have exactly 18 holes')
+  if (!VALID_HOLE_COUNTS.includes(holes.length as 9 | 18)) {
+    errors.push('Must have exactly 9 or 18 holes')
+    return { valid: false, errors }
   }
 
+  const holeCount = holes.length
   const strokeIndexes = holes.map(h => h.strokeIndex)
   const uniqueSI = new Set(strokeIndexes)
 
-  if (uniqueSI.size !== 18) {
-    errors.push('Each stroke index (1-18) must be used exactly once')
+  if (uniqueSI.size !== holeCount) {
+    errors.push(`Each stroke index (1-${holeCount}) must be used exactly once`)
   }
 
   const missingSI: number[] = []
-  for (let i = 1; i <= 18; i++) {
+  for (let i = 1; i <= holeCount; i++) {
     if (!strokeIndexes.includes(i)) {
       missingSI.push(i)
     }
@@ -282,18 +307,23 @@ export function calculateTotalPoints(holeScores: HoleScoreData[] | number[]): nu
 /**
  * Calculate countback data for tiebreaker purposes.
  *
- * @param holeScores - Array of hole score data OR array of point values (must be 18 entries)
+ * 18-hole rounds: back 9 → back 6 → back 3 → last hole.
+ * 9-hole rounds: back 6 → back 3 → last hole (back9Points is null - a "back 9"
+ * does not exist, and comparators fall through to back 6).
+ *
+ * @param holeScores - Array of hole score data OR array of point values (9 or 18 entries)
  * @returns Countback data
  */
 export function calculateCountback(holeScores: HoleScoreData[] | number[]): {
   totalPoints: number
-  back9Points: number
+  back9Points: number | null
   back6Points: number
   back3Points: number
   lastHolePoints: number
 } {
-  if (holeScores.length !== 18) {
-    throw new Error('Must have exactly 18 hole scores for countback calculation')
+  const holeCount = holeScores.length
+  if (!VALID_HOLE_COUNTS.includes(holeCount as 9 | 18)) {
+    throw new Error('Must have exactly 9 or 18 hole scores for countback calculation')
   }
 
   // Handle both number arrays and HoleScoreData arrays
@@ -302,10 +332,12 @@ export function calculateCountback(holeScores: HoleScoreData[] | number[]): {
   }
 
   const totalPoints = holeScores.reduce((sum: number, h) => sum + getPoints(h), 0)
-  const back9Points = holeScores.slice(9, 18).reduce((sum: number, h) => sum + getPoints(h), 0)
-  const back6Points = holeScores.slice(12, 18).reduce((sum: number, h) => sum + getPoints(h), 0)
-  const back3Points = holeScores.slice(15, 18).reduce((sum: number, h) => sum + getPoints(h), 0)
-  const lastHolePoints = getPoints(holeScores[17])
+  const back9Points = holeCount === 18
+    ? holeScores.slice(9, 18).reduce((sum: number, h) => sum + getPoints(h), 0)
+    : null
+  const back6Points = holeScores.slice(holeCount - 6).reduce((sum: number, h) => sum + getPoints(h), 0)
+  const back3Points = holeScores.slice(holeCount - 3).reduce((sum: number, h) => sum + getPoints(h), 0)
+  const lastHolePoints = getPoints(holeScores[holeCount - 1])
 
   return {
     totalPoints,
@@ -317,14 +349,15 @@ export function calculateCountback(holeScores: HoleScoreData[] | number[]): {
 }
 
 /**
- * Check if all 18 holes have been entered.
+ * Check if all holes have been entered.
  *
  * @param grossScores - Array of gross scores
+ * @param holeCount - Number of holes in the round (default 18)
  * @returns True if all holes are entered (including blob as 0 or picked up as null)
  */
-export function isRoundComplete(grossScores: (number | null | undefined)[]): boolean {
-  // Must have exactly 18 entries
-  if (grossScores.length !== 18) return false
+export function isRoundComplete(grossScores: (number | null | undefined)[], holeCount: number = 18): boolean {
+  // Must have exactly holeCount entries
+  if (grossScores.length !== holeCount) return false
   // Each entry must be a number (including 0 for blob) or explicitly null (picked up)
   // undefined means not yet entered
   return grossScores.every(score => score !== undefined)
@@ -469,6 +502,19 @@ export function generatePar72Template(): HoleSetup[] {
     hole: index + 1,
     par,
     strokeIndex: strokeIndexes[index]
+  }))
+}
+
+/**
+ * Generate an empty hole grid for the course editor (par 4, SI unset).
+ *
+ * @param holeCount - 9 or 18
+ */
+export function generateEmptyHoles(holeCount: 9 | 18): HoleSetup[] {
+  return Array.from({ length: holeCount }, (_, i) => ({
+    hole: i + 1,
+    par: 4,
+    strokeIndex: 0
   }))
 }
 

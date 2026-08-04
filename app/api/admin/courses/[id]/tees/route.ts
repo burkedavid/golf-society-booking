@@ -14,15 +14,28 @@ const holeSetupSchema = z.object({
   name: z.string().optional(),
 })
 
-// Schema for tee validation
+// Schema for tee validation (9- or 18-hole courses; par range depends on hole count)
 const teeSchema = z.object({
   name: z.string().min(1, 'Tee name is required'),
   colour: z.string().optional().nullable(),
   gender: z.enum(['mens', 'ladies']).default('mens'),
   courseRating: z.number().optional().nullable(),
   slopeRating: z.number().min(55).max(155).optional().nullable(),
-  par: z.number().min(60).max(80),
-  holes: z.array(holeSetupSchema).length(18),
+  par: z.number().min(25).max(80),
+  holes: z.array(holeSetupSchema).refine(
+    holes => holes.length === 9 || holes.length === 18,
+    { message: 'A tee must have exactly 9 or 18 holes' }
+  ),
+}).superRefine((tee, ctx) => {
+  const isNine = tee.holes.length === 9
+  const [min, max] = isNine ? [25, 45] : [60, 80]
+  if (tee.par < min || tee.par > max) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ['par'],
+      message: `Par must be between ${min} and ${max} for a ${tee.holes.length}-hole course`
+    })
+  }
 })
 
 // GET - List all tees for a course

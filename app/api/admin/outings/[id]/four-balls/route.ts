@@ -118,6 +118,7 @@ export async function GET(
                 par: true,
                 courseRating: true,
                 slopeRating: true,
+                holes: true,
                 course: { select: { name: true } },
               },
             },
@@ -148,6 +149,7 @@ export async function GET(
       par: outing.courseSetup.tee.par,
       courseRating: outing.courseSetup.tee.courseRating,
       slopeRating: outing.courseSetup.tee.slopeRating,
+      holeCount: Array.isArray(outing.courseSetup.tee.holes) ? (outing.courseSetup.tee.holes as unknown[]).length : 18,
     } : null
 
     // Fetch meal data per booking for the meal orders PDF

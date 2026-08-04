@@ -15,7 +15,7 @@ import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils,
 import Link from 'next/link'
 import { useToast } from '@/components/ui/use-toast'
 import { formatDateUK } from '@/lib/utils'
-import { calculatePlayingHandicap } from '@/lib/stableford'
+import { calculatePlayingHandicap, getHoleCount } from '@/lib/stableford'
 
 interface Booking {
   id: string
@@ -48,7 +48,7 @@ interface Booking {
       dessert: (string | { name: string; [key: string]: any })[]
     }
     courseSetup?: {
-      tee: { name: string; par: number; courseRating: number | null; slopeRating: number | null; course: { name: string } }
+      tee: { name: string; par: number; courseRating: number | null; slopeRating: number | null; holes?: unknown; course: { name: string } }
     } | null
     attendees?: string[]
     guestCount?: number
@@ -535,7 +535,8 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                       (session.user as any).handicap - ((session.user as any).handicapCut || 0),
                       booking.outing.courseSetup.tee.courseRating,
                       booking.outing.courseSetup.tee.slopeRating,
-                      booking.outing.courseSetup.tee.par
+                      booking.outing.courseSetup.tee.par,
+                      getHoleCount(booking.outing.courseSetup.tee)
                     )}
                   </span>
                 </div>

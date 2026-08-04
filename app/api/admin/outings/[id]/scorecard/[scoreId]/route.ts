@@ -19,9 +19,12 @@ const holeScoreSchema = z.object({
   grossScore: z.number().min(0).max(20).nullable(),
 })
 
-// Schema for admin scorecard edit
+// Schema for admin scorecard edit (9- or 18-hole; handler verifies vs the tee)
 const editScorecardSchema = z.object({
-  holes: z.array(holeScoreSchema).length(18),
+  holes: z.array(holeScoreSchema).refine(
+    holes => holes.length === 9 || holes.length === 18,
+    { message: 'Scorecard must have exactly 9 or 18 holes' }
+  ),
 })
 
 // PUT - Admin edit scorecard (recalculates all points)
@@ -94,6 +97,13 @@ export async function PUT(
     const tee = score.outing.courseSetup.tee
     const holeSetup = tee.holes as unknown as HoleSetup[]
 
+    // The submitted card must match the course's hole count (9 or 18)
+    if (submittedHoles.length !== holeSetup.length) {
+      return NextResponse.json({
+        error: `This course has ${holeSetup.length} holes - received ${submittedHoles.length} hole scores`
+      }, { status: 400 })
+    }
+
     // Always recalculate playing handicap fresh from current tee + member handicap minus cuts
     // (defensive — the stored value may be stale if admin changed tee data after the round started)
     let playingHandicap = score.playingHandicap ?? 0
@@ -118,7 +128,8 @@ export async function PUT(
           cutAdj,
           (tee as any).courseRating,
           (tee as any).slopeRating,
-          tee.par
+          tee.par,
+          holeSetup.length
         )
       }
     } else if (score.isGuest && score.bookingId) {
@@ -135,7 +146,8 @@ export async function PUT(
           guestHandicap,
           (tee as any).courseRating,
           (tee as any).slopeRating,
-          tee.par
+          tee.par,
+          holeSetup.length
         )
       }
     }
@@ -143,7 +155,7 @@ export async function PUT(
     // Calculate hole scores with Stableford points
     const calculatedHoles = submittedHoles.map((hole, index) => {
       const setup = holeSetup[index]
-      const strokesReceived = calculateStrokesReceived(playingHandicap, setup.strokeIndex)
+      const strokesReceived = calculateStrokesReceived(playingHandicap, setup.strokeIndex, holeSetup.length)
       // Use !== null to handle blob (0) correctly - 0 is falsy but valid
       const points = hole.grossScore !== null
         ? calculateStablefordPoints(hole.grossScore, setup.par, strokesReceived)

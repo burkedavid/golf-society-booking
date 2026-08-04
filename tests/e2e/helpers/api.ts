@@ -666,12 +666,24 @@ export interface CreateTeeOptions {
   courseRating?: number
   slopeRating?: number
   par?: number
+  holeCount?: 9 | 18
 }
 
 /**
- * Generate default 18-hole setup for a tee
+ * Generate default hole setup for a tee (18 holes by default, or 9)
  */
-function generateDefaultHoles() {
+function generateDefaultHoles(holeCount: 9 | 18 = 18) {
+  if (holeCount === 9) {
+    // Par 35: SI 1-9 each used once
+    const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4]
+    const sis = [3, 7, 9, 1, 5, 8, 6, 2, 4]
+    return pars.map((par, index) => ({
+      hole: index + 1,
+      par,
+      strokeIndex: sis[index],
+      yards: 350 + (par - 4) * 80
+    }))
+  }
   const standardPars = [4, 4, 3, 4, 5, 4, 3, 4, 4, 4, 4, 5, 3, 4, 4, 3, 5, 4]
   return standardPars.map((par, index) => ({
     hole: index + 1,
@@ -691,14 +703,15 @@ export async function createTestTee(
 ): Promise<TestTee> {
   const api = getApiContext(context)
 
+  const holeCount = options.holeCount ?? 18
   const teeData = {
     name: options.name || 'White',
     colour: options.colour || 'white',
     gender: options.gender || 'mens',
-    courseRating: options.courseRating || 72.0,
+    courseRating: options.courseRating || (holeCount === 9 ? 35.0 : 72.0),
     slopeRating: options.slopeRating || 125,
-    par: options.par || 72,
-    holes: generateDefaultHoles()
+    par: options.par || (holeCount === 9 ? 35 : 72),
+    holes: generateDefaultHoles(holeCount)
   }
 
   const response = await api.post(`/api/admin/courses/${courseId}/tees`, {

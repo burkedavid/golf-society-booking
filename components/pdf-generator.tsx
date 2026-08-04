@@ -37,6 +37,7 @@ interface CourseSetup {
   par: number
   courseRating: number | null
   slopeRating: number | null
+  holeCount?: number
 }
 
 interface Outing {
@@ -443,7 +444,7 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
         const cs = outing.courseSetup
         let memberPH = ''
         if (cs) {
-          const ph = calculatePlayingHandicap(cutAdj, cs.courseRating || cs.par, cs.slopeRating || 113, cs.par)
+          const ph = calculatePlayingHandicap(cutAdj, cs.courseRating || cs.par, cs.slopeRating || 113, cs.par, cs.holeCount ?? 18)
           memberPH = ph.toString()
         }
 
@@ -470,7 +471,7 @@ export function PDFGenerator({ outing, bookings }: PDFGeneratorProps) {
           const guestHcap = guest.handicap ? parseFloat(guest.handicap) : null
           let guestPH = ''
           if (cs && guestHcap !== null) {
-            guestPH = calculatePlayingHandicap(guestHcap, cs.courseRating || cs.par, cs.slopeRating || 113, cs.par).toString()
+            guestPH = calculatePlayingHandicap(guestHcap, cs.courseRating || cs.par, cs.slopeRating || 113, cs.par, cs.holeCount ?? 18).toString()
           }
 
           bookingDetails.push([

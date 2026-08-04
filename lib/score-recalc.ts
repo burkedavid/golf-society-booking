@@ -103,7 +103,8 @@ export async function recalculateScore(
     handicapIndex,
     tee.courseRating,
     tee.slopeRating,
-    tee.par
+    tee.par,
+    holeSetup.length
   )
 
   const oldPlayingHandicap = score.playingHandicap
@@ -113,7 +114,7 @@ export async function recalculateScore(
   const recalculatedHoles = score.holeScores.map(h => {
     const setup = holeSetup[h.holeNumber - 1]
     if (!setup) return null
-    const strokesReceived = calculateStrokesReceived(newPlayingHandicap, setup.strokeIndex)
+    const strokesReceived = calculateStrokesReceived(newPlayingHandicap, setup.strokeIndex, holeSetup.length)
     const points = h.grossScore !== null
       ? calculateStablefordPoints(h.grossScore, setup.par, strokesReceived)
       : null
@@ -130,11 +131,11 @@ export async function recalculateScore(
     }
   }).filter((h): h is NonNullable<typeof h> => h !== null)
 
-  // Calculate new totals. Countback only valid for a complete 18-hole round.
+  // Calculate new totals. Countback only valid for a complete round (9 or 18 holes).
   // For partial rounds, leave countback fields null (they'll be set on submission).
   const allPoints = recalculatedHoles.map(h => h.points ?? 0)
   const newTotal = calculateTotalPoints(allPoints)
-  const hasAllHoles = recalculatedHoles.length === 18
+  const hasAllHoles = recalculatedHoles.length === holeSetup.length
   const countback = hasAllHoles ? calculateCountback(allPoints) : null
 
   // Update score record + all hole scores in a transaction

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { CalendarDays, Users, Clock, MapPin, PoundSterling, TreePine, UserCheck, History, ChevronDown, ChevronRight, Settings, Trophy, Copy, CheckCircle, Utensils, Star } from 'lucide-react'
 import { WhosGoing } from '@/components/whos-going'
 import { formatDateUK } from '@/lib/utils'
-import { calculatePlayingHandicap } from '@/lib/stableford'
+import { calculatePlayingHandicap, getHoleCount } from '@/lib/stableford'
 import { getCaptainsPickPhase } from '@/lib/captains-pick'
 import { isGolfEvent } from '@/lib/booking'
 
@@ -505,7 +505,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                             </p>
                             <div className="flex items-center gap-3 text-xs">
                               <span className="text-gray-500">HI <span className="font-semibold text-gray-700">{(session.user.handicap - session.user.handicapCut).toFixed(1)}</span></span>
-                              <span className="text-blue-700 font-bold text-sm bg-blue-100 px-1.5 py-0.5 rounded">PH {calculatePlayingHandicap(session.user.handicap - session.user.handicapCut, booking.outing.courseSetup.tee.courseRating, booking.outing.courseSetup.tee.slopeRating, booking.outing.courseSetup.tee.par)}</span>
+                              <span className="text-blue-700 font-bold text-sm bg-blue-100 px-1.5 py-0.5 rounded">PH {calculatePlayingHandicap(session.user.handicap - session.user.handicapCut, booking.outing.courseSetup.tee.courseRating, booking.outing.courseSetup.tee.slopeRating, booking.outing.courseSetup.tee.par, getHoleCount(booking.outing.courseSetup.tee))}</span>
                             </div>
                           </div>
                         </div>
@@ -595,7 +595,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                                       <div className="flex items-center gap-2 text-xs text-gray-500">
                                         <span>HI: {guest.handicap}</span>
                                         {booking.outing.courseSetup && (
-                                          <span className="text-blue-700 font-bold bg-blue-100 px-1.5 py-0.5 rounded">PH: {calculatePlayingHandicap(guest.handicap, booking.outing.courseSetup.tee.courseRating, booking.outing.courseSetup.tee.slopeRating, booking.outing.courseSetup.tee.par)}</span>
+                                          <span className="text-blue-700 font-bold bg-blue-100 px-1.5 py-0.5 rounded">PH: {calculatePlayingHandicap(guest.handicap, booking.outing.courseSetup.tee.courseRating, booking.outing.courseSetup.tee.slopeRating, booking.outing.courseSetup.tee.par, getHoleCount(booking.outing.courseSetup.tee))}</span>
                                         )}
                                       </div>
                                     )}
