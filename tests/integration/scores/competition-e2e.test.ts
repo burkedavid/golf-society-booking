@@ -48,18 +48,8 @@ describe('Competition E2E — 50 Players', () => {
     admin = await ScoringApiClient.loginAsAdmin()
     console.log('✅ Admin authenticated')
 
-    // Clear all handicap cuts for test members so expected results are deterministic
-    // Uses direct DB access (local Docker only)
-    const { execSync } = await import('child_process')
-    try {
-      execSync(
-        `PGPASSWORD=postgres psql -h localhost -p 5434 -U postgres -d golf_society_test -c "DELETE FROM handicap_cuts WHERE \\"userId\\" IN (SELECT id FROM users WHERE email LIKE 'testmember%');"`,
-        { stdio: 'pipe' }
-      )
-      console.log('✅ Cleared all handicap cuts for test members')
-    } catch (e) {
-      console.warn('⚠️ Could not clear cuts (non-critical):', (e as Error).message?.slice(0, 100))
-    }
+    // Handicap cuts for the test members are cleared per member below via the
+    // admin API (the old psql shell-out failed silently when run from PowerShell)
 
     // Create course and tee
     const courseRes = await admin.createCourse(COURSE.name, COURSE.location)
@@ -110,6 +100,22 @@ describe('Competition E2E — 50 Players', () => {
       const memberClient = await ScoringApiClient.loginAsMember(idx)
       memberClients.set(idx, memberClient)
       playerUserIds.set(idx, memberClient.session.user.id)
+
+      // Pin the member's handicap to the fixture value and clear any active
+      // cuts - other test suites mutate test members' handicaps, and the
+      // pre-calculated expected results assume the fixture values exactly
+      const userId = memberClient.session.user.id
+      const fixture = TEST_PLAYERS.find(p => p.memberIndex === idx)!
+      await admin.patch(`/api/admin/members/${userId}`, {
+        name: `Test Member ${idx}`,
+        email: `testmember${idx}@test.com`,
+        phone: `07700 90${String(1000 + idx)}`,
+        handicap: fixture.handicapIndex,
+      })
+      const cutsRes = await admin.get(`/api/admin/members/${userId}/handicap-cuts`)
+      for (const cut of cutsRes.activeCuts ?? []) {
+        await admin.delete(`/api/admin/members/${userId}/handicap-cuts?cutId=${cut.id}`)
+      }
 
       // Find if this member has guests
       const playerData = TEST_PLAYERS.find(p => p.memberIndex === idx && p.guestName)

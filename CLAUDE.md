@@ -421,6 +421,23 @@ const playingHandicap = calculatePlayingHandicap(
 
 **9-hole courses (2026)**: hole count is derived from `tee.holes.length` everywhere (no schema field) - use `getHoleCount(tee)` from `lib/stableford.ts`. WHS 9-hole playing handicap = **half the handicap index** × (9-hole slope ÷ 113) + (9-hole CR − 9-hole par); pass `holeCount` as the 5th arg to `calculatePlayingHandicap`/`calculateCourseHandicap` and 3rd arg to `calculateStrokesReceived` wherever a 9-hole tee can occur. 9-hole countback is back 6 → back 3 → last hole with `back9Points = null` (comparators use `?? 0` so nulls fall through). Tee create/edit accepts 9 or 18 holes (par 25-45 for 9, 60-80 for 18). Scorecard APIs validate the submitted card length against the tee.
 
+### Casual Rounds (friendly games vs non-members)
+
+**Overview**: A user scores a friendly game against up to 3 non-society players — pick a course + tee from the library, choose **Stableford** (2–4 players, allowance toggle 100%/95% applied to the RAW playing handicap before rounding) or **Singles Matchplay** (exactly 2; WHS Appendix C — 100% of the PH difference, lower plays off scratch, strokes at hardest holes by SI). **Admin-only in phase 1** — flip ONE line (`canUseCasualRounds()` in `lib/casual-rounds.ts`) for member rollout; routes already live at `/api/casual-rounds` (not `/api/admin/...`) and are ownership-checked by `createdById`.
+
+**Key design**:
+- `CasualRound` model snapshots course/tee metadata + `holes` JSON at creation (soft `teeId` `SetNull` ref) — rounds are immune to tee edits/deletion. Players live in a `players` JSON blob (`CasualPlayer[]` — position, name, userId (creator only), handicapIndex, playingHandicap, grossScores). Casual rounds NEVER feed leaderboards/cuts/handicaps.
+- Engine is pure functions in `lib/casual-scoring.ts` (shared client+server, no drift): `calculateAllowedPlayingHandicap`, `calculateMatchplayStrokes`, `calculateMatchState` (thru/dormie/close-out, result "3&2"/"N up"/"A/S"; gross 0 = pickup/concession, both 0 = half; only the consecutive decided prefix from hole 1 counts; post-close-out holes get `countsTowardResult:false`), `calculateStablefordStandings` (countback tiebreak), `buildResultSummary`. Server helpers + zod in `lib/casual-rounds.ts`.
+- Match closes out when lead > holes remaining; result string frozen thereafter.
+
+**Routes** (all gated by `canUseCasualRounds`, 403 unless own round): `GET/POST /api/casual-rounds`, `GET/PATCH(complete|reopen)/DELETE /api/casual-rounds/[roundId]`, `PUT /api/casual-rounds/[roundId]/scores` (autosave partial merge; 400 once completed).
+
+**UI**: `/admin/casual-rounds` list (components/casual-rounds-client.tsx) → 4-step wizard (casual-round-wizard.tsx, live PH preview) → one-hole-at-a-time scoring screen (casual-round-scoring-client.tsx — all players in one grid, +/− steppers, pickup button, "+N shots" chip per player per hole plus an expandable shot-allocation map showing which holes carry shots, debounced autosave, sticky matchplay status/stableford totals bar) → result view (casual-round-result.tsx, reopen/delete). Nav: 7th bottom-nav item "Casual" + `hidden lg:block` dashboard header button.
+
+**Tests**: `tests/unit/scoring/casual-scoring.test.ts` (engine matrix) and `tests/e2e/admin/casual-rounds.spec.ts` (wizard, browser matchplay to 10&8 close-out, resume, phase-1 gate).
+
+**Note**: the live-leaderboard in-memory cache lives in `lib/leaderboard-cache.ts` — Next 15 route files must export ONLY HTTP handlers, so never export helpers from a route file.
+
 ### Matchplay Competition System
 
 **Overview**: Full knockout-style matchplay tournament system where members compete head-to-head in bracket format.

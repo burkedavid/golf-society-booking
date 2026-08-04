@@ -180,19 +180,35 @@ export function calculatePlayingHandicap(
   par: number,
   holeCount: number = 18
 ): number {
+  return Math.round(
+    calculateRawPlayingHandicap(handicapIndex, courseRating, slopeRating, par, holeCount)
+  )
+}
+
+/**
+ * Unrounded playing handicap - same WHS formula as calculatePlayingHandicap.
+ * Exposed so handicap allowances (e.g. 95% competition Stableford) can be
+ * applied to the raw value before rounding, per WHS Appendix C.
+ */
+export function calculateRawPlayingHandicap(
+  handicapIndex: number,
+  courseRating: number | null,
+  slopeRating: number | null,
+  par: number,
+  holeCount: number = 18
+): number {
   // WHS 9-hole rounds: half the 18-hole Handicap Index, then apply the
   // 9-hole ratings (slope as rated, 9-hole CR minus 9-hole par)
   const effectiveIndex = holeCount === 9 ? handicapIndex / 2 : handicapIndex
 
   // Quick Setup mode - no slope/rating available
-  // Use handicap index directly (rounded)
+  // Use handicap index directly
   if (courseRating === null || slopeRating === null) {
-    return Math.round(effectiveIndex)
+    return effectiveIndex
   }
 
   // Full WHS calculation
-  const rawHandicap = effectiveIndex * (slopeRating / 113) + (courseRating - par)
-  return Math.round(rawHandicap)
+  return effectiveIndex * (slopeRating / 113) + (courseRating - par)
 }
 
 /**
@@ -270,10 +286,11 @@ export function calculateAllHoleScores(
   grossScores: (number | null)[],
   playingHandicap: number
 ): HoleScoreData[] {
+  const holeCount = holes.length === 9 ? 9 : 18
   return holes.map((hole, index) => {
     const grossScore = grossScores[index] ?? null
     const isBlob = grossScore === 0
-    const strokesReceived = calculateStrokesReceived(playingHandicap, hole.strokeIndex)
+    const strokesReceived = calculateStrokesReceived(playingHandicap, hole.strokeIndex, holeCount)
     // Net score is null for blob or not entered
     const netScore = grossScore !== null && !isBlob ? grossScore - strokesReceived : null
     const points = calculateStablefordPoints(grossScore, hole.par, strokesReceived)

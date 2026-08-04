@@ -14,7 +14,7 @@ import {
   HoleSetup
 } from '@/lib/stableford'
 import { getEffectiveCut } from '@/lib/handicap-cuts'
-import { invalidateLeaderboardCache } from '@/app/api/outings/[outingId]/leaderboard/route'
+import { invalidateLeaderboardCache } from '@/lib/leaderboard-cache'
 
 // Update outing scoresStatus based on how many scores have data
 async function updateScoresStatus(outingId: string) {

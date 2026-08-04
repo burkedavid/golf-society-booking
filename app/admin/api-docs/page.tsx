@@ -808,6 +808,51 @@ const apiSections: ApiSection[] = [
     ],
   },
   {
+    name: 'Casual Rounds',
+    description: 'Friendly games (Stableford or singles matchplay) vs players outside the society. Admin-only in phase 1; routes are ownership-checked by creator and designed for member rollout.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/api/casual-rounds',
+        description: 'List your casual rounds (query: ?status=in_progress|completed&limit=n)',
+        auth: 'admin',
+      },
+      {
+        method: 'POST',
+        path: '/api/casual-rounds',
+        description: 'Create a round - snapshots course/tee and computes playing handicaps (matchplay = exactly 2 players; allowance applies to Stableford only)',
+        auth: 'admin',
+        requestBody: '{ "teeId": "string", "format": "stableford|matchplay", "allowance": 100, "players": [{ "name": "string", "handicapIndex": "number (-10 to 54)" }] }',
+      },
+      {
+        method: 'GET',
+        path: '/api/casual-rounds/[roundId]',
+        description: 'Get a round with server-computed match state / Stableford standings',
+        auth: 'admin',
+      },
+      {
+        method: 'PATCH',
+        path: '/api/casual-rounds/[roundId]',
+        description: 'Complete (locks scores, stores result summary) or reopen a round',
+        auth: 'admin',
+        requestBody: '{ "action": "complete|reopen" }',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/casual-rounds/[roundId]',
+        description: 'Delete a round',
+        auth: 'admin',
+      },
+      {
+        method: 'PUT',
+        path: '/api/casual-rounds/[roundId]/scores',
+        description: 'Autosave partial score merge (gross 0 = picked up, null = clear)',
+        auth: 'admin',
+        requestBody: '{ "scores": [{ "position": "number (1-4)", "holes": [{ "hole": "number", "gross": "number|null" }] }] }',
+      },
+    ],
+  },
+  {
     name: 'Admin - Menu Options',
     description: 'Global menu options library',
     endpoints: [

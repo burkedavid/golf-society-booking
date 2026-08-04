@@ -42,7 +42,8 @@ import {
   Megaphone,
   Eye,
   UsersRound,
-  Pencil
+  Pencil,
+  Swords
 } from 'lucide-react'
 
 interface HelpSection {
@@ -1138,6 +1139,55 @@ export function AdminHelpClient() {
             to select a course and tee for the event. This enables member scorecard entry with
             automatic point calculations.
           </p>
+        </div>
+      )
+    },
+    {
+      id: 'casual-rounds',
+      title: 'Casual Rounds',
+      icon: <Swords className="w-5 h-5" />,
+      description: 'Score friendly games against players outside the society',
+      content: (
+        <div className="space-y-4">
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <p className="text-sm text-blue-700">
+              Casual Rounds let you score a friendly game against up to 3 players who are not
+              society members — pick a course and tee from the library, enter each player&apos;s
+              handicap index, and the app works out playing handicaps, strokes per hole and the
+              live result. Casual rounds are completely separate from outings: they never affect
+              leaderboards, prizes or handicap cuts.
+            </p>
+          </div>
+
+          <h4 className="font-semibold">Starting a Round</h4>
+          <ol className="space-y-2 text-sm list-decimal list-inside">
+            <li>Go to <strong>Casual</strong> in the bottom navigation (or the dashboard header) and tap <strong>New Round</strong></li>
+            <li>Pick a <strong>course</strong> and <strong>tee</strong> from the course library (9 and 18-hole tees both work)</li>
+            <li>Choose a <strong>format</strong>:
+              <ul className="ml-6 mt-1 space-y-1 list-disc">
+                <li><strong>Stableford</strong> — 2–4 players, points on every hole. Choose the handicap allowance: 100% for casual games or 95% (the WHS competition allowance)</li>
+                <li><strong>Singles Matchplay</strong> — head-to-head vs 1 opponent. The lower handicap plays off scratch and the other receives the full difference in strokes at the hardest holes (WHS rules)</li>
+              </ul>
+            </li>
+            <li>Enter the players — you are player 1 with your handicap prefilled (editable); opponents just need a name and handicap index. Playing handicaps preview live as you type</li>
+          </ol>
+
+          <h4 className="font-semibold mt-6">Scoring</h4>
+          <ul className="space-y-2 text-sm list-disc list-inside">
+            <li>One hole at a time, with a score row for every player — dots beside a name show strokes received on that hole</li>
+            <li>Use <strong>+/−</strong> or tap the score box to start at par; the ban icon marks a <strong>pickup</strong> (0 points, or hole conceded in matchplay)</li>
+            <li>Scores save automatically — you can close the app mid-round and resume later from the rounds list</li>
+            <li>In matchplay the bar at the bottom tracks the match live (&quot;2 UP thru 7 · dormie&quot;) and locks the result at close-out, e.g. <strong>3&amp;2</strong></li>
+            <li><strong>Finish Round</strong> saves the result; completed rounds can be reopened for corrections or deleted</li>
+          </ul>
+
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-amber-800 mb-2">Admin-Only Trial</h4>
+            <p className="text-sm text-amber-700">
+              Casual Rounds are currently visible to admins only while the feature is trialled.
+              It is built to be opened up to all members later.
+            </p>
+          </div>
         </div>
       )
     },

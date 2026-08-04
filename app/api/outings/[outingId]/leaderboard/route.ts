@@ -7,32 +7,10 @@ import {
   ScoreData,
   calculateCompletionPercentage,
 } from '@/lib/leaderboard'
-
-// In-memory cache to protect Neon free tier
-// 40 phones polling every 30s = 80 req/min → with 15s cache = ~4 DB queries/min
-const CACHE_TTL_MS = 15_000
-const cache = new Map<string, { data: any; timestamp: number }>()
-
-function getCachedResponse(outingId: string) {
-  const entry = cache.get(outingId)
-  if (entry && Date.now() - entry.timestamp < CACHE_TTL_MS) {
-    return entry.data
-  }
-  return null
-}
-
-function setCachedResponse(outingId: string, data: any) {
-  cache.set(outingId, { data, timestamp: Date.now() })
-  // Prevent memory leak — clear stale entries older than 5 minutes
-  cache.forEach((val, key) => {
-    if (Date.now() - val.timestamp > 300_000) cache.delete(key)
-  })
-}
-
-// Allow scorecard writes to bust the cache (same Vercel instance only)
-export function invalidateLeaderboardCache(outingId: string) {
-  cache.delete(outingId)
-}
+import {
+  getCachedLeaderboard,
+  setCachedLeaderboard,
+} from '@/lib/leaderboard-cache'
 
 // GET - Member-facing leaderboard
 export async function GET(
@@ -48,7 +26,7 @@ export async function GET(
     }
 
     // Return cached response if fresh (same data for all members)
-    const cached = getCachedResponse(outingId)
+    const cached = getCachedLeaderboard(outingId)
     if (cached) {
       return NextResponse.json(cached)
     }
@@ -233,7 +211,7 @@ export async function GET(
       lastUpdated: new Date().toISOString(),
     }
 
-    setCachedResponse(outingId, responseData)
+    setCachedLeaderboard(outingId, responseData)
 
     return NextResponse.json(responseData)
   } catch (error) {

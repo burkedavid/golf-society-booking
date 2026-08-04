@@ -64,6 +64,8 @@ model User {
   // Captain's Pick interest + team email tracking
   outingInterests       OutingInterest[]
   outingTeamEmailLogs   OutingTeamEmailLog[]
+  // Casual rounds (friendly games vs non-members)
+  casualRounds          CasualRound[]      @relation("CasualRoundsCreated")
 
   @@index([role])
   @@map("users")
@@ -419,9 +421,47 @@ model Tee {
   updatedAt     DateTime @updatedAt
   course        Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   courseSetups  CourseSetup[]
+  casualRounds  CasualRound[]
 
   @@unique([courseId, name, gender])
   @@map("tees")
+}
+
+// ============================================
+// CASUAL ROUNDS (friendly games vs non-members)
+// ============================================
+// Course/tee details are snapshotted at creation so a round's history is
+// immune to later tee edits or deletion (teeId is a soft reference only).
+// Players (max 4, incl. the creator) live in a JSON blob - casual rounds
+// never feed leaderboards, cuts or handicaps.
+
+model CasualRound {
+  id             String    @id @default(cuid())
+  createdById    String
+  createdBy      User      @relation("CasualRoundsCreated", fields: [createdById], references: [id], onDelete: Cascade)
+  teeId          String?
+  tee            Tee?      @relation(fields: [teeId], references: [id], onDelete: SetNull)
+  // Snapshots from course/tee at creation
+  courseName     String
+  courseLocation String?
+  teeName        String
+  par            Int
+  courseRating   Float?    // null = Quick Setup tee (handicap index used directly)
+  slopeRating    Int?
+  holes          Json      // HoleSetup[] (9 or 18 holes)
+  format         String    // 'stableford' | 'matchplay'
+  allowance      Int       @default(100) // Stableford handicap allowance % (100 casual, 95 WHS competition); matchplay always 100
+  status         String    @default("in_progress") // 'in_progress' | 'completed'
+  players        Json      // CasualPlayer[] - see lib/casual-scoring.ts
+  resultSummary  String?   // Set on completion, e.g. "Davy wins 3&2"
+  playedAt       DateTime  @default(now())
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([createdById, playedAt])
+  @@index([status])
+  @@map("casual_rounds")
 }
 
 model CourseSetup {

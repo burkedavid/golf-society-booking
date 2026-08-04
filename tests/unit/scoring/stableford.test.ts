@@ -810,6 +810,26 @@ describe('calculateAllHoleScores', () => {
     expect(result[2].netScore).not.toBeNull()
   })
 
+  it('allocates strokes mod 9 on a 9-hole course', () => {
+    const holes: HoleSetup[] = Array.from({ length: 9 }, (_, i) => ({
+      hole: i + 1,
+      par: 4,
+      strokeIndex: i + 1,
+    }))
+    const scores = Array(9).fill(4) // all par
+    const playingHandicap = 10
+
+    const result = calculateAllHoleScores(holes, scores, playingHandicap)
+
+    // PH 10 on 9 holes: 1 stroke everywhere + 1 extra on SI 1
+    expect(result[0].strokesReceived).toBe(2)
+    expect(result[0].points).toBe(4) // net eagle
+    result.slice(1).forEach(h => {
+      expect(h.strokesReceived).toBe(1)
+      expect(h.points).toBe(3) // net birdie
+    })
+  })
+
   it('calculates total points correctly', () => {
     const holes = dundonaldLinks
     const scores = [4, 3, 5, 5, 6, 5, 3, 5, 7, 5, 4, 6, 7, 6, 4, 5, 6, 7]

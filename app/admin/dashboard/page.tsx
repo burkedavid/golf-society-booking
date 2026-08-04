@@ -238,6 +238,12 @@ export default async function AdminDashboard() {
                   Cuts
                 </Button>
               </Link>
+              <Link href="/admin/casual-rounds" className="hidden lg:block">
+                <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
+                  <Swords className="w-4 h-4 mr-1" />
+                  Casual
+                </Button>
+              </Link>
               <Link href="/admin/outings/create" className="hidden sm:block" data-testid="create-outing-link">
                 <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white h-9">
                   <Plus className="w-4 h-4 mr-1" />
