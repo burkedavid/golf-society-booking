@@ -700,7 +700,10 @@ test.describe.serial('UI maths matrix', () => {
       expect(save.status).toBe(200)
 
       await page.goto(`/admin/casual-rounds/${roundId}`)
-      await expect(page.getByTestId('hole-title')).toHaveText('Hole 1', { timeout: 20000 })
+      // Hole 1 is pre-scored, so resume lands on hole 2 - step back to hole 1
+      await expect(page.getByTestId('hole-title')).toHaveText('Hole 2', { timeout: 20000 })
+      await page.getByTestId('prev-hole').click()
+      await expect(page.getByTestId('hole-title')).toHaveText('Hole 1')
 
       // Workings panel: every player's chain
       await page.getByTestId('toggle-handicap-workings').click()
