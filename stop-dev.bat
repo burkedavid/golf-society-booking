@@ -7,4 +7,4 @@ cd /d "%~dp0"
 echo Stopping DB container...
 wsl -e docker stop golf-society-test-db
 
-echo Done.
+echo Done. 
