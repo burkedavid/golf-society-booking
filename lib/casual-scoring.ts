@@ -24,8 +24,24 @@ import {
 // TYPES
 // ============================================
 
-export type CasualFormat = 'stableford' | 'matchplay'
+export type CasualFormat = 'stableford' | 'matchplay' | 'fourball_matchplay' | 'fourball_stableford'
+/** The user-selectable Stableford allowance. */
 export type CasualAllowance = 100 | 95
+/** Every allowance the system applies (fourball allowances are fixed by format). */
+export type AllowancePercent = 100 | 95 | 90 | 85
+
+/** WHS Appendix C allowances for Four-Ball Better Ball (fixed, not selectable). */
+export const FOURBALL_MATCHPLAY_ALLOWANCE = 90
+export const FOURBALL_STABLEFORD_ALLOWANCE = 85
+
+export function isFourball(format: string): boolean {
+  return format === 'fourball_matchplay' || format === 'fourball_stableford'
+}
+
+/** Formats scored as a match (holes up/down) rather than points. */
+export function isMatchFormat(format: string): boolean {
+  return format === 'matchplay' || format === 'fourball_matchplay'
+}
 
 /** Element shape of CasualRound.players (JSON). Position 1 is the creator. */
 export interface CasualPlayer {
@@ -33,8 +49,27 @@ export interface CasualPlayer {
   name: string
   userId: string | null // session user id for position 1, null for outsiders
   handicapIndex: number
-  playingHandicap: number // computed at round creation
+  playingHandicap: number // allowance-applied PH computed at round creation
   grossScores: (number | null)[] // length = hole count; null = not entered, 0 = pickup
+  team?: 1 | 2 // fourball formats only
+  courseHandicap?: number // rounded 100% course handicap snapshot (for the workings panel)
+}
+
+/**
+ * Quick-Setup tees have null ratings; creation substitutes CR = par and
+ * slope = 113 (so the handicap index is used directly). The handicap-workings
+ * panel MUST apply the identical substitution or its numbers would not match
+ * the strokes actually allocated - always derive ratings through here.
+ */
+export function effectiveRatings(round: {
+  courseRating: number | null
+  slopeRating: number | null
+  par: number
+}): { courseRating: number; slopeRating: number } {
+  return {
+    courseRating: round.courseRating || round.par,
+    slopeRating: round.slopeRating || 113,
+  }
 }
 
 // ============================================
@@ -52,7 +87,7 @@ export function calculateAllowedPlayingHandicap(
   slopeRating: number | null,
   par: number,
   holeCount: number,
-  allowancePercent: CasualAllowance
+  allowancePercent: AllowancePercent
 ): number {
   const raw = calculateRawPlayingHandicap(handicapIndex, courseRating, slopeRating, par, holeCount)
   return Math.round(raw * (allowancePercent / 100))
@@ -73,6 +108,109 @@ export function calculateMatchplayStrokes(
     p1Strokes: diff > 0 ? diff : 0,
     p2Strokes: diff < 0 ? -diff : 0,
   }
+}
+
+// ============================================
+// MATCH WALK (shared by singles matchplay and fourball matchplay)
+// ============================================
+
+export type MatchSide = 'a' | 'b'
+
+export interface MatchWalk {
+  /** Consecutive decided holes from hole 1 (a gap in entries stops the count). */
+  thru: number
+  leader: MatchSide | null
+  lead: number
+  dormie: boolean
+  closedOut: boolean
+  closedOutAtHole: number | null
+  winner: MatchSide | 'halved' | null
+  /** "3&2", "2 up", "1 up" or "A/S"; null while the match is live. */
+  result: string | null
+  /** Per hole index: does this hole count toward the result? */
+  countsTowardResult: boolean[]
+}
+
+/**
+ * Walk a list of per-hole winners and derive the match state:
+ * - only the consecutive decided prefix from hole 1 counts ("thru")
+ * - the match closes out when the lead exceeds the holes remaining; the
+ *   result is frozen at that point even if later holes are entered
+ * - decided at the final hole → "N up"; level after all holes → "A/S"
+ */
+export function walkMatch(perHoleWinners: (MatchSide | 'half' | null)[]): MatchWalk {
+  const holeCount = perHoleWinners.length
+  const countsTowardResult = perHoleWinners.map(() => true)
+
+  let score = 0 // positive = side a up
+  let thru = 0
+  let closedOut = false
+  let closedOutAtHole: number | null = null
+  let finalScore = 0
+
+  for (let i = 0; i < holeCount; i++) {
+    if (closedOut) {
+      countsTowardResult[i] = false
+      continue
+    }
+    const holeWinner = perHoleWinners[i]
+    if (holeWinner === null) {
+      // Gap: nothing after an undecided hole counts (yet)
+      for (let j = i; j < holeCount; j++) countsTowardResult[j] = false
+      break
+    }
+    thru += 1
+    if (holeWinner === 'a') score += 1
+    else if (holeWinner === 'b') score -= 1
+
+    if (Math.abs(score) > holeCount - thru) {
+      closedOut = true
+      closedOutAtHole = i + 1
+      finalScore = score
+    }
+  }
+
+  const lead = Math.abs(score)
+  const leader: MatchWalk['leader'] = score > 0 ? 'a' : score < 0 ? 'b' : null
+  const remaining = holeCount - thru
+  const dormie = !closedOut && lead > 0 && lead === remaining && remaining > 0
+
+  let winner: MatchWalk['winner'] = null
+  let result: string | null = null
+  if (closedOut) {
+    winner = finalScore > 0 ? 'a' : 'b'
+    result = remaining > 0 ? `${Math.abs(finalScore)}&${remaining}` : `${Math.abs(finalScore)} up`
+  } else if (thru === holeCount && holeCount > 0) {
+    if (score === 0) {
+      winner = 'halved'
+      result = 'A/S'
+    } else {
+      winner = score > 0 ? 'a' : 'b'
+      result = `${lead} up`
+    }
+  }
+
+  return { thru, leader, lead, dormie, closedOut, closedOutAtHole, winner, result, countsTowardResult }
+}
+
+/** Shared status line: "Davy 2 UP thru 7 · dormie" / "Davy & Joe win 3&2". */
+function formatSidesStatus(
+  walk: Pick<MatchWalk, 'thru' | 'leader' | 'lead' | 'dormie' | 'winner' | 'result'>,
+  nameA: string,
+  nameB: string,
+  verb: 'wins' | 'win'
+): string {
+  if (walk.result) {
+    if (walk.winner === 'halved') return 'Match halved'
+    const winnerName = walk.winner === 'a' ? nameA : nameB
+    return `${winnerName} ${verb} ${walk.result}`
+  }
+  if (walk.thru === 0) return 'Match not started'
+  const base =
+    walk.leader === null
+      ? 'All square'
+      : `${walk.leader === 'a' ? nameA : nameB} ${walk.lead} UP`
+  return `${base} thru ${walk.thru}${walk.dormie ? ' · dormie' : ''}`
 }
 
 // ============================================
@@ -163,69 +301,27 @@ export function calculateMatchState(
     }
   })
 
-  // Second pass: walk the consecutive decided prefix, tracking the match
-  let score = 0 // positive = p1 up
-  let thru = 0
-  let closedOut = false
-  let closedOutAtHole: number | null = null
-  let finalScore = 0
+  // Second pass: the shared match walker (p1 = side a, p2 = side b)
+  const walk = walkMatch(
+    holeResults.map(hr => (hr.winner === 'p1' ? 'a' : hr.winner === 'p2' ? 'b' : hr.winner))
+  )
+  holeResults.forEach((hr, i) => {
+    hr.countsTowardResult = walk.countsTowardResult[i]
+  })
 
-  for (const hr of holeResults) {
-    if (closedOut) {
-      hr.countsTowardResult = false
-      continue
-    }
-    if (hr.winner === null) {
-      // Gap: nothing after an undecided hole counts (yet)
-      for (const later of holeResults.slice(holeResults.indexOf(hr))) {
-        later.countsTowardResult = false
-      }
-      break
-    }
-    thru += 1
-    if (hr.winner === 'p1') score += 1
-    else if (hr.winner === 'p2') score -= 1
-
-    const remaining = holeCount - thru
-    if (Math.abs(score) > remaining) {
-      closedOut = true
-      closedOutAtHole = hr.hole
-      finalScore = score
-    }
-  }
-
-  const lead = Math.abs(score)
-  const leader: MatchplayState['leader'] = score > 0 ? 'p1' : score < 0 ? 'p2' : null
-  const remaining = holeCount - thru
-  const dormie = !closedOut && lead > 0 && lead === remaining && remaining > 0
-
-  let winner: MatchplayState['winner'] = null
-  let result: string | null = null
-  if (closedOut) {
-    const holesRemaining = holeCount - thru
-    winner = finalScore > 0 ? 'p1' : 'p2'
-    result =
-      holesRemaining > 0 ? `${Math.abs(finalScore)}&${holesRemaining}` : `${Math.abs(finalScore)} up`
-  } else if (thru === holeCount) {
-    if (score === 0) {
-      winner = 'halved'
-      result = 'A/S'
-    } else {
-      winner = score > 0 ? 'p1' : 'p2'
-      result = `${lead} up`
-    }
-  }
+  const sideToPlayer = (side: MatchSide | 'halved' | null): 'p1' | 'p2' | 'halved' | null =>
+    side === 'a' ? 'p1' : side === 'b' ? 'p2' : side
 
   return {
     holeResults,
-    thru,
-    leader,
-    lead,
-    dormie,
-    closedOut,
-    closedOutAtHole,
-    winner,
-    result,
+    thru: walk.thru,
+    leader: sideToPlayer(walk.leader) as MatchplayState['leader'],
+    lead: walk.lead,
+    dormie: walk.dormie,
+    closedOut: walk.closedOut,
+    closedOutAtHole: walk.closedOutAtHole,
+    winner: sideToPlayer(walk.winner),
+    result: walk.result,
   }
 }
 
@@ -235,17 +331,19 @@ export function formatMatchStatus(
   p1Name: string,
   p2Name: string
 ): string {
-  if (state.result) {
-    if (state.winner === 'halved') return 'Match halved'
-    const winnerName = state.winner === 'p1' ? p1Name : p2Name
-    return `${winnerName} wins ${state.result}`
-  }
-  if (state.thru === 0) return 'Match not started'
-  const base =
-    state.leader === null
-      ? 'All square'
-      : `${state.leader === 'p1' ? p1Name : p2Name} ${state.lead} UP`
-  return `${base} thru ${state.thru}${state.dormie ? ' · dormie' : ''}`
+  return formatSidesStatus(
+    {
+      thru: state.thru,
+      leader: state.leader === 'p1' ? 'a' : state.leader === 'p2' ? 'b' : null,
+      lead: state.lead,
+      dormie: state.dormie,
+      winner: state.winner === 'p1' ? 'a' : state.winner === 'p2' ? 'b' : state.winner,
+      result: state.result,
+    },
+    p1Name,
+    p2Name,
+    'wins'
+  )
 }
 
 // ============================================
@@ -305,32 +403,372 @@ export function calculateStablefordStandings(
   })
 
   // Sort: total desc, then countback (nulls fall through via ?? 0)
-  const sorted = [...rows].sort((a, b) => {
-    if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints
-    if ((b.countback.back9Points ?? 0) !== (a.countback.back9Points ?? 0))
-      return (b.countback.back9Points ?? 0) - (a.countback.back9Points ?? 0)
-    if (b.countback.back6Points !== a.countback.back6Points)
-      return b.countback.back6Points - a.countback.back6Points
-    if (b.countback.back3Points !== a.countback.back3Points)
-      return b.countback.back3Points - a.countback.back3Points
-    return b.countback.lastHolePoints - a.countback.lastHolePoints
-  })
-
-  const isSame = (a: (typeof rows)[0], b: (typeof rows)[0]) =>
-    a.totalPoints === b.totalPoints &&
-    (a.countback.back9Points ?? 0) === (b.countback.back9Points ?? 0) &&
-    a.countback.back6Points === b.countback.back6Points &&
-    a.countback.back3Points === b.countback.back3Points &&
-    a.countback.lastHolePoints === b.countback.lastHolePoints
+  const sorted = [...rows].sort((a, b) => compareByCountback(a.countback, b.countback))
 
   let rank = 1
   return sorted.map((row, index) => {
     const prev = sorted[index - 1]
-    const tiedWithPrev = prev ? isSame(row, prev) : false
+    const tiedWithPrev = prev ? sameCountback(row.countback, prev.countback) : false
     if (!tiedWithPrev && index > 0) rank = index + 1
-    const tiedWithNext = sorted[index + 1] ? isSame(row, sorted[index + 1]) : false
+    const tiedWithNext = sorted[index + 1]
+      ? sameCountback(row.countback, sorted[index + 1].countback)
+      : false
     const { countback: _countback, ...rest } = row
     return { ...rest, rank, isTied: tiedWithPrev || tiedWithNext }
+  })
+}
+
+type CountbackData = ReturnType<typeof calculateCountback>
+
+/** Higher total wins; ties broken back 9 → back 6 → back 3 → last (back 9 null on 9-hole). */
+function compareByCountback(a: CountbackData, b: CountbackData): number {
+  if (b.totalPoints !== a.totalPoints) return b.totalPoints - a.totalPoints
+  if ((b.back9Points ?? 0) !== (a.back9Points ?? 0))
+    return (b.back9Points ?? 0) - (a.back9Points ?? 0)
+  if (b.back6Points !== a.back6Points) return b.back6Points - a.back6Points
+  if (b.back3Points !== a.back3Points) return b.back3Points - a.back3Points
+  return b.lastHolePoints - a.lastHolePoints
+}
+
+function sameCountback(a: CountbackData, b: CountbackData): boolean {
+  return compareByCountback(a, b) === 0
+}
+
+// ============================================
+// FOURBALL (2v2 BETTER BALL)
+// ============================================
+
+/** "Davy & Joe" - first names of a team's players in position order. */
+export function teamLabel(players: CasualPlayer[], team: 1 | 2): string {
+  return players
+    .filter(p => p.team === team)
+    .sort((a, b) => a.position - b.position)
+    .map(p => firstName(p.name))
+    .join(' & ')
+}
+
+/**
+ * Fourball MATCH PLAY stroke bases (WHS Appendix C): each player's stored
+ * (post-90%) playing handicap minus the lowest of the four. The lowest plays
+ * off scratch; everyone else receives the difference at the SI holes.
+ */
+export function calculateFourballStrokes(
+  players: Pick<CasualPlayer, 'position' | 'playingHandicap'>[]
+): Map<number, number> {
+  const lowest = Math.min(...players.map(p => p.playingHandicap))
+  return new Map(players.map(p => [p.position, p.playingHandicap - lowest]))
+}
+
+export interface FourballHoleBall {
+  position: number
+  team: 1 | 2
+  gross: number | null
+  strokesReceived: number
+  net: number | null // null = not entered or picked up
+  /** This ball is (one of) the team's counting ball(s) on the hole. */
+  counts: boolean
+}
+
+export interface FourballHoleResult {
+  hole: number
+  par: number
+  strokeIndex: number
+  balls: FourballHoleBall[] // 4 entries, original position order
+  team1Net: number | null // better ball so far (null = no ball yet)
+  team2Net: number | null
+  winner: 'team1' | 'team2' | 'half' | null // null until ALL FOUR grosses entered
+  countsTowardResult: boolean
+}
+
+export interface FourballMatchState {
+  holeResults: FourballHoleResult[]
+  /** Post-reduction stroke bases per position (for chips and the shots map). */
+  strokes: { position: number; strokes: number }[]
+  thru: number
+  leader: 'team1' | 'team2' | null
+  lead: number
+  dormie: boolean
+  closedOut: boolean
+  closedOutAtHole: number | null
+  winner: 'team1' | 'team2' | 'halved' | null
+  result: string | null
+}
+
+/**
+ * Fourball match play: on each hole the team's better NET ball plays the
+ * other team's better net ball.
+ * - A hole is decided only when ALL FOUR grosses are entered.
+ * - Gross 0 (pickup) contributes nothing - the partner's ball carries.
+ * - A team with no ball loses to a team with one; neither team has a ball → half.
+ * - Both partners producing the same team net → both balls flagged as counting.
+ */
+export function calculateFourballMatchState(
+  holes: HoleSetup[],
+  players: CasualPlayer[]
+): FourballMatchState {
+  const holeCount = holes.length
+  const strokeBases = calculateFourballStrokes(players)
+
+  const holeResults: FourballHoleResult[] = holes.map((hole, i) => {
+    const balls: FourballHoleBall[] = players.map(player => {
+      const gross = player.grossScores[i] ?? null
+      const strokesReceived = calculateStrokesReceived(
+        strokeBases.get(player.position) ?? 0,
+        hole.strokeIndex,
+        holeCount
+      )
+      return {
+        position: player.position,
+        team: (player.team ?? 1) as 1 | 2,
+        gross,
+        strokesReceived,
+        net: gross !== null && gross !== 0 ? gross - strokesReceived : null,
+        counts: false,
+      }
+    })
+
+    const teamNet = (team: 1 | 2): number | null => {
+      const nets = balls.filter(b => b.team === team && b.net !== null).map(b => b.net!)
+      return nets.length > 0 ? Math.min(...nets) : null
+    }
+    const team1Net = teamNet(1)
+    const team2Net = teamNet(2)
+
+    // Flag counting ball(s) - ties within a team flag both
+    for (const team of [1, 2] as const) {
+      const net = team === 1 ? team1Net : team2Net
+      if (net === null) continue
+      balls.forEach(b => {
+        if (b.team === team && b.net === net) b.counts = true
+      })
+    }
+
+    const allEntered = players.every(p => p.grossScores[i] !== null && p.grossScores[i] !== undefined)
+    let winner: FourballHoleResult['winner'] = null
+    if (allEntered) {
+      if (team1Net === null && team2Net === null) winner = 'half'
+      else if (team1Net === null) winner = 'team2'
+      else if (team2Net === null) winner = 'team1'
+      else if (team1Net < team2Net) winner = 'team1'
+      else if (team2Net < team1Net) winner = 'team2'
+      else winner = 'half'
+    }
+
+    return {
+      hole: hole.hole,
+      par: hole.par,
+      strokeIndex: hole.strokeIndex,
+      balls,
+      team1Net,
+      team2Net,
+      winner,
+      countsTowardResult: true, // stamped by the walker below
+    }
+  })
+
+  const walk = walkMatch(
+    holeResults.map(hr => (hr.winner === 'team1' ? 'a' : hr.winner === 'team2' ? 'b' : hr.winner))
+  )
+  holeResults.forEach((hr, i) => {
+    hr.countsTowardResult = walk.countsTowardResult[i]
+  })
+
+  const sideToTeam = (side: MatchSide | 'halved' | null): 'team1' | 'team2' | 'halved' | null =>
+    side === 'a' ? 'team1' : side === 'b' ? 'team2' : side
+
+  return {
+    holeResults,
+    strokes: players.map(p => ({ position: p.position, strokes: strokeBases.get(p.position) ?? 0 })),
+    thru: walk.thru,
+    leader: sideToTeam(walk.leader) as FourballMatchState['leader'],
+    lead: walk.lead,
+    dormie: walk.dormie,
+    closedOut: walk.closedOut,
+    closedOutAtHole: walk.closedOutAtHole,
+    winner: sideToTeam(walk.winner),
+    result: walk.result,
+  }
+}
+
+/** "Davy & Joe 2 UP thru 7 · dormie" / "Davy & Joe win 3&2" / "Match halved". */
+export function formatFourballStatus(
+  state: FourballMatchState,
+  team1Label: string,
+  team2Label: string
+): string {
+  return formatSidesStatus(
+    {
+      thru: state.thru,
+      leader: state.leader === 'team1' ? 'a' : state.leader === 'team2' ? 'b' : null,
+      lead: state.lead,
+      dormie: state.dormie,
+      winner: state.winner === 'team1' ? 'a' : state.winner === 'team2' ? 'b' : state.winner,
+      result: state.result,
+    },
+    team1Label,
+    team2Label,
+    'win'
+  )
+}
+
+export interface FourballTeamStanding {
+  team: 1 | 2
+  name: string // "Davy & Joe"
+  playerPositions: number[]
+  rank: number // 1 = leading; ties share a rank
+  isTied: boolean
+  totalPoints: number
+  frontPoints: number
+  backPoints: number | null // null on a 9-hole course
+  holePoints: number[] // team better-ball points per hole
+  /** Per hole: positions whose ball(s) produced the team points ([] = none entered). */
+  countingPositions: number[][]
+  holesEntered: number // holes where BOTH partners have entered
+  complete: boolean
+}
+
+/**
+ * Fourball BETTER-BALL STABLEFORD: each player scores their own points off
+ * their full stored (85%) playing handicap; the team takes the better points
+ * of the pair on each hole. No reduction to the lowest (matchplay-only rule).
+ */
+export function calculateFourballStandings(
+  holes: HoleSetup[],
+  players: CasualPlayer[]
+): FourballTeamStanding[] {
+  const holeCount = holes.length
+
+  // Each player's own points per hole (same maths as singles Stableford)
+  const playerPoints = new Map<number, number[]>(
+    players.map(player => [
+      player.position,
+      holes.map((hole, i) => {
+        const gross = player.grossScores[i] ?? null
+        const strokesReceived = calculateStrokesReceived(
+          player.playingHandicap,
+          hole.strokeIndex,
+          holeCount
+        )
+        return calculateStablefordPoints(gross, hole.par, strokesReceived)
+      }),
+    ])
+  )
+
+  const rows = ([1, 2] as const).map(team => {
+    const pair = players.filter(p => p.team === team).sort((a, b) => a.position - b.position)
+    const holePoints: number[] = []
+    const countingPositions: number[][] = []
+    let holesEntered = 0
+
+    holes.forEach((_, i) => {
+      const entered = pair.filter(
+        p => p.grossScores[i] !== null && p.grossScores[i] !== undefined
+      )
+      if (entered.length === pair.length) holesEntered += 1
+
+      const best = entered.length > 0
+        ? Math.max(...entered.map(p => playerPoints.get(p.position)![i]))
+        : 0
+      holePoints.push(entered.length > 0 ? best : 0)
+      countingPositions.push(
+        entered.filter(p => playerPoints.get(p.position)![i] === best).map(p => p.position)
+      )
+    })
+
+    const countback = calculateCountback(holePoints)
+    return {
+      team,
+      name: teamLabel(players, team),
+      playerPositions: pair.map(p => p.position),
+      totalPoints: countback.totalPoints,
+      frontPoints: holePoints.slice(0, Math.min(9, holeCount)).reduce((sum, p) => sum + p, 0),
+      backPoints: holeCount === 18 ? holePoints.slice(9).reduce((sum, p) => sum + p, 0) : null,
+      holePoints,
+      countingPositions,
+      holesEntered,
+      complete: holesEntered === holeCount,
+      countback,
+    }
+  })
+
+  const sorted = [...rows].sort((a, b) => compareByCountback(a.countback, b.countback))
+  return sorted.map((row, index) => {
+    const prev = sorted[index - 1]
+    const tiedWithPrev = prev ? sameCountback(row.countback, prev.countback) : false
+    const tiedWithNext = sorted[index + 1]
+      ? sameCountback(row.countback, sorted[index + 1].countback)
+      : false
+    const { countback: _countback, ...rest } = row
+    return { ...rest, rank: tiedWithPrev ? 1 : index + 1, isTied: tiedWithPrev || tiedWithNext }
+  })
+}
+
+// ============================================
+// HANDICAP WORKINGS (the "no arguments" panel)
+// ============================================
+
+export interface HandicapWorkingRow {
+  position: number
+  name: string
+  team: 1 | 2 | null
+  handicapIndex: number
+  rawCourseHandicap: number // unrounded 100% course handicap (display 1dp)
+  courseHandicap: number // rounded 100% CH (persisted snapshot when present)
+  allowancePercent: number // 100 | 95 | 90 | 85
+  allowedRaw: number // raw CH × allowance (display 1dp)
+  allowedHandicap: number // rounded = the stored playingHandicap
+  /** PH of the player everyone is reduced against (match formats), else null. */
+  reduction: number | null
+  strokes: number // final stroke-allocation base used at the SI holes
+}
+
+/**
+ * The full handicap chain for every player, for display: HI → course handicap
+ * → × allowance → playing handicap → (match formats) minus the lowest → strokes.
+ * Works for all four formats. Uses the SAME Quick-Setup rating fallback as
+ * round creation (effectiveRatings) so the panel always matches the strokes
+ * actually allocated.
+ */
+export function buildHandicapWorkings(round: {
+  format: string
+  allowance: number
+  courseRating: number | null
+  slopeRating: number | null
+  par: number
+  holes: HoleSetup[]
+  players: CasualPlayer[]
+}): HandicapWorkingRow[] {
+  const { courseRating, slopeRating } = effectiveRatings(round)
+  const holeCount = round.holes.length === 9 ? 9 : 18
+  const allowancePercent =
+    round.format === 'matchplay' ? 100 : round.allowance
+
+  const isMatch = isMatchFormat(round.format)
+  const lowestPH = isMatch
+    ? Math.min(...round.players.map(p => p.playingHandicap))
+    : null
+
+  return round.players.map(player => {
+    const rawCourseHandicap = calculateRawPlayingHandicap(
+      player.handicapIndex,
+      courseRating,
+      slopeRating,
+      round.par,
+      holeCount
+    )
+    return {
+      position: player.position,
+      name: player.name,
+      team: player.team ?? null,
+      handicapIndex: player.handicapIndex,
+      rawCourseHandicap,
+      courseHandicap: player.courseHandicap ?? Math.round(rawCourseHandicap),
+      allowancePercent,
+      allowedRaw: rawCourseHandicap * (allowancePercent / 100),
+      allowedHandicap: player.playingHandicap,
+      reduction: lowestPH,
+      strokes: isMatch ? player.playingHandicap - lowestPH! : player.playingHandicap,
+    }
   })
 }
 
@@ -338,7 +776,7 @@ export function calculateStablefordStandings(
 // RESULT SUMMARY
 // ============================================
 
-/** One-line summary stored on completion, e.g. "Davy wins 3&2" / "Davy wins · 38 pts". */
+/** One-line summary stored on completion, e.g. "Davy wins 3&2" / "Davy & Joe win · 45 pts". */
 export function buildResultSummary(round: {
   format: string
   holes: HoleSetup[]
@@ -348,6 +786,24 @@ export function buildResultSummary(round: {
     const [p1, p2] = round.players
     const state = calculateMatchState(round.holes, p1, p2)
     return formatMatchStatus(state, firstName(p1.name), firstName(p2.name))
+  }
+
+  if (round.format === 'fourball_matchplay') {
+    const state = calculateFourballMatchState(round.holes, round.players)
+    return formatFourballStatus(
+      state,
+      teamLabel(round.players, 1),
+      teamLabel(round.players, 2)
+    )
+  }
+
+  if (round.format === 'fourball_stableford') {
+    const teams = calculateFourballStandings(round.holes, round.players)
+    const leaders = teams.filter(t => t.rank === 1)
+    if (leaders.length > 1) {
+      return `Tied · ${leaders[0].totalPoints} pts each`
+    }
+    return `${leaders[0].name} win · ${leaders[0].totalPoints} pts`
   }
 
   const standings = calculateStablefordStandings(round.holes, round.players)

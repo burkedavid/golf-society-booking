@@ -9,7 +9,9 @@ import {
   buildPlayersFromInput,
   buildDerivedState,
   parseCasualPlayers,
+  allowanceForFormat,
 } from '@/lib/casual-rounds'
+import { isFourball, teamLabel } from '@/lib/casual-scoring'
 
 // GET - List the current user's casual rounds (summary projection)
 export async function GET(request: NextRequest) {
@@ -49,6 +51,9 @@ export async function GET(request: NextRequest) {
           completedAt: round.completedAt,
           resultSummary: round.resultSummary,
           playerNames: players.map(p => p.name),
+          teamNames: isFourball(round.format)
+            ? [teamLabel(players, 1), teamLabel(players, 2)]
+            : null,
         }
       })
     })
@@ -105,7 +110,7 @@ export async function POST(request: NextRequest) {
         slopeRating: tee.slopeRating,
         holes: tee.holes as object,
         format: parsed.data.format,
-        allowance: parsed.data.format === 'stableford' ? parsed.data.allowance : 100,
+        allowance: allowanceForFormat(parsed.data),
         players: players as unknown as object,
       },
     })

@@ -17,9 +17,15 @@ import {
   Loader2,
   Flag,
   User,
+  UsersRound,
 } from 'lucide-react'
 import { getHoleCount } from '@/lib/stableford'
-import { calculateAllowedPlayingHandicap, type CasualAllowance } from '@/lib/casual-scoring'
+import {
+  calculateAllowedPlayingHandicap,
+  FOURBALL_MATCHPLAY_ALLOWANCE,
+  FOURBALL_STABLEFORD_ALLOWANCE,
+  type CasualAllowance,
+} from '@/lib/casual-scoring'
 
 interface Tee {
   id: string
@@ -42,6 +48,7 @@ interface Course {
 interface PlayerInput {
   name: string
   handicapIndex: string // keep as string for input editing
+  team: 1 | 2 // used by fourball only
 }
 
 type Step = 'course' | 'tee' | 'format' | 'players'
@@ -56,10 +63,20 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
 
   const [course, setCourse] = useState<Course | null>(null)
   const [tee, setTee] = useState<Tee | null>(null)
-  const [format, setFormat] = useState<'stableford' | 'matchplay'>('stableford')
+  const [format, setFormat] = useState<'stableford' | 'matchplay' | 'fourball'>('stableford')
+  const [fourballMode, setFourballMode] = useState<'matchplay' | 'stableford'>('matchplay')
   const [allowance, setAllowance] = useState<CasualAllowance>(100)
-  const [players, setPlayers] = useState<PlayerInput[]>([{ name: '', handicapIndex: '' }])
+  const [players, setPlayers] = useState<PlayerInput[]>([{ name: '', handicapIndex: '', team: 1 }])
   const [creating, setCreating] = useState(false)
+
+  const isFourball = format === 'fourball'
+  const apiFormat =
+    format === 'fourball' ? (`fourball_${fourballMode}` as const) : format
+  const effectiveAllowance =
+    format === 'stableford' ? allowance
+    : format === 'matchplay' ? 100
+    : fourballMode === 'matchplay' ? FOURBALL_MATCHPLAY_ALLOWANCE
+    : FOURBALL_STABLEFORD_ALLOWANCE
 
   useEffect(() => {
     fetch('/api/admin/courses')
@@ -73,11 +90,25 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
   useEffect(() => {
     if (session?.user && players[0].name === '') {
       setPlayers(prev => [
-        { name: session.user.name, handicapIndex: String(session.user.handicap ?? '') },
+        { name: session.user.name, handicapIndex: String(session.user.handicap ?? ''), team: 1 },
         ...prev.slice(1),
       ])
     }
   }, [session, players])
+
+  // Fourball plays exactly 4: pad the rows (default teams: you+P2 vs P3+P4)
+  useEffect(() => {
+    if (isFourball) {
+      setPlayers(prev => {
+        if (prev.length >= 4) return prev.map((p, i) => ({ ...p, team: p.team ?? (i < 2 ? 1 : 2) }))
+        const padded = [...prev]
+        while (padded.length < 4) {
+          padded.push({ name: '', handicapIndex: '', team: padded.length < 2 ? 1 : 2 })
+        }
+        return padded
+      })
+    }
+  }, [isFourball])
 
   const holeCount = tee ? getHoleCount(tee) : 18
 
@@ -90,18 +121,38 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
       tee.slopeRating || 113,
       tee.par,
       holeCount,
-      format === 'stableford' ? allowance : 100
+      effectiveAllowance
     )
   }
 
   const maxPlayers = format === 'matchplay' ? 2 : 4
+  const minPlayers = isFourball ? 4 : 2
   const visiblePlayers = players.slice(0, maxPlayers)
+  const team1Count = visiblePlayers.filter(p => p.team === 1).length
+  const teamsBalanced = !isFourball || (visiblePlayers.length === 4 && team1Count === 2)
   const playersValid =
-    visiblePlayers.length >= 2 &&
+    visiblePlayers.length >= minPlayers &&
+    teamsBalanced &&
     visiblePlayers.every(p => {
       const hi = parseFloat(p.handicapIndex)
       return p.name.trim().length > 0 && !isNaN(hi) && hi >= -10 && hi <= 54
     })
+
+  // Fourball MP strokes preview: lowest plays off scratch, others get the difference
+  const strokesPreview = (() => {
+    if (!isFourball || fourballMode !== 'matchplay' || !tee) return null
+    const phs = visiblePlayers.map(p => ({
+      name: p.name.trim() || '?',
+      ph: playingHandicapFor(p.handicapIndex),
+    }))
+    if (phs.some(p => p.ph === null)) return null
+    const lowest = Math.min(...phs.map(p => p.ph!))
+    const low = phs.find(p => p.ph === lowest)!
+    return {
+      low,
+      others: phs.filter(p => p !== low).map(p => ({ name: p.name, strokes: p.ph! - lowest })),
+    }
+  })()
 
   const handleCreate = async () => {
     if (!tee || !playersValid) return
@@ -113,11 +164,12 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           teeId: tee.id,
-          format,
+          format: apiFormat,
           allowance,
           players: visiblePlayers.map(p => ({
             name: p.name.trim(),
             handicapIndex: parseFloat(p.handicapIndex),
+            ...(isFourball ? { team: p.team } : {}),
           })),
         }),
       })
@@ -159,7 +211,13 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
           <p className="text-sm text-gray-500">
             {course ? course.name : 'New casual round'}
             {tee ? ` · ${tee.name} tees` : ''}
-            {step === 'players' ? ` · ${format === 'matchplay' ? 'Matchplay' : `Stableford ${allowance}%`}` : ''}
+            {step === 'players'
+              ? ` · ${
+                  format === 'matchplay' ? 'Matchplay'
+                  : format === 'fourball' ? (fourballMode === 'matchplay' ? 'Fourball MP 90%' : 'Fourball 85%')
+                  : `Stableford ${allowance}%`
+                }`
+              : ''}
           </p>
         </div>
       </div>
@@ -310,6 +368,55 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
             </CardContent>
           </Card>
 
+          <Card
+            className={`cursor-pointer transition-all ${isFourball ? 'ring-2 ring-purple-500 shadow-md' : 'hover:shadow-md'}`}
+            onClick={() => setFormat('fourball')}
+            data-testid="format-fourball"
+          >
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center flex-shrink-0">
+                  <UsersRound className="w-5 h-5 text-purple-600" />
+                </div>
+                <div className="flex-1">
+                  <p className="font-semibold text-gray-900">Fourball (2v2)</p>
+                  <p className="text-sm text-gray-500">
+                    Two teams of 2 — everyone plays their own ball, the team&apos;s better ball counts
+                  </p>
+                </div>
+              </div>
+              {isFourball && (
+                <div className="mt-3 space-y-2" onClick={e => e.stopPropagation()}>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {([
+                      { mode: 'matchplay' as const, label: 'Match Play · 90%' },
+                      { mode: 'stableford' as const, label: 'Better-Ball Stableford · 85%' },
+                    ]).map(({ mode, label }) => (
+                      <button
+                        key={mode}
+                        type="button"
+                        onClick={() => setFourballMode(mode)}
+                        data-testid={`fourball-mode-${mode}`}
+                        className={`px-3 h-11 rounded-lg text-sm font-medium border transition-colors ${
+                          fourballMode === mode
+                            ? 'bg-purple-600 text-white border-purple-600'
+                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-gray-500">
+                    {fourballMode === 'matchplay'
+                      ? '90% handicaps, lowest plays off scratch — the team’s better net ball wins the hole (WHS)'
+                      : '85% handicaps, no reduction — each player scores their own points, the team takes the better (WHS)'}
+                  </p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           <Button
             onClick={() => setStep('players')}
             className="w-full h-12 bg-green-600 hover:bg-green-700 text-base font-semibold"
@@ -325,7 +432,12 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
           {visiblePlayers.map((player, index) => {
             const ph = playingHandicapFor(player.handicapIndex)
             return (
-              <Card key={index}>
+              <Card
+                key={index}
+                className={isFourball
+                  ? `border-l-4 ${player.team === 1 ? 'border-l-emerald-500' : 'border-l-sky-500'}`
+                  : undefined}
+              >
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 mb-2">
                     <User className="w-4 h-4 text-gray-400" />
@@ -337,7 +449,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                         Playing handicap {ph}
                       </span>
                     )}
-                    {index > 1 && (
+                    {index > 1 && !isFourball && (
                       <Button
                         variant="ghost"
                         size="icon"
@@ -384,16 +496,43 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                       />
                     </div>
                   </div>
+
+                  {/* Fourball: team assignment */}
+                  {isFourball && (
+                    <div className="flex gap-2 mt-2">
+                      {([1, 2] as const).map(team => (
+                        <button
+                          key={team}
+                          type="button"
+                          data-testid={`team-toggle-${index}-${team}`}
+                          onClick={() =>
+                            setPlayers(prev =>
+                              prev.map((p, i) => (i === index ? { ...p, team } : p))
+                            )
+                          }
+                          className={`flex-1 h-11 rounded-lg text-sm font-medium border transition-colors ${
+                            player.team === team
+                              ? team === 1
+                                ? 'bg-emerald-600 text-white border-emerald-600'
+                                : 'bg-sky-600 text-white border-sky-600'
+                              : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+                          }`}
+                        >
+                          Team {team}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             )
           })}
 
-          {visiblePlayers.length < maxPlayers && (
+          {!isFourball && visiblePlayers.length < maxPlayers && (
             <Button
               variant="outline"
               className="w-full h-11 border-dashed"
-              onClick={() => setPlayers(prev => [...prev, { name: '', handicapIndex: '' }])}
+              onClick={() => setPlayers(prev => [...prev, { name: '', handicapIndex: '', team: 2 }])}
             >
               <Plus className="w-4 h-4 mr-1" />
               Add {visiblePlayers.length === 1 ? 'an opponent' : 'another player'}
@@ -401,6 +540,26 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
           )}
           {visiblePlayers.length === 1 && (
             <p className="text-sm text-gray-500 text-center">Add at least one opponent to start</p>
+          )}
+
+          {isFourball && !teamsBalanced && visiblePlayers.length === 4 && (
+            <p className="text-sm font-medium text-red-600 text-center" data-testid="teams-unbalanced">
+              Teams must be 2 v 2 (currently {team1Count} v {4 - team1Count})
+            </p>
+          )}
+
+          {/* Fourball MP: shots preview so everyone agrees before teeing off */}
+          {strokesPreview && (
+            <div className="bg-purple-50 border border-purple-200 rounded-lg px-4 py-3 text-sm text-purple-900" data-testid="strokes-preview">
+              <span className="font-semibold">{strokesPreview.low.name}</span> (PH {strokesPreview.low.ph}) plays off scratch
+              {' → '}
+              {strokesPreview.others.map((o, i) => (
+                <span key={i}>
+                  {i > 0 && ', '}
+                  <span className="font-semibold">{o.name}</span> +{o.strokes}
+                </span>
+              ))}
+            </div>
           )}
 
           <Button

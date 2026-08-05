@@ -1167,10 +1167,19 @@ export function AdminHelpClient() {
               <ul className="ml-6 mt-1 space-y-1 list-disc">
                 <li><strong>Stableford</strong> — 2–4 players, points on every hole. Choose the handicap allowance: 100% for casual games or 95% (the WHS competition allowance)</li>
                 <li><strong>Singles Matchplay</strong> — head-to-head vs 1 opponent. The lower handicap plays off scratch and the other receives the full difference in strokes at the hardest holes (WHS rules)</li>
+                <li><strong>Fourball (2v2)</strong> — pick two teams of 2; everyone plays their own ball and the team&apos;s better ball counts on each hole. Score it as <strong>Match Play</strong> (90% handicaps) or <strong>Better-Ball Stableford</strong> (85%)</li>
               </ul>
             </li>
             <li>Enter the players — you are player 1 with your handicap prefilled (editable); opponents just need a name and handicap index. Playing handicaps preview live as you type</li>
           </ol>
+
+          <h4 className="font-semibold mt-6">How Fourball Handicaps Work (WHS Appendix C)</h4>
+          <ul className="space-y-2 text-sm list-disc list-inside">
+            <li><strong>Match Play (90%)</strong>: everyone&apos;s course handicap is reduced to 90%, then the <strong>lowest plays off scratch</strong> and the other three receive the difference at the stroke-index holes. R&amp;A worked example: course handicaps 10 / 28 / 21 / 40 → 90% → 9 / 25 / 19 / 36 → shots <strong>0 / 16 / 10 / 27</strong></li>
+            <li><strong>Better-Ball Stableford (85%)</strong>: everyone plays off 85% of their own course handicap with no reduction — each player scores their own points and the team takes the better of the pair on each hole</li>
+            <li>The <strong>&quot;How the handicaps were worked out&quot;</strong> panel on the scoring screen (and on completed rounds) shows every player&apos;s full chain — handicap index → course handicap → allowance → shots — so there are no arguments on the tee</li>
+            <li>While scoring, the ball that counted for each team is highlighted with a <strong>COUNTS</strong> badge</li>
+          </ul>
 
           <h4 className="font-semibold mt-6">Scoring</h4>
           <ul className="space-y-2 text-sm list-disc list-inside">

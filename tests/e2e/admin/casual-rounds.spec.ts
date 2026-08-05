@@ -54,16 +54,24 @@ async function apiJson(context: BrowserContext, method: 'get' | 'post' | 'put' |
 }
 
 /** Wizard steps 1-3 (course, tee, format) from the list page. */
-async function startWizard(format: 'stableford' | 'matchplay', allowance?: 95) {
+async function startWizard(
+  format: 'stableford' | 'matchplay' | 'fourball',
+  opts: { allowance?: 95; fourballMode?: 'matchplay' | 'stableford' } = {}
+) {
   await page.goto('/admin/casual-rounds')
   await page.getByRole('button', { name: 'New Round' }).click({ timeout: 15000 })
   await page.getByText(COURSE_NAME).first().click({ timeout: 15000 })
   await page.getByText('White', { exact: true }).first().click({ timeout: 15000 })
   if (format === 'matchplay') {
     await page.getByText('Singles Matchplay').click()
+  } else if (format === 'fourball') {
+    await page.getByTestId('format-fourball').click()
+    if (opts.fourballMode === 'stableford') {
+      await page.getByTestId('fourball-mode-stableford').click()
+    }
   } else {
     await page.getByText('Stableford', { exact: true }).click()
-    if (allowance === 95) {
+    if (opts.allowance === 95) {
       await page.getByRole('button', { name: /95%/ }).click()
     }
   }
@@ -145,7 +153,7 @@ test.describe.serial('Casual Rounds', () => {
   })
 
   test('wizard creates a Stableford round with the 95% allowance applied before rounding', async () => {
-    await startWizard('stableford', 95)
+    await startWizard('stableford', { allowance: 95 })
 
     // Player 1 (you): name locked, set HI to 20 → PH badge 21 at 95%
     await page.locator('#player-hi-0').fill('20')
@@ -308,6 +316,206 @@ test.describe.serial('Casual Rounds', () => {
     }
     const done = await apiJson(adminContext, 'patch', `/api/casual-rounds/${roundId}`, { action: 'complete' })
     expect(done.status).toBe(200)
+  })
+
+  test('fourball wizard: team assignment, 90% handicaps and strokes preview', async () => {
+    await startWizard('fourball')
+
+    // Exactly 4 rows, no add button
+    await expect(page.locator('#player-hi-3')).toBeVisible({ timeout: 15000 })
+    await expect(page.getByRole('button', { name: /Add an opponent|Add another player/ })).toHaveCount(0)
+
+    // HI 20 at CR 72 / slope 125: raw 22.12 → 90% = 19.91 → PH 20
+    await page.locator('#player-hi-0').fill('20')
+    await expect(page.getByText('Playing handicap 20')).toBeVisible()
+
+    await page.locator('#player-name-1').fill('Joe Partner')
+    await page.locator('#player-hi-1').fill('0')
+    await page.locator('#player-name-2').fill('Bob Opp')
+    await page.locator('#player-hi-2').fill('0')
+    await page.locator('#player-name-3').fill('Pat Opp')
+    await page.locator('#player-hi-3').fill('0')
+
+    // Strokes preview: lowest plays off scratch, I get +20
+    await expect(page.getByTestId('strokes-preview')).toContainText('plays off scratch')
+    await expect(page.getByTestId('strokes-preview')).toContainText('+20')
+
+    // Unbalance the teams (3v1) → Start blocked with a message
+    await page.getByTestId('team-toggle-1-2').click()
+    await expect(page.getByTestId('teams-unbalanced')).toContainText('Teams must be 2 v 2')
+    await expect(page.getByRole('button', { name: 'Start Round' })).toBeDisabled()
+    await page.getByTestId('team-toggle-1-1').click()
+    await expect(page.getByTestId('teams-unbalanced')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Start Round' }).click()
+    await page.waitForURL(/\/admin\/casual-rounds\/[a-z0-9]+/, { timeout: 20000 })
+    createdRoundIds.push(page.url().split('/').pop()!)
+
+    // Scoring screen: two team cards with the four players grouped
+    await expect(page.getByTestId('hole-title')).toHaveText('Hole 1', { timeout: 15000 })
+    await expect(page.getByText('Team 1', { exact: true })).toBeVisible()
+    await expect(page.getByText('Team 2', { exact: true })).toBeVisible()
+
+    // Hole 1 = SI 1: my 20 strokes give +2 here; scratch players get no chip
+    await expect(page.getByTestId('shots-chip-1')).toHaveText('+2 shots')
+    await expect(page.getByTestId('shots-chip-2')).toHaveCount(0)
+
+    // The workings panel spells out the whole chain
+    await page.getByTestId('toggle-handicap-workings').click()
+    const workings = page.getByTestId('handicap-workings')
+    await expect(workings).toBeVisible()
+    await expect(workings).toContainText('scratch')
+    await expect(workings).toContainText('90%')
+    await page.getByTestId('toggle-handicap-workings').click()
+
+    // Play holes 1-10 all-par: my net wins every hole → Team 1 closes out 10&8
+    for (let hole = 1; hole <= 10; hole++) {
+      await expect(page.getByTestId('hole-title')).toHaveText(`Hole ${hole}`)
+      await scoreParForPositions([1, 2, 3, 4])
+      const status = page.getByTestId('match-status')
+      if (hole < 10) {
+        await expect(status).toContainText(`${hole} UP`, { timeout: 10000 })
+        // My ball counts for Team 1 once the hole is decided
+        await expect(page.getByTestId('counting-1')).toBeVisible()
+        await expect(page.getByTestId('team-hole-badge-1')).toContainText('WON')
+        await page.getByTestId('next-hole').click()
+      } else {
+        await expect(status).toContainText('win 10&8', { timeout: 10000 })
+      }
+    }
+
+    // Finish → result view with team scorecard + workings recap
+    await page.getByTestId('finish-round').click()
+    await page.getByTestId('confirm-finish').click()
+    await expect(page.getByTestId('result-summary')).toContainText('win 10&8', { timeout: 15000 })
+    await expect(page.getByText('Team 1 net').first()).toBeVisible()
+    await expect(page.getByTestId('toggle-handicap-workings')).toBeVisible()
+
+    // History card shows the pairings
+    await page.goto('/admin/casual-rounds')
+    await expect(page.getByText(/Joe Partner|IGSS & Joe/).first()).toBeVisible({ timeout: 15000 })
+  })
+
+  test('fourball stableford through the BROWSER: wizard toggle, team points bar, counting highlight, result standings', async () => {
+    await startWizard('fourball', { fourballMode: 'stableford' })
+
+    // 85%: HI 20 at CR 72 / slope 125: raw 22.12 → ×0.85 = 18.80 → PH 19
+    await page.locator('#player-hi-0').fill('20')
+    await expect(page.getByText('Playing handicap 19')).toBeVisible({ timeout: 15000 })
+    await page.locator('#player-name-1').fill('Joe Sb')
+    await page.locator('#player-hi-1').fill('0')
+    await page.locator('#player-name-2').fill('Bob Sb')
+    await page.locator('#player-hi-2').fill('0')
+    await page.locator('#player-name-3').fill('Pat Sb')
+    await page.locator('#player-hi-3').fill('0')
+    // No strokes preview in stableford mode (no reduction to lowest)
+    await expect(page.getByTestId('strokes-preview')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Start Round' }).click()
+    await page.waitForURL(/\/admin\/casual-rounds\/[a-z0-9]+/, { timeout: 20000 })
+    const roundId = page.url().split('/').pop()!
+    createdRoundIds.push(roundId)
+
+    // Hole 1 (par 4, SI 1): my PH 19 gives 2 strokes → gross 4 = 4 pts; partners 2 pts
+    await expect(page.getByTestId('hole-title')).toHaveText('Hole 1', { timeout: 15000 })
+    await scoreParForPositions([1, 2, 3, 4])
+
+    // My ball counts for Team 1 (4 pts beats Joe's 2) and both team cards show points
+    await expect(page.getByTestId('counting-1')).toBeVisible({ timeout: 10000 })
+    await expect(page.getByTestId('team-hole-badge-1')).toContainText('4 pts this hole')
+    await expect(page.getByTestId('team-hole-badge-2')).toContainText('2 pts this hole')
+
+    // Sticky bar shows the two team totals with team names
+    const totals = page.getByTestId('team-totals')
+    await expect(totals).toContainText('IGSS & Joe')
+    await expect(totals).toContainText('4 pts')
+    await expect(totals).toContainText('Bob & Pat')
+    await expect(totals).toContainText('2 pts')
+
+    // Finish blocked until every hole is in; fill 2-18 via the autosave API
+    await expect(page.getByTestId('finish-round')).toBeDisabled()
+    const rest = Array.from({ length: 17 }, (_, i) => ({ hole: i + 2, gross: 4 }))
+    const fill = await apiJson(adminContext, 'put', `/api/casual-rounds/${roundId}/scores`, {
+      scores: [1, 2, 3, 4].map(position => ({ position, holes: rest })),
+    })
+    expect(fill.status).toBe(200)
+    await page.reload()
+    await expect(page.getByTestId('finish-round')).toBeEnabled({ timeout: 15000 })
+
+    await page.getByTestId('finish-round').click()
+    await page.getByTestId('confirm-finish').click()
+
+    // Result view: team result, team standings card with individual points, workings recap
+    await expect(page.getByTestId('result-summary')).toContainText(/IGSS & Joe win · \d+ pts/, { timeout: 15000 })
+    await expect(page.getByTestId('team-standing-1')).toBeVisible()
+    await expect(page.getByTestId('team-standing-2')).toBeVisible()
+    await expect(page.getByText(/own pts/).first()).toBeVisible()
+    await expect(page.getByText('Team 1 pts').first()).toBeVisible()
+    await expect(page.getByTestId('toggle-handicap-workings')).toBeVisible()
+  })
+
+  test('fourball stableford via API: 85% handicaps, team better-ball points, counting balls', async () => {
+    const create = await apiJson(adminContext, 'post', '/api/casual-rounds', {
+      teeId: tee.id,
+      format: 'fourball_stableford',
+      players: [
+        { name: 'ignored', handicapIndex: 20, team: 1 }, // 85%: raw 22.12 → 18.80 → PH 19
+        { name: 'Joe', handicapIndex: 0, team: 1 },
+        { name: 'Bob', handicapIndex: 0, team: 2 },
+        { name: 'Pat', handicapIndex: 0, team: 2 },
+      ],
+    })
+    expect(create.status).toBe(201)
+    const round = create.body.round
+    createdRoundIds.push(round.id)
+    expect(round.allowance).toBe(85)
+    expect(round.players[0].playingHandicap).toBe(19)
+    expect(round.players[0].courseHandicap).toBe(22)
+
+    // Flat gross 4s on the helper tee (mixed pars 3/4/5): my PH 19 gives
+    // 1 stroke everywhere + 2 on SI 1 → per-hole points 4/3/2 by par = 54 total,
+    // and my ball always beats or ties the scratch partner's, so team = 54
+    const allHoles = Array.from({ length: 18 }, (_, i) => ({ hole: i + 1, gross: 4 }))
+    const save = await apiJson(adminContext, 'put', `/api/casual-rounds/${round.id}/scores`, {
+      scores: [1, 2, 3, 4].map(position => ({ position, holes: allHoles })),
+    })
+    expect(save.status).toBe(200)
+    const teams = save.body.derived.teamStandings
+    expect(teams).toHaveLength(2)
+    const team1 = teams.find((t: { team: number }) => t.team === 1)
+    expect(team1.totalPoints).toBe(54)
+    expect(team1.countingPositions[0]).toEqual([1])
+    // Individual standings also returned for transparency
+    expect(save.body.derived.standings).toHaveLength(4)
+
+    const done = await apiJson(adminContext, 'patch', `/api/casual-rounds/${round.id}`, { action: 'complete' })
+    expect(done.status).toBe(200)
+    expect(done.body.round.resultSummary).toContain('win · 54 pts')
+  })
+
+  test('fourball validation: wrong player count and unbalanced teams are rejected', async () => {
+    const three = await apiJson(adminContext, 'post', '/api/casual-rounds', {
+      teeId: tee.id,
+      format: 'fourball_matchplay',
+      players: [
+        { name: 'A', handicapIndex: 5, team: 1 },
+        { name: 'B', handicapIndex: 10, team: 1 },
+        { name: 'C', handicapIndex: 12, team: 2 },
+      ],
+    })
+    expect(three.status).toBe(400)
+
+    const unbalanced = await apiJson(adminContext, 'post', '/api/casual-rounds', {
+      teeId: tee.id,
+      format: 'fourball_matchplay',
+      players: [
+        { name: 'A', handicapIndex: 5, team: 1 },
+        { name: 'B', handicapIndex: 10, team: 1 },
+        { name: 'C', handicapIndex: 12, team: 1 },
+        { name: 'D', handicapIndex: 8, team: 2 },
+      ],
+    })
+    expect(unbalanced.status).toBe(400)
   })
 
   test('a completed round can be reopened for edits', async () => {

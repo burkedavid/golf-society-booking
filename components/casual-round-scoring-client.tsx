@@ -36,20 +36,30 @@ import {
 } from '@/lib/stableford'
 import {
   type CasualPlayer,
+  type CasualFormat,
   calculateMatchState,
   calculateStablefordStandings,
+  calculateFourballMatchState,
+  calculateFourballStandings,
   formatMatchStatus,
+  formatFourballStatus,
+  teamLabel,
+  isFourball as isFourballFormat,
+  isMatchFormat,
 } from '@/lib/casual-scoring'
 import { CasualRoundResult } from '@/components/casual-round-result'
+import { CasualHandicapWorkings } from '@/components/casual-handicap-workings'
 
 interface CasualRoundData {
   id: string
-  format: 'stableford' | 'matchplay'
+  format: CasualFormat
   allowance: number
   status: string
   courseName: string
   teeName: string
   par: number
+  courseRating: number | null
+  slopeRating: number | null
   holes: HoleSetup[]
   players: CasualPlayer[]
   resultSummary: string | null
@@ -79,9 +89,14 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
   playersRef.current = players
 
   useEffect(() => {
+    // Cancelled-effect guard: React StrictMode mounts twice in dev, firing two
+    // fetches - without this, the slower response lands AFTER the user's first
+    // taps and setPlayers(server data) silently wipes them
+    let cancelled = false
     fetch(`/api/casual-rounds/${roundId}`)
       .then(res => (res.ok ? res.json() : Promise.reject()))
       .then(data => {
+        if (cancelled) return
         setRound(data.round)
         setPlayers(data.round.players)
         // Resume at the first hole any player is missing
@@ -91,9 +106,16 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
           roundPlayers.some(p => p.grossScores[i] === null || p.grossScores[i] === undefined)
         )
         setCurrentHole(firstIncomplete === -1 ? holes.length - 1 : firstIncomplete)
+        setLoading(false)
       })
-      .catch(() => setLoadError('Could not load this round'))
-      .finally(() => setLoading(false))
+      .catch(() => {
+        if (cancelled) return
+        setLoadError('Could not load this round')
+        setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [roundId])
 
   // Saves run strictly one at a time: overlapping PUTs could otherwise arrive
@@ -180,28 +202,48 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
         : null,
     [round?.format, holes, players]
   )
+  const fourballState = useMemo(
+    () =>
+      round?.format === 'fourball_matchplay' && players.length === 4
+        ? calculateFourballMatchState(holes, players)
+        : null,
+    [round?.format, holes, players]
+  )
+  const teamStandings = useMemo(
+    () =>
+      round?.format === 'fourball_stableford' && players.length === 4
+        ? calculateFourballStandings(holes, players)
+        : null,
+    [round?.format, holes, players]
+  )
 
-  // Strokes a player receives on a given hole. Matchplay strokes come from the
-  // playing-handicap DIFFERENCE (lower plays off scratch), so read them from the
-  // computed match state; Stableford uses each player's full playing handicap.
+  // Strokes a player receives on a given hole. Match formats allocate strokes
+  // from the playing-handicap DIFFERENCE (lowest plays off scratch), so read
+  // them from the computed match state; Stableford formats use each player's
+  // own (allowance-applied) playing handicap.
   const strokesFor = useCallback((player: CasualPlayer, holeIndex: number): number => {
     if (matchState) {
       return player.position === 1
         ? matchState.holeResults[holeIndex].p1StrokesReceived
         : matchState.holeResults[holeIndex].p2StrokesReceived
     }
+    if (fourballState) {
+      return fourballState.holeResults[holeIndex].balls
+        .find(b => b.position === player.position)?.strokesReceived ?? 0
+    }
     return calculateStrokesReceived(
       player.playingHandicap,
       holes[holeIndex]?.strokeIndex ?? 0,
       holeCount
     )
-  }, [matchState, holes, holeCount])
+  }, [matchState, fourballState, holes, holeCount])
 
   const allEntered =
     players.length > 0 &&
     players.every(p => p.grossScores.length === holeCount && p.grossScores.every(s => s !== null && s !== undefined))
-  const canFinish =
-    round?.format === 'matchplay' ? !!matchState?.result : allEntered
+  const canFinish = round && isMatchFormat(round.format)
+    ? !!(matchState?.result || fourballState?.result)
+    : allEntered
 
   const handleFinish = async () => {
     setFinishing(true)
@@ -267,6 +309,8 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
         round={{ ...round, players }}
         matchState={matchState}
         standings={standings}
+        fourballState={fourballState}
+        teamStandings={teamStandings}
         onReopen={handleReopen}
         onBack={() => router.push('/admin/casual-rounds')}
       />
@@ -274,7 +318,10 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
   }
 
   const hole = holes[currentHole]
-  const isMatchplay = round.format === 'matchplay'
+  const isMatchplay = isMatchFormat(round.format) // purple theming + match status bar
+  const isFourball = isFourballFormat(round.format)
+  const team1Label = isFourball ? teamLabel(players, 1) : ''
+  const team2Label = isFourball ? teamLabel(players, 2) : ''
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 pb-64 sm:pb-40">
@@ -295,7 +342,12 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
               <div className="min-w-0">
                 <h1 className="text-base sm:text-lg font-bold text-white truncate">{round.courseName}</h1>
                 <p className="text-xs text-white/80 truncate">
-                  {round.teeName} · {isMatchplay ? 'Matchplay' : `Stableford ${round.allowance}%`}
+                  {round.teeName} · {
+                    round.format === 'matchplay' ? 'Matchplay'
+                    : round.format === 'fourball_matchplay' ? 'Fourball Match Play 90%'
+                    : round.format === 'fourball_stableford' ? 'Fourball Stableford 85%'
+                    : `Stableford ${round.allowance}%`
+                  }
                 </p>
               </div>
             </div>
@@ -360,6 +412,9 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
           })}
         </div>
 
+        {/* How the handicaps were worked out - the no-arguments panel */}
+        <CasualHandicapWorkings round={{ ...round, players }} />
+
         {/* Shot allocation map - which holes each player receives shots on */}
         <div className="rounded-lg border border-gray-200 bg-white">
           <button
@@ -368,7 +423,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
             onClick={() => setShowShotsMap(s => !s)}
             data-testid="toggle-shots-map"
           >
-            <span>Shot allocation{isMatchplay ? ' (difference - lower plays off scratch)' : ''}</span>
+            <span>Shot allocation{isMatchplay ? ' (difference - lowest plays off scratch)' : ''}</span>
             <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${showShotsMap ? 'rotate-180' : ''}`} />
           </button>
           {showShotsMap && (
@@ -417,19 +472,60 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
           )}
         </div>
 
-        {/* Player rows */}
+        {/* Player rows (fourball groups the four players into two team cards) */}
         <div className="space-y-3">
-          {players.map(player => {
+          {(isFourball
+            ? ([1, 2] as const).map(team => ({
+                team,
+                pair: players.filter(p => p.team === team),
+              }))
+            : [{ team: null, pair: players }]
+          ).map(group => {
+            const fbHole = fourballState?.holeResults[currentHole] ?? null
+            const bothEntered =
+              group.team !== null &&
+              group.pair.every(
+                p => p.grossScores[currentHole] !== null && p.grossScores[currentHole] !== undefined
+              )
+            const teamStanding = group.team !== null
+              ? teamStandings?.find(t => t.team === group.team) ?? null
+              : null
+            const teamNet = fbHole
+              ? (group.team === 1 ? fbHole.team1Net : fbHole.team2Net)
+              : null
+            const teamWon = fbHole?.winner === `team${group.team}`
+            const teamHalved = fbHole?.winner === 'half'
+
+            const rows = group.pair.map(player => {
+              // Counting ball: shown once the hole is decided (MP) / both entered (points)
+              const counting = group.team !== null && (
+                fbHole?.winner
+                  ? fbHole.balls.find(b => b.position === player.position)?.counts ?? false
+                  : teamStanding && bothEntered
+                    ? teamStanding.countingPositions[currentHole]?.includes(player.position) ?? false
+                    : false
+              )
+              return { player, counting }
+            })
+
+            const body = rows.map(({ player, counting }, rowIndex) => {
             const gross = player.grossScores[currentHole]
             const strokesReceived = strokesFor(player, currentHole)
             const points = calculateStablefordPoints(gross ?? null, hole.par, strokesReceived)
             const pointsDisplay = getPointsDisplay(gross === null || gross === undefined ? null : points)
-            const holeWinner = isMatchplay && matchState ? matchState.holeResults[currentHole].winner : null
+            const holeWinner = round.format === 'matchplay' && matchState ? matchState.holeResults[currentHole].winner : null
             const wonHole = holeWinner === (player.position === 1 ? 'p1' : 'p2')
 
             return (
-              <Card key={player.position} data-testid={`player-row-${player.position}`}>
-                <CardContent className="p-3">
+              <div
+                key={player.position}
+                data-testid={`player-row-${player.position}`}
+                className={`${rowIndex > 0 ? 'border-t border-gray-100 pt-2 mt-2' : ''} ${
+                  counting ? 'rounded-lg ring-1 ring-inset px-2 -mx-2 py-1 ' +
+                    (isMatchplay ? 'ring-purple-300 bg-purple-50/60' : 'ring-green-300 bg-green-50/60')
+                  : ''
+                }`}
+              >
                   {/* Stacked on mobile (name row + stepper row) so long names,
                       shot chips and WON badges never fight the 44px steppers */}
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -450,7 +546,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                               : `gives ${Math.abs(strokesReceived)}`}
                           </span>
                         )}
-                        {isMatchplay && wonHole && (
+                        {wonHole && (
                           <span className="text-[10px] font-bold text-purple-700 bg-purple-100 border border-purple-200 rounded-full px-1.5 py-0.5 whitespace-nowrap">
                             WON
                           </span>
@@ -458,6 +554,18 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                         {holeWinner === 'half' && player.position === 1 && (
                           <span className="text-[10px] font-bold text-gray-600 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5 whitespace-nowrap">
                             HALVED
+                          </span>
+                        )}
+                        {counting && (
+                          <span
+                            className={`text-[10px] font-bold rounded-full px-1.5 py-0.5 whitespace-nowrap border ${
+                              isMatchplay
+                                ? 'text-purple-700 bg-purple-100 border-purple-200'
+                                : 'text-green-700 bg-green-100 border-green-200'
+                            }`}
+                            data-testid={`counting-${player.position}`}
+                          >
+                            COUNTS
                           </span>
                         )}
                       </div>
@@ -522,6 +630,49 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                     </div>
                     </div>
                   </div>
+              </div>
+            )
+            })
+
+            return (
+              <Card
+                key={group.team ?? 'all'}
+                className={group.team !== null
+                  ? `border-l-4 ${group.team === 1 ? 'border-l-emerald-500' : 'border-l-sky-500'}`
+                  : undefined}
+              >
+                <CardContent className="p-3">
+                  {group.team !== null && (
+                    <div className="flex items-center gap-2 mb-2 pb-2 border-b border-gray-100">
+                      <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${group.team === 1 ? 'bg-emerald-500' : 'bg-sky-500'}`} />
+                      <span className="text-xs font-bold text-gray-500 uppercase whitespace-nowrap">Team {group.team}</span>
+                      <span className="text-sm font-semibold text-gray-900 truncate">
+                        {group.team === 1 ? team1Label : team2Label}
+                      </span>
+                      <span className="ml-auto" data-testid={`team-hole-badge-${group.team}`}>
+                        {fbHole?.winner ? (
+                          teamWon ? (
+                            <span className="text-[10px] font-bold text-purple-700 bg-purple-100 border border-purple-200 rounded-full px-2 py-0.5 whitespace-nowrap">
+                              WON · net {teamNet}
+                            </span>
+                          ) : teamHalved ? (
+                            <span className="text-[10px] font-bold text-gray-600 bg-gray-100 border border-gray-200 rounded-full px-2 py-0.5 whitespace-nowrap">
+                              HALVED · net {teamNet ?? '–'}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-medium text-gray-500 whitespace-nowrap">
+                              net {teamNet ?? '–'}
+                            </span>
+                          )
+                        ) : teamStanding && bothEntered ? (
+                          <span className="text-xs font-bold text-green-700 whitespace-nowrap">
+                            {teamStanding.holePoints[currentHole]} pt{teamStanding.holePoints[currentHole] === 1 ? '' : 's'} this hole
+                          </span>
+                        ) : null}
+                      </span>
+                    </div>
+                  )}
+                  {body}
                 </CardContent>
               </Card>
             )
@@ -540,44 +691,73 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
           or the Finish button is buried underneath and unreachable. */}
       <div className="fixed left-0 right-0 bg-white border-t border-gray-200 shadow-[0_-2px_10px_rgba(0,0,0,0.06)] bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] sm:bottom-0 sm:pb-[env(safe-area-inset-bottom,0px)]">
         <div className="max-w-3xl mx-auto px-4 py-3 space-y-2">
-          {isMatchplay && matchState ? (
+          {(() => {
+            // One scoreboard for both match formats: sides are players (singles)
+            // or teams (fourball)
+            const bar = matchState
+              ? {
+                  nameA: players[0]?.name.split(' ')[0] ?? 'P1',
+                  nameB: players[1]?.name.split(' ')[0] ?? 'P2',
+                  leader: matchState.leader === 'p1' ? 'a' : matchState.leader === 'p2' ? 'b' : null,
+                  winner: matchState.winner === 'p1' ? 'a' : matchState.winner === 'p2' ? 'b' : matchState.winner,
+                  lead: matchState.lead,
+                  thru: matchState.thru,
+                  dormie: matchState.dormie,
+                  result: matchState.result,
+                  verb: 'wins',
+                }
+              : fourballState
+                ? {
+                    nameA: team1Label,
+                    nameB: team2Label,
+                    leader: fourballState.leader === 'team1' ? 'a' : fourballState.leader === 'team2' ? 'b' : null,
+                    winner: fourballState.winner === 'team1' ? 'a' : fourballState.winner === 'team2' ? 'b' : fourballState.winner,
+                    lead: fourballState.lead,
+                    thru: fourballState.thru,
+                    dormie: fourballState.dormie,
+                    result: fourballState.result,
+                    verb: 'win',
+                  }
+                : null
+            if (!bar) return null
+            return (
             <div className="flex items-center gap-2" data-testid="match-status">
-              {/* Player 1 */}
+              {/* Side A */}
               <div className="flex-1 min-w-0 text-right">
                 <p className={`text-sm font-bold truncate ${
-                  matchState.winner === 'p1' || matchState.leader === 'p1'
+                  bar.winner === 'a' || bar.leader === 'a'
                     ? 'text-purple-800'
-                    : matchState.winner || matchState.leader
+                    : bar.winner || bar.leader
                       ? 'text-gray-400'
                       : 'text-gray-700'
                 }`}>
-                  {players[0]?.name.split(' ')[0]}
+                  {bar.nameA}
                 </p>
               </div>
 
               {/* Centre: score / result */}
               <div className="text-center px-2 min-w-[120px]">
-                {matchState.result ? (
-                  matchState.winner === 'halved' ? (
+                {bar.result ? (
+                  bar.winner === 'halved' ? (
                     <p className="text-base font-extrabold text-gray-700 whitespace-nowrap">Match halved</p>
                   ) : (
                     <div className="flex items-center justify-center gap-1.5 whitespace-nowrap">
                       <Trophy className="w-4 h-4 text-amber-500 flex-shrink-0" />
                       <p className="text-base font-extrabold text-purple-800 truncate">
-                        {(matchState.winner === 'p1' ? players[0] : players[1])?.name.split(' ')[0]} wins {matchState.result}
+                        {bar.winner === 'a' ? bar.nameA : bar.nameB} {bar.verb} {bar.result}
                       </p>
                     </div>
                   )
                 ) : (
                   <>
                     <p className="text-lg font-extrabold text-purple-800 leading-tight whitespace-nowrap">
-                      {matchState.leader === 'p1' && <span className="text-purple-300 mr-1">◀</span>}
-                      {matchState.lead > 0 ? `${matchState.lead} UP` : matchState.thru > 0 ? 'ALL SQUARE' : 'READY'}
-                      {matchState.leader === 'p2' && <span className="text-purple-300 ml-1">▶</span>}
+                      {bar.leader === 'a' && <span className="text-purple-300 mr-1">◀</span>}
+                      {bar.lead > 0 ? `${bar.lead} UP` : bar.thru > 0 ? 'ALL SQUARE' : 'READY'}
+                      {bar.leader === 'b' && <span className="text-purple-300 ml-1">▶</span>}
                     </p>
                     <p className="text-[11px] text-gray-500 whitespace-nowrap">
-                      thru {matchState.thru}
-                      {matchState.dormie && (
+                      thru {bar.thru}
+                      {bar.dormie && (
                         <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[10px] align-middle">
                           DORMIE
                         </span>
@@ -587,20 +767,40 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                 )}
               </div>
 
-              {/* Player 2 */}
+              {/* Side B */}
               <div className="flex-1 min-w-0 text-left">
                 <p className={`text-sm font-bold truncate ${
-                  matchState.winner === 'p2' || matchState.leader === 'p2'
+                  bar.winner === 'b' || bar.leader === 'b'
                     ? 'text-purple-800'
-                    : matchState.winner || matchState.leader
+                    : bar.winner || bar.leader
                       ? 'text-gray-400'
                       : 'text-gray-700'
                 }`}>
-                  {players[1]?.name.split(' ')[0]}
+                  {bar.nameB}
                 </p>
               </div>
             </div>
-          ) : standings ? (
+            )
+          })()}
+          {teamStandings ? (
+            <div className="flex justify-center gap-2 flex-wrap" data-testid="team-totals">
+              {teamStandings.map(t => (
+                <span
+                  key={t.team}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border whitespace-nowrap ${
+                    t.rank === 1 && t.totalPoints > 0
+                      ? 'bg-green-50 border-green-200 text-green-900'
+                      : 'bg-gray-50 border-gray-200 text-gray-700'
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-full flex-shrink-0 ${t.team === 1 ? 'bg-emerald-500' : 'bg-sky-500'}`} />
+                  {t.rank === 1 && t.totalPoints > 0 && <Trophy className="w-3 h-3 text-amber-500 flex-shrink-0" />}
+                  <span className="font-semibold">{t.name}</span>
+                  <span className="font-extrabold">{t.totalPoints} pts</span>
+                </span>
+              ))}
+            </div>
+          ) : standings && !isFourball ? (
             <div className="flex justify-center gap-2 flex-wrap" data-testid="stableford-totals">
               {standings.map(s => (
                 <span
@@ -639,9 +839,11 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Finish this round?</AlertDialogTitle>
             <AlertDialogDescription>
-              {isMatchplay && matchState?.result
+              {matchState?.result
                 ? `Result: ${formatMatchStatus(matchState, players[0]?.name || 'P1', players[1]?.name || 'P2')}. `
-                : ''}
+                : fourballState?.result
+                  ? `Result: ${formatFourballStatus(fourballState, team1Label, team2Label)}. `
+                  : ''}
               The result will be saved and scores locked. You can reopen it later if needed.
             </AlertDialogDescription>
           </AlertDialogHeader>

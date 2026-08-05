@@ -15,13 +15,22 @@ import {
 } from '@/lib/stableford'
 import {
   CasualPlayer,
-  CasualAllowance,
+  AllowancePercent,
+  FOURBALL_MATCHPLAY_ALLOWANCE,
+  FOURBALL_STABLEFORD_ALLOWANCE,
   calculateAllowedPlayingHandicap,
   calculateMatchState,
   calculateStablefordStandings,
+  calculateFourballMatchState,
+  calculateFourballStandings,
   formatMatchStatus,
+  formatFourballStatus,
+  teamLabel,
+  isFourball,
   MatchplayState,
   StablefordStanding,
+  FourballMatchState,
+  FourballTeamStanding,
 } from '@/lib/casual-scoring'
 
 /**
@@ -39,15 +48,24 @@ const handicapIndexSchema = z.number().min(-10).max(54)
 
 export const createCasualRoundSchema = z.object({
   teeId: z.string().min(1),
-  format: z.enum(['stableford', 'matchplay']),
+  format: z.enum(['stableford', 'matchplay', 'fourball_matchplay', 'fourball_stableford']),
   allowance: z.union([z.literal(100), z.literal(95)]).default(100),
   players: z.array(z.object({
     name: z.string().trim().min(1).max(50),
     handicapIndex: handicapIndexSchema,
+    team: z.union([z.literal(1), z.literal(2)]).optional(),
   })).min(2).max(4),
 }).refine(
   data => data.format !== 'matchplay' || data.players.length === 2,
   { message: 'Matchplay requires exactly 2 players' }
+).refine(
+  data => !isFourball(data.format) || data.players.length === 4,
+  { message: 'Fourball requires exactly 4 players' }
+).refine(
+  data => !isFourball(data.format) ||
+    (data.players.filter(p => p.team === 1).length === 2 &&
+     data.players.filter(p => p.team === 2).length === 2),
+  { message: 'Fourball needs two teams of 2' }
 )
 
 export const updateCasualScoresSchema = z.object({
@@ -67,9 +85,24 @@ export const casualRoundActionSchema = z.object({
 export type CreateCasualRoundInput = z.infer<typeof createCasualRoundSchema>
 
 /**
+ * The allowance a round actually stores and applies (WHS Appendix C):
+ * Stableford = the user's 100/95 toggle; singles matchplay = 100 (strokes come
+ * from the PH difference); fourball matchplay = 90; fourball stableford = 85.
+ */
+export function allowanceForFormat(input: Pick<CreateCasualRoundInput, 'format' | 'allowance'>): AllowancePercent {
+  switch (input.format) {
+    case 'stableford': return input.allowance
+    case 'matchplay': return 100
+    case 'fourball_matchplay': return FOURBALL_MATCHPLAY_ALLOWANCE
+    case 'fourball_stableford': return FOURBALL_STABLEFORD_ALLOWANCE
+  }
+}
+
+/**
  * Build the players JSON blob at round creation: snapshots each player's
- * handicap index and computes their playing handicap for the chosen tee,
- * format and allowance. Player 1 is always the session user.
+ * handicap index, 100% course handicap (for the workings panel) and
+ * allowance-applied playing handicap for the chosen tee and format.
+ * Player 1 is always the session user.
  */
 export function buildPlayersFromInput(
   input: CreateCasualRoundInput,
@@ -77,24 +110,23 @@ export function buildPlayersFromInput(
   tee: { courseRating: number | null; slopeRating: number | null; par: number; holes: unknown }
 ): CasualPlayer[] {
   const holeCount = getHoleCount(tee)
-  // Matchplay strokes come from the PH difference at 100% (WHS Appendix C);
-  // the selectable allowance only applies to Stableford
-  const allowance: CasualAllowance = input.format === 'stableford' ? input.allowance : 100
+  const allowance = allowanceForFormat(input)
+  // Quick Setup fallback matches the outing scorecard route (and effectiveRatings)
+  const courseRating = tee.courseRating || tee.par
+  const slopeRating = tee.slopeRating || 113
 
   return input.players.map((player, index) => ({
     position: index + 1,
     name: index === 0 ? sessionUser.name : player.name,
     userId: index === 0 ? sessionUser.id : null,
     handicapIndex: player.handicapIndex,
-    playingHandicap: calculateAllowedPlayingHandicap(
-      player.handicapIndex,
-      // Quick Setup fallback matches the outing scorecard route
-      tee.courseRating || tee.par,
-      tee.slopeRating || 113,
-      tee.par,
-      holeCount,
-      allowance
+    courseHandicap: calculateAllowedPlayingHandicap(
+      player.handicapIndex, courseRating, slopeRating, tee.par, holeCount, 100
     ),
+    playingHandicap: calculateAllowedPlayingHandicap(
+      player.handicapIndex, courseRating, slopeRating, tee.par, holeCount, allowance
+    ),
+    ...(isFourball(input.format) ? { team: player.team } : {}),
     grossScores: Array<number | null>(holeCount).fill(null),
   }))
 }
@@ -111,8 +143,10 @@ export function parseCasualHoles(holes: unknown): HoleSetup[] {
 
 export interface CasualDerivedState {
   matchState: MatchplayState | null
-  matchStatus: string | null
-  standings: StablefordStanding[] | null
+  matchStatus: string | null // singles OR fourball matchplay status line
+  standings: StablefordStanding[] | null // individual standings (also filled for fourball stableford)
+  fourballState: FourballMatchState | null
+  teamStandings: FourballTeamStanding[] | null
 }
 
 /**
@@ -127,18 +161,40 @@ export function buildDerivedState(round: {
 }): CasualDerivedState {
   const holes = parseCasualHoles(round.holes)
   const players = parseCasualPlayers(round.players)
+  const none: CasualDerivedState = {
+    matchState: null,
+    matchStatus: null,
+    standings: null,
+    fourballState: null,
+    teamStandings: null,
+  }
 
   if (round.format === 'matchplay') {
     const matchState = calculateMatchState(holes, players[0], players[1])
     return {
+      ...none,
       matchState,
       matchStatus: formatMatchStatus(matchState, players[0].name, players[1].name),
-      standings: null,
+    }
+  }
+  if (round.format === 'fourball_matchplay') {
+    const fourballState = calculateFourballMatchState(holes, players)
+    return {
+      ...none,
+      fourballState,
+      matchStatus: formatFourballStatus(fourballState, teamLabel(players, 1), teamLabel(players, 2)),
+    }
+  }
+  if (round.format === 'fourball_stableford') {
+    return {
+      ...none,
+      teamStandings: calculateFourballStandings(holes, players),
+      // Individual points feed the "which ball counted" story
+      standings: calculateStablefordStandings(holes, players),
     }
   }
   return {
-    matchState: null,
-    matchStatus: null,
+    ...none,
     standings: calculateStablefordStandings(holes, players),
   }
 }

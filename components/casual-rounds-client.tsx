@@ -15,7 +15,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { CasualRoundWizard } from '@/components/casual-round-wizard'
-import { Plus, Swords, Target, Trash2, ChevronRight, Loader2 } from 'lucide-react'
+import { Plus, Swords, Target, Trash2, ChevronRight, Loader2, UsersRound } from 'lucide-react'
 
 interface CasualRoundSummary {
   id: string
@@ -29,6 +29,7 @@ interface CasualRoundSummary {
   completedAt: string | null
   resultSummary: string | null
   playerNames: string[]
+  teamNames: string[] | null
 }
 
 export function CasualRoundsClient() {
@@ -114,11 +115,13 @@ export function CasualRoundsClient() {
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${
-                    round.format === 'matchplay' ? 'bg-purple-100' : 'bg-green-100'
+                    round.format === 'matchplay' || round.format === 'fourball_matchplay' ? 'bg-purple-100' : 'bg-green-100'
                   }`}>
-                    {round.format === 'matchplay'
-                      ? <Swords className="w-5 h-5 text-purple-600" />
-                      : <Target className="w-5 h-5 text-green-600" />}
+                    {round.format.startsWith('fourball')
+                      ? <UsersRound className={`w-5 h-5 ${round.format === 'fourball_matchplay' ? 'text-purple-600' : 'text-green-600'}`} />
+                      : round.format === 'matchplay'
+                        ? <Swords className="w-5 h-5 text-purple-600" />
+                        : <Target className="w-5 h-5 text-green-600" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -128,15 +131,18 @@ export function CasualRoundsClient() {
                       </span>
                     </div>
                     <p className="text-sm text-gray-600 truncate">
-                      {round.playerNames.join(' · ')}
+                      {round.teamNames ? round.teamNames.join(' v ') : round.playerNames.join(' · ')}
                     </p>
                     <div className="flex items-center gap-2 mt-1 flex-wrap">
                       <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${
-                        round.format === 'matchplay'
+                        round.format === 'matchplay' || round.format === 'fourball_matchplay'
                           ? 'bg-purple-100 text-purple-800 border border-purple-200'
                           : 'bg-green-100 text-green-800 border border-green-200'
                       }`}>
-                        {round.format === 'matchplay' ? 'Matchplay' : `Stableford${round.allowance !== 100 ? ` ${round.allowance}%` : ''}`}
+                        {round.format === 'fourball_matchplay' ? 'Fourball MP 90%'
+                          : round.format === 'fourball_stableford' ? 'Fourball 85%'
+                          : round.format === 'matchplay' ? 'Matchplay'
+                          : `Stableford${round.allowance !== 100 ? ` ${round.allowance}%` : ''}`}
                       </span>
                       {round.status === 'completed' && round.resultSummary ? (
                         <span className="text-xs font-medium text-gray-700">{round.resultSummary}</span>

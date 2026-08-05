@@ -449,8 +449,8 @@ model CasualRound {
   courseRating   Float?    // null = Quick Setup tee (handicap index used directly)
   slopeRating    Int?
   holes          Json      // HoleSetup[] (9 or 18 holes)
-  format         String    // 'stableford' | 'matchplay'
-  allowance      Int       @default(100) // Stableford handicap allowance % (100 casual, 95 WHS competition); matchplay always 100
+  format         String    // 'stableford' | 'matchplay' | 'fourball_matchplay' | 'fourball_stableford'
+  allowance      Int       @default(100) // Handicap allowance %: stableford 100|95 (user toggle), matchplay 100, fourball MP 90, fourball stableford 85 (WHS Appendix C)
   status         String    @default("in_progress") // 'in_progress' | 'completed'
   players        Json      // CasualPlayer[] - see lib/casual-scoring.ts
   resultSummary  String?   // Set on completion, e.g. "Davy wins 3&2"

@@ -10,7 +10,7 @@ import {
   parseCasualPlayers,
   parseCasualHoles,
 } from '@/lib/casual-rounds'
-import { buildResultSummary } from '@/lib/casual-scoring'
+import { buildResultSummary, isMatchFormat } from '@/lib/casual-scoring'
 
 async function loadOwnRound(roundId: string, userId: string) {
   const round = await prisma.casualRound.findUnique({ where: { id: roundId } })
@@ -85,8 +85,8 @@ export async function PATCH(
     const players = parseCasualPlayers(round!.players)
     const derived = buildDerivedState(round!)
 
-    if (round!.format === 'matchplay') {
-      if (!derived.matchState?.result) {
+    if (isMatchFormat(round!.format)) {
+      if (!derived.matchState?.result && !derived.fourballState?.result) {
         return NextResponse.json(
           { error: 'The match has not been decided yet - enter the remaining holes first' },
           { status: 400 }

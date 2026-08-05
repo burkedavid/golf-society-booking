@@ -820,9 +820,9 @@ const apiSections: ApiSection[] = [
       {
         method: 'POST',
         path: '/api/casual-rounds',
-        description: 'Create a round - snapshots course/tee and computes playing handicaps (matchplay = exactly 2 players; allowance applies to Stableford only)',
+        description: 'Create a round - snapshots course/tee and computes playing handicaps. Matchplay = exactly 2 players; fourball formats = exactly 4 in two teams of 2. The allowance field applies to Stableford only (matchplay 100%, fourball MP 90%, fourball stableford 85% are fixed server-side per WHS)',
         auth: 'admin',
-        requestBody: '{ "teeId": "string", "format": "stableford|matchplay", "allowance": 100, "players": [{ "name": "string", "handicapIndex": "number (-10 to 54)" }] }',
+        requestBody: '{ "teeId": "string", "format": "stableford|matchplay|fourball_matchplay|fourball_stableford", "allowance": 100, "players": [{ "name": "string", "handicapIndex": "number (-10 to 54)", "team": "1|2 (fourball only)" }] }',
       },
       {
         method: 'GET',

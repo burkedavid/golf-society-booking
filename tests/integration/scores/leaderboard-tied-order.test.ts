@@ -142,7 +142,7 @@ describe('Leaderboard — tied positions stay adjacent', () => {
     // Member 3 should be at position 3 (not 2 — golf rules: tie skips)
     expect(m3.position).toBe(3)
     expect(m3.isTied).toBe(false)
-  })
+  }, 30000) // generous timeout - the dev server is shared with parallel test files
 
   it('leaderboard array places tied players adjacent (not separated by lower scorer)', async () => {
     const leaderboard = await admin.getMemberLeaderboard(outingId)

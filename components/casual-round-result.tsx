@@ -1,5 +1,6 @@
 'use client'
 
+import { Fragment } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { ArrowLeft, Trophy, RotateCcw, Swords, Target } from 'lucide-react'
@@ -10,17 +11,25 @@ import {
 } from '@/lib/stableford'
 import {
   type CasualPlayer,
+  type CasualFormat,
   type MatchplayState,
   type StablefordStanding,
+  type FourballMatchState,
+  type FourballTeamStanding,
+  isMatchFormat,
+  isFourball as isFourballFormat,
 } from '@/lib/casual-scoring'
+import { CasualHandicapWorkings } from '@/components/casual-handicap-workings'
 
 interface RoundForResult {
   id: string
-  format: 'stableford' | 'matchplay'
+  format: CasualFormat
   allowance: number
   courseName: string
   teeName: string
   par: number
+  courseRating: number | null
+  slopeRating: number | null
   holes: HoleSetup[]
   players: CasualPlayer[]
   resultSummary: string | null
@@ -31,16 +40,21 @@ export function CasualRoundResult({
   round,
   matchState,
   standings,
+  fourballState,
+  teamStandings,
   onReopen,
   onBack,
 }: {
   round: RoundForResult
   matchState: MatchplayState | null
   standings: StablefordStanding[] | null
+  fourballState: FourballMatchState | null
+  teamStandings: FourballTeamStanding[] | null
   onReopen: () => void
   onBack: () => void
 }) {
-  const isMatchplay = round.format === 'matchplay'
+  const isMatchplay = isMatchFormat(round.format)
+  const isFourball = isFourballFormat(round.format)
   const holes = round.holes
   const holeCount = holes.length
   const front = holes.slice(0, Math.min(9, holeCount))
@@ -53,15 +67,32 @@ export function CasualRoundResult({
     return gross
   }
 
-  // Shots on a hole: matchplay strokes come from the PH difference (read from
-  // the match state); Stableford uses the player's full playing handicap
+  // Shots on a hole: match formats allocate from the PH difference (read from
+  // the match state); Stableford formats use the player's own playing handicap
   const strokesAt = (player: CasualPlayer, holeIndex: number): number => {
     if (matchState) {
       return player.position === 1
         ? matchState.holeResults[holeIndex].p1StrokesReceived
         : matchState.holeResults[holeIndex].p2StrokesReceived
     }
+    if (fourballState) {
+      return fourballState.holeResults[holeIndex].balls
+        .find(b => b.position === player.position)?.strokesReceived ?? 0
+    }
     return calculateStrokesReceived(player.playingHandicap, holes[holeIndex].strokeIndex, holeCount)
+  }
+
+  // Fourball: is this player's ball the one that counted on the hole?
+  const ballCounts = (player: CasualPlayer, holeIndex: number): boolean => {
+    if (fourballState) {
+      const hr = fourballState.holeResults[holeIndex]
+      return !!hr.winner && (hr.balls.find(b => b.position === player.position)?.counts ?? false)
+    }
+    if (teamStandings) {
+      const standing = teamStandings.find(t => t.team === player.team)
+      return standing?.countingPositions[holeIndex]?.includes(player.position) ?? false
+    }
+    return false
   }
 
   const pointsFor = (player: CasualPlayer, holeIndex: number) => {
@@ -89,41 +120,92 @@ export function CasualRoundResult({
           </tr>
         </thead>
         <tbody>
-          {round.players.map(player => (
-            <tr key={player.position} className="border-b border-gray-100">
-              <td className="py-1.5 pr-2 font-medium text-gray-900 whitespace-nowrap max-w-[90px] truncate">
-                {player.name.split(' ')[0]}
-              </td>
-              {tableHoles.map((h, i) => {
-                const holeIndex = offset + i
-                const winner = isMatchplay && matchState ? matchState.holeResults[holeIndex].winner : null
-                const isWinner =
-                  winner === (player.position === 1 ? 'p1' : 'p2')
-                const shots = strokesAt(player, holeIndex)
-                return (
-                  <td
-                    key={h.hole}
-                    className={`relative text-center py-1.5 ${
-                      isWinner ? 'bg-purple-50 font-bold text-purple-800' : 'text-gray-700'
-                    }`}
-                    title={!isMatchplay ? `${pointsFor(player, holeIndex)} pts` : undefined}
-                  >
-                    {grossCell(player, holeIndex)}
-                    {shots !== 0 && (
-                      <span className="absolute top-0.5 left-1/2 -translate-x-1/2 flex gap-[2px]">
-                        {Array.from({ length: Math.abs(shots) }).map((_, dotIndex) => (
-                          <span
-                            key={dotIndex}
-                            className={`w-1 h-1 rounded-full ${shots > 0 ? 'bg-blue-500' : 'bg-red-500'}`}
-                          />
-                        ))}
-                      </span>
-                    )}
-                  </td>
-                )
-              })}
-            </tr>
-          ))}
+          {(isFourball ? ([1, 2] as const) : ([null] as const)).map(team => {
+            const rowPlayers = team === null
+              ? round.players
+              : round.players.filter(p => p.team === team)
+            const teamStanding = team !== null ? teamStandings?.find(t => t.team === team) : null
+
+            return (
+              <Fragment key={team ?? 0}>
+                {rowPlayers.map(player => (
+                  <tr key={player.position} className="border-b border-gray-100">
+                    <td className="py-1.5 pr-2 font-medium text-gray-900 whitespace-nowrap max-w-[90px] truncate">
+                      {team !== null && (
+                        <span className={`inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle ${team === 1 ? 'bg-emerald-500' : 'bg-sky-500'}`} />
+                      )}
+                      {player.name.split(' ')[0]}
+                    </td>
+                    {tableHoles.map((h, i) => {
+                      const holeIndex = offset + i
+                      // Singles: winner highlight on the player; fourball: on the team row
+                      const winner = round.format === 'matchplay' && matchState
+                        ? matchState.holeResults[holeIndex].winner
+                        : null
+                      const isWinner = winner === (player.position === 1 ? 'p1' : 'p2')
+                      const counts = isFourball && ballCounts(player, holeIndex)
+                      const shots = strokesAt(player, holeIndex)
+                      return (
+                        <td
+                          key={h.hole}
+                          className={`relative text-center py-1.5 ${
+                            isWinner ? 'bg-purple-50 font-bold text-purple-800' : 'text-gray-700'
+                          }`}
+                          title={!isMatchplay ? `${pointsFor(player, holeIndex)} pts` : undefined}
+                        >
+                          <span className={counts
+                            ? `inline-block min-w-[18px] rounded ring-1 font-bold ${
+                                isMatchplay ? 'ring-purple-400 bg-purple-50 text-purple-800' : 'ring-green-400 bg-green-50 text-green-800'
+                              }`
+                            : undefined}>
+                            {grossCell(player, holeIndex)}
+                          </span>
+                          {shots !== 0 && (
+                            <span className="absolute top-0.5 left-1/2 -translate-x-1/2 flex gap-[2px]">
+                              {Array.from({ length: Math.abs(shots) }).map((_, dotIndex) => (
+                                <span
+                                  key={dotIndex}
+                                  className={`w-1 h-1 rounded-full ${shots > 0 ? 'bg-blue-500' : 'bg-red-500'}`}
+                                />
+                              ))}
+                            </span>
+                          )}
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+                {team !== null && (
+                  <tr className={`border-b-2 ${team === 1 ? 'border-emerald-200 bg-emerald-50/40' : 'border-sky-200 bg-sky-50/40'}`}>
+                    <td className="py-1.5 pr-2 text-[11px] font-bold uppercase whitespace-nowrap text-gray-500">
+                      Team {team} {fourballState ? 'net' : 'pts'}
+                    </td>
+                    {tableHoles.map((h, i) => {
+                      const holeIndex = offset + i
+                      if (fourballState) {
+                        const hr = fourballState.holeResults[holeIndex]
+                        const net = team === 1 ? hr.team1Net : hr.team2Net
+                        const won = hr.winner === `team${team}`
+                        return (
+                          <td key={h.hole} className={`text-center py-1.5 font-bold ${
+                            won ? 'bg-purple-100 text-purple-800' : 'text-gray-600'
+                          }`}>
+                            {hr.winner === null ? '·' : net ?? '–'}
+                          </td>
+                        )
+                      }
+                      const pts = teamStanding?.holePoints[holeIndex]
+                      return (
+                        <td key={h.hole} className="text-center py-1.5 font-bold text-gray-700">
+                          {pts ?? '·'}
+                        </td>
+                      )
+                    })}
+                  </tr>
+                )}
+              </Fragment>
+            )
+          })}
         </tbody>
       </table>
     </div>
@@ -147,7 +229,12 @@ export function CasualRoundResult({
             <div className="min-w-0">
               <h1 className="text-base sm:text-lg font-bold text-white truncate">{round.courseName}</h1>
               <p className="text-xs text-white/80 truncate">
-                {round.teeName} · {isMatchplay ? 'Matchplay' : `Stableford ${round.allowance}%`} ·{' '}
+                {round.teeName} · {
+                  round.format === 'matchplay' ? 'Matchplay'
+                  : round.format === 'fourball_matchplay' ? 'Fourball Match Play 90%'
+                  : round.format === 'fourball_stableford' ? 'Fourball Stableford 85%'
+                  : `Stableford ${round.allowance}%`
+                } ·{' '}
                 {new Date(round.playedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
               </p>
             </div>
@@ -169,8 +256,42 @@ export function CasualRoundResult({
           </CardContent>
         </Card>
 
+        {/* Fourball stableford: team standings + individual points for transparency */}
+        {teamStandings && (
+          <Card>
+            <CardContent className="p-4 space-y-2">
+              {teamStandings.map(t => (
+                <div key={t.team} className="flex items-center gap-3 py-1" data-testid={`team-standing-${t.team}`}>
+                  <span className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 ${
+                    t.rank === 1 ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600'
+                  }`}>
+                    {t.rank}
+                  </span>
+                  <span className={`w-2 h-2 rounded-full flex-shrink-0 ${t.team === 1 ? 'bg-emerald-500' : 'bg-sky-500'}`} />
+                  <span className="flex-1 font-medium text-gray-900 truncate">{t.name}</span>
+                  {holeCount === 18 && t.backPoints !== null && (
+                    <span className="text-xs text-gray-400 whitespace-nowrap">
+                      {t.frontPoints} / {t.backPoints}
+                    </span>
+                  )}
+                  <span className="font-bold text-green-700 whitespace-nowrap">{t.totalPoints} pts</span>
+                </div>
+              ))}
+              {standings && (
+                <div className="pt-2 mt-1 border-t border-gray-100 flex flex-wrap gap-x-4 gap-y-1">
+                  {standings.map(s => (
+                    <span key={s.position} className="text-xs text-gray-500 whitespace-nowrap">
+                      {s.name.split(' ')[0]}: <span className="font-semibold text-gray-700">{s.totalPoints}</span> own pts
+                    </span>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         {/* Stableford standings */}
-        {!isMatchplay && standings && (
+        {!isMatchplay && !isFourball && standings && (
           <Card>
             <CardContent className="p-4 space-y-2">
               {standings.map(s => (
@@ -202,10 +323,17 @@ export function CasualRoundResult({
               <span className="inline-flex items-center gap-[2px] mr-1 align-middle">
                 <span className="w-1 h-1 rounded-full bg-blue-500" />
               </span>
-              = shot received on that hole (two dots = 2 shots) · – = picked up{isMatchplay ? ' (hole conceded) · highlighted cells show holes won' : ''}
+              = shot received on that hole (two dots = 2 shots) · – = picked up{isMatchplay ? ' (hole conceded)' : ''}
+              {isFourball
+                ? ' · ringed score = the ball that counted for the team'
+                : ''}
+              {isMatchplay ? ' · highlighted cells show holes won' : ''}
             </p>
           </CardContent>
         </Card>
+
+        {/* Workings recap - completed rounds must still answer "why did Pat get 27 shots?" */}
+        <CasualHandicapWorkings round={round} />
 
         <div className="flex gap-2">
           <Button variant="outline" className="flex-1 h-11" onClick={onReopen} data-testid="reopen-round">

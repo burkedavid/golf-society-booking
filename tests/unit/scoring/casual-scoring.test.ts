@@ -6,7 +6,17 @@ import {
   formatMatchStatus,
   calculateStablefordStandings,
   buildResultSummary,
+  walkMatch,
+  calculateFourballStrokes,
+  calculateFourballMatchState,
+  calculateFourballStandings,
+  formatFourballStatus,
+  teamLabel,
+  buildHandicapWorkings,
+  isFourball,
+  isMatchFormat,
   type CasualPlayer,
+  type MatchSide,
 } from '@/lib/casual-scoring'
 import { calculatePlayingHandicap, type HoleSetup } from '@/lib/stableford'
 
@@ -28,9 +38,22 @@ function player(
   position: number,
   name: string,
   playingHandicap: number,
-  grossScores: (number | null)[]
+  grossScores: (number | null)[],
+  team?: 1 | 2
 ): CasualPlayer {
-  return { position, name, userId: null, handicapIndex: playingHandicap, playingHandicap, grossScores }
+  return { position, name, userId: null, handicapIndex: playingHandicap, playingHandicap, grossScores, team }
+}
+
+/** Four players: positions 1-2 = team 1, 3-4 = team 2. */
+function fourball(
+  holes: { hole: number; par: number; strokeIndex: number }[],
+  phs: [number, number, number, number],
+  scores: [(number | null)[], (number | null)[], (number | null)[], (number | null)[]]
+): CasualPlayer[] {
+  const names = ['Davy Burke', 'Joe Bloggs', 'Bob Hope', 'Pat Cash']
+  return phs.map((ph, i) =>
+    player(i + 1, names[i], ph, scores[i], i < 2 ? 1 : 2)
+  )
 }
 
 const allPar = (holes: HoleSetup[]) => holes.map(h => h.par)
@@ -409,5 +432,355 @@ describe('buildResultSummary', () => {
       ],
     })
     expect(summary).toBe('Tied · Davy & Rory on 36 pts')
+  })
+})
+
+// ============================================
+// FOURBALL (2v2 BETTER BALL)
+// ============================================
+
+describe('format helpers', () => {
+  it('classifies formats', () => {
+    expect(isFourball('fourball_matchplay')).toBe(true)
+    expect(isFourball('fourball_stableford')).toBe(true)
+    expect(isFourball('matchplay')).toBe(false)
+    expect(isMatchFormat('matchplay')).toBe(true)
+    expect(isMatchFormat('fourball_matchplay')).toBe(true)
+    expect(isMatchFormat('fourball_stableford')).toBe(false)
+    expect(isMatchFormat('stableford')).toBe(false)
+  })
+})
+
+describe('fourball 90%/85% allowance maths', () => {
+  it('applies 90% to the RAW course handicap before rounding', () => {
+    // Raw CH 17.3 (slope 113, CR = par): x0.9 = 15.57 -> 16.
+    // 90% of the ROUNDED CH (17) would give 15.3 -> 15 - the wrong path.
+    expect(calculateAllowedPlayingHandicap(17.3, 72, 113, 72, 18, 90)).toBe(16)
+  })
+
+  it('R&A worked example: course handicaps 10/28/21/40 at 90%', () => {
+    // slope 113 + CR = par makes raw CH = HI exactly
+    const phs = [10, 28, 21, 40].map(hi =>
+      calculateAllowedPlayingHandicap(hi, 72, 113, 72, 18, 90)
+    )
+    expect(phs).toEqual([9, 25, 19, 36])
+  })
+
+  it('85% for better-ball stableford', () => {
+    // Raw 22.12 (HI 20, slope 125): x0.85 = 18.80 -> 19
+    expect(calculateAllowedPlayingHandicap(20, 72, 125, 72, 18, 85)).toBe(19)
+  })
+
+  it('quick-setup (null ratings) uses the index directly through the allowance', () => {
+    expect(calculateAllowedPlayingHandicap(20, null, null, 72, 18, 90)).toBe(18)
+    expect(calculateAllowedPlayingHandicap(20, null, null, 72, 18, 85)).toBe(17)
+  })
+})
+
+describe('calculateFourballStrokes (reduce to lowest)', () => {
+  it('R&A worked example: PHs 9/25/19/36 -> strokes 0/16/10/27', () => {
+    const strokes = calculateFourballStrokes([
+      { position: 1, playingHandicap: 9 },
+      { position: 2, playingHandicap: 25 },
+      { position: 3, playingHandicap: 19 },
+      { position: 4, playingHandicap: 36 },
+    ])
+    expect(strokes.get(1)).toBe(0)
+    expect(strokes.get(2)).toBe(16)
+    expect(strokes.get(3)).toBe(10)
+    expect(strokes.get(4)).toBe(27)
+  })
+
+  it('plus-handicap lowest: PHs -2/5/8/12 -> strokes 0/7/10/14', () => {
+    const strokes = calculateFourballStrokes([
+      { position: 1, playingHandicap: -2 },
+      { position: 2, playingHandicap: 5 },
+      { position: 3, playingHandicap: 8 },
+      { position: 4, playingHandicap: 12 },
+    ])
+    expect(strokes.get(1)).toBe(0)
+    expect(strokes.get(2)).toBe(7)
+    expect(strokes.get(3)).toBe(10)
+    expect(strokes.get(4)).toBe(14)
+  })
+})
+
+describe('walkMatch (shared walker)', () => {
+  const w = (winners: (MatchSide | 'half' | null)[]) => walkMatch(winners)
+
+  it('close-out freezes counting', () => {
+    const winners: (MatchSide | 'half' | null)[] = Array(18).fill('a')
+    const walk = w(winners)
+    expect(walk.result).toBe('10&8')
+    expect(walk.closedOutAtHole).toBe(10)
+    expect(walk.countsTowardResult[9]).toBe(true)
+    expect(walk.countsTowardResult[10]).toBe(false)
+  })
+
+  it('gap stops thru', () => {
+    const winners: (MatchSide | 'half' | null)[] = ['a', 'half', null, 'b', ...Array(14).fill(null)]
+    const walk = w(winners)
+    expect(walk.thru).toBe(2)
+    expect(walk.countsTowardResult[3]).toBe(false)
+    expect(walk.result).toBeNull()
+  })
+
+  it('level after all holes is A/S', () => {
+    const walk = w(Array(18).fill('half'))
+    expect(walk.winner).toBe('halved')
+    expect(walk.result).toBe('A/S')
+  })
+})
+
+describe('calculateFourballMatchState', () => {
+  it('better net ball wins the hole; strokes fall at SI holes', () => {
+    const holes = eighteenHoles()
+    // PHs 18/0 (team 1) vs 0/0 (team 2): p1 gets 18 strokes -> 1 everywhere.
+    // All-par golf: team 1 better ball = net 3 on every hole -> wins every hole -> 10&8.
+    const players = fourball(holes, [18, 0, 0, 0], [
+      allPar(holes), allPar(holes), allPar(holes), allPar(holes),
+    ])
+    const state = calculateFourballMatchState(holes, players)
+    expect(state.strokes.find(s => s.position === 1)?.strokes).toBe(18)
+    expect(state.holeResults[0].balls[0].strokesReceived).toBe(1)
+    expect(state.holeResults[0].winner).toBe('team1')
+    expect(state.holeResults[0].balls[0].counts).toBe(true)
+    expect(state.holeResults[0].balls[1].counts).toBe(false)
+    expect(state.result).toBe('10&8')
+    expect(state.winner).toBe('team1')
+    expect(state.closedOutAtHole).toBe(10)
+  })
+
+  it('a partner pickup leaves the other ball carrying the team', () => {
+    const holes = eighteenHoles()
+    const p1 = [...allPar(holes)]
+    p1[0] = 0 // p1 picks up hole 1; p2 (partner) has par -> team 1 still halves
+    const players = fourball(holes, [0, 0, 0, 0], [p1, allPar(holes), allPar(holes), allPar(holes)])
+    const state = calculateFourballMatchState(holes, players)
+    expect(state.holeResults[0].winner).toBe('half')
+    expect(state.holeResults[0].balls[0].counts).toBe(false)
+    expect(state.holeResults[0].balls[1].counts).toBe(true)
+  })
+
+  it('a team with no ball loses; all four pickups halve the hole', () => {
+    const holes = eighteenHoles()
+    const t1a = [...allPar(holes)]; const t1b = [...allPar(holes)]
+    const t2a = [...allPar(holes)]; const t2b = [...allPar(holes)]
+    t1a[0] = 0; t1b[0] = 0 // team 1 no ball on hole 1 -> team 2 wins
+    t1a[1] = 0; t1b[1] = 0; t2a[1] = 0; t2b[1] = 0 // nobody has a ball on hole 2 -> half
+    const players = fourball(holes, [0, 0, 0, 0], [t1a, t1b, t2a, t2b])
+    const state = calculateFourballMatchState(holes, players)
+    expect(state.holeResults[0].winner).toBe('team2')
+    expect(state.holeResults[1].winner).toBe('half')
+  })
+
+  it('hole is undecided until all four grosses are entered', () => {
+    const holes = eighteenHoles()
+    const t2b = [...allPar(holes)]
+    t2b[0] = null
+    const players = fourball(holes, [0, 0, 0, 0], [allPar(holes), allPar(holes), allPar(holes), t2b])
+    const state = calculateFourballMatchState(holes, players)
+    expect(state.holeResults[0].winner).toBeNull()
+    expect(state.thru).toBe(0)
+  })
+
+  it('identical team nets flag both balls as counting', () => {
+    const holes = eighteenHoles()
+    const players = fourball(holes, [0, 0, 0, 0], [
+      allPar(holes), allPar(holes), allPar(holes), allPar(holes),
+    ])
+    const state = calculateFourballMatchState(holes, players)
+    expect(state.holeResults[0].balls.every(b => b.counts)).toBe(true)
+  })
+
+  it('9-hole fourball: mod-9 strokes and close-out', () => {
+    const holes = nineHoles()
+    // PHs 10/0 vs 0/0 -> p1 gets 10 strokes: 2 on SI 1 (hole 4), 1 elsewhere
+    const players = fourball(holes, [10, 0, 0, 0], [
+      allPar(holes), allPar(holes), allPar(holes), allPar(holes),
+    ])
+    const state = calculateFourballMatchState(holes, players)
+    expect(state.holeResults[3].balls[0].strokesReceived).toBe(2)
+    expect(state.holeResults[0].balls[0].strokesReceived).toBe(1)
+    expect(state.result).toBe('5&4')
+  })
+
+  it('formatFourballStatus uses team labels and plural verb', () => {
+    const holes = eighteenHoles()
+    const win = fourball(holes, [18, 0, 0, 0], [
+      allPar(holes), allPar(holes), allPar(holes), allPar(holes),
+    ])
+    const state = calculateFourballMatchState(holes, win)
+    expect(formatFourballStatus(state, teamLabel(win, 1), teamLabel(win, 2))).toBe(
+      'Davy & Joe win 10&8'
+    )
+
+    const live = fourball(holes, [18, 0, 0, 0], [
+      [...allPar(holes).slice(0, 7), ...empty(11)],
+      [...allPar(holes).slice(0, 7), ...empty(11)],
+      [...allPar(holes).slice(0, 7), ...empty(11)],
+      [...allPar(holes).slice(0, 7), ...empty(11)],
+    ])
+    const liveState = calculateFourballMatchState(holes, live)
+    expect(formatFourballStatus(liveState, teamLabel(live, 1), teamLabel(live, 2))).toBe(
+      'Davy & Joe 7 UP thru 7'
+    )
+  })
+})
+
+describe('calculateFourballStandings (better-ball stableford)', () => {
+  it('team hole points = better of the pair; totals rank teams', () => {
+    const holes = eighteenHoles()
+    // Team 1: PH 18 all-par (3 pts/hole) + PH 0 all-par (2 pts) -> team 3/hole = 54
+    // Team 2: two PH 0 all-par -> 2/hole = 36
+    const players = fourball(holes, [18, 0, 0, 0], [
+      allPar(holes), allPar(holes), allPar(holes), allPar(holes),
+    ])
+    const standings = calculateFourballStandings(holes, players)
+    expect(standings[0].name).toBe('Davy & Joe')
+    expect(standings[0].totalPoints).toBe(54)
+    expect(standings[0].rank).toBe(1)
+    expect(standings[1].totalPoints).toBe(36)
+    expect(standings[1].rank).toBe(2)
+    // p1's ball counts everywhere on team 1
+    expect(standings[0].countingPositions[0]).toEqual([1])
+    // team 2's identical points -> both positions count
+    expect(standings[1].countingPositions[0]).toEqual([3, 4])
+  })
+
+  it('partner pickup: the other ball counts', () => {
+    const holes = eighteenHoles()
+    const p2 = [...allPar(holes)]
+    p2[0] = 0
+    const players = fourball(holes, [0, 0, 0, 0], [allPar(holes), p2, allPar(holes), allPar(holes)])
+    const standings = calculateFourballStandings(holes, players)
+    const team1 = standings.find(s => s.team === 1)!
+    expect(team1.holePoints[0]).toBe(2)
+    expect(team1.countingPositions[0]).toEqual([1])
+  })
+
+  it('countback breaks a team tie on the back 9', () => {
+    const holes = eighteenHoles()
+    // Both teams 36 pts: team 1 all par; team 2 front bogeys, back birdies
+    const t2 = allPar(holes).map((p, i) => (i < 9 ? p + 1 : p - 1))
+    const players = fourball(holes, [0, 0, 0, 0], [allPar(holes), allPar(holes), t2, t2])
+    const standings = calculateFourballStandings(holes, players)
+    expect(standings[0].team).toBe(2) // back 9 = 27 beats 18
+    expect(standings[0].isTied).toBe(false)
+  })
+
+  it('9-hole team standings have null backPoints', () => {
+    const holes = nineHoles()
+    const players = fourball(holes, [0, 0, 0, 0], [
+      allPar(holes), allPar(holes), allPar(holes), allPar(holes),
+    ])
+    const standings = calculateFourballStandings(holes, players)
+    expect(standings[0].backPoints).toBeNull()
+    expect(standings[0].frontPoints).toBe(standings[0].totalPoints)
+  })
+
+  it('holesEntered counts holes where BOTH partners entered', () => {
+    const holes = eighteenHoles()
+    const partial = [...allPar(holes).slice(0, 5), ...empty(13)]
+    const players = fourball(holes, [0, 0, 0, 0], [
+      allPar(holes), partial, allPar(holes), allPar(holes),
+    ])
+    const standings = calculateFourballStandings(holes, players)
+    expect(standings.find(s => s.team === 1)!.holesEntered).toBe(5)
+    expect(standings.find(s => s.team === 1)!.complete).toBe(false)
+    expect(standings.find(s => s.team === 2)!.holesEntered).toBe(18)
+  })
+})
+
+describe('fourball result summaries', () => {
+  it('matchplay win', () => {
+    const holes = eighteenHoles()
+    const players = fourball(holes, [18, 0, 0, 0], [
+      allPar(holes), allPar(holes), allPar(holes), allPar(holes),
+    ])
+    expect(buildResultSummary({ format: 'fourball_matchplay', holes, players })).toBe(
+      'Davy & Joe win 10&8'
+    )
+  })
+
+  it('matchplay halved', () => {
+    const holes = eighteenHoles()
+    const players = fourball(holes, [0, 0, 0, 0], [
+      allPar(holes), allPar(holes), allPar(holes), allPar(holes),
+    ])
+    expect(buildResultSummary({ format: 'fourball_matchplay', holes, players })).toBe('Match halved')
+  })
+
+  it('stableford win and tie', () => {
+    const holes = eighteenHoles()
+    const win = fourball(holes, [18, 0, 0, 0], [
+      allPar(holes), allPar(holes), allPar(holes), allPar(holes),
+    ])
+    expect(buildResultSummary({ format: 'fourball_stableford', holes, players: win })).toBe(
+      'Davy & Joe win · 54 pts'
+    )
+    const tie = fourball(holes, [0, 0, 0, 0], [
+      allPar(holes), allPar(holes), allPar(holes), allPar(holes),
+    ])
+    expect(buildResultSummary({ format: 'fourball_stableford', holes, players: tie })).toBe(
+      'Tied · 36 pts each'
+    )
+  })
+})
+
+describe('buildHandicapWorkings', () => {
+  const roundBase = (format: string, allowance: number, players: CasualPlayer[]) => ({
+    format,
+    allowance,
+    courseRating: 72,
+    slopeRating: 113,
+    par: 72,
+    holes: eighteenHoles(),
+    players,
+  })
+
+  it('fourball matchplay: full chain with reduction to lowest', () => {
+    const holes = eighteenHoles()
+    // HIs 10/28/21/40 at slope 113, CR = par: raw CH = HI; 90% PHs = 9/25/19/36
+    const players = fourball(holes, [9, 25, 19, 36], [empty(18), empty(18), empty(18), empty(18)])
+    players.forEach((p, i) => { p.handicapIndex = [10, 28, 21, 40][i] })
+    const rows = buildHandicapWorkings(roundBase('fourball_matchplay', 90, players))
+    expect(rows.map(r => r.strokes)).toEqual([0, 16, 10, 27])
+    expect(rows[0].reduction).toBe(9)
+    expect(rows[1].allowancePercent).toBe(90)
+    expect(rows[1].rawCourseHandicap).toBeCloseTo(28)
+    expect(rows[1].allowedRaw).toBeCloseTo(25.2)
+    expect(rows[1].allowedHandicap).toBe(25)
+  })
+
+  it('fourball stableford: no reduction, strokes = own 85% PH', () => {
+    const holes = eighteenHoles()
+    const players = fourball(holes, [17, 0, 9, 5], [empty(18), empty(18), empty(18), empty(18)])
+    const rows = buildHandicapWorkings(roundBase('fourball_stableford', 85, players))
+    expect(rows[0].reduction).toBeNull()
+    expect(rows[0].strokes).toBe(17)
+    expect(rows[0].allowancePercent).toBe(85)
+  })
+
+  it('singles matchplay: reduction to the lower player', () => {
+    const holes = eighteenHoles()
+    const players = [
+      player(1, 'A', 12, empty(18)),
+      player(2, 'B', 18, empty(18)),
+    ]
+    const rows = buildHandicapWorkings(roundBase('matchplay', 100, players))
+    expect(rows.map(r => r.strokes)).toEqual([0, 6])
+    expect(rows[0].reduction).toBe(12)
+  })
+
+  it('quick-setup fallback matches creation maths (CR=par, slope=113)', () => {
+    const holes = eighteenHoles()
+    const players = [player(1, 'A', 20, empty(18)), player(2, 'B', 5, empty(18))]
+    const rows = buildHandicapWorkings({
+      format: 'stableford', allowance: 100,
+      courseRating: null, slopeRating: null, par: 72, holes, players,
+    })
+    expect(rows[0].rawCourseHandicap).toBeCloseTo(20)
+    expect(rows[0].strokes).toBe(20)
   })
 })
