@@ -86,15 +86,34 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
       .finally(() => setLoading(false))
   }, [])
 
-  // Prefill player 1 from the session once available
+  // Prefill player 1 with a FRESH handicap from the DB. session.user.handicap
+  // comes from the JWT which only refreshes every 5 minutes - if the user just
+  // changed their handicap on the profile page, the session copy is stale.
   useEffect(() => {
-    if (session?.user && players[0].name === '') {
-      setPlayers(prev => [
-        { name: session.user.name, handicapIndex: String(session.user.handicap ?? ''), team: 1 },
-        ...prev.slice(1),
-      ])
+    if (!session?.user) return
+    let cancelled = false
+    const prefill = (handicap: number | null | undefined) => {
+      setPlayers(prev =>
+        prev[0].name === ''
+          ? [
+              { ...prev[0], name: session.user.name, handicapIndex: String(handicap ?? '') },
+              ...prev.slice(1),
+            ]
+          : prev
+      )
     }
-  }, [session, players])
+    fetch('/api/profile')
+      .then(res => (res.ok ? res.json() : Promise.reject()))
+      .then(data => {
+        if (!cancelled) prefill(data.user?.handicap)
+      })
+      .catch(() => {
+        if (!cancelled) prefill(session.user.handicap)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [session])
 
   // Fourball plays exactly 4: pad the rows (default teams: you+P2 vs P3+P4)
   useEffect(() => {

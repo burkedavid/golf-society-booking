@@ -139,10 +139,12 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
         }
         setSaveState('saving')
         try {
+          // keepalive lets an in-flight save survive navigation/tab close
           const res = await fetch(`/api/casual-rounds/${roundId}/scores`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
+            keepalive: true,
           })
           if (!res.ok) throw new Error()
           setSaveState('saved')
@@ -168,6 +170,22 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
   const scheduleSave = useCallback(() => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
     saveTimerRef.current = setTimeout(flushSave, 800)
+  }, [flushSave])
+
+  // Flush immediately when the page is being hidden (navigation, tab close,
+  // phone screen lock on the course) so the debounce window can't lose the
+  // last tap - the keepalive fetch survives the page teardown
+  useEffect(() => {
+    const onPageHide = () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+      flushSave()
+    }
+    window.addEventListener('pagehide', onPageHide)
+    document.addEventListener('visibilitychange', onPageHide)
+    return () => {
+      window.removeEventListener('pagehide', onPageHide)
+      document.removeEventListener('visibilitychange', onPageHide)
+    }
   }, [flushSave])
 
   const setGross = useCallback((position: number, holeIndex: number, gross: number | null) => {
@@ -197,7 +215,10 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
   )
   const standings = useMemo(
     () =>
-      round?.format === 'stableford' && players.length > 0
+      // Individual standings also back the fourball-stableford transparency
+      // (each player's own points shown beside the team totals)
+      (round?.format === 'stableford' || round?.format === 'fourball_stableford') &&
+      players.length > 0
         ? calculateStablefordStandings(holes, players)
         : null,
     [round?.format, holes, players]

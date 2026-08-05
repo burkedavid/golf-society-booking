@@ -12,6 +12,43 @@ const updateProfileSchema = z.object({
   homeGolfClub: z.string().optional()
 })
 
+// GET - Current user's profile, fresh from the DB.
+// The JWT session only refreshes every 5 minutes (Neon protection), so
+// anything needing an up-to-the-second handicap (e.g. the casual round
+// wizard prefill) must read from here, not from session.user.
+export async function GET() {
+  try {
+    const session = await getServerSession(authOptions)
+
+    if (!session?.user) {
+      return NextResponse.json({ message: 'Unauthorized' }, { status: 401 })
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        handicap: true,
+        homeGolfClub: true,
+        memberNumber: true,
+        profileImageUrl: true,
+      },
+    })
+
+    if (!user) {
+      return NextResponse.json({ message: 'User not found' }, { status: 404 })
+    }
+
+    return NextResponse.json({ user })
+  } catch (error) {
+    console.error('Error fetching profile:', error)
+    return NextResponse.json({ message: 'Internal server error' }, { status: 500 })
+  }
+}
+
 export async function PUT(request: NextRequest) {
   try {
     const session = await getServerSession(authOptions)

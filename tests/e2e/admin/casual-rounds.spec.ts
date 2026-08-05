@@ -432,8 +432,10 @@ test.describe.serial('Casual Rounds', () => {
     await expect(totals).toContainText('Bob & Pat')
     await expect(totals).toContainText('2 pts')
 
-    // Finish blocked until every hole is in; fill 2-18 via the autosave API
+    // Finish blocked until every hole is in; wait for hole 1's autosave to
+    // flush before filling 2-18 via the API (reload would discard a pending save)
     await expect(page.getByTestId('finish-round')).toBeDisabled()
+    await expect(page.getByTestId('save-state')).toContainText('Saved', { timeout: 10000 })
     const rest = Array.from({ length: 17 }, (_, i) => ({ hole: i + 2, gross: 4 }))
     const fill = await apiJson(adminContext, 'put', `/api/casual-rounds/${roundId}/scores`, {
       scores: [1, 2, 3, 4].map(position => ({ position, holes: rest })),
@@ -491,6 +493,35 @@ test.describe.serial('Casual Rounds', () => {
     const done = await apiJson(adminContext, 'patch', `/api/casual-rounds/${round.id}`, { action: 'complete' })
     expect(done.status).toBe(200)
     expect(done.body.round.resultSummary).toContain('win · 54 pts')
+  })
+
+  test('changing your handicap on the profile immediately updates the wizard prefill', async () => {
+    // The JWT session only refreshes every 5 minutes, so the wizard must read
+    // the handicap fresh from the server, not from the session
+    const before = await apiJson(adminContext, 'get', '/api/profile')
+    expect(before.status).toBe(200)
+    const original = before.body.user.handicap
+
+    const changed = await apiJson(adminContext, 'put', '/api/profile', {
+      email: before.body.user.email,
+      phone: before.body.user.phone || undefined,
+      homeGolfClub: before.body.user.homeGolfClub || undefined,
+      handicap: 7.4,
+    })
+    expect(changed.status).toBe(200)
+
+    try {
+      await startWizard('stableford')
+      await expect(page.locator('#player-hi-0')).toHaveValue('7.4', { timeout: 15000 })
+    } finally {
+      // Restore the original handicap regardless of the assertion outcome
+      await apiJson(adminContext, 'put', '/api/profile', {
+        email: before.body.user.email,
+        phone: before.body.user.phone || undefined,
+        homeGolfClub: before.body.user.homeGolfClub || undefined,
+        handicap: original,
+      })
+    }
   })
 
   test('fourball validation: wrong player count and unbalanced teams are rejected', async () => {
