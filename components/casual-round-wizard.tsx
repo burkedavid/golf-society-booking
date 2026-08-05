@@ -406,17 +406,18 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
               </div>
               {isFourball && (
                 <div className="mt-3 space-y-2" onClick={e => e.stopPropagation()}>
-                  <div className="flex items-center gap-2 flex-wrap">
+                  {/* Both mode buttons share one row on phones (flex-1, no wrap) */}
+                  <div className="flex gap-2">
                     {([
                       { mode: 'matchplay' as const, label: 'Match Play · 90%' },
-                      { mode: 'stableford' as const, label: 'Better-Ball Stableford · 85%' },
+                      { mode: 'stableford' as const, label: 'Better Ball · 85%' },
                     ]).map(({ mode, label }) => (
                       <button
                         key={mode}
                         type="button"
                         onClick={() => setFourballMode(mode)}
                         data-testid={`fourball-mode-${mode}`}
-                        className={`px-3 h-11 rounded-lg text-sm font-medium border transition-colors ${
+                        className={`flex-1 h-11 rounded-lg text-sm font-medium border transition-colors whitespace-nowrap ${
                           fourballMode === mode
                             ? 'bg-purple-600 text-white border-purple-600'
                             : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'

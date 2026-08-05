@@ -558,4 +558,192 @@ test.describe.serial('Casual Rounds', () => {
     await expect(page.getByTestId('match-status')).toContainText('wins 10&8', { timeout: 15000 })
     await expect(page.getByTestId('finish-round')).toBeEnabled()
   })
+
+// ============================================
+// UI MATHS MATRIX - every format's handicap chain and points asserted
+// on-screen. Expected values hand-computed from WHS formulas for the
+// spec tee (CR 72.0, slope 125 -> x1.10619, par 72) and the 9-hole tee
+// (CR 35.0, slope 125, par 35, hole 1 = par 4 SI 3).
+// Workings row text = name + (team) + HI + rawCH + xAllowance + PH + shots.
+// Nested inside the main describe so it shares its course/context setup.
+// ============================================
+
+test.describe.serial('UI maths matrix', () => {
+  test.setTimeout(180000)
+  let nineTee: TestTee
+
+  test.beforeAll(async () => {
+    nineTee = await createTestTee(adminContext, course.id, { name: 'Nine', holeCount: 9 })
+  })
+
+  interface Scenario {
+    label: string
+    format: string
+    allowance?: number
+    teeId?: () => string
+    holeCount?: number
+    players: { name: string; handicapIndex: number; team?: 1 | 2 }[]
+    workings: string[][] // per player: substrings that must appear in their workings row
+    chips: Record<number, string | null> // shots chip text on hole 1 (null = no chip)
+    rowChecks?: Record<number, string> // text expected within the player row (points)
+    teamBadges?: Record<number, string>
+    counting?: number[]
+    wonRow?: number
+  }
+
+  const scenarios: Scenario[] = [
+    {
+      label: 'stableford 100%',
+      format: 'stableford',
+      allowance: 100,
+      players: [
+        { name: 'x', handicapIndex: 20 },
+        { name: 'Bravo B', handicapIndex: 5 },
+      ],
+      workings: [['22.1', '22.1', '22'], ['5.5', '5.5', '6']],
+      chips: { 1: '+2 shots', 2: '+1 shot' },
+      rowChecks: { 1: '4 pts', 2: '3 pts' },
+    },
+    {
+      label: 'stableford 95%',
+      format: 'stableford',
+      allowance: 95,
+      players: [
+        { name: 'x', handicapIndex: 20 },
+        { name: 'Bravo B', handicapIndex: 5 },
+      ],
+      workings: [['22.1', '21.0', '21'], ['5.5', '5.3', '5']],
+      chips: { 1: '+2 shots', 2: '+1 shot' },
+      rowChecks: { 1: '4 pts', 2: '3 pts' },
+    },
+    {
+      label: 'singles matchplay',
+      format: 'matchplay',
+      players: [
+        { name: 'x', handicapIndex: 10 },
+        { name: 'Bravo B', handicapIndex: 20 },
+      ],
+      workings: [['11.1', '11.1', '11', 'scratch'], ['22.1', '22.1', '22', '11']],
+      chips: { 1: null, 2: '+1 shot' },
+      wonRow: 2, // p2's stroke wins hole 1
+    },
+    {
+      label: 'fourball matchplay 90% (R&A handicaps)',
+      format: 'fourball_matchplay',
+      players: [
+        { name: 'x', handicapIndex: 10, team: 1 },
+        { name: 'Bravo B', handicapIndex: 28, team: 1 },
+        { name: 'Charlie C', handicapIndex: 21, team: 2 },
+        { name: 'Delta D', handicapIndex: 40, team: 2 },
+      ],
+      workings: [
+        ['11.1', '10.0', '10', 'scratch'],
+        ['31.0', '27.9', '28', '18'],
+        ['23.2', '20.9', '21', '11'],
+        ['44.2', '39.8', '40', '30'],
+      ],
+      chips: { 1: null, 2: '+1 shot', 3: '+1 shot', 4: '+2 shots' },
+      teamBadges: { 2: 'WON' }, // Delta's 2 strokes: team2 net 2 beats team1 net 3
+      counting: [4],
+    },
+    {
+      label: 'fourball stableford 85%',
+      format: 'fourball_stableford',
+      players: [
+        { name: 'x', handicapIndex: 20, team: 1 },
+        { name: 'Bravo B', handicapIndex: 0, team: 1 },
+        { name: 'Charlie C', handicapIndex: 5, team: 2 },
+        { name: 'Delta D', handicapIndex: 30, team: 2 },
+      ],
+      workings: [
+        ['22.1', '18.8', '19'],
+        ['0.0', '0.0', '0'],
+        ['5.5', '4.7', '5'],
+        ['33.2', '28.2', '28'],
+      ],
+      chips: { 1: '+2 shots', 2: null, 3: '+1 shot', 4: '+2 shots' },
+      teamBadges: { 1: '4 pts this hole', 2: '4 pts this hole' },
+      counting: [1, 4],
+    },
+    {
+      label: '9-hole stableford (half the index)',
+      format: 'stableford',
+      allowance: 100,
+      teeId: () => nineTee.id,
+      holeCount: 9,
+      players: [
+        { name: 'x', handicapIndex: 20 },
+        { name: 'Bravo B', handicapIndex: 8 },
+      ],
+      workings: [['11.1', '11.1', '11'], ['4.4', '4.4', '4']],
+      chips: { 1: '+1 shot', 2: '+1 shot' }, // hole 1 = SI 3: PH 11 -> 1 there; PH 4 -> 1
+      rowChecks: { 1: '3 pts', 2: '3 pts' },
+    },
+  ]
+
+  for (const s of scenarios) {
+    test(`UI shows the exact workings, shots and points: ${s.label}`, async () => {
+      const create = await apiJson(adminContext, 'post', '/api/casual-rounds', {
+        teeId: s.teeId ? s.teeId() : tee.id,
+        format: s.format,
+        ...(s.allowance ? { allowance: s.allowance } : {}),
+        players: s.players,
+      })
+      expect(create.status, JSON.stringify(create.body)).toBe(201)
+      const roundId = create.body.round.id
+      createdRoundIds.push(roundId)
+
+      // Score hole 1 (gross 4 for everyone) so points/badges render
+      const save = await apiJson(adminContext, 'put', `/api/casual-rounds/${roundId}/scores`, {
+        scores: s.players.map((_, i) => ({ position: i + 1, holes: [{ hole: 1, gross: 4 }] })),
+      })
+      expect(save.status).toBe(200)
+
+      await page.goto(`/admin/casual-rounds/${roundId}`)
+      await expect(page.getByTestId('hole-title')).toHaveText('Hole 1', { timeout: 20000 })
+
+      // Workings panel: every player's chain
+      await page.getByTestId('toggle-handicap-workings').click()
+      for (let i = 0; i < s.players.length; i++) {
+        const row = page.getByTestId(`workings-row-${i + 1}`)
+        for (const value of s.workings[i]) {
+          await expect(row, `${s.label} player ${i + 1} workings`).toContainText(value)
+        }
+      }
+      if (s.holeCount === 9) {
+        await expect(page.getByTestId('handicap-workings')).toContainText('half the index')
+      }
+      await page.getByTestId('toggle-handicap-workings').click()
+
+      // Shots chips on hole 1
+      for (const [pos, expected] of Object.entries(s.chips)) {
+        const chip = page.getByTestId(`shots-chip-${pos}`)
+        if (expected === null) {
+          await expect(chip, `${s.label} chip ${pos}`).toHaveCount(0)
+        } else {
+          await expect(chip, `${s.label} chip ${pos}`).toHaveText(expected)
+        }
+      }
+
+      // Points / match outcomes rendered from the entered hole
+      for (const [pos, text] of Object.entries(s.rowChecks ?? {})) {
+        await expect(page.getByTestId(`player-row-${pos}`), `${s.label} points ${pos}`).toContainText(text)
+      }
+      for (const [team, text] of Object.entries(s.teamBadges ?? {})) {
+        await expect(page.getByTestId(`team-hole-badge-${team}`), `${s.label} team ${team}`).toContainText(text)
+      }
+      for (const pos of s.counting ?? []) {
+        await expect(page.getByTestId(`counting-${pos}`), `${s.label} counting ${pos}`).toBeVisible()
+      }
+      if (s.wonRow) {
+        await expect(page.getByTestId(`player-row-${s.wonRow}`).getByText('WON')).toBeVisible()
+      }
+      if (s.holeCount === 9) {
+        // 9-hole round renders a 9-dot hole strip and no hole 10
+        await expect(page.getByRole('button', { name: '9', exact: true })).toBeVisible()
+        await expect(page.getByRole('button', { name: '10', exact: true })).toHaveCount(0)
+      }
+    })
+  }
+})
 })

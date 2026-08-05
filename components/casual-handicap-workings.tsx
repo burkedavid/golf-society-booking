@@ -64,7 +64,7 @@ export function CasualHandicapWorkings({
               </thead>
               <tbody>
                 {rows.map(row => (
-                  <tr key={row.position} className="border-b border-gray-100">
+                  <tr key={row.position} className="border-b border-gray-100" data-testid={`workings-row-${row.position}`}>
                     <td className="py-1.5 pr-2 font-medium text-gray-900 whitespace-nowrap max-w-[90px] truncate">
                       {row.name.split(' ')[0]}
                     </td>
