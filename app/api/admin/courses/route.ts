@@ -3,13 +3,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { parseJsonBody, isErrorResponse } from '@/lib/api-utils'
-import { z } from 'zod'
-
-// Schema for course validation
-const courseSchema = z.object({
-  name: z.string().min(1, 'Course name is required'),
-  location: z.string().optional().nullable(),
-})
+import { courseSchema } from '@/lib/course-schemas'
+import { logCourseActivity } from '@/lib/course-audit'
 
 // GET - List all courses
 export async function GET() {
@@ -105,10 +100,20 @@ export async function POST(request: NextRequest) {
       data: {
         name,
         location: location || null,
+        createdById: session.user.id,
       },
       include: {
         tees: true
       }
+    })
+
+    await logCourseActivity({
+      userId: session.user.id,
+      userName: session.user.name,
+      userRole: session.user.role,
+      action: 'course_added',
+      courseId: course.id,
+      courseName: course.name,
     })
 
     return NextResponse.json({ course }, { status: 201 })

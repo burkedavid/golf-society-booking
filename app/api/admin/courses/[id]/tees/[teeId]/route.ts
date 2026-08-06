@@ -2,43 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
-import { z } from 'zod'
 import { validateHoleSetup, HoleSetup } from '@/lib/stableford'
 import { recalculateScoresForTee } from '@/lib/score-recalc'
-
-// Schema for hole setup
-const holeSetupSchema = z.object({
-  hole: z.number().min(1).max(18),
-  par: z.number().min(3).max(5),
-  strokeIndex: z.number().min(1).max(18),
-  yards: z.number().optional(),
-  name: z.string().optional(),
-})
-
-// Schema for tee update (9- or 18-hole; par range checked against hole count when both present)
-const updateTeeSchema = z.object({
-  name: z.string().min(1).optional(),
-  colour: z.string().optional().nullable(),
-  gender: z.enum(['mens', 'ladies']).optional(),
-  courseRating: z.number().optional().nullable(),
-  slopeRating: z.number().min(55).max(155).optional().nullable(),
-  par: z.number().min(25).max(80).optional(),
-  holes: z.array(holeSetupSchema).refine(
-    holes => holes.length === 9 || holes.length === 18,
-    { message: 'A tee must have exactly 9 or 18 holes' }
-  ).optional(),
-}).superRefine((tee, ctx) => {
-  if (tee.par === undefined || tee.holes === undefined) return
-  const isNine = tee.holes.length === 9
-  const [min, max] = isNine ? [25, 45] : [60, 80]
-  if (tee.par < min || tee.par > max) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ['par'],
-      message: `Par must be between ${min} and ${max} for a ${tee.holes.length}-hole course`
-    })
-  }
-})
+import { updateTeeSchema } from '@/lib/course-schemas'
+import { logCourseActivity, diffTee } from '@/lib/course-audit'
 
 // GET - Get a single tee
 export async function GET(
@@ -86,7 +53,8 @@ export async function PUT(
 
     // Check tee exists
     const existing = await prisma.tee.findFirst({
-      where: { id: teeId, courseId }
+      where: { id: teeId, courseId },
+      include: { course: { select: { id: true, name: true } } }
     })
 
     if (!existing) {
@@ -140,6 +108,24 @@ export async function PUT(
       where: { id: teeId },
       data
     })
+
+    const changes = diffTee(
+      { ...existing, holes: existing.holes as unknown as HoleSetup[] },
+      { ...data, holes: data.holes as HoleSetup[] | undefined }
+    )
+    if (Object.keys(changes).length > 0) {
+      await logCourseActivity({
+        userId: session.user.id,
+        userName: session.user.name,
+        userRole: session.user.role,
+        action: 'tee_updated',
+        courseId: existing.course.id,
+        courseName: existing.course.name,
+        teeId: tee.id,
+        teeName: tee.name,
+        changes,
+      })
+    }
 
     // Check if anything that affects PH/scoring changed
     const phAffectingChange =

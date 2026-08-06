@@ -28,22 +28,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
-import { Plus, Edit, Trash2, MapPin, Flag, Loader2, AlertCircle, Info } from 'lucide-react'
-
-// Empty template for new tees - user must fill in actual course data
-const emptyHoles = (holeCount: 9 | 18): HoleSetup[] => Array.from({ length: holeCount }, (_, i) => ({
-  hole: i + 1,
-  par: 4,  // Default to par 4, user will change
-  strokeIndex: 0,  // Must be filled in
-}))
-
-interface HoleSetup {
-  hole: number
-  par: number
-  strokeIndex: number
-  yards?: number
-  name?: string
-}
+import { Plus, Edit, Trash2, MapPin, Flag, Loader2, AlertCircle, Info, Lock, Unlock, Activity } from 'lucide-react'
+import Link from 'next/link'
+import { TeeForm, TEE_COLOURS, type TeePayload } from '@/components/tee-form'
+import { HoleSetup } from '@/lib/stableford'
 
 interface Tee {
   id: string
@@ -60,19 +48,10 @@ interface Course {
   id: string
   name: string
   location: string | null
+  locked: boolean
   tees: Tee[]
   usageCount: number
 }
-
-const TEE_COLOURS = [
-  { value: 'white', label: 'White', color: 'bg-white border-gray-300' },
-  { value: 'yellow', label: 'Yellow', color: 'bg-yellow-400' },
-  { value: 'blue', label: 'Blue', color: 'bg-blue-500' },
-  { value: 'red', label: 'Red', color: 'bg-red-500' },
-  { value: 'green', label: 'Green', color: 'bg-green-500' },
-  { value: 'black', label: 'Black', color: 'bg-black' },
-  { value: 'gold', label: 'Gold', color: 'bg-yellow-600' },
-]
 
 export function CourseLibraryClient() {
   const [courses, setCourses] = useState<Course[]>([])
@@ -86,19 +65,13 @@ export function CourseLibraryClient() {
   const [courseLocation, setCourseLocation] = useState('')
   const [savingCourse, setSavingCourse] = useState(false)
 
-  // Tee modal state
+  // Tee modal state (the form itself lives in the shared <TeeForm>)
   const [teeModalOpen, setTeeModalOpen] = useMobileDialog()
   const [editingTee, setEditingTee] = useState<Tee | null>(null)
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null)
-  const [teeName, setTeeName] = useState('')
-  const [teeColour, setTeeColour] = useState('')
-  const [teeGender, setTeeGender] = useState('mens')
-  const [teeCourseRating, setTeeCourseRating] = useState('')
-  const [teeSlopeRating, setTeeSlopeRating] = useState('')
-  const [teePar, setTeePar] = useState('72')
-  const [teeHoleCount, setTeeHoleCount] = useState<9 | 18>(18)
-  const [teeHoles, setTeeHoles] = useState<HoleSetup[]>(emptyHoles(18))
   const [savingTee, setSavingTee] = useState(false)
+  const [teeError, setTeeError] = useState<string | null>(null)
+  const [togglingLockId, setTogglingLockId] = useState<string | null>(null)
 
   // Delete confirmation state
   const [deleteModalOpen, setDeleteModalOpen] = useState(false)
@@ -172,85 +145,21 @@ export function CourseLibraryClient() {
   const openAddTee = (courseId: string) => {
     setEditingTee(null)
     setSelectedCourseId(courseId)
-    setTeeName('')
-    setTeeColour('')
-    setTeeGender('mens')
-    setTeeCourseRating('')
-    setTeeSlopeRating('')
-    setTeePar('72')
-    setTeeHoleCount(18)
-    setTeeHoles(emptyHoles(18))
-    setError(null)
+    setTeeError(null)
     setTeeModalOpen(true)
   }
 
   const openEditTee = (courseId: string, tee: Tee) => {
     setEditingTee(tee)
     setSelectedCourseId(courseId)
-    setTeeName(tee.name)
-    setTeeColour(tee.colour || '')
-    setTeeGender(tee.gender)
-    setTeeCourseRating(tee.courseRating?.toString() || '')
-    setTeeSlopeRating(tee.slopeRating?.toString() || '')
-    setTeePar(tee.par.toString())
-    const holes = tee.holes || emptyHoles(18)
-    setTeeHoleCount(holes.length === 9 ? 9 : 18)
-    setTeeHoles(holes)
-    setError(null)
+    setTeeError(null)
     setTeeModalOpen(true)
   }
 
-  // Switch a new tee between 9 and 18 holes (resizes the grid, keeps entered data)
-  const changeHoleCount = (count: 9 | 18) => {
-    if (count === teeHoleCount) return
-    setTeeHoleCount(count)
-    setTeeHoles(prev => {
-      if (count === 9) return prev.slice(0, 9)
-      return [...prev, ...emptyHoles(18).slice(prev.length)]
-    })
-    // Nudge the par default when the field still holds the other format's default
-    setTeePar(prev => {
-      if (count === 9 && prev === '72') return '35'
-      if (count === 18 && prev === '35') return '72'
-      return prev
-    })
-  }
-
-  // Validate stroke indexes are complete and unique
-  const validateHoles = (): string | null => {
-    const holeCount = teeHoles.length
-    const strokeIndexes = teeHoles.map(h => h.strokeIndex)
-    const hasEmpty = strokeIndexes.some(si => si === 0)
-    if (hasEmpty) {
-      return 'Please fill in all Stroke Index (SI) values'
-    }
-
-    const uniqueSI = new Set(strokeIndexes)
-    if (uniqueSI.size !== holeCount) {
-      return `Each Stroke Index must be unique (1-${holeCount})`
-    }
-
-    const missing: number[] = []
-    for (let i = 1; i <= holeCount; i++) {
-      if (!strokeIndexes.includes(i)) missing.push(i)
-    }
-    if (missing.length > 0) {
-      return `Missing Stroke Indexes: ${missing.join(', ')}`
-    }
-
-    return null
-  }
-
-  const saveTee = async () => {
-    if (!teeName.trim() || !selectedCourseId) return
-
-    const validationError = validateHoles()
-    if (validationError) {
-      setError(validationError)
-      return
-    }
-
+  const handleTeeSubmit = async (payload: TeePayload) => {
+    if (!selectedCourseId) return
     setSavingTee(true)
+    setTeeError(null)
 
     try {
       const url = editingTee
@@ -260,15 +169,7 @@ export function CourseLibraryClient() {
       const response = await fetch(url, {
         method: editingTee ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: teeName.trim(),
-          colour: teeColour || null,
-          gender: teeGender,
-          courseRating: teeCourseRating ? parseFloat(teeCourseRating) : null,
-          slopeRating: teeSlopeRating ? parseInt(teeSlopeRating) : null,
-          par: calculateParFromHoles(),
-          holes: teeHoles,
-        }),
+        body: JSON.stringify(payload),
       })
 
       if (!response.ok) {
@@ -279,9 +180,29 @@ export function CourseLibraryClient() {
       setTeeModalOpen(false)
       fetchCourses()
     } catch (err: any) {
-      setError(err.message)
+      setTeeError(err.message)
     } finally {
       setSavingTee(false)
+    }
+  }
+
+  const toggleLock = async (course: Course) => {
+    setTogglingLockId(course.id)
+    try {
+      const response = await fetch(`/api/admin/courses/${course.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ locked: !course.locked }),
+      })
+      if (!response.ok) {
+        const data = await response.json()
+        throw new Error(data.error || 'Failed to update lock')
+      }
+      fetchCourses()
+    } catch (err: any) {
+      setError(err.message)
+    } finally {
+      setTogglingLockId(null)
     }
   }
 
@@ -316,16 +237,6 @@ export function CourseLibraryClient() {
     }
   }
 
-  const updateHole = (index: number, field: keyof HoleSetup, value: number | string) => {
-    setTeeHoles(prev => prev.map((hole, i) =>
-      i === index ? { ...hole, [field]: value } : hole
-    ))
-  }
-
-  const calculateParFromHoles = () => {
-    return teeHoles.reduce((sum, hole) => sum + hole.par, 0)
-  }
-
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -347,16 +258,24 @@ export function CourseLibraryClient() {
       )}
 
       {/* Add Course Button */}
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center gap-2">
         <div>
           <p className="text-gray-600">
             {courses.length} course{courses.length !== 1 ? 's' : ''} in library
           </p>
         </div>
-        <Button onClick={openAddCourse} className="bg-green-600 hover:bg-green-700">
-          <Plus className="w-4 h-4 mr-2" />
-          Add Course
-        </Button>
+        <div className="flex gap-2">
+          <Link href="/admin/courses/activity">
+            <Button variant="outline" data-testid="course-activity-link">
+              <Activity className="w-4 h-4 mr-2" />
+              Activity
+            </Button>
+          </Link>
+          <Button onClick={openAddCourse} className="bg-green-600 hover:bg-green-700">
+            <Plus className="w-4 h-4 mr-2" />
+            Add Course
+          </Button>
+        </div>
       </div>
 
       {/* Data freshness notice */}
@@ -364,6 +283,8 @@ export function CourseLibraryClient() {
         <Info className="w-4 h-4 mt-0.5 flex-shrink-0" />
         <p>
           Course ratings and stroke indexes may change. Always verify against the scorecard on the day.
+          Members can add and correct courses too (every change is logged under Activity) — lock a
+          course to make it admin-only.
         </p>
       </div>
 
@@ -385,7 +306,10 @@ export function CourseLibraryClient() {
                   <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     <MapPin className="w-5 h-5 text-green-600 flex-shrink-0" />
                     <div className="text-left min-w-0">
-                      <h3 className="font-semibold text-gray-900 text-sm sm:text-base">{course.name}</h3>
+                      <h3 className="font-semibold text-gray-900 text-sm sm:text-base flex items-center gap-1.5">
+                        {course.name}
+                        {course.locked && <Lock className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" data-testid={`locked-icon-${course.id}`} />}
+                      </h3>
                       {course.location && (
                         <p className="text-xs sm:text-sm text-gray-500 truncate">{course.location}</p>
                       )}
@@ -405,10 +329,30 @@ export function CourseLibraryClient() {
               <AccordionContent className="px-6 pb-4">
                 <div className="border-t pt-4 space-y-4">
                   {/* Course Actions */}
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 flex-wrap">
                     <Button variant="outline" size="sm" onClick={() => openEditCourse(course)}>
                       <Edit className="w-4 h-4 mr-1" />
                       Edit Course
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => toggleLock(course)}
+                      disabled={togglingLockId === course.id}
+                      className={course.locked ? 'text-amber-700 border-amber-300 hover:bg-amber-50' : ''}
+                      title={course.locked
+                        ? 'Locked - members cannot edit this course. Click to unlock.'
+                        : 'Unlocked - members can add tees and fix mistakes. Click to lock.'}
+                      data-testid={`lock-toggle-${course.id}`}
+                    >
+                      {togglingLockId === course.id ? (
+                        <Loader2 className="w-4 h-4 mr-1 animate-spin" />
+                      ) : course.locked ? (
+                        <Lock className="w-4 h-4 mr-1" />
+                      ) : (
+                        <Unlock className="w-4 h-4 mr-1" />
+                      )}
+                      {course.locked ? 'Locked' : 'Unlocked'}
                     </Button>
                     <Button
                       variant="outline"
@@ -564,356 +508,14 @@ export function CourseLibraryClient() {
               Configure tee details and hole-by-hole setup
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-6 py-4">
-            {/* Basic Tee Info */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="teeName">Tee Name *</Label>
-                <Input
-                  id="teeName"
-                  value={teeName}
-                  onChange={(e) => setTeeName(e.target.value)}
-                  placeholder="e.g. White"
-                  className="h-11"
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="teeColour">Colour</Label>
-                <Select value={teeColour} onValueChange={setTeeColour}>
-                  <SelectTrigger className="h-11">
-                    <SelectValue placeholder="Select colour" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {TEE_COLOURS.map(colour => (
-                      <SelectItem key={colour.value} value={colour.value}>
-                        <div className="flex items-center gap-2">
-                          <div className={`w-3 h-3 rounded-full border ${colour.color}`} />
-                          {colour.label}
-                        </div>
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="teeGender">Gender</Label>
-                <Select value={teeGender} onValueChange={setTeeGender}>
-                  <SelectTrigger className="h-11">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="mens">Mens</SelectItem>
-                    <SelectItem value="ladies">Ladies</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="teeCourseRating">Course Rating</Label>
-                <Input
-                  id="teeCourseRating"
-                  type="text"
-                  inputMode="decimal"
-                  pattern="[0-9]*\.?[0-9]*"
-                  value={teeCourseRating}
-                  onChange={(e) => setTeeCourseRating(e.target.value)}
-                  placeholder="e.g. 72.5"
-                  className="h-11"
-                  style={{ fontSize: '16px' }}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="teeSlopeRating">Slope Rating</Label>
-                <Input
-                  id="teeSlopeRating"
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  value={teeSlopeRating}
-                  onChange={(e) => setTeeSlopeRating(e.target.value)}
-                  placeholder="e.g. 130"
-                  className="h-11"
-                  style={{ fontSize: '16px' }}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="teePar">Total Par</Label>
-                <Input
-                  id="teePar"
-                  type="number"
-                  value={calculateParFromHoles()}
-                  disabled
-                  className="bg-gray-100 h-11"
-                />
-                <p className="text-xs text-gray-500">Auto-calculated from holes</p>
-              </div>
-            </div>
-
-            {/* Hole Setup */}
-            <div className="space-y-3">
-              <div className="flex flex-wrap justify-between items-center gap-2">
-                <div className="flex items-center gap-3">
-                  <Label>Hole Setup</Label>
-                  {/* 9 / 18 hole selector */}
-                  <div className="flex rounded-lg border border-gray-200 overflow-hidden">
-                    {([9, 18] as const).map(count => (
-                      <button
-                        key={count}
-                        type="button"
-                        onClick={() => changeHoleCount(count)}
-                        className={`px-3 py-1.5 text-sm font-medium min-h-[36px] ${
-                          teeHoleCount === count
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-white text-gray-600 hover:bg-gray-50'
-                        }`}
-                      >
-                        {count} holes
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="text-sm space-x-3">
-                  <span className="text-gray-500">Par: {calculateParFromHoles()}</span>
-                  {(() => {
-                    const filledSI = teeHoles.filter(h => h.strokeIndex > 0).length
-                    if (filledSI === teeHoleCount) {
-                      return <span className="text-green-600">SI: ✓ Complete</span>
-                    }
-                    return <span className="text-amber-600">SI: {filledSI}/{teeHoleCount} filled</span>
-                  })()}
-                </div>
-              </div>
-
-              {/* Mobile: Vertical card layout */}
-              <div className="md:hidden space-y-4">
-                {/* Front 9 (all holes for a 9-hole course) */}
-                <div className="space-y-2">
-                  <h5 className="text-sm font-medium text-gray-700 sticky top-0 bg-white py-1">{teeHoleCount === 18 ? 'Front 9' : 'Holes 1-9'}</h5>
-                  <div className="grid grid-cols-3 gap-2">
-                    {teeHoles.slice(0, 9).map((hole, i) => (
-                      <div key={i} className="bg-gray-50 rounded-lg p-3 space-y-2">
-                        <div className="text-center font-semibold text-gray-700">Hole {i + 1}</div>
-                        <div className="space-y-1">
-                          <Label className="text-xs text-gray-500">Par</Label>
-                          <Select
-                            value={hole.par.toString()}
-                            onValueChange={(v) => updateHole(i, 'par', parseInt(v))}
-                          >
-                            <SelectTrigger className="h-10">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="3">3</SelectItem>
-                              <SelectItem value="4">4</SelectItem>
-                              <SelectItem value="5">5</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs text-gray-500">SI</Label>
-                          <Input
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            maxLength={2}
-                            value={hole.strokeIndex || ''}
-                            placeholder="-"
-                            onChange={(e) => updateHole(i, 'strokeIndex', parseInt(e.target.value) || 0)}
-                            className="h-10 text-center"
-                            style={{ fontSize: '16px' }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Back 9 (18-hole courses only) */}
-                {teeHoleCount === 18 && (
-                <div className="space-y-2">
-                  <h5 className="text-sm font-medium text-gray-700 sticky top-0 bg-white py-1">Back 9</h5>
-                  <div className="grid grid-cols-3 gap-2">
-                    {teeHoles.slice(9, 18).map((hole, i) => (
-                      <div key={i} className="bg-gray-50 rounded-lg p-3 space-y-2">
-                        <div className="text-center font-semibold text-gray-700">Hole {i + 10}</div>
-                        <div className="space-y-1">
-                          <Label className="text-xs text-gray-500">Par</Label>
-                          <Select
-                            value={hole.par.toString()}
-                            onValueChange={(v) => updateHole(i + 9, 'par', parseInt(v))}
-                          >
-                            <SelectTrigger className="h-10">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="3">3</SelectItem>
-                              <SelectItem value="4">4</SelectItem>
-                              <SelectItem value="5">5</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="space-y-1">
-                          <Label className="text-xs text-gray-500">SI</Label>
-                          <Input
-                            type="text"
-                            inputMode="numeric"
-                            pattern="[0-9]*"
-                            maxLength={2}
-                            value={hole.strokeIndex || ''}
-                            placeholder="-"
-                            onChange={(e) => updateHole(i + 9, 'strokeIndex', parseInt(e.target.value) || 0)}
-                            className="h-10 text-center"
-                            style={{ fontSize: '16px' }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                )}
-              </div>
-
-              {/* Desktop: Horizontal table layout */}
-              <div className="hidden md:block space-y-4">
-                {/* Front 9 (all holes for a 9-hole course) */}
-                <div className="space-y-2">
-                  <h5 className="text-sm font-medium text-gray-700">{teeHoleCount === 18 ? 'Front 9' : 'Holes 1-9'}</h5>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="bg-gray-50">
-                          <th className="px-2 py-1 text-left">Hole</th>
-                          {[1,2,3,4,5,6,7,8,9].map(n => (
-                            <th key={n} className="px-2 py-1 text-center w-16">{n}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td className="px-2 py-1 font-medium">Par</td>
-                          {teeHoles.slice(0, 9).map((hole, i) => (
-                            <td key={i} className="px-1 py-1">
-                              <Select
-                                value={hole.par.toString()}
-                                onValueChange={(v) => updateHole(i, 'par', parseInt(v))}
-                              >
-                                <SelectTrigger className="h-8 w-14">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="3">3</SelectItem>
-                                  <SelectItem value="4">4</SelectItem>
-                                  <SelectItem value="5">5</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </td>
-                          ))}
-                        </tr>
-                        <tr>
-                          <td className="px-2 py-1 font-medium">SI</td>
-                          {teeHoles.slice(0, 9).map((hole, i) => (
-                            <td key={i} className="px-1 py-1">
-                              <Input
-                                type="text"
-                                inputMode="numeric"
-                                pattern="[0-9]*"
-                                maxLength={2}
-                                value={hole.strokeIndex || ''}
-                                placeholder="-"
-                                onChange={(e) => updateHole(i, 'strokeIndex', parseInt(e.target.value) || 0)}
-                                className="h-8 w-14 text-center px-1"
-                                style={{ fontSize: '16px' }}
-                              />
-                            </td>
-                          ))}
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {/* Back 9 (18-hole courses only) */}
-                {teeHoleCount === 18 && (
-                <div className="space-y-2">
-                  <h5 className="text-sm font-medium text-gray-700">Back 9</h5>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="bg-gray-50">
-                          <th className="px-2 py-1 text-left">Hole</th>
-                          {[10,11,12,13,14,15,16,17,18].map(n => (
-                            <th key={n} className="px-2 py-1 text-center w-16">{n}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td className="px-2 py-1 font-medium">Par</td>
-                          {teeHoles.slice(9, 18).map((hole, i) => (
-                            <td key={i} className="px-1 py-1">
-                              <Select
-                                value={hole.par.toString()}
-                                onValueChange={(v) => updateHole(i + 9, 'par', parseInt(v))}
-                              >
-                                <SelectTrigger className="h-8 w-14">
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="3">3</SelectItem>
-                                  <SelectItem value="4">4</SelectItem>
-                                  <SelectItem value="5">5</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </td>
-                          ))}
-                        </tr>
-                        <tr>
-                          <td className="px-2 py-1 font-medium">SI</td>
-                          {teeHoles.slice(9, 18).map((hole, i) => (
-                            <td key={i} className="px-1 py-1">
-                              <Input
-                                type="text"
-                                inputMode="numeric"
-                                pattern="[0-9]*"
-                                maxLength={2}
-                                value={hole.strokeIndex || ''}
-                                placeholder="-"
-                                onChange={(e) => updateHole(i + 9, 'strokeIndex', parseInt(e.target.value) || 0)}
-                                className="h-8 w-14 text-center px-1"
-                                style={{ fontSize: '16px' }}
-                              />
-                            </td>
-                          ))}
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-                )}
-              </div>
-            </div>
-          </div>
-          {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0" />
-              <p className="text-sm text-red-700">{error}</p>
-              <button onClick={() => setError(null)} className="ml-auto text-red-500 hover:text-red-700">
-                &times;
-              </button>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setTeeModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={saveTee}
-              disabled={!teeName.trim() || savingTee}
-              className="bg-green-600 hover:bg-green-700"
-            >
-              {savingTee && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              {editingTee ? 'Save Changes' : 'Add Tee'}
-            </Button>
-          </DialogFooter>
+          <TeeForm
+            key={`${selectedCourseId}-${editingTee?.id ?? 'new'}`}
+            initialTee={editingTee}
+            saving={savingTee}
+            externalError={teeError}
+            onSubmit={handleTeeSubmit}
+            onCancel={() => setTeeModalOpen(false)}
+          />
         </DialogContent>
       </Dialog>
 

@@ -1133,6 +1133,20 @@ export function AdminHelpClient() {
             </p>
           </div>
 
+          <h4 className="font-semibold mt-6">Member Additions, Locking &amp; the Activity Trail</h4>
+          <ul className="space-y-2 text-sm list-disc list-inside">
+            <li><strong>Members can add courses and tees</strong> from the casual round wizard, and correct
+              mistakes on unlocked ones (they can never delete anything)</li>
+            <li><strong>Every add and change is logged</strong> — the <strong>Activity</strong> button on the
+              course library shows who did what, with before/after values down to individual stroke-index
+              changes, so any tampering is visible</li>
+            <li><strong>Lock a course</strong> (padlock button on the course card) to make it admin-only —
+              members then see &quot;contact the secretary&quot; instead of an edit option</li>
+            <li>Tees that are <strong>linked to a society outing</strong> are automatically protected from
+              member edits regardless of the lock, because editing them would recalculate official outing
+              scores — only admins can change those</li>
+          </ul>
+
           <h4 className="font-semibold mt-6">Linking Course to Outing</h4>
           <p className="text-sm text-gray-600">
             On the outing's <strong>Scores</strong> tab, use the <strong>Course Setup</strong> section
@@ -1162,7 +1176,10 @@ export function AdminHelpClient() {
           <h4 className="font-semibold">Starting a Round</h4>
           <ol className="space-y-2 text-sm list-decimal list-inside">
             <li>Go to <strong>Casual</strong> in the bottom navigation (or the dashboard header) and tap <strong>New Round</strong></li>
-            <li>Pick a <strong>course</strong> and <strong>tee</strong> from the course library (9 and 18-hole tees both work)</li>
+            <li>Pick a <strong>course</strong> and <strong>tee</strong> from the course library (9 and 18-hole tees both work).
+              Course not listed? Tap <strong>&quot;Can&apos;t see your course? Add it&quot;</strong> and enter the tee&apos;s par and
+              stroke indexes from the scorecard. Spot a mistake on an existing tee? Use the pencil icon — unless the course is
+              locked or used by a society outing (padlock shown), in which case contact the secretary. All changes are logged.</li>
             <li>Choose a <strong>format</strong>:
               <ul className="ml-6 mt-1 space-y-1 list-disc">
                 <li><strong>Stableford</strong> — 2–4 players, points on every hole. Choose the handicap allowance: 100% for casual games or 95% (the WHS competition allowance)</li>

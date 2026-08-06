@@ -66,6 +66,9 @@ model User {
   outingTeamEmailLogs   OutingTeamEmailLog[]
   // Casual rounds (friendly games vs non-members)
   casualRounds          CasualRound[]      @relation("CasualRoundsCreated")
+  // Course management
+  coursesCreated        Course[]           @relation("CoursesCreated")
+  courseAuditLogs       CourseAuditLog[]
 
   @@index([role])
   @@map("users")
@@ -398,11 +401,37 @@ model Course {
   id          String   @id @default(cuid())
   name        String   // e.g., "Royal Musselburgh Golf Club"
   location    String?  // e.g., "Prestonpans, East Lothian"
+  locked      Boolean  @default(false) // members cannot edit a locked course or its tees ("contact the secretary")
+  createdById String?  // who added it (null = pre-feature data)
+  createdBy   User?    @relation("CoursesCreated", fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   tees        Tee[]
 
   @@map("courses")
+}
+
+// Audit trail for course/tee changes (anti-cheat: members can add/edit course
+// data, so every add/update is recorded with who and before/after values).
+// Name snapshots keep rows meaningful after course/tee/user deletion.
+model CourseAuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userName   String   // snapshot
+  userRole   String   // 'admin' | 'member' at the time
+  action     String   // 'course_added' | 'course_updated' | 'course_locked' | 'course_unlocked' | 'tee_added' | 'tee_updated'
+  courseId   String?  // soft reference - row survives course deletion
+  courseName String
+  teeId      String?
+  teeName    String?
+  changes    Json?    // updates: { field: { from, to } }; holes changes summarised
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([courseId])
+  @@index([userId])
+  @@map("course_audit_logs")
 }
 
 model Tee {

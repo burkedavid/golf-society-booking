@@ -3,13 +3,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { parseJsonBody, isErrorResponse } from '@/lib/api-utils'
-import { z } from 'zod'
-
-// Schema for course update
-const updateCourseSchema = z.object({
-  name: z.string().min(1, 'Course name is required').optional(),
-  location: z.string().optional().nullable(),
-})
+import { updateCourseSchema } from '@/lib/course-schemas'
+import { logCourseActivity, diffCourse } from '@/lib/course-audit'
 
 // GET - Get a single course with tees
 export async function GET(
@@ -95,6 +90,23 @@ export async function PUT(
         tees: true
       }
     })
+
+    // Audit: lock/unlock gets its own action so it stands out in the trail
+    const changes = diffCourse(existing, validation.data)
+    if (Object.keys(changes).length > 0) {
+      const lockChanged = validation.data.locked !== undefined && validation.data.locked !== existing.locked
+      await logCourseActivity({
+        userId: session.user.id,
+        userName: session.user.name,
+        userRole: session.user.role,
+        action: lockChanged
+          ? (validation.data.locked ? 'course_locked' : 'course_unlocked')
+          : 'course_updated',
+        courseId: course.id,
+        courseName: course.name,
+        changes,
+      })
+    }
 
     return NextResponse.json({ course })
   } catch (error) {

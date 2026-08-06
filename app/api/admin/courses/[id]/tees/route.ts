@@ -2,41 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
-import { z } from 'zod'
 import { validateHoleSetup, HoleSetup } from '@/lib/stableford'
-
-// Schema for hole setup
-const holeSetupSchema = z.object({
-  hole: z.number().min(1).max(18),
-  par: z.number().min(3).max(5),
-  strokeIndex: z.number().min(1).max(18),
-  yards: z.number().optional(),
-  name: z.string().optional(),
-})
-
-// Schema for tee validation (9- or 18-hole courses; par range depends on hole count)
-const teeSchema = z.object({
-  name: z.string().min(1, 'Tee name is required'),
-  colour: z.string().optional().nullable(),
-  gender: z.enum(['mens', 'ladies']).default('mens'),
-  courseRating: z.number().optional().nullable(),
-  slopeRating: z.number().min(55).max(155).optional().nullable(),
-  par: z.number().min(25).max(80),
-  holes: z.array(holeSetupSchema).refine(
-    holes => holes.length === 9 || holes.length === 18,
-    { message: 'A tee must have exactly 9 or 18 holes' }
-  ),
-}).superRefine((tee, ctx) => {
-  const isNine = tee.holes.length === 9
-  const [min, max] = isNine ? [25, 45] : [60, 80]
-  if (tee.par < min || tee.par > max) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      path: ['par'],
-      message: `Par must be between ${min} and ${max} for a ${tee.holes.length}-hole course`
-    })
-  }
-})
+import { teeSchema } from '@/lib/course-schemas'
+import { logCourseActivity } from '@/lib/course-audit'
 
 // GET - List all tees for a course
 export async function GET(
@@ -135,6 +103,17 @@ export async function POST(
         par,
         holes,
       }
+    })
+
+    await logCourseActivity({
+      userId: session.user.id,
+      userName: session.user.name,
+      userRole: session.user.role,
+      action: 'tee_added',
+      courseId: course.id,
+      courseName: course.name,
+      teeId: tee.id,
+      teeName: tee.name,
     })
 
     return NextResponse.json({ tee }, { status: 201 })

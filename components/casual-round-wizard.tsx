@@ -18,14 +18,17 @@ import {
   Flag,
   User,
   UsersRound,
+  Pencil,
+  Lock,
 } from 'lucide-react'
-import { getHoleCount } from '@/lib/stableford'
+import { getHoleCount, type HoleSetup } from '@/lib/stableford'
 import {
   calculateAllowedPlayingHandicap,
   FOURBALL_MATCHPLAY_ALLOWANCE,
   FOURBALL_STABLEFORD_ALLOWANCE,
   type CasualAllowance,
 } from '@/lib/casual-scoring'
+import { TeeForm, type TeePayload } from '@/components/tee-form'
 
 interface Tee {
   id: string
@@ -36,12 +39,14 @@ interface Tee {
   slopeRating: number | null
   par: number
   holes: unknown
+  inUse: boolean // linked to a society outing - member editing blocked
 }
 
 interface Course {
   id: string
   name: string
   location: string | null
+  locked: boolean // admin-locked - members cannot edit course or tees
   tees: Tee[]
 }
 
@@ -78,13 +83,109 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
     : fourballMode === 'matchplay' ? FOURBALL_MATCHPLAY_ALLOWANCE
     : FOURBALL_STABLEFORD_ALLOWANCE
 
+  // Member add/edit state
+  const [addingCourse, setAddingCourse] = useState(false)
+  const [newCourseName, setNewCourseName] = useState('')
+  const [newCourseLocation, setNewCourseLocation] = useState('')
+  const [savingNewCourse, setSavingNewCourse] = useState(false)
+  const [teeFormOpen, setTeeFormOpen] = useState<'add' | Tee | null>(null)
+  const [savingTeeForm, setSavingTeeForm] = useState(false)
+  const [teeFormError, setTeeFormError] = useState<string | null>(null)
+
+  const fetchCourses = async (): Promise<Course[]> => {
+    const res = await fetch('/api/courses')
+    if (!res.ok) throw new Error()
+    const data = await res.json()
+    const list: Course[] = data.courses || []
+    setCourses(list)
+    // Keep the selected course/tee objects fresh after adds/edits
+    setCourse(prev => (prev ? list.find(c => c.id === prev.id) ?? prev : prev))
+    setTee(prev => {
+      if (!prev) return prev
+      const freshCourse = list.find(c => c.tees.some(t => t.id === prev.id))
+      return freshCourse?.tees.find(t => t.id === prev.id) ?? prev
+    })
+    return list
+  }
+
   useEffect(() => {
-    fetch('/api/courses')
-      .then(res => (res.ok ? res.json() : Promise.reject()))
-      .then(data => setCourses(data.courses || []))
+    fetchCourses()
       .catch(() => setError('Could not load the course library'))
       .finally(() => setLoading(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const handleAddCourse = async () => {
+    if (!newCourseName.trim()) return
+    setSavingNewCourse(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/courses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: newCourseName.trim(),
+          location: newCourseLocation.trim() || null,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setError(data.error || 'Could not add the course')
+        return
+      }
+      const list = await fetchCourses()
+      const created = list.find(c => c.id === data.course.id)
+      if (created) {
+        setCourse(created)
+        setTee(null)
+        setAddingCourse(false)
+        setNewCourseName('')
+        setNewCourseLocation('')
+        setStep('tee')
+      }
+    } catch {
+      setError('Could not add the course')
+    } finally {
+      setSavingNewCourse(false)
+    }
+  }
+
+  const handleTeeFormSubmit = async (payload: TeePayload) => {
+    if (!course) return
+    setSavingTeeForm(true)
+    setTeeFormError(null)
+    try {
+      const editing = teeFormOpen !== 'add' && teeFormOpen !== null
+      const url = editing
+        ? `/api/courses/${course.id}/tees/${(teeFormOpen as Tee).id}`
+        : `/api/courses/${course.id}/tees`
+      const res = await fetch(url, {
+        method: editing ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const data = await res.json()
+      if (!res.ok) {
+        setTeeFormError(data.error || 'Could not save the tee')
+        return
+      }
+      const list = await fetchCourses()
+      setTeeFormOpen(null)
+      if (!editing) {
+        // Auto-select the new tee and move on
+        const freshCourse = list.find(c => c.id === course.id)
+        const newTee = freshCourse?.tees.find(t => t.id === data.tee.id)
+        if (newTee) {
+          setTee(newTee)
+          setStep('format')
+        }
+      }
+    } catch {
+      setTeeFormError('Could not save the tee')
+    } finally {
+      setSavingTeeForm(false)
+    }
+  }
 
   // Prefill player 1 with a FRESH handicap from the DB. session.user.handicap
   // comes from the JWT which only refreshes every 5 minutes - if the user just
@@ -253,20 +354,77 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
           <div className="flex justify-center py-12">
             <Loader2 className="w-8 h-8 animate-spin text-green-600" />
           </div>
-        ) : courses.length === 0 ? (
-          <Card>
-            <CardContent className="py-10 text-center text-gray-600">
-              No courses in the library yet — add one under Admin → Courses first.
-            </CardContent>
-          </Card>
         ) : (
           <div className="space-y-3">
+            {/* Members can add a missing course right here */}
+            {addingCourse ? (
+              <Card className="border-green-300">
+                <CardContent className="p-4 space-y-3">
+                  <p className="font-semibold text-gray-900">Add your course</p>
+                  <div>
+                    <Label htmlFor="new-course-name" className="text-xs text-gray-500">Course name *</Label>
+                    <Input
+                      id="new-course-name"
+                      value={newCourseName}
+                      onChange={e => setNewCourseName(e.target.value)}
+                      placeholder="e.g. Turnberry (Ailsa)"
+                      style={{ fontSize: '16px' }}
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="new-course-location" className="text-xs text-gray-500">Location</Label>
+                    <Input
+                      id="new-course-location"
+                      value={newCourseLocation}
+                      onChange={e => setNewCourseLocation(e.target.value)}
+                      placeholder="e.g. Girvan, Ayrshire"
+                      style={{ fontSize: '16px' }}
+                    />
+                  </div>
+                  <p className="text-xs text-gray-500">
+                    You&apos;ll add a tee (par + stroke indexes) on the next step. Additions are logged for the committee.
+                  </p>
+                  <div className="flex gap-2">
+                    <Button variant="outline" className="flex-1 h-11" onClick={() => setAddingCourse(false)}>
+                      Cancel
+                    </Button>
+                    <Button
+                      className="flex-1 h-11 bg-green-600 hover:bg-green-700"
+                      disabled={!newCourseName.trim() || savingNewCourse}
+                      onClick={handleAddCourse}
+                      data-testid="save-new-course"
+                    >
+                      {savingNewCourse ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
+                      Add Course
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              <Button
+                variant="outline"
+                className="w-full h-11 border-dashed"
+                onClick={() => setAddingCourse(true)}
+                data-testid="add-course-button"
+              >
+                <Plus className="w-4 h-4 mr-1" />
+                Can&apos;t see your course? Add it
+              </Button>
+            )}
+
+            {courses.length === 0 && !addingCourse && (
+              <Card>
+                <CardContent className="py-10 text-center text-gray-600">
+                  No courses in the library yet — add yours with the button above.
+                </CardContent>
+              </Card>
+            )}
+
             {courses.map(c => (
               <Card
                 key={c.id}
-                className={`cursor-pointer hover:shadow-md transition-shadow ${c.tees.length === 0 ? 'opacity-50' : ''}`}
+                className="cursor-pointer hover:shadow-md transition-shadow"
                 onClick={() => {
-                  if (c.tees.length === 0) return
                   setCourse(c)
                   setTee(null)
                   setStep('tee')
@@ -277,10 +435,13 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                     <Flag className="w-5 h-5 text-green-600" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-gray-900 truncate">{c.name}</p>
+                    <p className="font-semibold text-gray-900 truncate flex items-center gap-1.5">
+                      {c.name}
+                      {c.locked && <Lock className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />}
+                    </p>
                     <p className="text-sm text-gray-500 truncate">
                       {c.location ? `${c.location} · ` : ''}
-                      {c.tees.length === 0 ? 'No tees set up' : `${c.tees.length} tee${c.tees.length === 1 ? '' : 's'}`}
+                      {c.tees.length === 0 ? 'No tees yet — add one' : `${c.tees.length} tee${c.tees.length === 1 ? '' : 's'}`}
                     </p>
                   </div>
                   <ChevronRight className="w-5 h-5 text-gray-300 flex-shrink-0" />
@@ -293,9 +454,40 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
 
       {/* Step 2: Tee */}
       {step === 'tee' && course && (
+        teeFormOpen !== null ? (
+          <Card>
+            <CardContent className="p-4 space-y-3">
+              <p className="font-semibold text-gray-900">
+                {teeFormOpen === 'add' ? `Add a tee to ${course.name}` : `Edit ${(teeFormOpen as Tee).name} tee`}
+              </p>
+              <p className="text-xs text-gray-500">
+                Copy the par and Stroke Index (SI) for every hole from the scorecard — they drive
+                everyone&apos;s shots. Changes are logged for the committee.
+              </p>
+              <TeeForm
+                key={teeFormOpen === 'add' ? 'add' : (teeFormOpen as Tee).id}
+                initialTee={teeFormOpen === 'add' ? null : {
+                  ...(teeFormOpen as Tee),
+                  holes: (teeFormOpen as Tee).holes as HoleSetup[],
+                }}
+                saving={savingTeeForm}
+                externalError={teeFormError}
+                onSubmit={handleTeeFormSubmit}
+                onCancel={() => setTeeFormOpen(null)}
+              />
+            </CardContent>
+          </Card>
+        ) : (
         <div className="space-y-3">
+          {course.locked && (
+            <div className="flex items-start gap-2 p-3 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-800" data-testid="locked-course-note">
+              <Lock className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              <p>This course is locked by the committee. If you spot a genuine mistake, contact the secretary.</p>
+            </div>
+          )}
           {course.tees.map(t => {
             const tHoleCount = getHoleCount(t)
+            const editable = !course.locked && !t.inUse
             return (
               <Card
                 key={t.id}
@@ -323,12 +515,58 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                         : 'Quick setup (handicap index used directly)'}
                     </p>
                   </div>
+                  {editable ? (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="w-11 h-11 text-gray-400 hover:text-gray-700 flex-shrink-0"
+                      title="Fix a mistake on this tee"
+                      onClick={e => {
+                        e.stopPropagation()
+                        setTeeFormError(null)
+                        setTeeFormOpen(t)
+                      }}
+                      data-testid={`edit-tee-${t.id}`}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                  ) : (
+                    <span
+                      className="flex-shrink-0"
+                      title={course.locked
+                        ? 'Locked by the committee - contact the secretary about mistakes'
+                        : 'Used by a society outing - contact the secretary about mistakes'}
+                      data-testid={`protected-tee-${t.id}`}
+                    >
+                      <Lock className="w-4 h-4 text-amber-500" />
+                    </span>
+                  )}
                   <ChevronRight className="w-5 h-5 text-gray-300 flex-shrink-0" />
                 </CardContent>
               </Card>
             )
           })}
+
+          {course.tees.length === 0 && (
+            <p className="text-sm text-gray-500 text-center">No tees on this course yet — add one below.</p>
+          )}
+
+          {!course.locked && (
+            <Button
+              variant="outline"
+              className="w-full h-11 border-dashed"
+              onClick={() => {
+                setTeeFormError(null)
+                setTeeFormOpen('add')
+              }}
+              data-testid="add-tee-button"
+            >
+              <Plus className="w-4 h-4 mr-1" />
+              Add a tee
+            </Button>
+          )}
         </div>
+        )
       )}
 
       {/* Step 3: Format */}

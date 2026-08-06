@@ -117,13 +117,41 @@ const apiSections: ApiSection[] = [
   },
   {
     name: 'Courses (Member)',
-    description: 'Course library for signed-in members',
+    description: 'Course library for signed-in members. Members can ADD courses/tees and EDIT unlocked ones (never delete); every add/update is audit-logged. Locked courses and tees used by society outings return 403 with a contact-the-secretary message.',
     endpoints: [
       {
         method: 'GET',
         path: '/api/courses',
-        description: 'List courses with tees (name, colour, gender, par, ratings, holes) - backs the casual round wizard picker',
+        description: 'List courses with tees incl. locked flag and per-tee inUse (linked to an outing) - backs the casual round wizard picker',
         auth: 'authenticated',
+      },
+      {
+        method: 'POST',
+        path: '/api/courses',
+        description: 'Add a missing course (audit-logged, creator recorded)',
+        auth: 'authenticated',
+        requestBody: '{ "name": "string", "location": "string?" }',
+      },
+      {
+        method: 'PUT',
+        path: '/api/courses/[id]',
+        description: 'Correct an unlocked course\'s name/location (403 when locked; audit-logged with before/after; locked field ignored for members)',
+        auth: 'authenticated',
+        requestBody: '{ "name": "string?", "location": "string?" }',
+      },
+      {
+        method: 'POST',
+        path: '/api/courses/[id]/tees',
+        description: 'Add a tee to an unlocked course (9 or 18 holes; 403 when locked; audit-logged)',
+        auth: 'authenticated',
+        requestBody: '{ "name": "string", "colour": "string?", "gender": "mens|ladies", "courseRating": "number?", "slopeRating": "number?", "par": "number", "holes": [...] }',
+      },
+      {
+        method: 'PUT',
+        path: '/api/courses/[id]/tees/[teeId]',
+        description: 'Correct a tee (403 when course locked OR tee used by an outing - outing-linked tee edits would rewrite official scores; audit-logged with per-hole SI/par diffs)',
+        auth: 'authenticated',
+        requestBody: 'Same fields as POST, all optional',
       },
     ],
   },
@@ -781,9 +809,21 @@ const apiSections: ApiSection[] = [
       {
         method: 'PUT',
         path: '/api/admin/courses/[id]',
-        description: 'Update course',
+        description: 'Update course incl. the member-edit lock (lock/unlock is audit-logged)',
         auth: 'admin',
-        requestBody: '{ "name": "string", "location": "string", "website": "string" }',
+        requestBody: '{ "name": "string?", "location": "string?", "locked": "boolean?" }',
+      },
+      {
+        method: 'GET',
+        path: '/api/admin/courses/activity',
+        description: 'Course/tee audit trail - who added or changed what, with before/after diffs (query: ?page&limit&search&action&days)',
+        auth: 'admin',
+      },
+      {
+        method: 'DELETE',
+        path: '/api/admin/courses/activity',
+        description: 'Purge audit records older than N days (min 30), ?olderThanDays=180',
+        auth: 'admin',
       },
       {
         method: 'DELETE',

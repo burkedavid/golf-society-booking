@@ -439,6 +439,15 @@ const playingHandicap = calculatePlayingHandicap(
 
 **Note**: the live-leaderboard in-memory cache lives in `lib/leaderboard-cache.ts` — Next 15 route files must export ONLY HTTP handlers, so never export helpers from a route file.
 
+### Member Course Management, Audit Trail & Locking (2026-08-05)
+
+Members can **add courses/tees** from the casual-round wizard and **edit unlocked ones** (never delete). Safeguards:
+- **`CourseAuditLog`** records every course/tee add/update by ANYONE (member and admin) with `userName`/`userRole` snapshots and a `changes` JSON diff — tee hole edits are itemised per hole ("hole 7: SI 9 → 2") via `diffTee()` in `lib/course-audit.ts` (`logCourseActivity` never throws). Admin viewer at `/admin/courses/activity` (Activity button on the course library; purge endpoint keeps Neon lean).
+- **`Course.locked`** (admin padlock toggle on the course library, logged as `course_locked`/`course_unlocked`): members get 403 + "contact the secretary" on the course and all its tees. `Course.createdById` records who added it.
+- **HARD RULE**: member tee edits are 403-blocked when the tee has any `CourseSetup` (in use by an outing), independent of the lock — editing such a tee triggers `recalculateScoresForTee` and would rewrite official outing scores. Only the admin route can edit in-use tees. `GET /api/courses` exposes `locked` + per-tee `inUse` for the wizard UI.
+- Shared zod lives in `lib/course-schemas.ts` (admin + member routes import the same schemas); the tee create/edit form is the shared `components/tee-form.tsx` (used by the admin course library modal AND the wizard — don't fork it).
+- Member routes: `POST /api/courses`, `PUT /api/courses/[id]`, `POST /api/courses/[id]/tees`, `PUT /api/courses/[id]/tees/[teeId]`. No member DELETE routes exist by design.
+
 ### Matchplay Competition System
 
 **Overview**: Full knockout-style matchplay tournament system where members compete head-to-head in bracket format.
