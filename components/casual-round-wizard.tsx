@@ -79,7 +79,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
     : FOURBALL_STABLEFORD_ALLOWANCE
 
   useEffect(() => {
-    fetch('/api/admin/courses')
+    fetch('/api/courses')
       .then(res => (res.ok ? res.json() : Promise.reject()))
       .then(data => setCourses(data.courses || []))
       .catch(() => setError('Could not load the course library'))
@@ -198,7 +198,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
         setCreating(false)
         return
       }
-      router.push(`/admin/casual-rounds/${data.round.id}`)
+      router.push(`/casual-rounds/${data.round.id}`)
     } catch {
       setError('Could not create the round')
       setCreating(false)

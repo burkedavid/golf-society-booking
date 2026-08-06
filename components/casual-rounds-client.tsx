@@ -110,7 +110,7 @@ export function CasualRoundsClient() {
             <Card
               key={round.id}
               className="cursor-pointer hover:shadow-md transition-shadow"
-              onClick={() => router.push(`/admin/casual-rounds/${round.id}`)}
+              onClick={() => router.push(`/casual-rounds/${round.id}`)}
             >
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">

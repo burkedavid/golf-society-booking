@@ -316,7 +316,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex flex-col items-center justify-center gap-4 px-4">
         <p className="text-gray-700">{loadError || 'Round not found'}</p>
-        <Button onClick={() => router.push('/admin/casual-rounds')} variant="outline">
+        <Button onClick={() => router.push('/casual-rounds')} variant="outline">
           Back to Casual Rounds
         </Button>
       </div>
@@ -333,7 +333,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
         fourballState={fourballState}
         teamStandings={teamStandings}
         onReopen={handleReopen}
-        onBack={() => router.push('/admin/casual-rounds')}
+        onBack={() => router.push('/casual-rounds')}
       />
     )
   }
@@ -356,7 +356,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                 variant="ghost"
                 size="icon"
                 className={`text-white w-9 h-9 flex-shrink-0 ${isMatchplay ? 'hover:bg-purple-700' : 'hover:bg-green-700'}`}
-                onClick={() => router.push('/admin/casual-rounds')}
+                onClick={() => router.push('/casual-rounds')}
               >
                 <ArrowLeft className="w-5 h-5" />
               </Button>

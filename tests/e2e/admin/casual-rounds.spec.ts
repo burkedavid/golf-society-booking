@@ -1,5 +1,5 @@
 /**
- * Casual Rounds — friendly games vs non-members (admin-only phase 1)
+ * Casual Rounds — friendly games vs non-members (open to all members)
  *
  * Covers:
  *  - New Round wizard: course → tee → format (Stableford allowance toggle) → players,
@@ -9,7 +9,7 @@
  *    live status banner, close-out at 10&8, finish + result view + history card
  *  - Resume: partially scored round (via API) reopens at the first missing hole
  *  - Reopen a completed round
- *  - Phase-1 gate: members get 401 from the API
+ *  - Member access + ownership: members create/score their own rounds only
  *
  * Tee: CR 72.0 / slope 125 / par 72 (helper default; SI odd on the front 9, hole 1 = SI 1)
  *  - HI 20 → PH 22 (100%) or 21 (95%: 22.12 × 0.95 = 21.02)
@@ -44,6 +44,7 @@ let course: TestCourse
 let tee: TestTee
 let member: TestMember
 const createdRoundIds: string[] = []
+let completedMatchplayRoundId = '' // set by the singles matchplay test, reused by the reopen test
 
 async function apiJson(context: BrowserContext, method: 'get' | 'post' | 'put' | 'patch' | 'delete', url: string, data?: unknown) {
   const api = context.request
@@ -58,7 +59,7 @@ async function startWizard(
   format: 'stableford' | 'matchplay' | 'fourball',
   opts: { allowance?: 95; fourballMode?: 'matchplay' | 'stableford' } = {}
 ) {
-  await page.goto('/admin/casual-rounds')
+  await page.goto('/casual-rounds')
   await page.getByRole('button', { name: 'New Round' }).click({ timeout: 15000 })
   await page.getByText(COURSE_NAME).first().click({ timeout: 15000 })
   await page.getByText('White', { exact: true }).first().click({ timeout: 15000 })
@@ -127,7 +128,7 @@ test.describe.serial('Casual Rounds', () => {
     await adminContext.close()
   })
 
-  test('members are blocked by the phase-1 admin gate', async ({ browser }) => {
+  test('members can create and score their OWN rounds, but never see anyone else\'s', async ({ browser }) => {
     const memberContext = await browser.newContext()
     const memberPage = await memberContext.newPage()
     await memberPage.goto('/auth/signin')
@@ -136,9 +137,7 @@ test.describe.serial('Casual Rounds', () => {
     await memberPage.click('[data-testid="signin-button"]')
     await memberPage.waitForURL('/dashboard', { timeout: 30000 })
 
-    const list = await apiJson(memberContext, 'get', '/api/casual-rounds')
-    expect(list.status).toBe(401)
-
+    // Members can use the feature (phase-2 gate open)
     const create = await apiJson(memberContext, 'post', '/api/casual-rounds', {
       teeId: tee.id,
       format: 'stableford',
@@ -147,7 +146,46 @@ test.describe.serial('Casual Rounds', () => {
         { name: 'B', handicapIndex: 12 },
       ],
     })
-    expect(create.status).toBe(401)
+    expect(create.status).toBe(201)
+    const memberRoundId = create.body.round.id
+
+    // Their round is listed and scorable
+    const list = await apiJson(memberContext, 'get', '/api/casual-rounds')
+    expect(list.status).toBe(200)
+    expect(list.body.rounds.some((r: { id: string }) => r.id === memberRoundId)).toBe(true)
+    const save = await apiJson(memberContext, 'put', `/api/casual-rounds/${memberRoundId}/scores`, {
+      scores: [{ position: 1, holes: [{ hole: 1, gross: 4 }] }],
+    })
+    expect(save.status).toBe(200)
+
+    // Ownership: an ADMIN-owned round is invisible to the member (403), and
+    // the member's round doesn't leak into the admin's list
+    const adminRound = await apiJson(adminContext, 'post', '/api/casual-rounds', {
+      teeId: tee.id,
+      format: 'stableford',
+      players: [
+        { name: 'C', handicapIndex: 8 },
+        { name: 'D', handicapIndex: 14 },
+      ],
+    })
+    expect(adminRound.status).toBe(201)
+    createdRoundIds.push(adminRound.body.round.id)
+
+    const foreignGet = await apiJson(memberContext, 'get', `/api/casual-rounds/${adminRound.body.round.id}`)
+    expect(foreignGet.status).toBe(403)
+    const foreignSave = await apiJson(memberContext, 'put', `/api/casual-rounds/${adminRound.body.round.id}/scores`, {
+      scores: [{ position: 1, holes: [{ hole: 1, gross: 4 }] }],
+    })
+    expect(foreignSave.status).toBe(403)
+    const foreignDelete = await apiJson(memberContext, 'delete', `/api/casual-rounds/${adminRound.body.round.id}`)
+    expect(foreignDelete.status).toBe(403)
+
+    const adminList = await apiJson(adminContext, 'get', '/api/casual-rounds')
+    expect(adminList.body.rounds.some((r: { id: string }) => r.id === memberRoundId)).toBe(false)
+
+    // Member cleans up their own round
+    const ownDelete = await apiJson(memberContext, 'delete', `/api/casual-rounds/${memberRoundId}`)
+    expect(ownDelete.status).toBe(200)
 
     await memberContext.close()
   })
@@ -172,7 +210,7 @@ test.describe.serial('Casual Rounds', () => {
     await expect(page.getByText('Playing handicap 11')).toBeVisible()
 
     await page.getByRole('button', { name: 'Start Round' }).click()
-    await page.waitForURL(/\/admin\/casual-rounds\/[a-z0-9]+/, { timeout: 20000 })
+    await page.waitForURL(/\/casual-rounds\/[a-z0-9]+/, { timeout: 20000 })
     createdRoundIds.push(page.url().split('/').pop()!)
 
     // Hole 1 (par 4, SI 1). Tap each score box once = par for everyone.
@@ -200,8 +238,9 @@ test.describe.serial('Casual Rounds', () => {
     await expect(page.getByRole('button', { name: /Add another player/ })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Start Round' }).click()
-    await page.waitForURL(/\/admin\/casual-rounds\/[a-z0-9]+/, { timeout: 20000 })
-    createdRoundIds.push(page.url().split('/').pop()!)
+    await page.waitForURL(/\/casual-rounds\/[a-z0-9]+/, { timeout: 20000 })
+    completedMatchplayRoundId = page.url().split('/').pop()!
+    createdRoundIds.push(completedMatchplayRoundId)
 
     await expect(page.getByTestId('hole-title')).toHaveText('Hole 1', { timeout: 15000 })
 
@@ -244,7 +283,7 @@ test.describe.serial('Casual Rounds', () => {
     await expect(page.getByTestId('result-summary')).toContainText('wins 10&8', { timeout: 15000 })
 
     // History card shows the result
-    await page.goto('/admin/casual-rounds')
+    await page.goto('/casual-rounds')
     const card = page.locator('div').filter({ hasText: COURSE_NAME }).getByText('wins 10&8').first()
     await expect(card).toBeVisible({ timeout: 15000 })
   })
@@ -273,7 +312,7 @@ test.describe.serial('Casual Rounds', () => {
     })
     expect(save.status).toBe(200)
 
-    await page.goto(`/admin/casual-rounds/${roundId}`)
+    await page.goto(`/casual-rounds/${roundId}`)
     await expect(page.getByTestId('hole-title')).toHaveText('Hole 4', { timeout: 15000 })
 
     // Saved scores survive the reload: back on hole 1 the gross boxes show 4
@@ -348,7 +387,7 @@ test.describe.serial('Casual Rounds', () => {
     await expect(page.getByTestId('teams-unbalanced')).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Start Round' }).click()
-    await page.waitForURL(/\/admin\/casual-rounds\/[a-z0-9]+/, { timeout: 20000 })
+    await page.waitForURL(/\/casual-rounds\/[a-z0-9]+/, { timeout: 20000 })
     createdRoundIds.push(page.url().split('/').pop()!)
 
     // Scoring screen: two team cards with the four players grouped
@@ -392,7 +431,7 @@ test.describe.serial('Casual Rounds', () => {
     await expect(page.getByTestId('toggle-handicap-workings')).toBeVisible()
 
     // History card shows the pairings
-    await page.goto('/admin/casual-rounds')
+    await page.goto('/casual-rounds')
     await expect(page.getByText(/Joe Partner|IGSS & Joe/).first()).toBeVisible({ timeout: 15000 })
   })
 
@@ -412,7 +451,7 @@ test.describe.serial('Casual Rounds', () => {
     await expect(page.getByTestId('strokes-preview')).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Start Round' }).click()
-    await page.waitForURL(/\/admin\/casual-rounds\/[a-z0-9]+/, { timeout: 20000 })
+    await page.waitForURL(/\/casual-rounds\/[a-z0-9]+/, { timeout: 20000 })
     const roundId = page.url().split('/').pop()!
     createdRoundIds.push(roundId)
 
@@ -550,8 +589,8 @@ test.describe.serial('Casual Rounds', () => {
   })
 
   test('a completed round can be reopened for edits', async () => {
-    const roundId = createdRoundIds[1] // the completed matchplay round
-    await page.goto(`/admin/casual-rounds/${roundId}`)
+    const roundId = completedMatchplayRoundId
+    await page.goto(`/casual-rounds/${roundId}`)
     await expect(page.getByTestId('result-summary')).toBeVisible({ timeout: 15000 })
 
     await page.getByTestId('reopen-round').click()
@@ -699,7 +738,7 @@ test.describe.serial('UI maths matrix', () => {
       })
       expect(save.status).toBe(200)
 
-      await page.goto(`/admin/casual-rounds/${roundId}`)
+      await page.goto(`/casual-rounds/${roundId}`)
       // Hole 1 is pre-scored, so resume lands on hole 2 - step back to hole 1
       await expect(page.getByTestId('hole-title')).toHaveText('Hole 2', { timeout: 20000 })
       await page.getByTestId('prev-hole').click()

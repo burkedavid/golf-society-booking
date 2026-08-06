@@ -57,6 +57,12 @@ const apiSections: ApiSection[] = [
     description: 'Member profile management',
     endpoints: [
       {
+        method: 'GET',
+        path: '/api/profile',
+        description: 'Get current user profile fresh from the DB (the JWT session refreshes at most every 5 minutes - use this when an up-to-the-second handicap is needed, e.g. the casual round wizard prefill)',
+        auth: 'authenticated',
+      },
+      {
         method: 'PUT',
         path: '/api/profile',
         description: 'Update current user profile',
@@ -105,6 +111,18 @@ const apiSections: ApiSection[] = [
         method: 'GET',
         path: '/api/profile/handicap-cuts',
         description: 'Get user handicap cuts history',
+        auth: 'authenticated',
+      },
+    ],
+  },
+  {
+    name: 'Courses (Member)',
+    description: 'Course library for signed-in members',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/api/courses',
+        description: 'List courses with tees (name, colour, gender, par, ratings, holes) - backs the casual round wizard picker',
         auth: 'authenticated',
       },
     ],
@@ -809,45 +827,45 @@ const apiSections: ApiSection[] = [
   },
   {
     name: 'Casual Rounds',
-    description: 'Friendly games (Stableford or singles matchplay) vs players outside the society. Admin-only in phase 1; routes are ownership-checked by creator and designed for member rollout.',
+    description: 'Friendly games (Stableford, singles matchplay or fourball 2v2) vs players outside the society. Open to all members; every route is ownership-checked - users only ever see their own rounds.',
     endpoints: [
       {
         method: 'GET',
         path: '/api/casual-rounds',
         description: 'List your casual rounds (query: ?status=in_progress|completed&limit=n)',
-        auth: 'admin',
+        auth: 'authenticated',
       },
       {
         method: 'POST',
         path: '/api/casual-rounds',
         description: 'Create a round - snapshots course/tee and computes playing handicaps. Matchplay = exactly 2 players; fourball formats = exactly 4 in two teams of 2. The allowance field applies to Stableford only (matchplay 100%, fourball MP 90%, fourball stableford 85% are fixed server-side per WHS)',
-        auth: 'admin',
+        auth: 'authenticated',
         requestBody: '{ "teeId": "string", "format": "stableford|matchplay|fourball_matchplay|fourball_stableford", "allowance": 100, "players": [{ "name": "string", "handicapIndex": "number (-10 to 54)", "team": "1|2 (fourball only)" }] }',
       },
       {
         method: 'GET',
         path: '/api/casual-rounds/[roundId]',
         description: 'Get a round with server-computed match state / Stableford standings',
-        auth: 'admin',
+        auth: 'authenticated',
       },
       {
         method: 'PATCH',
         path: '/api/casual-rounds/[roundId]',
         description: 'Complete (locks scores, stores result summary) or reopen a round',
-        auth: 'admin',
+        auth: 'authenticated',
         requestBody: '{ "action": "complete|reopen" }',
       },
       {
         method: 'DELETE',
         path: '/api/casual-rounds/[roundId]',
         description: 'Delete a round',
-        auth: 'admin',
+        auth: 'authenticated',
       },
       {
         method: 'PUT',
         path: '/api/casual-rounds/[roundId]/scores',
         description: 'Autosave partial score merge (gross 0 = picked up, null = clear)',
-        auth: 'admin',
+        auth: 'authenticated',
         requestBody: '{ "scores": [{ "position": "number (1-4)", "holes": [{ "hole": "number", "gross": "number|null" }] }] }',
       },
     ],

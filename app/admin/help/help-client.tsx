@@ -1190,11 +1190,13 @@ export function AdminHelpClient() {
             <li><strong>Finish Round</strong> saves the result; completed rounds can be reopened for corrections or deleted</li>
           </ul>
 
-          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mt-4">
-            <h4 className="font-semibold text-amber-800 mb-2">Admin-Only Trial</h4>
-            <p className="text-sm text-amber-700">
-              Casual Rounds are currently visible to admins only while the feature is trialled.
-              It is built to be opened up to all members later.
+          <div className="bg-green-50 border border-green-200 rounded-lg p-4 mt-4">
+            <h4 className="font-semibold text-green-800 mb-2">Available to All Members</h4>
+            <p className="text-sm text-green-700">
+              Casual Rounds live at <strong>/casual-rounds</strong> — members reach it via the
+              <strong> Casual</strong> tab in their bottom navigation (or the menu on desktop).
+              Each member sees only their own rounds. Casual rounds never affect official
+              handicaps, cuts or outing leaderboards.
             </p>
           </div>
         </div>

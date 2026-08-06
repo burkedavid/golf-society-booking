@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
-import { BookUser, Trophy, TrendingUp, User, Home, Loader2 } from 'lucide-react'
+import { BookUser, Trophy, TrendingUp, User, Home, Swords, Loader2 } from 'lucide-react'
 
 export function BottomNav() {
   const { data: session } = useSession()
@@ -25,6 +25,7 @@ export function BottomNav() {
   const navItems = [
     { href: '/dashboard', icon: Home, label: 'Home' },
     { href: '/matchplay', icon: Trophy, label: 'Compete' },
+    { href: '/casual-rounds', icon: Swords, label: 'Casual' },
     { href: '/member/my-golf', icon: TrendingUp, label: 'My Golf' },
     { href: '/member/directory', icon: BookUser, label: 'Members' },
     { href: '/profile', icon: User, label: 'Profile' },

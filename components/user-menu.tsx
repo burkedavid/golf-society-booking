@@ -5,7 +5,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { User, LogOut, ChevronDown, Settings, Trophy, HelpCircle, Users, Menu, TrendingUp, Activity } from 'lucide-react'
+import { User, LogOut, ChevronDown, Settings, Trophy, HelpCircle, Users, Menu, TrendingUp, Activity, Swords } from 'lucide-react'
 import { ProfileAvatar } from '@/components/profile-avatar'
 
 interface UserMenuProps {
@@ -57,6 +57,11 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
   const handleCompetitions = () => {
     setIsOpen(false)
     router.push('/matchplay')
+  }
+
+  const handleCasualRounds = () => {
+    setIsOpen(false)
+    router.push('/casual-rounds')
   }
 
   const handleHelp = () => {
@@ -143,6 +148,10 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
                     <Button onClick={handleCompetitions} variant="outline" size="sm" className="w-full mt-2 text-purple-600 border-purple-200 hover:bg-purple-50">
                       <Trophy className="w-4 h-4 mr-2" />
                       Competitions
+                    </Button>
+                    <Button onClick={handleCasualRounds} variant="outline" size="sm" className="w-full mt-2 text-purple-600 border-purple-200 hover:bg-purple-50">
+                      <Swords className="w-4 h-4 mr-2" />
+                      Casual Rounds
                     </Button>
                     <Button onClick={handleMyGolf} variant="outline" size="sm" className="w-full mt-2 text-amber-600 border-amber-200 hover:bg-amber-50">
                       <TrendingUp className="w-4 h-4 mr-2" />

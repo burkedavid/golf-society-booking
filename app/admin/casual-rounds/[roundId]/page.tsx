@@ -1,20 +1,12 @@
 import { redirect } from 'next/navigation'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
-import { CasualRoundScoringClient } from '@/components/casual-round-scoring-client'
 
-export default async function CasualRoundPage({
+// Casual rounds moved to /casual-rounds when the feature opened to all
+// members (2026-08-05); keep old admin links working
+export default async function AdminCasualRoundRedirect({
   params,
 }: {
   params: Promise<{ roundId: string }>
 }) {
-  const session = await getServerSession(authOptions)
-
-  if (!session || session.user.role !== 'admin') {
-    redirect('/auth/signin')
-  }
-
   const { roundId } = await params
-
-  return <CasualRoundScoringClient roundId={roundId} />
+  redirect(`/casual-rounds/${roundId}`)
 }

@@ -37,7 +37,7 @@ test('mobile scoring screen: finish bar visible above bottom nav', async ({ brow
   })
   const round = (await roundRes.json()).round
 
-  await page.goto(`/admin/casual-rounds/${round.id}`)
+  await page.goto(`/casual-rounds/${round.id}`)
   await expect(page.getByTestId('hole-title')).toHaveText('Hole 1', { timeout: 15000 })
 
   // Finish button must be genuinely clickable (not buried under the bottom nav)
@@ -94,7 +94,7 @@ test('mobile fourball: team cards and sticky scoreboard fit a 390px screen', asy
   })
   const round = (await roundRes.json()).round
 
-  await page.goto(`/admin/casual-rounds/${round.id}`)
+  await page.goto(`/casual-rounds/${round.id}`)
   await expect(page.getByTestId('hole-title')).toHaveText('Hole 1', { timeout: 15000 })
 
   // Finish button clears the bottom nav (last 64px of the screen)

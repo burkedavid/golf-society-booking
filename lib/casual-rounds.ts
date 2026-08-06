@@ -35,11 +35,11 @@ import {
 
 /**
  * Access gate for casual rounds.
- * Phase 1: admin-only while the feature is trialled.
- * Member rollout: change this to `return !!session?.user`.
+ * Phase 2 (2026-08-05): open to all signed-in members. Rounds remain
+ * ownership-checked by createdById in every route.
  */
 export function canUseCasualRounds(session: Session | null): boolean {
-  return session?.user?.role === 'admin'
+  return !!session?.user
 }
 
 // Handicap index range: -10 covers plus handicaps (User.handicap can be
