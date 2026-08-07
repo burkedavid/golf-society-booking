@@ -480,6 +480,9 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                   ...(teeFormOpen as Tee),
                   holes: (teeFormOpen as Tee).holes as HoleSetup[],
                 }}
+                copySources={teeFormOpen === 'add'
+                  ? course.tees.map(t => ({ id: t.id, name: t.name, holes: t.holes as HoleSetup[] }))
+                  : undefined}
                 saving={savingTeeForm}
                 externalError={teeFormError}
                 onSubmit={handleTeeFormSubmit}

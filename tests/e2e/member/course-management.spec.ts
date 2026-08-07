@@ -162,6 +162,92 @@ test.describe.serial('Member course management', () => {
     expect(actions).toContain('tee_added')
   })
 
+  test('adding another tee prefills pars and SIs from an existing tee (with 9-hole support)', async () => {
+    await page.goto('/casual-rounds')
+    await page.getByRole('button', { name: 'New Round' }).click({ timeout: 20000 })
+    await page.getByText(COURSE_NAME).first().click()
+    await page.getByTestId('add-tee-button').click()
+
+    // Prefilled from the only existing tee (Members White - SIs on holes 1 & 2
+    // were swapped by the previous test, so prefill must reflect the edit)
+    await expect(page.getByTestId('copy-holes-note')).toContainText('Members White')
+    await expect(page.getByTestId('si-input-1')).toHaveValue('2')
+    await expect(page.getByTestId('si-input-2')).toHaveValue('1')
+    await expect(page.getByTestId('si-input-18')).toHaveValue('18')
+
+    // Save a second tee without retyping the 36 numbers
+    await page.locator('#teeName').fill('Members Yellow')
+    await page.locator('#teeCourseRating').fill('69.5')
+    await page.locator('#teeSlopeRating').fill('115')
+    await page.getByTestId('save-tee').click()
+    await expect(page.getByText('Pick a format')).toBeVisible({ timeout: 15000 })
+
+    // The stored holes match the source tee exactly
+    const list = await apiJson(memberContext, 'get', '/api/courses')
+    const c = list.body.courses.find((x: { id: string }) => x.id === courseId)
+    const white = c.tees.find((t: { name: string }) => t.name === 'Members White')
+    const yellow = c.tees.find((t: { name: string }) => t.name === 'Members Yellow')
+    expect(yellow).toBeTruthy()
+    expect(yellow.holes).toEqual(white.holes)
+    expect(yellow.par).toBe(white.par)
+    expect(yellow.slopeRating).toBe(115)
+
+    // "Start blank" + the 9-hole toggle still work for a different layout
+    await page.getByTestId('wizard-back').click() // format -> tee list
+    await page.getByTestId('add-tee-button').click()
+    await page.getByTestId('copy-holes-select').click()
+    await page.getByRole('option', { name: 'Start blank' }).click()
+    await expect(page.getByTestId('si-input-1')).toHaveValue('')
+    await page.getByRole('button', { name: '9 holes' }).click()
+    for (let i = 1; i <= 9; i++) {
+      await page.getByTestId(`si-input-${i}`).fill(String(i))
+    }
+    await page.locator('#teeName').fill('Members Red 9')
+    await page.getByTestId('save-tee').click()
+    await expect(page.getByText('Pick a format')).toBeVisible({ timeout: 15000 })
+
+    const after = await apiJson(memberContext, 'get', '/api/courses')
+    const red = after.body.courses
+      .find((x: { id: string }) => x.id === courseId)
+      .tees.find((t: { name: string }) => t.name === 'Members Red 9')
+    expect(red.holes).toHaveLength(9)
+
+    // Copying FROM a 9-hole tee resizes the grid to 9 holes
+    await page.getByTestId('wizard-back').click()
+    await page.getByTestId('add-tee-button').click()
+    await page.getByTestId('copy-holes-select').click()
+    await page.getByRole('option', { name: 'Members Red 9 tee (9 holes)' }).click()
+    await expect(page.getByTestId('si-input-9')).toHaveValue('9')
+    await expect(page.getByTestId('si-input-10')).toHaveCount(0)
+
+    // Switching a complete nine to 18 holes doubles the loop: pars repeat and
+    // SIs alternate (9-hole SI n -> front 2n-1, back 2n)
+    await page.getByRole('button', { name: '18 holes' }).click()
+    await expect(page.getByTestId('doubled-nine-note')).toBeVisible()
+    await expect(page.getByTestId('si-input-1')).toHaveValue('1') // SI 1 -> 1
+    await expect(page.getByTestId('si-input-2')).toHaveValue('3') // SI 2 -> 3
+    await expect(page.getByTestId('si-input-9')).toHaveValue('17') // SI 9 -> 17
+    await expect(page.getByTestId('si-input-10')).toHaveValue('2') // back 9: SI 1 -> 2
+    await expect(page.getByTestId('si-input-11')).toHaveValue('4')
+    await expect(page.getByTestId('si-input-18')).toHaveValue('18')
+
+    // Saves as a valid 18-hole tee (unique SIs 1-18, doubled par)
+    await page.locator('#teeName').fill('Red Twice Round')
+    await page.getByTestId('save-tee').click()
+    await expect(page.getByText('Pick a format')).toBeVisible({ timeout: 15000 })
+
+    const doubled = await apiJson(memberContext, 'get', '/api/courses')
+    const twiceRound = doubled.body.courses
+      .find((x: { id: string }) => x.id === courseId)
+      .tees.find((t: { name: string }) => t.name === 'Red Twice Round')
+    expect(twiceRound.holes).toHaveLength(18)
+    expect(twiceRound.par).toBe(72) // 9 x par 4 doubled
+    const sis = twiceRound.holes.map((h: { strokeIndex: number }) => h.strokeIndex)
+    expect([...sis].sort((a: number, b: number) => a - b)).toEqual(
+      Array.from({ length: 18 }, (_, i) => i + 1)
+    )
+  })
+
   test('backing out of the add-tee form does not hide other courses\' tees', async () => {
     // Regression: after opening the add-tee form on a (new, empty) course and
     // pressing back, selecting a different course showed the add-tee form

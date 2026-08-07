@@ -511,6 +511,9 @@ export function CourseLibraryClient() {
           <TeeForm
             key={`${selectedCourseId}-${editingTee?.id ?? 'new'}`}
             initialTee={editingTee}
+            copySources={!editingTee
+              ? courses.find(c => c.id === selectedCourseId)?.tees.map(t => ({ id: t.id, name: t.name, holes: t.holes }))
+              : undefined}
             saving={savingTee}
             externalError={teeError}
             onSubmit={handleTeeSubmit}

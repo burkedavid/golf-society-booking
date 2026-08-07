@@ -52,6 +52,21 @@ export interface TeeFormInitial {
   holes: HoleSetup[]
 }
 
+/** An existing tee on the same course whose holes can be copied into a new tee */
+export interface TeeCopySource {
+  id: string
+  name: string
+  holes: HoleSetup[]
+}
+
+// Pars/SIs are usually shared between tees but CAN differ (e.g. a par 4 off
+// the whites playing as a par 5 off the reds, or a separate ladies' SI), so
+// copying prefills the grid but everything stays editable.
+const cloneHoles = (src: HoleSetup[]): HoleSetup[] =>
+  [...src]
+    .sort((a, b) => a.hole - b.hole)
+    .map(h => ({ hole: h.hole, par: h.par, strokeIndex: h.strokeIndex }))
+
 /**
  * Shared tee create/edit form (fields + 9/18 selector + hole-by-hole par/SI
  * grid). Used by the admin course library modal AND the member casual-round
@@ -60,6 +75,7 @@ export interface TeeFormInitial {
  */
 export function TeeForm({
   initialTee,
+  copySources,
   saving,
   submitLabel,
   externalError,
@@ -67,6 +83,8 @@ export function TeeForm({
   onCancel,
 }: {
   initialTee?: TeeFormInitial | null
+  /** Existing tees on the course to prefill holes from (new tees only; ignored when editing) */
+  copySources?: TeeCopySource[]
   saving: boolean
   submitLabel?: string
   externalError?: string | null
@@ -78,21 +96,68 @@ export function TeeForm({
   const [gender, setGender] = useState(initialTee?.gender ?? 'mens')
   const [courseRating, setCourseRating] = useState(initialTee?.courseRating?.toString() ?? '')
   const [slopeRating, setSlopeRating] = useState(initialTee?.slopeRating?.toString() ?? '')
-  const initialHoles = initialTee?.holes?.length ? initialTee.holes : emptyHoles(18)
+  // New tees default to a copy of the first existing tee's holes (usually
+  // identical between tees, occasionally not - see cloneHoles note above)
+  const defaultCopySource = !initialTee && copySources?.length ? copySources[0] : null
+  const initialHoles = initialTee?.holes?.length
+    ? initialTee.holes
+    : defaultCopySource
+      ? cloneHoles(defaultCopySource.holes)
+      : emptyHoles(18)
   const [holeCount, setHoleCount] = useState<9 | 18>(initialHoles.length === 9 ? 9 : 18)
   const [holes, setHoles] = useState<HoleSetup[]>(initialHoles)
+  const [copiedFromId, setCopiedFromId] = useState<string>(defaultCopySource?.id ?? 'blank')
   const [error, setError] = useState<string | null>(null)
+
+  const showCopyControl = !initialTee && (copySources?.length ?? 0) > 0
+  const copiedFrom = copySources?.find(s => s.id === copiedFromId) ?? null
+
+  const applyCopySource = (id: string) => {
+    setCopiedFromId(id)
+    setDoubledNine(false)
+    if (id === 'blank') {
+      setHoles(emptyHoles(holeCount))
+      return
+    }
+    const source = copySources?.find(s => s.id === id)
+    if (!source) return
+    const copied = cloneHoles(source.holes)
+    setHoles(copied)
+    setHoleCount(copied.length === 9 ? 9 : 18)
+  }
 
   const displayError = error || externalError || null
 
-  // Switch between 9 and 18 holes (resizes the grid, keeps entered data)
+  const [doubledNine, setDoubledNine] = useState(false)
+
+  // Switch between 9 and 18 holes (resizes the grid, keeps entered data).
+  // If a complete 9-hole card is expanded to 18, treat it as two loops of the
+  // same nine: pars repeat, and SIs alternate front/back (9-hole SI n becomes
+  // 2n-1 on the front nine and 2n on the back) - the standard WHS doubling.
   const changeHoleCount = (count: 9 | 18) => {
     if (count === holeCount) return
     setHoleCount(count)
-    setHoles(prev => {
-      if (count === 9) return prev.slice(0, 9)
-      return [...prev, ...emptyHoles(18).slice(prev.length)]
-    })
+    if (count === 9) {
+      setHoles(prev => prev.slice(0, 9))
+      setDoubledNine(false)
+      return
+    }
+    const nine = holes.slice(0, 9)
+    const siValues = nine.map(h => h.strokeIndex)
+    const completeNine =
+      nine.length === 9 &&
+      siValues.every(si => si >= 1 && si <= 9) &&
+      new Set(siValues).size === 9
+    if (completeNine) {
+      setHoles([
+        ...nine.map(h => ({ hole: h.hole, par: h.par, strokeIndex: h.strokeIndex * 2 - 1 })),
+        ...nine.map(h => ({ hole: h.hole + 9, par: h.par, strokeIndex: h.strokeIndex * 2 })),
+      ])
+      setDoubledNine(true)
+    } else {
+      setHoles(prev => [...prev, ...emptyHoles(18).slice(prev.length)])
+      setDoubledNine(false)
+    }
   }
 
   const updateHole = (index: number, field: keyof HoleSetup, value: number | string) => {
@@ -313,6 +378,30 @@ export function TeeForm({
 
       {/* Hole Setup */}
       <div className="space-y-3">
+        {showCopyControl && (
+          <div className="space-y-1">
+            <Label>Copy holes from</Label>
+            <Select value={copiedFromId} onValueChange={applyCopySource}>
+              <SelectTrigger className="h-11" data-testid="copy-holes-select">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {copySources!.map(s => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.name} tee ({s.holes.length} holes)
+                  </SelectItem>
+                ))}
+                <SelectItem value="blank">Start blank</SelectItem>
+              </SelectContent>
+            </Select>
+            {copiedFrom && (
+              <p className="text-xs text-amber-700" data-testid="copy-holes-note">
+                Pars and stroke indexes copied from the {copiedFrom.name} tee — check them against
+                the scorecard, as they can differ between tees.
+              </p>
+            )}
+          </div>
+        )}
         <div className="flex flex-wrap justify-between items-center gap-2">
           <div className="flex items-center gap-3">
             <Label>Hole Setup</Label>
@@ -343,6 +432,13 @@ export function TeeForm({
             )}
           </div>
         </div>
+
+        {doubledNine && holeCount === 18 && (
+          <p className="text-xs text-amber-700" data-testid="doubled-nine-note">
+            Set up as two loops of the same nine: pars repeated, stroke indexes alternated
+            (front 9 takes the odd SIs, back 9 the even). Adjust any hole if your scorecard differs.
+          </p>
+        )}
 
         {/* Mobile: Vertical card layout */}
         <div className="md:hidden space-y-4">
