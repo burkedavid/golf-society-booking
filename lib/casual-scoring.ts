@@ -439,13 +439,22 @@ function sameCountback(a: CountbackData, b: CountbackData): boolean {
 // ============================================
 
 /**
- * "Davy & Joe" - display names of a team's players in position order.
- * Disambiguated across ALL four players so e.g. "Player 2" vs "Player 3"
- * never both render as "Player".
+ * "Davy & Joe" (default) or "DB & JB" (initials) - a team's players in
+ * position order. Disambiguated across ALL four players so e.g. "Player 2"
+ * vs "Player 3" never both render as "Player". Use 'initials' for
+ * space-constrained UI (bars, chips, card headers); the default reads
+ * better in stored result strings and round lists.
  */
-export function teamLabel(players: CasualPlayer[], team: 1 | 2): string {
+export function teamLabel(
+  players: CasualPlayer[],
+  team: 1 | 2,
+  style: 'names' | 'initials' = 'names'
+): string {
   const ordered = [...players].sort((a, b) => a.position - b.position)
-  const labels = displayNames(ordered.map(p => p.name))
+  const labels =
+    style === 'initials'
+      ? initialsLabels(ordered.map(p => p.name))
+      : displayNames(ordered.map(p => p.name))
   return ordered
     .map((p, i) => ({ team: p.team, label: labels[i] }))
     .filter(x => x.team === team)
@@ -839,5 +848,29 @@ export function displayNames(names: string[]): string[] {
     if (!clash || parts.length === 1) return firsts[i]
     const last = parts[parts.length - 1]
     return /^[a-z]/i.test(last) ? `${firsts[i]} ${last[0].toUpperCase()}.` : `${firsts[i]} ${last}`
+  })
+}
+
+/**
+ * Maximum-compression labels for tight UI (status bars, totals chips, the
+ * workings table, scorecard row labels): multi-word names become initials
+ * ("David Burke" → "DB", "Player 2" → "P2", "Player 12" → "P12");
+ * single-word names stay as they are. If two players' initials collide the
+ * label falls back to the disambiguated first-name form, then to the full
+ * name, so no two players ever render identically.
+ */
+export function initialsLabels(names: string[]): string[] {
+  const toInitials = (name: string) => {
+    const parts = name.trim().split(/\s+/)
+    if (parts.length <= 1) return parts[0] || name
+    // Keep numeric tokens whole so "Player 12" → "P12", not "P1"
+    return parts.map(p => (/^\d/.test(p) ? p : p[0].toUpperCase())).join('')
+  }
+  const initials = names.map(toInitials)
+  const fallbacks = displayNames(names)
+  return initials.map((label, i) => {
+    if (!initials.some((l, j) => j !== i && l === label)) return label
+    const fb = fallbacks[i]
+    return fallbacks.some((f, j) => j !== i && f === fb) ? names[i] : fb
   })
 }

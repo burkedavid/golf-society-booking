@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
 import { ScrollToTop } from '@/components/scroll-to-top'
 import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock, Scissors, Home, Shield, Star } from 'lucide-react'
+import { OwedStatCard, SubsStatCard } from '@/components/admin-stat-dialogs'
 import { ManageOutingButton } from '@/components/manage-outing-button'
 import { CompetitionCardLink } from '@/components/competition-card-link'
 import { PastOutingCardLink } from '@/components/past-outing-card-link'
@@ -72,6 +73,13 @@ export default async function AdminDashboard() {
           user: true
         }
       },
+      // Captain's Pick: active interest registrations, in sign-up order,
+      // so the dashboard can show who's interested like the member view does
+      interests: {
+        where: { withdrawn: false },
+        include: { user: { select: { name: true } } },
+        orderBy: { registeredAt: 'asc' }
+      },
       _count: {
         select: {
           bookings: true
@@ -116,35 +124,80 @@ export default async function AdminDashboard() {
     }
   })
 
-  // Fetch pending bookings to calculate effective cost (costOverride ?? totalCost)
+  // Pending bookings with who/what for the Owed breakdown dialog
   const pendingBookings = await prisma.booking.findMany({
     where: {
       paymentStatus: 'pending'
     },
     select: {
+      id: true,
       totalCost: true,
-      costOverride: true
+      costOverride: true,
+      paymentReference: true,
+      user: { select: { name: true } },
+      outing: { select: { id: true, name: true, date: true } }
     }
   })
 
-  // Sum effective costs (costOverride takes precedence over totalCost)
-  const totalOwedAmount = pendingBookings.reduce((sum, booking) => {
-    const effectiveCost = booking.costOverride ?? booking.totalCost
-    return sum + effectiveCost
-  }, 0)
+  const owedBreakdown = pendingBookings.map(booking => ({
+    id: booking.id,
+    member: booking.user.name,
+    outingId: booking.outing.id,
+    outingName: booking.outing.name,
+    outingDate: booking.outing.date.toISOString(),
+    // Effective cost: costOverride takes precedence over totalCost
+    amount: booking.costOverride ?? booking.totalCost,
+    reference: booking.paymentReference
+  }))
 
-  const subscriptionStats = await prisma.user.groupBy({
-    by: ['subscriptionPaid'],
+  // Subs breakdown: every member's paid flag plus their upcoming golf/CP
+  // activity, so unpaid-but-active members can be flagged for chasing
+  const subsMembers = await prisma.user.findMany({
     where: {
       email: { not: serviceAccountEmail }
     },
-    _count: {
-      subscriptionPaid: true
-    }
+    select: {
+      id: true,
+      name: true,
+      memberNumber: true,
+      subscriptionPaid: true,
+      subscriptionPaidDate: true,
+      bookings: {
+        where: {
+          outing: {
+            date: { gte: today },
+            eventType: { in: ['golf_outing', 'captains_pick'] }
+          }
+        },
+        select: { outing: { select: { name: true } } }
+      },
+      outingInterests: {
+        where: {
+          withdrawn: false,
+          outing: { date: { gte: today }, eventType: 'captains_pick' }
+        },
+        select: { outing: { select: { name: true } } }
+      }
+    },
+    orderBy: { name: 'asc' }
   })
 
-  const paidMembers = subscriptionStats.find(stat => stat.subscriptionPaid)?._count.subscriptionPaid || 0
-  const unpaidMembers = subscriptionStats.find(stat => !stat.subscriptionPaid)?._count.subscriptionPaid || 0
+  const subsBreakdown = subsMembers.map(member => {
+    // Booked outings + CP interest; a picked-and-booked member shows the
+    // outing once (booking wins over the "(interested)" form)
+    const bookedNames = Array.from(new Set(member.bookings.map(b => b.outing.name)))
+    const interestNames = member.outingInterests
+      .filter(i => !bookedNames.includes(i.outing.name))
+      .map(i => `${i.outing.name} (interested)`)
+    return {
+      id: member.id,
+      name: member.name,
+      memberNumber: member.memberNumber,
+      paid: member.subscriptionPaid,
+      paidDate: member.subscriptionPaidDate?.toISOString() ?? null,
+      upcoming: [...bookedNames, ...Array.from(new Set(interestNames))]
+    }
+  })
 
   // Count scorecards pending admin approval
   const pendingApproval = await prisma.score.count({
@@ -260,7 +313,7 @@ export default async function AdminDashboard() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
         {/* Admin Stats Cards - 4 cols mobile, 8 cols desktop (all in one row) */}
         <div className="grid grid-cols-4 lg:grid-cols-8 gap-1.5 sm:gap-3 lg:gap-4 mb-6 sm:mb-8 lg:mb-12">
-          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300" title="Upcoming outings currently open for members to book">
             <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
               <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
                 <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
@@ -273,7 +326,7 @@ export default async function AdminDashboard() {
             </CardContent>
           </Card>
 
-          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300" title="Upcoming outings saved as drafts - not yet visible to members">
             <CardHeader className="bg-gradient-to-r from-blue-500 to-blue-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
               <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
                 <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
@@ -286,7 +339,7 @@ export default async function AdminDashboard() {
             </CardContent>
           </Card>
 
-          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300" title="Registered members (excluding the society service account)">
             <CardHeader className="bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
               <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
                 <Users className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
@@ -299,7 +352,7 @@ export default async function AdminDashboard() {
             </CardContent>
           </Card>
 
-          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300" title="Matchplay matches with both players drawn but no result yet">
             <CardHeader className="bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
               <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
                 <Swords className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
@@ -312,33 +365,11 @@ export default async function AdminDashboard() {
             </CardContent>
           </Card>
 
-          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-red-600 to-rose-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
-              <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
-                <PoundSterling className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
-                <span className="hidden sm:inline">Owed</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-1.5 sm:p-4 lg:p-6 text-center">
-              <div className="text-sm sm:text-2xl lg:text-3xl font-bold text-gray-900">£{totalOwedAmount.toFixed(0)}</div>
-              <p className="text-[9px] sm:text-sm text-gray-600 truncate">Owed</p>
-            </CardContent>
-          </Card>
+          <OwedStatCard bookings={owedBreakdown} />
 
-          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
-            <CardHeader className="bg-gradient-to-r from-teal-600 to-cyan-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
-              <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
-                <CreditCard className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
-                <span className="hidden sm:inline">Subs Paid</span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-1.5 sm:p-4 lg:p-6 text-center">
-              <div className="text-sm sm:text-2xl lg:text-3xl font-bold text-gray-900">{paidMembers}<span className="text-[10px] sm:text-base text-gray-500">/{totalMembers}</span></div>
-              <p className="text-[9px] sm:text-sm text-gray-600 truncate">Subs</p>
-            </CardContent>
-          </Card>
+          <SubsStatCard members={subsBreakdown} totalMembers={totalMembers} />
 
-          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300" title="Member-entered scorecards awaiting admin approval">
             <CardHeader className="bg-gradient-to-r from-rose-500 to-pink-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
               <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
                 <ClipboardCheck className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
@@ -351,7 +382,7 @@ export default async function AdminDashboard() {
             </CardContent>
           </Card>
 
-          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300">
+          <Card className="shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300" title="Past golf outings still missing some or all scores">
             <CardHeader className="bg-gradient-to-r from-slate-500 to-slate-600 text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4">
               <CardTitle className="text-[10px] sm:text-sm font-medium flex items-center justify-center">
                 <ClipboardList className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
@@ -454,7 +485,7 @@ export default async function AdminDashboard() {
                   const EventIcon = eventConfig.icon
 
                   return (
-                    <div key={outing.id} className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
+                    <div key={outing.id} data-testid="admin-outing-card" className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-md hover:shadow-lg transition-all">
                       {/* Compact Header */}
                       <div className={`bg-gradient-to-r ${eventConfig.colors.bg} p-3 sm:p-4`}>
                         <div className="flex items-center justify-between gap-2">
@@ -486,8 +517,17 @@ export default async function AdminDashboard() {
                           </div>
                           <div className="text-center p-2 sm:p-4 bg-green-50 rounded-lg">
                             <Users className="w-4 h-4 sm:w-6 sm:h-6 mx-auto text-green-600 mb-1" />
-                            <p className="text-xs sm:text-sm font-semibold text-gray-900">{totalPeople}/{outing.capacity}</p>
-                            <p className="text-[10px] sm:text-xs text-gray-500">{availableSpaces} left</p>
+                            {outing.eventType === 'captains_pick' && totalPeople === 0 ? (
+                              <>
+                                <p className="text-xs sm:text-sm font-semibold text-gray-900">{outing.interests?.length ?? 0}/{outing.capacity}</p>
+                                <p className="text-[10px] sm:text-xs text-gray-500">interested</p>
+                              </>
+                            ) : (
+                              <>
+                                <p className="text-xs sm:text-sm font-semibold text-gray-900">{totalPeople}/{outing.capacity}</p>
+                                <p className="text-[10px] sm:text-xs text-gray-500">{availableSpaces} left</p>
+                              </>
+                            )}
                           </div>
                           <div className="text-center p-2 sm:p-4 bg-amber-50 rounded-lg">
                             <PoundSterling className="w-4 h-4 sm:w-6 sm:h-6 mx-auto text-amber-600 mb-1" />
@@ -521,6 +561,53 @@ export default async function AdminDashboard() {
 
                         {/* Venue */}
                         <p className="text-xs text-gray-500 truncate mb-3">📍 {outing.venue}</p>
+
+                        {/* Captain's Pick: who's interested - Collapsible (parity
+                            with the member dashboard's "Who's Interested" list) */}
+                        {outing.eventType === 'captains_pick' && outing.interests?.length > 0 && (
+                          <details className="group border-t border-gray-100 pt-3 mb-3">
+                            <summary className="cursor-pointer list-none">
+                              <div className="flex items-center justify-between p-2 bg-amber-50 rounded-lg hover:bg-amber-100 transition-colors">
+                                <span className="text-xs font-medium text-amber-900 flex items-center">
+                                  <Star className="w-3.5 h-3.5 mr-1.5" />
+                                  {outing.interests.length} interested
+                                  {outing.interests.filter((i: any) => i.picked).length > 0
+                                    ? ` · ${outing.interests.filter((i: any) => i.picked).length} picked`
+                                    : ''}
+                                </span>
+                                <ChevronDown className="w-4 h-4 text-amber-600 group-open:rotate-180 transition-transform" />
+                              </div>
+                            </summary>
+                            <div className="mt-3 space-y-2 max-h-64 overflow-y-auto" data-testid="interested-list">
+                              {outing.interests.map((interest: any) => (
+                                <div key={interest.id} className="bg-gray-50 rounded-lg p-2 sm:p-3">
+                                  <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                      <div className="w-7 h-7 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center flex-shrink-0">
+                                        <span className="text-white font-bold text-[10px]">
+                                          {interest.user.name.split(' ').map((n: string) => n[0]).join('')}
+                                        </span>
+                                      </div>
+                                      <div className="min-w-0">
+                                        <p className="text-xs font-semibold text-gray-900 truncate">{interest.user.name}</p>
+                                        <p className="text-[10px] text-gray-500">
+                                          Registered {new Date(interest.registeredAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                                          {interest.addedByAdmin ? ' · added by admin' : ''}
+                                        </p>
+                                      </div>
+                                    </div>
+                                    {interest.picked && (
+                                      <span className="text-xs font-semibold text-green-700 bg-green-100 px-2 py-0.5 rounded-full whitespace-nowrap flex items-center gap-1">
+                                        <UserCheck className="w-3 h-3" />
+                                        Picked
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </details>
+                        )}
 
                         {/* Booking Details - Collapsible */}
                         {outing.bookings.length > 0 && (

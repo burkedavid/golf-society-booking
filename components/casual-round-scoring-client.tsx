@@ -44,7 +44,7 @@ import {
   formatMatchStatus,
   formatFourballStatus,
   teamLabel,
-  displayNames,
+  initialsLabels,
   isFourball as isFourballFormat,
   isMatchFormat,
 } from '@/lib/casual-scoring'
@@ -238,9 +238,11 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
         : null,
     [round?.format, holes, players]
   )
-  // Compact per-player labels for bars/chips - first names unless they clash
+  // Space-saving labels ("David Burke" → "DB", "Player 2" → "P2") for the
+  // bars, chips and shot map; the player cards keep the full names
+  const playerLabels = useMemo(() => initialsLabels(players.map(p => p.name)), [players])
   const standingLabels = useMemo(
-    () => (standings ? displayNames(standings.map(s => s.name)) : []),
+    () => (standings ? initialsLabels(standings.map(s => s.name)) : []),
     [standings]
   )
 
@@ -347,8 +349,8 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
   const hole = holes[currentHole]
   const isMatchplay = isMatchFormat(round.format) // purple theming + match status bar
   const isFourball = isFourballFormat(round.format)
-  const team1Label = isFourball ? teamLabel(players, 1) : ''
-  const team2Label = isFourball ? teamLabel(players, 2) : ''
+  const team1Label = isFourball ? teamLabel(players, 1, 'initials') : ''
+  const team2Label = isFourball ? teamLabel(players, 2, 'initials') : ''
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 pb-64 sm:pb-40">
@@ -467,10 +469,10 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {players.map(player => (
+                  {players.map((player, playerIndex) => (
                     <tr key={player.position} className="border-t border-gray-100">
-                      <td className="pr-2 py-1.5 font-medium text-gray-700 break-words max-w-[100px] leading-tight">
-                        {player.name}
+                      <td className="pr-2 py-1.5 font-medium text-gray-700 whitespace-nowrap" title={player.name}>
+                        {playerLabels[playerIndex]}
                       </td>
                       {holes.map((h, i) => {
                         const shots = strokesFor(player, i)
@@ -722,11 +724,10 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
           {(() => {
             // One scoreboard for both match formats: sides are players (singles)
             // or teams (fourball)
-            const singlesNames = displayNames(players.map(p => p.name))
             const bar = matchState
               ? {
-                  nameA: singlesNames[0] ?? 'P1',
-                  nameB: singlesNames[1] ?? 'P2',
+                  nameA: playerLabels[0] ?? 'P1',
+                  nameB: playerLabels[1] ?? 'P2',
                   leader: matchState.leader === 'p1' ? 'a' : matchState.leader === 'p2' ? 'b' : null,
                   winner: matchState.winner === 'p1' ? 'a' : matchState.winner === 'p2' ? 'b' : matchState.winner,
                   lead: matchState.lead,
@@ -824,7 +825,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                 >
                   <span className={`w-2 h-2 rounded-full flex-shrink-0 ${t.team === 1 ? 'bg-emerald-500' : 'bg-sky-500'}`} />
                   {t.rank === 1 && t.totalPoints > 0 && <Trophy className="w-3 h-3 text-amber-500 flex-shrink-0" />}
-                  <span className="font-semibold">{t.name}</span>
+                  <span className="font-semibold">{teamLabel(players, t.team, 'initials')}</span>
                   <span className="font-extrabold">{t.totalPoints} pts</span>
                 </span>
               ))}

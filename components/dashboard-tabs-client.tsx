@@ -162,7 +162,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
               const interestCount = outing._count?.interests ?? 0
 
               return (
-                <div key={outing.id} className={`${eventConfig.colors.cardBg} border-2 ${eventConfig.colors.cardBorder} rounded-xl p-3 sm:p-8 hover:shadow-lg transition-all duration-300`}>
+                <div key={outing.id} data-testid="outing-card" className={`${eventConfig.colors.cardBg} border-2 ${eventConfig.colors.cardBorder} rounded-xl p-3 sm:p-8 hover:shadow-lg transition-all duration-300`}>
                   <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-3 lg:gap-6">
                     <div className="flex-1 min-w-0">
                       <h3 className="text-base sm:text-2xl font-bold text-gray-900 mb-1 sm:mb-3 flex items-center">

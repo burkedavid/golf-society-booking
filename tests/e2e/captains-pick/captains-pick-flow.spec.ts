@@ -75,7 +75,7 @@ async function loginActor(browser: Browser, member: TestMember): Promise<Actor> 
 }
 
 function outingCard(page: Page) {
-  return page.locator(`div:has(> div > div > h3:has-text("${OUTING_NAME}"))`).first()
+  return page.getByTestId('outing-card').filter({ hasText: OUTING_NAME }).first()
 }
 
 test.describe.serial("Captain's Pick full lifecycle", () => {
@@ -189,6 +189,42 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
     // Duplicate registration is rejected
     const dup = await bob.context.request.post(`/api/outings/${outing.id}/interest`)
     expect(dup.status()).toBe(409)
+  })
+
+  test("admin dashboard shows who's interested (parity with the member view)", async () => {
+    await adminPage.goto('/admin/dashboard')
+    const card = adminPage.getByTestId('admin-outing-card').filter({ hasText: OUTING_NAME }).first()
+    await expect(card).toBeVisible({ timeout: 20000 })
+
+    // The people tile counts interest while there are no bookings yet
+    await expect(card.getByText('interested', { exact: true })).toBeVisible()
+
+    // Expand the collapsible list: all three registered members are named
+    await card.getByText('3 interested').click()
+    const list = card.getByTestId('interested-list')
+    await expect(list.getByText(`CP Alice ${RUN_ID}`)).toBeVisible()
+    await expect(list.getByText(`CP Bob ${RUN_ID}`)).toBeVisible()
+    await expect(list.getByText(`CP Carol ${RUN_ID}`)).toBeVisible()
+    // Nobody has been picked yet
+    await expect(list.getByText('Picked')).toHaveCount(0)
+  })
+
+  test('subs breakdown flags unpaid members who registered CP interest', async () => {
+    await adminPage.goto('/admin/dashboard')
+    await adminPage.getByTestId('subs-stat').click()
+
+    // All three interested members have unpaid subs -> they're in the chase list
+    const unpaidActive = adminPage.getByTestId('unpaid-active-list')
+    await expect(unpaidActive).toBeVisible({ timeout: 15000 })
+    for (const actor of [alice, bob, carol]) {
+      await expect(unpaidActive.getByText(actor.member.name)).toBeVisible()
+    }
+    // Each row names the event they're interested in
+    await expect(unpaidActive.getByText(`${OUTING_NAME} (interested)`).first()).toBeVisible()
+    // Dave hasn't registered interest - not in the active list
+    await expect(unpaidActive.getByText(dave.member.name)).toHaveCount(0)
+
+    await adminPage.keyboard.press('Escape')
   })
 
   test('interest-phase reminder targets members without interest', async () => {

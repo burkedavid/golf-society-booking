@@ -6,6 +6,7 @@ import { type HoleSetup } from '@/lib/stableford'
 import {
   type CasualPlayer,
   buildHandicapWorkings,
+  initialsLabels,
   isMatchFormat,
   isFourball,
 } from '@/lib/casual-scoring'
@@ -35,6 +36,8 @@ export function CasualHandicapWorkings({
   const fourball = isFourball(round.format)
   const allowancePercent = rows[0]?.allowancePercent ?? 100
   const lowest = rows.find(r => isMatch && r.strokes === 0)
+  // Initials keep the 7-column table readable on phones ("David Burke" → "DB")
+  const rowLabels = initialsLabels(rows.map(r => r.name))
 
   return (
     <div className="rounded-lg border border-gray-200 bg-white">
@@ -63,10 +66,10 @@ export function CasualHandicapWorkings({
                 </tr>
               </thead>
               <tbody>
-                {rows.map(row => (
+                {rows.map((row, rowIndex) => (
                   <tr key={row.position} className="border-b border-gray-100" data-testid={`workings-row-${row.position}`}>
-                    <td className="py-1.5 pr-2 font-medium text-gray-900 break-words max-w-[110px] leading-tight">
-                      {row.name}
+                    <td className="py-1.5 pr-2 font-medium text-gray-900 whitespace-nowrap" title={row.name}>
+                      {rowLabels[rowIndex]}
                     </td>
                     {fourball && (
                       <td className="text-center px-1">
@@ -89,6 +92,15 @@ export function CasualHandicapWorkings({
               </tbody>
             </table>
           </div>
+          {rows.some((r, i) => rowLabels[i] !== r.name) && (
+            <p className="text-[11px] text-gray-400" data-testid="workings-legend">
+              {rows
+                .map((r, i) => ({ label: rowLabels[i], name: r.name }))
+                .filter(x => x.label !== x.name)
+                .map(x => `${x.label} = ${x.name}`)
+                .join(' · ')}
+            </p>
+          )}
           <p className="text-[11px] text-gray-500">
             Course HC = handicap index adjusted for this tee (slope ÷ 113, plus CR − par
             {round.holes.length === 9 ? '; half the index on 9-hole courses' : ''}), then × {allowancePercent}%

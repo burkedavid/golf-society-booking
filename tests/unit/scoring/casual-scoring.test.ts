@@ -13,6 +13,7 @@ import {
   formatFourballStatus,
   teamLabel,
   displayNames,
+  initialsLabels,
   buildHandicapWorkings,
   isFourball,
   isMatchFormat,
@@ -824,5 +825,41 @@ describe('displayNames (bar/chip labels)', () => {
     expect(teamLabel(players, 1)).toBe('Dee & Player 2')
     expect(teamLabel(players, 2)).toBe('Player 3 & Player 4')
     void holes
+  })
+})
+
+describe('initialsLabels (maximum-compression labels)', () => {
+  it('turns multi-word names into initials', () => {
+    expect(initialsLabels(['David Burke', 'Joe Bloggs'])).toEqual(['DB', 'JB'])
+  })
+
+  it('keeps numeric tokens whole (generic wizard names)', () => {
+    expect(initialsLabels(['Player 2', 'Player 3', 'Player 12'])).toEqual(['P2', 'P3', 'P12'])
+  })
+
+  it('single-word names stay as they are', () => {
+    expect(initialsLabels(['Dee', 'Player 2'])).toEqual(['Dee', 'P2'])
+  })
+
+  it('falls back to (disambiguated) first names when initials collide', () => {
+    // Both would be "DB" - distinct first names are enough
+    expect(initialsLabels(['David Burke', 'Dee Burke'])).toEqual(['David', 'Dee'])
+  })
+
+  it('falls back to the full name when even first names collide', () => {
+    expect(initialsLabels(['John Smith', 'John Sanders'])).toEqual([
+      'John Smith',
+      'John Sanders',
+    ])
+  })
+
+  it('teamLabel initials style: "DB & JB" vs "BH & PC"', () => {
+    const players = fourball(eighteenHoles(), [10, 10, 10, 10], [
+      empty(18), empty(18), empty(18), empty(18),
+    ])
+    expect(teamLabel(players, 1, 'initials')).toBe('DB & JB')
+    expect(teamLabel(players, 2, 'initials')).toBe('BH & PC')
+    // Default style is unchanged for lists and stored results
+    expect(teamLabel(players, 1)).toBe('Davy & Joe')
   })
 })

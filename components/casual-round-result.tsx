@@ -18,7 +18,7 @@ import {
   type FourballTeamStanding,
   isMatchFormat,
   isFourball as isFourballFormat,
-  displayNames,
+  initialsLabels,
 } from '@/lib/casual-scoring'
 import { CasualHandicapWorkings } from '@/components/casual-handicap-workings'
 
@@ -58,6 +58,8 @@ export function CasualRoundResult({
   const isFourball = isFourballFormat(round.format)
   const holes = round.holes
   const holeCount = holes.length
+  // Compact scorecard row labels ("David Burke" → "DB", "Player 2" → "P2")
+  const playerCardLabels = initialsLabels(round.players.map(p => p.name))
   const front = holes.slice(0, Math.min(9, holeCount))
   const back = holeCount === 18 ? holes.slice(9) : []
 
@@ -131,11 +133,11 @@ export function CasualRoundResult({
               <Fragment key={team ?? 0}>
                 {rowPlayers.map(player => (
                   <tr key={player.position} className="border-b border-gray-100">
-                    <td className="py-1.5 pr-2 font-medium text-gray-900 break-words max-w-[100px] leading-tight">
+                    <td className="py-1.5 pr-2 font-medium text-gray-900 whitespace-nowrap" title={player.name}>
                       {team !== null && (
                         <span className={`inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle ${team === 1 ? 'bg-emerald-500' : 'bg-sky-500'}`} />
                       )}
-                      {player.name}
+                      {playerCardLabels[round.players.indexOf(player)]}
                     </td>
                     {tableHoles.map((h, i) => {
                       const holeIndex = offset + i
@@ -282,7 +284,7 @@ export function CasualRoundResult({
                 <div className="pt-2 mt-1 border-t border-gray-100 flex flex-wrap gap-x-4 gap-y-1">
                   {standings.map((s, i) => (
                     <span key={s.position} className="text-xs text-gray-500 whitespace-nowrap">
-                      {displayNames(standings.map(x => x.name))[i]}: <span className="font-semibold text-gray-700">{s.totalPoints}</span> own pts
+                      {initialsLabels(standings.map(x => x.name))[i]}: <span className="font-semibold text-gray-700">{s.totalPoints}</span> own pts
                     </span>
                   ))}
                 </div>
@@ -320,6 +322,15 @@ export function CasualRoundResult({
           <CardContent className="p-4 space-y-4">
             {scoreTable(front, 0, holeCount === 18 ? 'Front 9' : 'Holes')}
             {back.length > 0 && scoreTable(back, 9, 'Back 9')}
+            {round.players.some((p, i) => playerCardLabels[i] !== p.name) && (
+              <p className="text-[11px] text-gray-400" data-testid="scorecard-legend">
+                {round.players
+                  .map((p, i) => ({ label: playerCardLabels[i], name: p.name }))
+                  .filter(x => x.label !== x.name)
+                  .map(x => `${x.label} = ${x.name}`)
+                  .join(' · ')}
+              </p>
+            )}
             <p className="text-[11px] text-gray-400">
               <span className="inline-flex items-center gap-[2px] mr-1 align-middle">
                 <span className="w-1 h-1 rounded-full bg-blue-500" />

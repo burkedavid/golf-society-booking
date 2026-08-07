@@ -464,11 +464,12 @@ test.describe.serial('Casual Rounds', () => {
     await expect(page.getByTestId('team-hole-badge-1')).toContainText('4 pts this hole')
     await expect(page.getByTestId('team-hole-badge-2')).toContainText('2 pts this hole')
 
-    // Sticky bar shows the two team totals with team names
+    // Sticky bar shows the two team totals with compact initials labels
+    // (IGSS Administrator & Joe Sb → IA & JS; Bob Sb & Pat Sb → BS & PS)
     const totals = page.getByTestId('team-totals')
-    await expect(totals).toContainText('IGSS & Joe')
+    await expect(totals).toContainText('IA & JS')
     await expect(totals).toContainText('4 pts')
-    await expect(totals).toContainText('Bob & Pat')
+    await expect(totals).toContainText('BS & PS')
     await expect(totals).toContainText('2 pts')
 
     // Finish blocked until every hole is in; wait for hole 1's autosave to
