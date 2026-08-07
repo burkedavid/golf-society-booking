@@ -1145,6 +1145,13 @@ export function AdminHelpClient() {
             <li>Tees that are <strong>linked to a society outing</strong> are automatically protected from
               member edits regardless of the lock, because editing them would recalculate official outing
               scores — only admins can change those</li>
+            <li><strong>Adding a second tee is quick</strong> — the form prefills pars and stroke indexes
+              from an existing tee (&quot;Copy holes from&quot;), since they&apos;re usually the same. Check
+              them against the scorecard: pars and SIs <em>can</em> differ between tees (e.g. a par 4 off
+              the whites playing as a par 5 off the reds, or a separate ladies&apos; SI)</li>
+            <li><strong>9-hole course played twice?</strong> Copy the 9-hole tee, switch the form to
+              18 holes and it doubles the loop automatically — pars repeat and stroke indexes alternate
+              (front 9 takes the odd SIs, back 9 the even), editable if the club&apos;s card differs</li>
           </ul>
 
           <h4 className="font-semibold mt-6">Linking Course to Outing</h4>

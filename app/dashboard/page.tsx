@@ -10,6 +10,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
 import { ScrollToTop } from '@/components/scroll-to-top'
+import { ViewModeMarker } from '@/components/view-mode-marker'
 import { DashboardTabsClient } from '@/components/dashboard-tabs-client'
 import { CalendarDays, Users, Clock, Trophy, Star, Shield, Flag, ClipboardList } from 'lucide-react'
 
@@ -225,6 +226,7 @@ export default async function Dashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       <ScrollToTop />
+      <ViewModeMarker mode="member" />
       {/* Header with Golf Theme - sticky so user always knows where they are */}
       <div className="sticky top-0 z-20 bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
