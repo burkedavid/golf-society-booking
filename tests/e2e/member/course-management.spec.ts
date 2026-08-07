@@ -40,6 +40,7 @@ let page: Page // member's page (mobile viewport)
 let member: TestMember
 let courseId: string
 let teeId: string
+let emptyCourseId: string | null = null
 let outing: TestOuting | null = null
 
 async function apiJson(context: BrowserContext, method: 'get' | 'post' | 'put' | 'patch' | 'delete', url: string, data?: unknown) {
@@ -81,6 +82,9 @@ test.describe.serial('Member course management', () => {
       // Unlock first in case a test left it locked
       await apiJson(adminContext, 'put', `/api/admin/courses/${courseId}`, { locked: false }).catch(() => {})
       await apiJson(adminContext, 'delete', `/api/admin/courses/${courseId}`).catch(() => {})
+    }
+    if (emptyCourseId) {
+      await apiJson(adminContext, 'delete', `/api/admin/courses/${emptyCourseId}`).catch(() => {})
     }
     if (member) await deleteTestMember(adminContext, member.id).catch(() => {})
     await memberContext.close()
@@ -156,6 +160,39 @@ test.describe.serial('Member course management', () => {
     const actions = activity.body.events.map((e: { action: string }) => e.action)
     expect(actions).toContain('course_added')
     expect(actions).toContain('tee_added')
+  })
+
+  test('backing out of the add-tee form does not hide other courses\' tees', async () => {
+    // Regression: after opening the add-tee form on a (new, empty) course and
+    // pressing back, selecting a different course showed the add-tee form
+    // instead of that course's tee list (stale teeFormOpen state).
+    const created = await apiJson(memberContext, 'post', '/api/courses', {
+      name: `Empty Course ${RUN_ID}`,
+      location: 'Nowhere',
+    })
+    expect(created.status).toBe(201)
+    emptyCourseId = created.body.course.id
+
+    await page.goto('/casual-rounds')
+    await page.getByRole('button', { name: 'New Round' }).click({ timeout: 20000 })
+
+    // Open the empty course and start adding a tee, then change our mind
+    await page.getByText(`Empty Course ${RUN_ID}`).first().click()
+    await page.getByTestId('add-tee-button').click()
+    await expect(page.getByTestId('save-tee')).toBeVisible({ timeout: 15000 })
+
+    // First back press closes the form (still on the tee step)
+    await page.getByTestId('wizard-back').click()
+    await expect(page.getByTestId('save-tee')).toHaveCount(0)
+    await expect(page.getByTestId('add-tee-button')).toBeVisible()
+
+    // Second back press returns to the course list; pick the course WITH tees
+    await page.getByTestId('wizard-back').click()
+    await page.getByText(COURSE_NAME).first().click()
+
+    // The existing tee list shows - NOT the add-tee form
+    await expect(page.getByText('Members White')).toBeVisible({ timeout: 15000 })
+    await expect(page.getByTestId('save-tee')).toHaveCount(0)
   })
 
   test('locking the course blocks member edits with the secretary message', async () => {

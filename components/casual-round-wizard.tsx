@@ -308,7 +308,15 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
 
   const stepBack = () => {
     if (step === 'course') onCancel()
-    else if (step === 'tee') setStep('course')
+    else if (step === 'tee') {
+      // Back closes an open add/edit tee form first, like dismissing a dialog
+      if (teeFormOpen !== null) {
+        setTeeFormOpen(null)
+        setTeeFormError(null)
+      } else {
+        setStep('course')
+      }
+    }
     else if (step === 'format') setStep('tee')
     else setStep('format')
   }
@@ -323,7 +331,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" className="w-11 h-11" onClick={stepBack}>
+        <Button variant="ghost" size="icon" className="w-11 h-11" onClick={stepBack} data-testid="wizard-back">
           <ArrowLeft className="w-5 h-5" />
         </Button>
         <div>
@@ -427,6 +435,8 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                 onClick={() => {
                   setCourse(c)
                   setTee(null)
+                  setTeeFormOpen(null)
+                  setTeeFormError(null)
                   setStep('tee')
                 }}
               >
