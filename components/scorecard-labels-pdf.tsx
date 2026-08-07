@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { sharePdf } from '@/lib/share-pdf'
 import { Button } from '@/components/ui/button'
 import { Tag, Loader2 } from 'lucide-react'
 import { calculateCourseHandicap } from '@/lib/stableford'
@@ -198,16 +199,9 @@ export function ScorecardLabelsPDF({ groups, outingName, outingDate, courseSetup
       }
 
       const fileName = `${outingName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_scorecard_labels.pdf`
-      const blob = doc.output('blob')
-      const file = new File([blob], fileName, { type: 'application/pdf' })
-
-      // Mobile: native share for easy AirDrop/save; Desktop: direct download
-      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
-      if (isMobile && typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: fileName })
-      } else {
-        doc.save(fileName)
-      }
+      // Mobile: native share sheet (WhatsApp/AirDrop) with the file attached;
+      // desktop: direct download. Dismissing the sheet is not an error.
+      await sharePdf(doc, fileName, 'Scorecard Labels')
 
     } catch (error) {
       console.error('Error generating labels PDF:', error)

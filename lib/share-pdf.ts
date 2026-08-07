@@ -13,7 +13,12 @@ export async function sharePdf(
 ): Promise<void> {
   const blob = doc.output('blob')
 
-  if (typeof navigator !== 'undefined' && 'canShare' in navigator) {
+  // Share sheet on phones only - desktop browsers (incl. Windows Chrome,
+  // which technically supports file sharing) should just download
+  const isMobile =
+    typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+
+  if (isMobile && typeof navigator.share === 'function' && 'canShare' in navigator) {
     const file = new File([blob], filename, { type: 'application/pdf' })
     if (navigator.canShare({ files: [file] })) {
       try {

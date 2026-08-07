@@ -92,6 +92,12 @@ export function AdminHelpClient() {
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
+              <span><strong>Admin ↔ Member switching</strong> - the <strong>Member</strong> button (admin header)
+                and <strong>Admin</strong> button (member dashboard) swap sides, and the app remembers: opening
+                it later returns you to whichever side you last used</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
               <span><strong>Members</strong> - Manage member profiles, subscriptions, and passwords</span>
             </li>
             <li className="flex items-start gap-2">
@@ -1081,6 +1087,12 @@ export function AdminHelpClient() {
               </div>
             </div>
           </div>
+          <p className="text-xs text-gray-500">
+            On a phone, every PDF button opens the native share sheet with the file attached — send it
+            straight to WhatsApp, email, or AirDrop. On a computer it downloads as normal. This applies
+            to all PDFs: four-ball groups, scorecard labels, meal orders, booking summaries and the
+            money-owed report.
+          </p>
         </div>
       )
     },
@@ -1190,6 +1202,7 @@ export function AdminHelpClient() {
           <ol className="space-y-2 text-sm list-decimal list-inside">
             <li>Go to <strong>Casual</strong> in the bottom navigation (or the dashboard header) and tap <strong>New Round</strong></li>
             <li>Pick a <strong>course</strong> and <strong>tee</strong> from the course library (9 and 18-hole tees both work).
+              Once the library grows past a handful of courses a <strong>search box</strong> appears — filter by name or location.
               Course not listed? Tap <strong>&quot;Can&apos;t see your course? Add it&quot;</strong> and enter the tee&apos;s par and
               stroke indexes from the scorecard. Spot a mistake on an existing tee? Use the pencil icon — unless the course is
               locked or used by a society outing (padlock shown), in which case contact the secretary. All changes are logged.</li>
@@ -1217,6 +1230,9 @@ export function AdminHelpClient() {
             <li>Use <strong>+/−</strong> or tap the score box to start at par; the ban icon marks a <strong>pickup</strong> (0 points, or hole conceded in matchplay)</li>
             <li>Scores save automatically — you can close the app mid-round and resume later from the rounds list</li>
             <li>In matchplay the bar at the bottom tracks the match live (&quot;2 UP thru 7 · dormie&quot;) and locks the result at close-out, e.g. <strong>3&amp;2</strong></li>
+            <li>Tight spots (the bottom bar, totals chips, workings table and scorecard rows) label players by
+              <strong> initials</strong> to save phone-screen space — &quot;David Burke&quot; shows as <strong>DB</strong>,
+              &quot;Player 2&quot; as <strong>P2</strong> — with a legend underneath so everyone can decode them</li>
             <li><strong>Finish Round</strong> saves the result; completed rounds can be reopened for corrections or deleted</li>
           </ul>
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { sharePdf } from '@/lib/share-pdf'
 import { Utensils, Loader2 } from 'lucide-react'
 
 interface FourBallPlayer {
@@ -108,7 +109,7 @@ export function MealOrdersPDF({ groups, outingName, outingDate, mealsByBookingId
       if (tableBody.length === 0) {
         doc.setFontSize(12)
         doc.text('No meal orders found.', 20, 40)
-        doc.save(`${outingName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_meal_orders.pdf`)
+        await sharePdf(doc, `${outingName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_meal_orders.pdf`, 'Kitchen Meal Orders')
         return
       }
 
@@ -200,15 +201,9 @@ export function MealOrdersPDF({ groups, outingName, outingDate, mealsByBookingId
       }
 
       const fileName = `${outingName.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_meal_orders.pdf`
-      const blob = doc.output('blob')
-      const file = new File([blob], fileName, { type: 'application/pdf' })
-
-      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
-      if (isMobile && typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: fileName })
-      } else {
-        doc.save(fileName)
-      }
+      // Mobile: native share sheet (WhatsApp/AirDrop) with the file attached;
+      // desktop: direct download. Dismissing the sheet is not an error.
+      await sharePdf(doc, fileName, 'Kitchen Meal Orders')
 
     } catch (error) {
       console.error('Error generating meal orders PDF:', error)

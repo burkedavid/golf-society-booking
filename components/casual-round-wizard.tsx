@@ -616,6 +616,12 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
               Add a tee
             </Button>
           )}
+
+          {course.tees.length > 0 && (
+            <p className="text-xs text-gray-400 text-center">
+              Worth a glance at the card on the day — pars and stroke indexes do change.
+            </p>
+          )}
         </div>
         )
       )}
