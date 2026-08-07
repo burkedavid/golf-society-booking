@@ -166,6 +166,25 @@ test.describe.serial('Member course management', () => {
     expect(actions).toContain('tee_added')
   })
 
+  test("anyone can view a tee's pars and stroke indexes read-only (the eye)", async () => {
+    await page.goto('/casual-rounds')
+    await page.getByRole('button', { name: 'New Round' }).click({ timeout: 20000 })
+    await page.getByText(COURSE_NAME).first().click()
+
+    await page.getByTestId(`view-tee-${teeId}`).click()
+    const card = page.getByTestId(`tee-scorecard-${teeId}`)
+    await expect(card).toBeVisible()
+    await expect(card.locator('tbody tr').first()).toContainText('Par')
+    await expect(card.locator('tbody tr').nth(1)).toContainText('SI')
+    // Reflects the SI fix from the previous test (holes 1 & 2 swapped)
+    await expect(card.locator('tbody tr').nth(1).locator('td').nth(1)).toHaveText('2')
+    await expect(card.locator('tbody tr').nth(1).locator('td').nth(2)).toHaveText('1')
+
+    // Toggles closed again
+    await page.getByTestId(`view-tee-${teeId}`).click()
+    await expect(card).toHaveCount(0)
+  })
+
   test('adding another tee prefills pars and SIs from an existing tee (with 9-hole support)', async () => {
     await page.goto('/casual-rounds')
     await page.getByRole('button', { name: 'New Round' }).click({ timeout: 20000 })
@@ -342,6 +361,9 @@ test.describe.serial('Member course management', () => {
     await expect(page.getByTestId(`edit-tee-${teeId}`)).toHaveCount(0)
     await expect(page.getByTestId('add-tee-button')).toHaveCount(0)
     await expect(page.getByTestId(`protected-tee-${teeId}`)).toBeVisible()
+    // The read-only scorecard viewer still works on a locked course
+    await page.getByTestId(`view-tee-${teeId}`).click()
+    await expect(page.getByTestId(`tee-scorecard-${teeId}`)).toBeVisible()
 
     // Playing off a locked course still works fine
     await page.getByText('Members White').click()
@@ -370,6 +392,29 @@ test.describe.serial('Member course management', () => {
     // Admin can still edit it through the admin route (recalc path)
     const adminEdit = await apiJson(adminContext, 'put', `/api/admin/courses/${courseId}/tees/${teeId}`, { slopeRating: 127 })
     expect(adminEdit.status).toBe(200)
+  })
+
+  test('an admin editing via the wizard goes through the admin route (in-use tees included)', async ({ browser }) => {
+    // The outing from the previous test still links this tee (in use), which
+    // 403s member edits - but an admin keeps the pencil in the wizard and the
+    // save goes through the admin route (which handles outing-score recalc)
+    const adminPageContext = await browser.newContext({ storageState: adminAuthFile })
+    const adminPage = await adminPageContext.newPage()
+    await adminPage.goto('/casual-rounds')
+    await adminPage.getByRole('button', { name: 'New Round' }).click({ timeout: 20000 })
+    await adminPage.getByText(COURSE_NAME).first().click()
+
+    await adminPage.getByTestId(`edit-tee-${teeId}`).click()
+    await adminPage.locator('#teeSlopeRating').fill('128')
+    await adminPage.getByTestId('save-tee').click()
+    await expect(adminPage.getByTestId('add-tee-button')).toBeVisible({ timeout: 15000 })
+
+    const list = await apiJson(adminContext, 'get', '/api/courses')
+    const tee = list.body.courses
+      .find((c: { id: string }) => c.id === courseId)
+      .tees.find((t: { id: string }) => t.id === teeId)
+    expect(tee.slopeRating).toBe(128)
+    await adminPageContext.close()
   })
 
   test('members cannot delete and cannot see the activity trail; purge validates', async () => {

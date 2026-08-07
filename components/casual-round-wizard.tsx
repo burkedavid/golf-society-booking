@@ -21,6 +21,7 @@ import {
   Pencil,
   Lock,
   Search,
+  Eye,
 } from 'lucide-react'
 import { getHoleCount, type HoleSetup } from '@/lib/stableford'
 import {
@@ -87,6 +88,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
   // Member add/edit state
   const [addingCourse, setAddingCourse] = useState(false)
   const [courseQuery, setCourseQuery] = useState('')
+  const [viewingTeeId, setViewingTeeId] = useState<string | null>(null)
   const [newCourseName, setNewCourseName] = useState('')
   const [newCourseLocation, setNewCourseLocation] = useState('')
   const [savingNewCourse, setSavingNewCourse] = useState(false)
@@ -158,8 +160,14 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
     setTeeFormError(null)
     try {
       const editing = teeFormOpen !== 'add' && teeFormOpen !== null
+      // Admins edit through the admin route - it's the only path allowed to
+      // touch locked/in-use tees (and it recalculates outing scores); the
+      // member route rejects admin edits by design
+      const isAdmin = session?.user?.role === 'admin'
       const url = editing
-        ? `/api/courses/${course.id}/tees/${(teeFormOpen as Tee).id}`
+        ? isAdmin
+          ? `/api/admin/courses/${course.id}/tees/${(teeFormOpen as Tee).id}`
+          : `/api/courses/${course.id}/tees/${(teeFormOpen as Tee).id}`
         : `/api/courses/${course.id}/tees`
       const res = await fetch(url, {
         method: editing ? 'PUT' : 'POST',
@@ -538,7 +546,11 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
           )}
           {course.tees.map(t => {
             const tHoleCount = getHoleCount(t)
-            const editable = !course.locked && !t.inUse
+            // Admins can always edit (via the admin route, which handles
+            // outing-score recalc); members only on unlocked, not-in-use tees
+            const editable = session?.user?.role === 'admin' || (!course.locked && !t.inUse)
+            const tHoles = (t.holes as HoleSetup[]) ?? []
+            const isViewing = viewingTeeId === t.id
             return (
               <Card
                 key={t.id}
@@ -548,7 +560,8 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                   setStep('format')
                 }}
               >
-                <CardContent className="p-4 flex items-center gap-3">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-3">
                   <div
                     className="w-6 h-6 rounded-full border-2 border-gray-200 flex-shrink-0"
                     style={{ backgroundColor: t.colour || '#e5e7eb' }}
@@ -566,6 +579,21 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                         : 'Quick setup (handicap index used directly)'}
                     </p>
                   </div>
+                  {tHoles.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className={`w-11 h-11 flex-shrink-0 ${isViewing ? 'text-green-700 bg-green-50' : 'text-gray-400 hover:text-gray-700'}`}
+                      title="View pars and stroke indexes"
+                      onClick={e => {
+                        e.stopPropagation()
+                        setViewingTeeId(isViewing ? null : t.id)
+                      }}
+                      data-testid={`view-tee-${t.id}`}
+                    >
+                      <Eye className="w-4 h-4" />
+                    </Button>
+                  )}
                   {editable ? (
                     <Button
                       variant="ghost"
@@ -593,6 +621,42 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                     </span>
                   )}
                   <ChevronRight className="w-5 h-5 text-gray-300 flex-shrink-0" />
+                  </div>
+
+                  {/* Read-only scorecard so anyone can check pars/SIs against
+                      the physical card - locked and in-use tees included */}
+                  {isViewing && tHoles.length > 0 && (
+                    <div
+                      className="mt-3 overflow-x-auto border-t border-gray-100 pt-2"
+                      onClick={e => e.stopPropagation()}
+                      data-testid={`tee-scorecard-${t.id}`}
+                    >
+                      <table className="w-full text-[11px] border-collapse">
+                        <thead>
+                          <tr className="text-gray-400">
+                            <th className="text-left pr-2 py-0.5 font-normal">Hole</th>
+                            {tHoles.map(h => (
+                              <th key={h.hole} className="text-center font-medium min-w-[18px]">{h.hole}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr className="border-t border-gray-100">
+                            <td className="pr-2 py-1 font-medium text-gray-700">Par</td>
+                            {tHoles.map(h => (
+                              <td key={h.hole} className="text-center text-gray-700">{h.par}</td>
+                            ))}
+                          </tr>
+                          <tr className="border-t border-gray-100">
+                            <td className="pr-2 py-1 font-medium text-gray-700">SI</td>
+                            {tHoles.map(h => (
+                              <td key={h.hole} className="text-center text-gray-500">{h.strokeIndex}</td>
+                            ))}
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             )
@@ -619,7 +683,8 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
 
           {course.tees.length > 0 && (
             <p className="text-xs text-gray-400 text-center">
-              Worth a glance at the card on the day — pars and stroke indexes do change.
+              Tap the <Eye className="w-3 h-3 inline align-[-1px]" /> to see a tee&apos;s pars and stroke
+              indexes — worth a glance at the card on the day, they do change.
             </p>
           )}
         </div>

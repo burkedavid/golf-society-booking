@@ -1203,7 +1203,8 @@ export function AdminHelpClient() {
             <li>Go to <strong>Casual</strong> in the bottom navigation (or the dashboard header) and tap <strong>New Round</strong></li>
             <li>Pick a <strong>course</strong> and <strong>tee</strong> from the course library (9 and 18-hole tees both work).
               Once the library grows past a handful of courses a <strong>search box</strong> appears — filter by name or location.
-              Course not listed? Tap <strong>&quot;Can&apos;t see your course? Add it&quot;</strong> and enter the tee&apos;s par and
+              Tap the <strong>eye icon</strong> beside any tee (locked ones included) to check its full par/stroke-index
+              card read-only. Course not listed? Tap <strong>&quot;Can&apos;t see your course? Add it&quot;</strong> and enter the tee&apos;s par and
               stroke indexes from the scorecard. Spot a mistake on an existing tee? Use the pencil icon — unless the course is
               locked or used by a society outing (padlock shown), in which case contact the secretary. All changes are logged.</li>
             <li>Choose a <strong>format</strong>:
