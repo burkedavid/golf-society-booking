@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { PoundSterling, CreditCard, AlertTriangle, ChevronDown, CheckCircle, Download, Loader2 } from 'lucide-react'
+import { sharePdf } from '@/lib/share-pdf'
 
 export interface OwedBookingRow {
   id: string
@@ -110,7 +111,7 @@ export function OwedStatCard({ bookings }: { bookings: OwedBookingRow[] }) {
         columnStyles: { 2: { halign: 'right', cellWidth: 25 } },
       })
 
-      doc.save(`money-owed-${new Date().toISOString().split('T')[0]}.pdf`)
+      await sharePdf(doc, `money-owed-${new Date().toISOString().split('T')[0]}.pdf`, 'Money Owed Report')
     } finally {
       setGenerating(false)
     }
@@ -154,7 +155,7 @@ export function OwedStatCard({ bookings }: { bookings: OwedBookingRow[] }) {
               data-testid="owed-pdf-button"
             >
               {generating ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
-              Download PDF report
+              Share / Download PDF report
             </Button>
           )}
           {bookings.length === 0 ? (
