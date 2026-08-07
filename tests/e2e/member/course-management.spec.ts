@@ -271,6 +271,40 @@ test.describe.serial('Member course management', () => {
     )
   })
 
+  test('editing a tee with a legacy colour value keeps the colour populated', async () => {
+    // Colour is a free string column - older data can hold values outside the
+    // picker list (e.g. capitalised or custom). The edit form must still show
+    // it and must not wipe it on save.
+    const created = await apiJson(adminContext, 'post', `/api/admin/courses/${courseId}/tees`, {
+      name: 'Rusty Tee',
+      colour: 'Copper',
+      gender: 'mens',
+      courseRating: 70,
+      slopeRating: 118,
+      par: 72,
+      holes: Array.from({ length: 18 }, (_, i) => ({ hole: i + 1, par: 4, strokeIndex: i + 1 })),
+    })
+    expect([200, 201]).toContain(created.status)
+    const rustyId = created.body.tee.id
+
+    await page.goto('/casual-rounds')
+    await page.getByRole('button', { name: 'New Round' }).click({ timeout: 20000 })
+    await page.getByText(COURSE_NAME).first().click()
+    await page.getByTestId(`edit-tee-${rustyId}`).click()
+
+    // The colour select shows the stored value instead of the empty placeholder
+    await expect(page.getByRole('combobox').filter({ hasText: 'Copper' })).toBeVisible({ timeout: 15000 })
+
+    // Saving without touching the colour keeps it
+    await page.getByTestId('save-tee').click()
+    await expect(page.getByTestId('add-tee-button')).toBeVisible({ timeout: 15000 })
+    const after = await apiJson(memberContext, 'get', '/api/courses')
+    const rusty = after.body.courses
+      .find((c: { id: string }) => c.id === courseId)
+      .tees.find((t: { id: string }) => t.id === rustyId)
+    expect(rusty.colour).toBe('Copper')
+  })
+
   test('backing out of the add-tee form does not hide other courses\' tees', async () => {
     // Regression: after opening the add-tee form on a (new, empty) course and
     // pressing back, selecting a different course showed the add-tee form

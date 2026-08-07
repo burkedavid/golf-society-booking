@@ -92,7 +92,17 @@ export function TeeForm({
   onCancel: () => void
 }) {
   const [name, setName] = useState(initialTee?.name ?? '')
-  const [colour, setColour] = useState(initialTee?.colour ?? '')
+  // The colour column is a free string (older data may hold "White" or other
+  // values outside the picker list). Normalise known colours to the picker's
+  // lowercase values; anything else is kept verbatim and rendered as an extra
+  // option below, so the stored colour always shows and never gets silently
+  // wiped by saving with an unmatched Select.
+  const initialColour = (() => {
+    const raw = initialTee?.colour?.trim() ?? ''
+    if (!raw) return ''
+    return TEE_COLOURS.find(c => c.value === raw.toLowerCase())?.value ?? raw
+  })()
+  const [colour, setColour] = useState(initialColour)
   const [gender, setGender] = useState(initialTee?.gender ?? 'mens')
   const [courseRating, setCourseRating] = useState(initialTee?.courseRating?.toString() ?? '')
   const [slopeRating, setSlopeRating] = useState(initialTee?.slopeRating?.toString() ?? '')
@@ -326,6 +336,14 @@ export function TeeForm({
                   </div>
                 </SelectItem>
               ))}
+              {colour && !TEE_COLOURS.some(c => c.value === colour) && (
+                <SelectItem value={colour}>
+                  <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full border border-gray-300" style={{ backgroundColor: colour }} />
+                    {colour}
+                  </div>
+                </SelectItem>
+              )}
             </SelectContent>
           </Select>
         </div>
