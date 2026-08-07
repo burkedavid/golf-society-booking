@@ -41,6 +41,7 @@ let member: TestMember
 let courseId: string
 let teeId: string
 let emptyCourseId: string | null = null
+let fillerCourseIds: string[] = []
 let outing: TestOuting | null = null
 
 async function apiJson(context: BrowserContext, method: 'get' | 'post' | 'put' | 'patch' | 'delete', url: string, data?: unknown) {
@@ -85,6 +86,9 @@ test.describe.serial('Member course management', () => {
     }
     if (emptyCourseId) {
       await apiJson(adminContext, 'delete', `/api/admin/courses/${emptyCourseId}`).catch(() => {})
+    }
+    for (const id of fillerCourseIds) {
+      await apiJson(adminContext, 'delete', `/api/admin/courses/${id}`).catch(() => {})
     }
     if (member) await deleteTestMember(adminContext, member.id).catch(() => {})
     await memberContext.close()
@@ -279,6 +283,46 @@ test.describe.serial('Member course management', () => {
     // The existing tee list shows - NOT the add-tee form
     await expect(page.getByText('Members White')).toBeVisible({ timeout: 15000 })
     await expect(page.getByTestId('save-tee')).toHaveCount(0)
+  })
+
+  test('course step has a compact search that filters by name and location', async () => {
+    // The search only renders once the library has 6+ courses - top up with fillers
+    const list = await apiJson(memberContext, 'get', '/api/courses')
+    const needed = Math.max(0, 6 - list.body.courses.length)
+    for (let i = 0; i < needed; i++) {
+      const res = await apiJson(memberContext, 'post', '/api/courses', {
+        name: `Filler Course ${i + 1} ${RUN_ID}`,
+      })
+      expect(res.status).toBe(201)
+      fillerCourseIds.push(res.body.course.id)
+    }
+
+    await page.goto('/casual-rounds')
+    await page.getByRole('button', { name: 'New Round' }).click({ timeout: 20000 })
+    await expect(page.getByTestId('course-search')).toBeVisible({ timeout: 15000 })
+
+    // Filter by name
+    await page.getByTestId('course-search').fill(COURSE_NAME)
+    await expect(page.getByText(COURSE_NAME)).toBeVisible()
+    await expect(page.getByText(`Empty Course ${RUN_ID}`)).toHaveCount(0)
+
+    // Filter by location (the course was added with location "Testshire")
+    await page.getByTestId('course-search').fill('Testshire')
+    await expect(page.getByText(COURSE_NAME)).toBeVisible()
+
+    // No matches shows a hint pointing at the add button
+    await page.getByTestId('course-search').fill('zzz-no-such-course')
+    await expect(page.getByText(/No courses match/)).toBeVisible()
+
+    // Clearing restores the full list
+    await page.getByRole('button', { name: 'Clear search' }).click()
+    await expect(page.getByText(COURSE_NAME)).toBeVisible()
+    await expect(page.getByText(`Empty Course ${RUN_ID}`)).toBeVisible()
+
+    // Searching still lets you pick a course and carry on
+    await page.getByTestId('course-search').fill(COURSE_NAME)
+    await page.getByText(COURSE_NAME).first().click()
+    await expect(page.getByTestId('add-tee-button')).toBeVisible({ timeout: 15000 })
   })
 
   test('locking the course blocks member edits with the secretary message', async () => {

@@ -12,6 +12,7 @@ import {
   calculateFourballStandings,
   formatFourballStatus,
   teamLabel,
+  displayNames,
   buildHandicapWorkings,
   isFourball,
   isMatchFormat,
@@ -782,5 +783,46 @@ describe('buildHandicapWorkings', () => {
     })
     expect(rows[0].rawCourseHandicap).toBeCloseTo(20)
     expect(rows[0].strokes).toBe(20)
+  })
+})
+
+describe('displayNames (bar/chip labels)', () => {
+  it('uses bare first names when they are unique', () => {
+    expect(displayNames(['Davy Burke', 'Joe Bloggs'])).toEqual(['Davy', 'Joe'])
+  })
+
+  it('keeps the distinguishing token when first names clash (generic wizard names)', () => {
+    expect(displayNames(['Player 2', 'Player 3', 'Player 4'])).toEqual([
+      'Player 2',
+      'Player 3',
+      'Player 4',
+    ])
+  })
+
+  it('disambiguates real-name clashes with a surname initial', () => {
+    expect(displayNames(['John Smith', 'John Murphy'])).toEqual(['John S.', 'John M.'])
+  })
+
+  it('mixed: only the clashing names are expanded', () => {
+    expect(displayNames(['Dee Burke', 'Player 2', 'Player 3'])).toEqual([
+      'Dee',
+      'Player 2',
+      'Player 3',
+    ])
+  })
+
+  it('single-token clashes are left alone (nothing to disambiguate with)', () => {
+    expect(displayNames(['Bob', 'Bob'])).toEqual(['Bob', 'Bob'])
+  })
+
+  it('teamLabel disambiguates across BOTH teams, not just within a pair', () => {
+    const holes = eighteenHoles()
+    const names = ['Dee Burke', 'Player 2', 'Player 3', 'Player 4']
+    const players = names.map((name, i) =>
+      player(i + 1, name, 10, empty(18), i < 2 ? 1 : 2)
+    )
+    expect(teamLabel(players, 1)).toBe('Dee & Player 2')
+    expect(teamLabel(players, 2)).toBe('Player 3 & Player 4')
+    void holes
   })
 })

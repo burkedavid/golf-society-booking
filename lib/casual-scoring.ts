@@ -438,12 +438,18 @@ function sameCountback(a: CountbackData, b: CountbackData): boolean {
 // FOURBALL (2v2 BETTER BALL)
 // ============================================
 
-/** "Davy & Joe" - first names of a team's players in position order. */
+/**
+ * "Davy & Joe" - display names of a team's players in position order.
+ * Disambiguated across ALL four players so e.g. "Player 2" vs "Player 3"
+ * never both render as "Player".
+ */
 export function teamLabel(players: CasualPlayer[], team: 1 | 2): string {
-  return players
-    .filter(p => p.team === team)
-    .sort((a, b) => a.position - b.position)
-    .map(p => firstName(p.name))
+  const ordered = [...players].sort((a, b) => a.position - b.position)
+  const labels = displayNames(ordered.map(p => p.name))
+  return ordered
+    .map((p, i) => ({ team: p.team, label: labels[i] }))
+    .filter(x => x.team === team)
+    .map(x => x.label)
     .join(' & ')
 }
 
@@ -785,7 +791,8 @@ export function buildResultSummary(round: {
   if (round.format === 'matchplay') {
     const [p1, p2] = round.players
     const state = calculateMatchState(round.holes, p1, p2)
-    return formatMatchStatus(state, firstName(p1.name), firstName(p2.name))
+    const [n1, n2] = displayNames([p1.name, p2.name])
+    return formatMatchStatus(state, n1, n2)
   }
 
   if (round.format === 'fourball_matchplay') {
@@ -807,13 +814,30 @@ export function buildResultSummary(round: {
   }
 
   const standings = calculateStablefordStandings(round.holes, round.players)
-  const leaders = standings.filter(s => s.rank === 1)
+  const labels = displayNames(standings.map(s => s.name))
+  const leaders = standings
+    .map((s, i) => ({ ...s, label: labels[i] }))
+    .filter(s => s.rank === 1)
   if (leaders.length > 1) {
-    return `Tied · ${leaders.map(l => firstName(l.name)).join(' & ')} on ${leaders[0].totalPoints} pts`
+    return `Tied · ${leaders.map(l => l.label).join(' & ')} on ${leaders[0].totalPoints} pts`
   }
-  return `${firstName(leaders[0].name)} wins · ${leaders[0].totalPoints} pts`
+  return `${leaders[0].label} wins · ${leaders[0].totalPoints} pts`
 }
 
-function firstName(name: string): string {
-  return name.trim().split(/\s+/)[0] || name
+/**
+ * Compact display names for bars/chips: the first name alone when it is
+ * unique within the group, otherwise disambiguated with the next
+ * distinguishing token ("Player 2" stays "Player 2", "John Smith" vs
+ * "John Murphy" become "John S." / "John M.") so two players never render
+ * identically.
+ */
+export function displayNames(names: string[]): string[] {
+  const firsts = names.map(n => n.trim().split(/\s+/)[0] || n)
+  return names.map((name, i) => {
+    const clash = firsts.some((f, j) => j !== i && f.toLowerCase() === firsts[i].toLowerCase())
+    const parts = name.trim().split(/\s+/)
+    if (!clash || parts.length === 1) return firsts[i]
+    const last = parts[parts.length - 1]
+    return /^[a-z]/i.test(last) ? `${firsts[i]} ${last[0].toUpperCase()}.` : `${firsts[i]} ${last}`
+  })
 }

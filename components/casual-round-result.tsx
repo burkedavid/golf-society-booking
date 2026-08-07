@@ -18,6 +18,7 @@ import {
   type FourballTeamStanding,
   isMatchFormat,
   isFourball as isFourballFormat,
+  displayNames,
 } from '@/lib/casual-scoring'
 import { CasualHandicapWorkings } from '@/components/casual-handicap-workings'
 
@@ -130,11 +131,11 @@ export function CasualRoundResult({
               <Fragment key={team ?? 0}>
                 {rowPlayers.map(player => (
                   <tr key={player.position} className="border-b border-gray-100">
-                    <td className="py-1.5 pr-2 font-medium text-gray-900 whitespace-nowrap max-w-[90px] truncate">
+                    <td className="py-1.5 pr-2 font-medium text-gray-900 break-words max-w-[100px] leading-tight">
                       {team !== null && (
                         <span className={`inline-block w-1.5 h-1.5 rounded-full mr-1 align-middle ${team === 1 ? 'bg-emerald-500' : 'bg-sky-500'}`} />
                       )}
-                      {player.name.split(' ')[0]}
+                      {player.name}
                     </td>
                     {tableHoles.map((h, i) => {
                       const holeIndex = offset + i
@@ -279,9 +280,9 @@ export function CasualRoundResult({
               ))}
               {standings && (
                 <div className="pt-2 mt-1 border-t border-gray-100 flex flex-wrap gap-x-4 gap-y-1">
-                  {standings.map(s => (
+                  {standings.map((s, i) => (
                     <span key={s.position} className="text-xs text-gray-500 whitespace-nowrap">
-                      {s.name.split(' ')[0]}: <span className="font-semibold text-gray-700">{s.totalPoints}</span> own pts
+                      {displayNames(standings.map(x => x.name))[i]}: <span className="font-semibold text-gray-700">{s.totalPoints}</span> own pts
                     </span>
                   ))}
                 </div>

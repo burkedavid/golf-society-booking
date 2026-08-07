@@ -44,6 +44,7 @@ import {
   formatMatchStatus,
   formatFourballStatus,
   teamLabel,
+  displayNames,
   isFourball as isFourballFormat,
   isMatchFormat,
 } from '@/lib/casual-scoring'
@@ -236,6 +237,11 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
         ? calculateFourballStandings(holes, players)
         : null,
     [round?.format, holes, players]
+  )
+  // Compact per-player labels for bars/chips - first names unless they clash
+  const standingLabels = useMemo(
+    () => (standings ? displayNames(standings.map(s => s.name)) : []),
+    [standings]
   )
 
   // Strokes a player receives on a given hole. Match formats allocate strokes
@@ -463,8 +469,8 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                 <tbody>
                   {players.map(player => (
                     <tr key={player.position} className="border-t border-gray-100">
-                      <td className="pr-2 py-1.5 font-medium text-gray-700 whitespace-nowrap max-w-[80px] truncate">
-                        {player.name.split(' ')[0]}
+                      <td className="pr-2 py-1.5 font-medium text-gray-700 break-words max-w-[100px] leading-tight">
+                        {player.name}
                       </td>
                       {holes.map((h, i) => {
                         const shots = strokesFor(player, i)
@@ -601,8 +607,9 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                       </span>
                     )}
 
-                    {/* Score stepper */}
-                    <div className="flex items-center gap-1 flex-shrink-0">
+                    {/* Score stepper - spreads across the row on phones for
+                        bigger thumb gaps; compact cluster on larger screens */}
+                    <div className="flex flex-1 sm:flex-initial items-center justify-evenly sm:justify-end gap-1">
                       <Button
                         variant="outline"
                         size="icon"
@@ -715,10 +722,11 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
           {(() => {
             // One scoreboard for both match formats: sides are players (singles)
             // or teams (fourball)
+            const singlesNames = displayNames(players.map(p => p.name))
             const bar = matchState
               ? {
-                  nameA: players[0]?.name.split(' ')[0] ?? 'P1',
-                  nameB: players[1]?.name.split(' ')[0] ?? 'P2',
+                  nameA: singlesNames[0] ?? 'P1',
+                  nameB: singlesNames[1] ?? 'P2',
                   leader: matchState.leader === 'p1' ? 'a' : matchState.leader === 'p2' ? 'b' : null,
                   winner: matchState.winner === 'p1' ? 'a' : matchState.winner === 'p2' ? 'b' : matchState.winner,
                   lead: matchState.lead,
@@ -823,7 +831,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
             </div>
           ) : standings && !isFourball ? (
             <div className="flex justify-center gap-2 flex-wrap" data-testid="stableford-totals">
-              {standings.map(s => (
+              {standings.map((s, i) => (
                 <span
                   key={s.position}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border whitespace-nowrap ${
@@ -833,14 +841,20 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                   }`}
                 >
                   {s.rank === 1 && s.totalPoints > 0 && <Trophy className="w-3 h-3 text-amber-500 flex-shrink-0" />}
-                  <span className="font-semibold">{s.name.split(' ')[0]}</span>
+                  <span className="font-semibold">{standingLabels[i]}</span>
                   <span className="font-extrabold">{s.totalPoints} pts</span>
                 </span>
               ))}
             </div>
           ) : null}
           <Button
-            className={`w-full h-12 text-base font-semibold ${isMatchplay ? 'bg-purple-600 hover:bg-purple-700' : 'bg-green-600 hover:bg-green-700'}`}
+            className={`w-full h-12 text-base font-semibold ${
+              canFinish
+                ? isMatchplay
+                  ? 'bg-purple-600 hover:bg-purple-700'
+                  : 'bg-green-600 hover:bg-green-700'
+                : 'bg-gray-100 text-gray-500 border border-gray-200 disabled:opacity-100'
+            }`}
             disabled={!canFinish || finishing}
             onClick={() => setShowFinishConfirm(true)}
             data-testid="finish-round"

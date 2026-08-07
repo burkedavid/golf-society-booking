@@ -65,8 +65,8 @@ export function CasualHandicapWorkings({
               <tbody>
                 {rows.map(row => (
                   <tr key={row.position} className="border-b border-gray-100" data-testid={`workings-row-${row.position}`}>
-                    <td className="py-1.5 pr-2 font-medium text-gray-900 whitespace-nowrap max-w-[90px] truncate">
-                      {row.name.split(' ')[0]}
+                    <td className="py-1.5 pr-2 font-medium text-gray-900 break-words max-w-[110px] leading-tight">
+                      {row.name}
                     </td>
                     {fourball && (
                       <td className="text-center px-1">
@@ -94,7 +94,7 @@ export function CasualHandicapWorkings({
             {round.holes.length === 9 ? '; half the index on 9-hole courses' : ''}), then × {allowancePercent}%
             {allowancePercent !== 100 ? ' (the WHS allowance for this format)' : ''} and rounded = PH.
             {isMatch && lowest && (
-              <> <span className="font-semibold">{lowest.name.split(' ')[0]}</span> (lowest PH) plays off
+              <> <span className="font-semibold">{lowest.name}</span> (lowest PH) plays off
               scratch — everyone else receives the difference, taken at the hardest holes by stroke index.</>
             )}
             {!isMatch && ' Everyone plays off their own PH - shots fall at the hardest holes by stroke index.'}

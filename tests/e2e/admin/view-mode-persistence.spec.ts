@@ -57,7 +57,7 @@ test.describe('Admin view-mode persistence', () => {
     // Visiting ANY admin page (not just the dashboard) marks admin mode
     await page.goto('/dashboard')
     await expect.poll(() => lastViewCookie(context)).toBe('member')
-    await page.goto('/admin/bookings')
+    await page.goto('/admin/members')
     await expect.poll(() => lastViewCookie(context)).toBe('admin')
 
     await context.close()

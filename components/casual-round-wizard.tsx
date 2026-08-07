@@ -20,6 +20,7 @@ import {
   UsersRound,
   Pencil,
   Lock,
+  Search,
 } from 'lucide-react'
 import { getHoleCount, type HoleSetup } from '@/lib/stableford'
 import {
@@ -85,6 +86,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
 
   // Member add/edit state
   const [addingCourse, setAddingCourse] = useState(false)
+  const [courseQuery, setCourseQuery] = useState('')
   const [newCourseName, setNewCourseName] = useState('')
   const [newCourseLocation, setNewCourseLocation] = useState('')
   const [savingNewCourse, setSavingNewCourse] = useState(false)
@@ -321,6 +323,11 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
     else setStep('format')
   }
 
+  const trimmedQuery = courseQuery.trim().toLowerCase()
+  const filteredCourses = trimmedQuery
+    ? courses.filter(c => `${c.name} ${c.location ?? ''}`.toLowerCase().includes(trimmedQuery))
+    : courses
+
   const stepTitles: Record<Step, string> = {
     course: 'Pick a course',
     tee: 'Pick a tee',
@@ -364,6 +371,31 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
           </div>
         ) : (
           <div className="space-y-3">
+            {/* Compact search - only worth the space once the library grows */}
+            {courses.length >= 6 && !addingCourse && (
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input
+                  value={courseQuery}
+                  onChange={e => setCourseQuery(e.target.value)}
+                  placeholder="Search courses…"
+                  className="pl-9 h-11"
+                  style={{ fontSize: '16px' }}
+                  data-testid="course-search"
+                />
+                {courseQuery && (
+                  <button
+                    type="button"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-gray-400 hover:text-gray-600"
+                    onClick={() => setCourseQuery('')}
+                    aria-label="Clear search"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* Members can add a missing course right here */}
             {addingCourse ? (
               <Card className="border-green-300">
@@ -428,7 +460,13 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
               </Card>
             )}
 
-            {courses.map(c => (
+            {courses.length > 0 && filteredCourses.length === 0 && !addingCourse && (
+              <p className="text-sm text-gray-500 text-center py-4">
+                No courses match &quot;{courseQuery.trim()}&quot; — can&apos;t find yours? Add it above.
+              </p>
+            )}
+
+            {filteredCourses.map(c => (
               <Card
                 key={c.id}
                 className="cursor-pointer hover:shadow-md transition-shadow"
