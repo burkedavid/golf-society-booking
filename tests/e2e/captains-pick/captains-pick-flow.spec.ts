@@ -452,6 +452,26 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
     await expect(page.getByText(/-CP-/)).toBeVisible()
   })
 
+  test("owed breakdown lists Alice's pending CP booking", async () => {
+    await adminPage.goto('/admin/dashboard')
+    await adminPage.getByTestId('owed-stat').click()
+
+    const breakdown = adminPage.getByTestId('owed-breakdown')
+    await expect(breakdown).toBeVisible({ timeout: 15000 })
+    // Grouped under the outing, naming the member and the £60 member price
+    const group = breakdown.locator('div', { has: adminPage.getByRole('link', { name: OUTING_NAME }) }).first()
+    await expect(group.getByText(alice.member.name)).toBeVisible()
+    await expect(group.getByText('£60.00').first()).toBeVisible()
+
+    // The report downloads as a PDF
+    const downloadPromise = adminPage.waitForEvent('download', { timeout: 30000 })
+    await adminPage.getByTestId('owed-pdf-button').click()
+    const download = await downloadPromise
+    expect(download.suggestedFilename()).toMatch(/^money-owed-\d{4}-\d{2}-\d{2}\.pdf$/)
+
+    await adminPage.keyboard.press('Escape')
+  })
+
   test('manage-booking hides all guest UI for captains pick', async () => {
     const { page, context } = alice
     const check = await context.request.get(`/api/bookings/check?outingId=${outing.id}&userId=${alice.member.id}`)

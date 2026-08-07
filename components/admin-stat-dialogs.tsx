@@ -10,7 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { PoundSterling, CreditCard, AlertTriangle, ChevronDown, CheckCircle } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { PoundSterling, CreditCard, AlertTriangle, ChevronDown, CheckCircle, Download, Loader2 } from 'lucide-react'
 
 export interface OwedBookingRow {
   id: string
@@ -43,6 +44,7 @@ const tileLabel = 'text-[9px] sm:text-sm text-gray-600 truncate'
 /** "Owed" stat tile - opens a per-outing breakdown of unpaid booking money. */
 export function OwedStatCard({ bookings }: { bookings: OwedBookingRow[] }) {
   const [open, setOpen] = useState(false)
+  const [generating, setGenerating] = useState(false)
   const total = bookings.reduce((sum, b) => sum + b.amount, 0)
 
   // Group by outing, earliest event first
@@ -51,6 +53,67 @@ export function OwedStatCard({ bookings }: { bookings: OwedBookingRow[] }) {
     const g = groups.get(b.outingId) ?? { outingName: b.outingName, outingDate: b.outingDate, rows: [] }
     g.rows.push(b)
     groups.set(b.outingId, g)
+  }
+
+  const downloadPdf = async () => {
+    setGenerating(true)
+    try {
+      const jsPDF = (await import('jspdf')).default
+      const { default: autoTable } = await import('jspdf-autotable')
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
+
+      doc.setFontSize(16)
+      doc.setFont('helvetica', 'bold')
+      doc.text('Money Owed Report', 20, 18)
+      doc.setFontSize(10)
+      doc.setFont('helvetica', 'normal')
+      doc.setTextColor(100, 100, 100)
+      doc.text(
+        `Irish Golf Society Scotland — generated ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })} — total owed £${total.toFixed(2)}`,
+        20,
+        24
+      )
+      doc.setTextColor(0, 0, 0)
+
+      type PdfCell = string | { content: string; colSpan?: number; styles?: Record<string, unknown> }
+      const body: PdfCell[][] = []
+      for (const group of Array.from(groups.values())) {
+        const subtotal = group.rows.reduce((sum, r) => sum + r.amount, 0)
+        const dateStr = new Date(group.outingDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+        body.push([
+          {
+            content: `${group.outingName} — ${dateStr}`,
+            colSpan: 3,
+            styles: { fillColor: [230, 240, 230], fontStyle: 'bold' },
+          },
+        ])
+        for (const row of group.rows) {
+          body.push([row.member, row.reference ?? '', `£${row.amount.toFixed(2)}`])
+        }
+        body.push([
+          { content: 'Subtotal', colSpan: 2, styles: { fontStyle: 'bold', halign: 'right' } },
+          { content: `£${subtotal.toFixed(2)}`, styles: { fontStyle: 'bold' } },
+        ])
+      }
+      body.push([
+        { content: 'TOTAL OWED', colSpan: 2, styles: { fontStyle: 'bold', halign: 'right', fillColor: [250, 230, 230] } },
+        { content: `£${total.toFixed(2)}`, styles: { fontStyle: 'bold', fillColor: [250, 230, 230] } },
+      ])
+
+      autoTable(doc, {
+        startY: 30,
+        head: [['Member', 'Payment reference', 'Amount']],
+        body: body as never,
+        theme: 'grid',
+        headStyles: { fillColor: [22, 101, 52] },
+        styles: { fontSize: 9, cellPadding: 1.5 },
+        columnStyles: { 2: { halign: 'right', cellWidth: 25 } },
+      })
+
+      doc.save(`money-owed-${new Date().toISOString().split('T')[0]}.pdf`)
+    } finally {
+      setGenerating(false)
+    }
   }
 
   return (
@@ -81,6 +144,19 @@ export function OwedStatCard({ bookings }: { bookings: OwedBookingRow[] }) {
               Bookings with payment still pending, grouped by outing
             </DialogDescription>
           </DialogHeader>
+          {bookings.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full h-10"
+              onClick={downloadPdf}
+              disabled={generating}
+              data-testid="owed-pdf-button"
+            >
+              {generating ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+              Download PDF report
+            </Button>
+          )}
           {bookings.length === 0 ? (
             <p className="text-sm text-gray-500 py-6 text-center">Nothing owed — all bookings are paid. 🎉</p>
           ) : (
@@ -174,7 +250,8 @@ export function SubsStatCard({
           <DialogHeader>
             <DialogTitle>Subscriptions — {paid.length} of {totalMembers} paid</DialogTitle>
             <DialogDescription>
-              Unpaid members with an upcoming booking or captain&apos;s-pick interest are listed first
+              Unpaid members who booked or registered captain&apos;s-pick interest this
+              subscription year (1 Jan – 31 Dec, past events included) are listed first
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4" data-testid="subs-breakdown">
@@ -206,7 +283,7 @@ export function SubsStatCard({
             {/* Unpaid with no upcoming activity - may simply be sitting the year out */}
             <details className="group">
               <summary className="cursor-pointer list-none text-sm font-semibold text-gray-700 flex items-center justify-between pb-1 border-b border-gray-200">
-                <span>Unpaid — no upcoming bookings ({unpaidInactive.length})</span>
+                <span>Unpaid — no bookings this year ({unpaidInactive.length})</span>
                 <ChevronDown className="w-4 h-4 text-gray-400 group-open:rotate-180 transition-transform" />
               </summary>
               <div className="divide-y divide-gray-100">

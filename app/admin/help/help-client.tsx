@@ -82,7 +82,13 @@ export function AdminHelpClient() {
           <ul className="space-y-2 text-sm">
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span><strong>Dashboard</strong> - View upcoming events, statistics, and quick actions</span>
+              <span><strong>Dashboard</strong> - View upcoming events, statistics, and quick actions.
+                Every stat tile has a hover tooltip explaining what it counts. Tap <strong>Owed</strong> for
+                a per-outing breakdown of unpaid booking money (downloadable as a PDF report), and{' '}
+                <strong>Subs Paid</strong> for the paid/unpaid lists - unpaid members with a golf-outing
+                booking or Captain&apos;s Pick interest in the current subscription year (1 Jan – 31 Dec,
+                past events included) are flagged first, since lapsed members often return mid-season.
+                Captain&apos;s Pick cards also show a collapsible <strong>who&apos;s interested</strong> list.</span>
             </li>
             <li className="flex items-start gap-2">
               <ChevronRight className="w-4 h-4 mt-0.5 text-emerald-600" />

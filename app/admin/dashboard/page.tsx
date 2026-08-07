@@ -150,8 +150,12 @@ export default async function AdminDashboard() {
     reference: booking.paymentReference
   }))
 
-  // Subs breakdown: every member's paid flag plus their upcoming golf/CP
-  // activity, so unpaid-but-active members can be flagged for chasing
+  // Subs breakdown: every member's paid flag plus their golf/CP activity in
+  // THIS subscription year (subs run the calendar year, 1 Jan - 31 Dec), so
+  // unpaid-but-active members can be flagged for chasing - including anyone
+  // who already played earlier in the year
+  const startOfYear = new Date(today.getFullYear(), 0, 1)
+  const endOfYear = new Date(today.getFullYear(), 11, 31, 23, 59, 59)
   const subsMembers = await prisma.user.findMany({
     where: {
       email: { not: serviceAccountEmail }
@@ -165,16 +169,16 @@ export default async function AdminDashboard() {
       bookings: {
         where: {
           outing: {
-            date: { gte: today },
+            date: { gte: startOfYear, lte: endOfYear },
             eventType: { in: ['golf_outing', 'captains_pick'] }
           }
         },
-        select: { outing: { select: { name: true } } }
+        select: { outing: { select: { name: true, date: true } } }
       },
       outingInterests: {
         where: {
           withdrawn: false,
-          outing: { date: { gte: today }, eventType: 'captains_pick' }
+          outing: { date: { gte: startOfYear, lte: endOfYear }, eventType: 'captains_pick' }
         },
         select: { outing: { select: { name: true } } }
       }
@@ -183,9 +187,17 @@ export default async function AdminDashboard() {
   })
 
   const subsBreakdown = subsMembers.map(member => {
-    // Booked outings + CP interest; a picked-and-booked member shows the
-    // outing once (booking wins over the "(interested)" form)
+    // Booked outings (dated, past ones included) + CP interest; a
+    // picked-and-booked member shows the outing once (booking wins over
+    // the "(interested)" form)
     const bookedNames = Array.from(new Set(member.bookings.map(b => b.outing.name)))
+    const bookedDisplay = Array.from(
+      new Set(
+        member.bookings.map(
+          b => `${b.outing.name} (${new Date(b.outing.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })})`
+        )
+      )
+    )
     const interestNames = member.outingInterests
       .filter(i => !bookedNames.includes(i.outing.name))
       .map(i => `${i.outing.name} (interested)`)
@@ -195,7 +207,7 @@ export default async function AdminDashboard() {
       memberNumber: member.memberNumber,
       paid: member.subscriptionPaid,
       paidDate: member.subscriptionPaidDate?.toISOString() ?? null,
-      upcoming: [...bookedNames, ...Array.from(new Set(interestNames))]
+      upcoming: [...bookedDisplay, ...Array.from(new Set(interestNames))]
     }
   })
 
