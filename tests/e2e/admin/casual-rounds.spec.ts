@@ -56,8 +56,8 @@ async function apiJson(context: BrowserContext, method: 'get' | 'post' | 'put' |
 
 /** Wizard steps 1-3 (course, tee, format) from the list page. */
 async function startWizard(
-  format: 'stableford' | 'matchplay' | 'fourball',
-  opts: { allowance?: 95; fourballMode?: 'matchplay' | 'stableford' } = {}
+  format: 'stableford' | 'strokeplay' | 'matchplay' | 'fourball',
+  opts: { allowance?: 95 | 85; fourballMode?: 'matchplay' | 'stableford' } = {}
 ) {
   await page.goto('/casual-rounds')
   await page.getByRole('button', { name: 'New Round' }).click({ timeout: 15000 })
@@ -71,9 +71,13 @@ async function startWizard(
       await page.getByTestId('fourball-mode-stableford').click()
     }
   } else {
-    await page.getByText('Stableford', { exact: true }).click()
-    if (opts.allowance === 95) {
-      await page.getByRole('button', { name: /95%/ }).click()
+    if (format === 'strokeplay') {
+      await page.getByTestId('format-strokeplay').click()
+    } else {
+      await page.getByText('Stableford', { exact: true }).click()
+    }
+    if (opts.allowance) {
+      await page.getByTestId(`allowance-${opts.allowance}`).click()
     }
   }
   await page.getByRole('button', { name: 'Continue' }).click()
@@ -198,7 +202,7 @@ test.describe.serial('Casual Rounds', () => {
     await expect(page.getByText('Playing handicap 21')).toBeVisible({ timeout: 10000 })
 
     // Opponent 2: HI 0 → PH 0
-    await page.getByRole('button', { name: /Add an opponent/ }).click()
+    await page.getByRole('button', { name: /Add a player/ }).click()
     await page.locator('#player-name-1').fill('Rory Test')
     await page.locator('#player-hi-1').fill('0')
     await expect(page.getByText('Playing handicap 0')).toBeVisible()
@@ -232,7 +236,7 @@ test.describe.serial('Casual Rounds', () => {
 
     // Matchplay allows exactly 2 players
     await page.locator('#player-hi-0').fill('20') // PH 22
-    await page.getByRole('button', { name: /Add an opponent/ }).click()
+    await page.getByRole('button', { name: /Add a player/ }).click()
     await page.locator('#player-name-1').fill('Scratch Steve')
     await page.locator('#player-hi-1').fill('0') // PH 0
     await expect(page.getByRole('button', { name: /Add another player/ })).toHaveCount(0)
@@ -362,7 +366,7 @@ test.describe.serial('Casual Rounds', () => {
 
     // Exactly 4 rows, no add button
     await expect(page.locator('#player-hi-3')).toBeVisible({ timeout: 15000 })
-    await expect(page.getByRole('button', { name: /Add an opponent|Add another player/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Add a player|Add another player/ })).toHaveCount(0)
 
     // HI 20 at CR 72 / slope 125: raw 22.12 → 90% = 19.91 → PH 20
     await page.locator('#player-hi-0').fill('20')
@@ -589,6 +593,103 @@ test.describe.serial('Casual Rounds', () => {
     expect(unbalanced.status).toBe(400)
   })
 
+  test('wizard creates a Strokeplay round at 85%, applied before rounding', async () => {
+    await startWizard('strokeplay', { allowance: 85 })
+
+    // HI 20 → raw CH 22.12 → ×0.85 = 18.80 → PH 19
+    await page.locator('#player-hi-0').fill('20')
+    await expect(page.getByText('Playing handicap 19')).toBeVisible({ timeout: 10000 })
+
+    // HI 5 → 5.53 → 4.70 → PH 5
+    await page.getByRole('button', { name: /Add a player/ }).click()
+    await page.locator('#player-name-1').fill('Bravo Medal')
+    await page.locator('#player-hi-1').fill('5')
+    await expect(page.getByText('Playing handicap 5')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Start Round' }).click()
+    await page.waitForURL(/\/casual-rounds\/[a-z0-9]+/, { timeout: 20000 })
+    const roundId = page.url().split('/').pop()!
+    createdRoundIds.push(roundId)
+
+    // Stored as a strokeplay round at 85%
+    const round = await apiJson(adminContext, 'get', `/api/casual-rounds/${roundId}`)
+    expect(round.body.round.format).toBe('strokeplay')
+    expect(round.body.round.allowance).toBe(85)
+
+    // Hole 1 (par 4, SI 1): PH 19 gets 2 shots → net 2; PH 5 gets 1 → net 3
+    await expect(page.getByTestId('hole-title')).toHaveText('Hole 1', { timeout: 15000 })
+    await scoreParForPositions([1, 2])
+    const totals = page.getByTestId('strokeplay-totals')
+    await expect(totals).toContainText('net 2', { timeout: 10000 })
+    await expect(totals).toContainText('net 3')
+    // No Stableford points chip on a multi-player medal round
+    await expect(page.getByTestId('stableford-totals')).toHaveCount(0)
+  })
+
+  test('a solo round needs no opponent and shows points AND gross/net', async () => {
+    await startWizard('strokeplay')
+
+    // One row is enough - no "add an opponent" gate
+    await page.locator('#player-hi-0').fill('20') // PH 22 at 100%
+    await expect(page.getByText('Playing on your own? Just tap Start Round.')).toBeVisible()
+    const startButton = page.getByRole('button', { name: 'Start Round' })
+    await expect(startButton).toBeEnabled()
+    await startButton.click()
+
+    await page.waitForURL(/\/casual-rounds\/[a-z0-9]+/, { timeout: 20000 })
+    const roundId = page.url().split('/').pop()!
+    createdRoundIds.push(roundId)
+
+    // Hole 1 (par 4, SI 1): PH 22 → 2 shots → net 2 AND 4 points, both shown
+    await expect(page.getByTestId('hole-title')).toHaveText('Hole 1', { timeout: 15000 })
+    await scoreParForPositions([1])
+    const solo = page.getByTestId('solo-totals')
+    await expect(solo).toContainText('net 2', { timeout: 10000 })
+    await expect(solo).toContainText('4 pts')
+    await expect(solo).toContainText('(4)') // gross so far
+  })
+
+  test('strokeplay pickup scores net double bogey and is flagged on the card', async () => {
+    // Solo medal round, all pars except a pickup on hole 1 (par 4, SI 1).
+    // PH 22 gives 2 shots there, so the cap is 4 + 2 + 2 = 8, net 6.
+    // NB the helper's 18 hole pars sum to 71 (the tee's par field says 72),
+    // so an all-pars card with one capped hole is gross 71 - 4 + 8 = 75.
+    const create = await apiJson(adminContext, 'post', '/api/casual-rounds', {
+      teeId: tee.id,
+      format: 'strokeplay',
+      allowance: 100,
+      players: [{ name: 'Blob Tester', handicapIndex: 20 }],
+    })
+    expect(create.status).toBe(201)
+    const roundId = create.body.round.id
+    createdRoundIds.push(roundId)
+
+    const holes = create.body.round.holes as { hole: number; par: number }[]
+    await apiJson(adminContext, 'put', `/api/casual-rounds/${roundId}/scores`, {
+      scores: [{
+        position: 1,
+        holes: holes.map(h => ({ hole: h.hole, gross: h.hole === 1 ? 0 : h.par })),
+      }],
+    })
+
+    await page.goto(`/casual-rounds/${roundId}`)
+    await expect(page.getByTestId('solo-totals')).toContainText('1 capped', { timeout: 20000 })
+    // Gross 71 - 4 + 8 = 75; net 75 - 22 = 53
+    await expect(page.getByTestId('solo-totals')).toContainText('net 53 (75)')
+
+    // Finish: a pickup does NOT block completion in medal play
+    await page.getByTestId('finish-round').click()
+    await page.getByTestId('confirm-finish').click()
+    await expect(page.getByTestId('result-summary')).toBeVisible({ timeout: 20000 })
+    await expect(page.getByTestId('result-summary')).toContainText('net 53 (gross 75)')
+
+    // The capped hole prints its 8 (not a dash) and the legend explains why
+    await expect(page.getByTestId('strokeplay-standings')).toContainText('1 capped')
+    await expect(page.getByText(/capped at net double bogey/)).toBeVisible()
+    // Both tables render for a solo round
+    await expect(page.getByTestId('stableford-standings')).toBeVisible()
+  })
+
   test('a completed round can be reopened for edits', async () => {
     const roundId = completedMatchplayRoundId
     await page.goto(`/casual-rounds/${roundId}`)
@@ -625,7 +726,7 @@ test.describe.serial('UI maths matrix', () => {
     players: { name: string; handicapIndex: number; team?: 1 | 2 }[]
     workings: string[][] // per player: substrings that must appear in their workings row
     chips: Record<number, string | null> // shots chip text on hole 1 (null = no chip)
-    rowChecks?: Record<number, string> // text expected within the player row (points)
+    rowChecks?: Record<number, string | string[]> // text expected within the player row (points/net)
     teamBadges?: Record<number, string>
     counting?: number[]
     wonRow?: number
@@ -655,6 +756,40 @@ test.describe.serial('UI maths matrix', () => {
       workings: [['22.1', '21.0', '21'], ['5.5', '5.3', '5']],
       chips: { 1: '+2 shots', 2: '+1 shot' },
       rowChecks: { 1: '4 pts', 2: '3 pts' },
+    },
+    {
+      // Hole 1 is par 4 / SI 1. PH 19 = a shot everywhere + a 2nd on SI 1;
+      // PH 5 = shots on SI 1-5. Gross 4 -> net 2 and net 3.
+      label: 'strokeplay 85%',
+      format: 'strokeplay',
+      allowance: 85,
+      players: [
+        { name: 'x', handicapIndex: 20 },
+        { name: 'Bravo B', handicapIndex: 5 },
+      ],
+      workings: [['22.1', '18.8', '19'], ['5.5', '4.7', '5']],
+      chips: { 1: '+2 shots', 2: '+1 shot' },
+      rowChecks: { 1: 'net 2', 2: 'net 3' },
+    },
+    {
+      // Solo shows BOTH numbers from the one card: PH 22 with 2 shots on
+      // hole 1 -> net 2 and 4 points
+      label: 'solo strokeplay',
+      format: 'strokeplay',
+      allowance: 100,
+      players: [{ name: 'x', handicapIndex: 20 }],
+      workings: [['22.1', '22.1', '22']],
+      chips: { 1: '+2 shots' },
+      rowChecks: { 1: ['net 2', '4 pts'] },
+    },
+    {
+      label: 'solo stableford',
+      format: 'stableford',
+      allowance: 100,
+      players: [{ name: 'x', handicapIndex: 20 }],
+      workings: [['22.1', '22.1', '22']],
+      chips: { 1: '+2 shots' },
+      rowChecks: { 1: ['net 2', '4 pts'] },
     },
     {
       label: 'singles matchplay',
@@ -770,7 +905,9 @@ test.describe.serial('UI maths matrix', () => {
 
       // Points / match outcomes rendered from the entered hole
       for (const [pos, text] of Object.entries(s.rowChecks ?? {})) {
-        await expect(page.getByTestId(`player-row-${pos}`), `${s.label} points ${pos}`).toContainText(text)
+        for (const part of Array.isArray(text) ? text : [text]) {
+          await expect(page.getByTestId(`player-row-${pos}`), `${s.label} points ${pos}`).toContainText(part)
+        }
       }
       for (const [team, text] of Object.entries(s.teamBadges ?? {})) {
         await expect(page.getByTestId(`team-hole-badge-${team}`), `${s.label} team ${team}`).toContainText(text)

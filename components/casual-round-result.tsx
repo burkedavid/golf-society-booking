@@ -18,7 +18,10 @@ import {
   type FourballTeamStanding,
   isMatchFormat,
   isFourball as isFourballFormat,
+  isStrokeplay,
   initialsLabels,
+  formatLabel,
+  type StrokeplayStanding,
 } from '@/lib/casual-scoring'
 import { CasualHandicapWorkings } from '@/components/casual-handicap-workings'
 
@@ -41,6 +44,7 @@ export function CasualRoundResult({
   round,
   matchState,
   standings,
+  strokeplayStandings,
   fourballState,
   teamStandings,
   onReopen,
@@ -49,6 +53,7 @@ export function CasualRoundResult({
   round: RoundForResult
   matchState: MatchplayState | null
   standings: StablefordStanding[] | null
+  strokeplayStandings: StrokeplayStanding[] | null
   fourballState: FourballMatchState | null
   teamStandings: FourballTeamStanding[] | null
   onReopen: () => void
@@ -60,15 +65,81 @@ export function CasualRoundResult({
   const holeCount = holes.length
   // Compact scorecard row labels ("David Burke" → "DB", "Player 2" → "P2")
   const playerCardLabels = initialsLabels(round.players.map(p => p.name))
+  const isSolo = round.players.length === 1
+  const isMedal = isStrokeplay(round.format)
+
+  const medalStandingsCard = !isMatchplay && !isFourball && strokeplayStandings ? (
+    <Card data-testid="strokeplay-standings">
+      <CardContent className="p-4 space-y-2">
+        {isSolo && !isMedal && (
+          <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">Medal equivalent</p>
+        )}
+        {strokeplayStandings.map(s => (
+          <div key={s.position} className="flex items-center gap-3 py-1">
+            <span className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 ${
+              s.rank === 1 ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600'
+            }`}>
+              {s.rank}
+            </span>
+            <span className="flex-1 font-medium text-gray-900 truncate">{s.name}</span>
+            {s.cappedCount > 0 && (
+              <span className="text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-1.5 py-0.5 whitespace-nowrap">
+                {s.cappedCount} capped
+              </span>
+            )}
+            <span className="text-xs text-gray-400 whitespace-nowrap">gross {s.grossTotal}</span>
+            <span className="font-bold text-green-700 whitespace-nowrap">net {s.netTotal}</span>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  ) : null
+
+  const pointsStandingsCard = !isMatchplay && !isFourball && standings ? (
+    <Card data-testid="stableford-standings">
+      <CardContent className="p-4 space-y-2">
+        {isSolo && isMedal && (
+          <p className="text-xs font-medium text-gray-400 uppercase tracking-wide">Also playing to Stableford</p>
+        )}
+        {standings.map(s => (
+          <div key={s.position} className="flex items-center gap-3 py-1">
+            <span className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 ${
+              s.rank === 1 ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600'
+            }`}>
+              {s.rank}
+            </span>
+            <span className="flex-1 font-medium text-gray-900 truncate">{s.name}</span>
+            {holeCount === 18 && s.backPoints !== null && (
+              <span className="text-xs text-gray-400 whitespace-nowrap">
+                {s.frontPoints} / {s.backPoints}
+              </span>
+            )}
+            <span className="font-bold text-green-700 whitespace-nowrap">{s.totalPoints} pts</span>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  ) : null
   const front = holes.slice(0, Math.min(9, holeCount))
   const back = holeCount === 18 ? holes.slice(9) : []
 
   const grossCell = (player: CasualPlayer, holeIndex: number) => {
     const gross = player.grossScores[holeIndex]
     if (gross === null || gross === undefined) return '·'
-    if (gross === 0) return '–'
+    // In medal play a pickup still counts - show the net-double-bogey score it
+    // was capped at (ringed by cappedCell below), not a dash
+    if (gross === 0) {
+      return isMedal || isSolo
+        ? strokeplayStandings?.find(s => s.position === player.position)?.holeGross[holeIndex] ?? '–'
+        : '–'
+    }
     return gross
   }
+
+  /** True when this cell is a pickup shown at its net-double-bogey cap. */
+  const cappedCell = (player: CasualPlayer, holeIndex: number): boolean =>
+    (isMedal || isSolo) &&
+    (strokeplayStandings?.find(s => s.position === player.position)?.holeCapped[holeIndex] ?? false)
 
   // Shots on a hole: match formats allocate from the PH difference (read from
   // the match state); Stableford formats use the player's own playing handicap
@@ -156,11 +227,14 @@ export function CasualRoundResult({
                           }`}
                           title={!isMatchplay ? `${pointsFor(player, holeIndex)} pts` : undefined}
                         >
-                          <span className={counts
-                            ? `inline-block min-w-[18px] rounded ring-1 font-bold ${
-                                isMatchplay ? 'ring-purple-400 bg-purple-50 text-purple-800' : 'ring-green-400 bg-green-50 text-green-800'
-                              }`
-                            : undefined}>
+                          <span className={
+                            cappedCell(player, holeIndex)
+                              ? 'inline-block min-w-[18px] rounded ring-1 ring-amber-400 bg-amber-50 text-amber-800 font-bold'
+                              : counts
+                                ? `inline-block min-w-[18px] rounded ring-1 font-bold ${
+                                    isMatchplay ? 'ring-purple-400 bg-purple-50 text-purple-800' : 'ring-green-400 bg-green-50 text-green-800'
+                                  }`
+                                : undefined}>
                             {grossCell(player, holeIndex)}
                           </span>
                           {shots !== 0 && (
@@ -232,12 +306,8 @@ export function CasualRoundResult({
             <div className="min-w-0">
               <h1 className="text-base sm:text-lg font-bold text-white truncate">{round.courseName}</h1>
               <p className="text-xs text-white/80 truncate">
-                {round.teeName} · {
-                  round.format === 'matchplay' ? 'Matchplay'
-                  : round.format === 'fourball_matchplay' ? 'Fourball Match Play 90%'
-                  : round.format === 'fourball_stableford' ? 'Fourball Stableford 85%'
-                  : `Stableford ${round.allowance}%`
-                } ·{' '}
+                {round.teeName} · {formatLabel(round.format, round.allowance)}
+                {isSolo ? ' · Solo' : ''} ·{' '}
                 {new Date(round.playedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
               </p>
             </div>
@@ -293,29 +363,11 @@ export function CasualRoundResult({
           </Card>
         )}
 
-        {/* Stableford standings */}
-        {!isMatchplay && !isFourball && standings && (
-          <Card>
-            <CardContent className="p-4 space-y-2">
-              {standings.map(s => (
-                <div key={s.position} className="flex items-center gap-3 py-1">
-                  <span className={`w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0 ${
-                    s.rank === 1 ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-600'
-                  }`}>
-                    {s.rank}
-                  </span>
-                  <span className="flex-1 font-medium text-gray-900 truncate">{s.name}</span>
-                  {holeCount === 18 && s.backPoints !== null && (
-                    <span className="text-xs text-gray-400 whitespace-nowrap">
-                      {s.frontPoints} / {s.backPoints}
-                    </span>
-                  )}
-                  <span className="font-bold text-green-700 whitespace-nowrap">{s.totalPoints} pts</span>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-        )}
+        {/* Individual standings. A solo round renders BOTH, chosen format
+            first - the parent is a plain block, so order by render order. */}
+        {isMedal
+          ? <>{medalStandingsCard}{pointsStandingsCard}</>
+          : <>{pointsStandingsCard}{medalStandingsCard}</>}
 
         {/* Full scorecard */}
         <Card>
@@ -335,7 +387,10 @@ export function CasualRoundResult({
               <span className="inline-flex items-center gap-[2px] mr-1 align-middle">
                 <span className="w-1 h-1 rounded-full bg-blue-500" />
               </span>
-              = shot received on that hole (two dots = 2 shots) · – = picked up{isMatchplay ? ' (hole conceded)' : ''}
+              = shot received on that hole (two dots = 2 shots) ·{' '}
+              {isMedal || isSolo
+                ? 'amber ringed score = picked up, capped at net double bogey (par + 2 + shots)'
+                : `– = picked up${isMatchplay ? ' (hole conceded)' : ''}`}
               {isFourball
                 ? ' · ringed score = the ball that counted for the team'
                 : ''}

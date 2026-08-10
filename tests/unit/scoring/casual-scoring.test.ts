@@ -17,10 +17,23 @@ import {
   buildHandicapWorkings,
   isFourball,
   isMatchFormat,
+  isStrokeplay,
+  isPointsFormat,
+  isAllowanceSelectable,
+  allowsSolo,
+  minPlayersForFormat,
+  maxPlayersForFormat,
+  formatLabel,
+  strokeplayHoleScore,
+  calculateStrokeplayStandings,
   type CasualPlayer,
   type MatchSide,
 } from '@/lib/casual-scoring'
-import { calculatePlayingHandicap, type HoleSetup } from '@/lib/stableford'
+import {
+  calculatePlayingHandicap,
+  calculateStablefordPoints,
+  type HoleSetup,
+} from '@/lib/stableford'
 
 // Par 72, SI 1-18 each once (SI laid out so odd SIs are on the front nine)
 function eighteenHoles(): HoleSetup[] {
@@ -29,7 +42,7 @@ function eighteenHoles(): HoleSetup[] {
   return pars.map((par, i) => ({ hole: i + 1, par, strokeIndex: sis[i] }))
 }
 
-// Par 35, SI 1-9 each once (same fixture as nine-hole.test.ts)
+// Par 36, SI 1-9 each once (same fixture as nine-hole.test.ts)
 function nineHoles(): HoleSetup[] {
   const pars = [4, 5, 3, 4, 4, 5, 3, 4, 4]
   const sis = [3, 7, 9, 1, 5, 8, 6, 2, 4]
@@ -861,5 +874,247 @@ describe('initialsLabels (maximum-compression labels)', () => {
     expect(teamLabel(players, 2, 'initials')).toBe('BH & PC')
     // Default style is unchanged for lists and stored results
     expect(teamLabel(players, 1)).toBe('Davy & Joe')
+  })
+})
+
+// ============================================
+// STROKEPLAY (MEDAL)
+// ============================================
+
+describe('strokeplayHoleScore (net double bogey cap)', () => {
+  it('a played hole is never capped', () => {
+    expect(strokeplayHoleScore(4, 4, 0)).toMatchObject({ score: 4, net: 4, capped: false })
+    // A genuine high score stands - only pickups are capped
+    expect(strokeplayHoleScore(9, 4, 0)).toMatchObject({ score: 9, net: 9, capped: false })
+  })
+
+  it('a pickup scores par + 2 + shots received', () => {
+    expect(strokeplayHoleScore(0, 4, 0)).toMatchObject({ score: 6, net: 6, capped: true })
+    expect(strokeplayHoleScore(0, 4, 1)).toMatchObject({ score: 7, net: 6, capped: true })
+    expect(strokeplayHoleScore(0, 5, 2)).toMatchObject({ score: 9, net: 7, capped: true })
+  })
+
+  it('an unplayed hole has no score', () => {
+    expect(strokeplayHoleScore(null, 4, 1)).toMatchObject({ score: null, net: null, capped: false })
+    expect(strokeplayHoleScore(undefined, 4, 1)).toMatchObject({ score: null, net: null })
+  })
+
+  it('every capped hole is exactly net double bogey, so it scores 0 points', () => {
+    // The invariant that keeps the medal and Stableford engines consistent:
+    // a pickup is 0 points, and the cap is the score that yields 0 points.
+    for (const par of [3, 4, 5]) {
+      for (const shots of [0, 1, 2, 3]) {
+        const hole = strokeplayHoleScore(0, par, shots)
+        expect(hole.net! - par, `par ${par} + ${shots} shots`).toBe(2)
+        expect(calculateStablefordPoints(0, par, shots)).toBe(0)
+      }
+    }
+  })
+})
+
+describe('calculateStrokeplayStandings', () => {
+  it('scratch player: gross = net = par', () => {
+    const holes = eighteenHoles()
+    const [row] = calculateStrokeplayStandings(holes, [player(1, 'Davy', 0, allPar(holes))])
+    expect(row.grossTotal).toBe(72)
+    expect(row.netTotal).toBe(72)
+    expect(row.parTotal).toBe(72)
+    expect(row.vsPar).toBe(0)
+    expect(row.cappedCount).toBe(0)
+    expect(row.complete).toBe(true)
+  })
+
+  it('net = gross - playing handicap', () => {
+    const holes = eighteenHoles()
+    const [row] = calculateStrokeplayStandings(holes, [player(1, 'Davy', 18, allPar(holes))])
+    expect(row.grossTotal).toBe(72)
+    expect(row.netTotal).toBe(54)
+    expect(row.vsPar).toBe(-18)
+  })
+
+  it('SOLO cross-check: one card drives both engines (PH 22, all pars)', () => {
+    // The core requirement: a solo round shows points AND gross/net from the
+    // same hole scores. PH 22 = 1 shot everywhere + a 2nd on SI 1-4:
+    // 14 holes x 3 pts + 4 holes x 4 pts = 58 pts; gross 72 - 22 = net 50.
+    const holes = eighteenHoles()
+    const solo = [player(1, 'Davy', 22, allPar(holes))]
+    const [medal] = calculateStrokeplayStandings(holes, solo)
+    const [points] = calculateStablefordStandings(holes, solo)
+    expect(medal.grossTotal).toBe(72)
+    expect(medal.netTotal).toBe(50)
+    expect(points.totalPoints).toBe(58)
+    expect(medal.rank).toBe(1)
+    expect(medal.isTied).toBe(false)
+  })
+
+  it('front/back splits, and back is null on a 9-hole card', () => {
+    const eighteen = eighteenHoles()
+    const [row] = calculateStrokeplayStandings(eighteen, [player(1, 'Davy', 0, allPar(eighteen))])
+    expect(row.frontGross).toBe(36)
+    expect(row.backGross).toBe(36)
+
+    const nine = nineHoles() // pars sum to 36, despite the fixture comment
+    const [nineRow] = calculateStrokeplayStandings(nine, [player(1, 'Davy', 0, allPar(nine))])
+    expect(nineRow.frontGross).toBe(36)
+    expect(nineRow.backGross).toBeNull()
+    expect(nineRow.backNet).toBeNull()
+  })
+
+  it('a pickup is capped into the totals and flagged', () => {
+    const holes = eighteenHoles() // hole 1 = par 4, SI 13
+    const scratch = allPar(holes)
+    scratch[0] = 0 // picked up
+    const [row] = calculateStrokeplayStandings(holes, [player(1, 'Davy', 0, scratch)])
+    expect(row.holeGross[0]).toBe(6) // 4 + 2 + 0 shots
+    expect(row.holeCapped[0]).toBe(true)
+    expect(row.cappedCount).toBe(1)
+    expect(row.grossTotal).toBe(74) // 72 - 4 + 6
+    expect(row.netTotal).toBe(74)
+
+    // With a shot on that hole the cap grows but the net stays net-double
+    const shots = allPar(holes)
+    shots[0] = 0
+    const [withShots] = calculateStrokeplayStandings(holes, [player(1, 'Davy', 18, shots)])
+    expect(withShots.holeGross[0]).toBe(7) // 4 + 2 + 1 shot
+    expect(withShots.grossTotal).toBe(75)
+    expect(withShots.netTotal).toBe(57) // 75 - 18
+  })
+
+  it('part-finished cards report only the holes entered', () => {
+    const holes = eighteenHoles()
+    const partial: (number | null)[] = [...allPar(holes).slice(0, 5), ...empty(13)]
+    const [row] = calculateStrokeplayStandings(holes, [player(1, 'Davy', 0, partial)])
+    expect(row.holesEntered).toBe(5)
+    expect(row.complete).toBe(false)
+    expect(row.grossTotal).toBe(20) // 4+5+3+4+4
+    expect(row.parTotal).toBe(20)
+    expect(row.vsPar).toBe(0)
+  })
+})
+
+describe('strokeplay countback', () => {
+  it('lower net wins', () => {
+    const holes = eighteenHoles()
+    const rows = calculateStrokeplayStandings(holes, [
+      player(1, 'Davy Burke', 0, allPar(holes)),
+      player(2, 'Rory Bloggs', 5, allPar(holes)),
+    ])
+    expect(rows[0].name).toBe('Rory Bloggs') // net 67 beats 72
+    expect(rows[0].rank).toBe(1)
+    expect(rows[1].rank).toBe(2)
+  })
+
+  it('equal totals are split on the back 9 (lower wins)', () => {
+    const holes = eighteenHoles()
+    const a = allPar(holes); a[0] = 5; a[17] = 3  // +1 front, -1 back  -> back 9 = 35
+    const b = allPar(holes); b[0] = 3; b[17] = 5  // -1 front, +1 back  -> back 9 = 37
+    const rows = calculateStrokeplayStandings(holes, [
+      player(1, 'Davy Burke', 0, a),
+      player(2, 'Rory Bloggs', 0, b),
+    ])
+    expect(rows[0].netTotal).toBe(72)
+    expect(rows[1].netTotal).toBe(72)
+    expect(rows[0].name).toBe('Davy Burke')
+    expect(rows[0].isTied).toBe(false)
+    expect(rows[0].rank).toBe(1)
+    expect(rows[1].rank).toBe(2)
+  })
+
+  it('a genuinely identical card is a tie, not a float artefact', () => {
+    // PH 7 gives fractional segment deductions (7 x 6/18 = 2.333...) - a bare
+    // !== on those floats would report a false non-tie
+    const holes = eighteenHoles()
+    const rows = calculateStrokeplayStandings(holes, [
+      player(1, 'Davy Burke', 7, allPar(holes)),
+      player(2, 'Rory Bloggs', 7, allPar(holes)),
+    ])
+    expect(rows[0].isTied).toBe(true)
+    expect(rows[1].isTied).toBe(true)
+    expect(rows[0].rank).toBe(1)
+    expect(rows[1].rank).toBe(1)
+  })
+
+  it('unfinished cards rank below finished ones however good the running net', () => {
+    const holes = eighteenHoles()
+    const rows = calculateStrokeplayStandings(holes, [
+      player(1, 'Davy Burke', 0, [...allPar(holes).slice(0, 3), ...empty(15)]), // running net 12
+      player(2, 'Rory Bloggs', 0, allPar(holes)), // finished on 72
+    ])
+    expect(rows[0].name).toBe('Rory Bloggs')
+    expect(rows[0].complete).toBe(true)
+    expect(rows[1].complete).toBe(false)
+  })
+})
+
+describe('buildResultSummary - strokeplay and solo', () => {
+  const holes = eighteenHoles()
+
+  it('strokeplay names the winner with net and gross', () => {
+    expect(buildResultSummary({
+      format: 'strokeplay',
+      holes,
+      players: [
+        player(1, 'Davy Burke', 0, allPar(holes)),
+        player(2, 'Rory Bloggs', 5, allPar(holes)),
+      ],
+    })).toBe('Rory wins · net 67 (gross 72)')
+  })
+
+  it('strokeplay ties report the shared net', () => {
+    expect(buildResultSummary({
+      format: 'strokeplay',
+      holes,
+      players: [
+        player(1, 'Davy Burke', 7, allPar(holes)),
+        player(2, 'Rory Bloggs', 7, allPar(holes)),
+      ],
+    })).toBe('Tied · Davy & Rory on net 65')
+  })
+
+  it('a solo round reports both numbers, chosen format first', () => {
+    const solo = [player(1, 'Davy Burke', 22, allPar(holes))]
+    expect(buildResultSummary({ format: 'strokeplay', holes, players: solo }))
+      .toBe('Davy · net 50 (gross 72) · 58 pts')
+    expect(buildResultSummary({ format: 'stableford', holes, players: solo }))
+      .toBe('Davy · 58 pts · net 50 (gross 72)')
+  })
+})
+
+describe('format predicates and labels', () => {
+  it('strokeplay is neither a match nor a points format', () => {
+    expect(isStrokeplay('strokeplay')).toBe(true)
+    expect(isMatchFormat('strokeplay')).toBe(false)
+    expect(isFourball('strokeplay')).toBe(false)
+    expect(isPointsFormat('strokeplay')).toBe(false)
+    expect(isPointsFormat('stableford')).toBe(true)
+    expect(isPointsFormat('fourball_stableford')).toBe(true)
+  })
+
+  it('only the individual formats are solo-capable and allowance-selectable', () => {
+    expect(allowsSolo('stableford')).toBe(true)
+    expect(allowsSolo('strokeplay')).toBe(true)
+    expect(allowsSolo('matchplay')).toBe(false)
+    expect(allowsSolo('fourball_matchplay')).toBe(false)
+    expect(isAllowanceSelectable('stableford')).toBe(true)
+    expect(isAllowanceSelectable('strokeplay')).toBe(true)
+    expect(isAllowanceSelectable('fourball_stableford')).toBe(false)
+  })
+
+  it('player counts per format', () => {
+    expect(minPlayersForFormat('stableford')).toBe(1)
+    expect(minPlayersForFormat('strokeplay')).toBe(1)
+    expect(minPlayersForFormat('matchplay')).toBe(2)
+    expect(minPlayersForFormat('fourball_stableford')).toBe(4)
+    expect(maxPlayersForFormat('matchplay')).toBe(2)
+    expect(maxPlayersForFormat('strokeplay')).toBe(4)
+  })
+
+  it('formatLabel is the single source of format copy', () => {
+    expect(formatLabel('strokeplay', 85)).toBe('Strokeplay 85%')
+    expect(formatLabel('stableford', 95)).toBe('Stableford 95%')
+    expect(formatLabel('stableford', 100, 'short')).toBe('Stableford')
+    expect(formatLabel('matchplay', 100)).toBe('Matchplay')
+    expect(formatLabel('fourball_matchplay', 90, 'short')).toBe('Fourball MP 90%')
+    expect(formatLabel('fourball_stableford', 85)).toBe('Fourball Stableford 85%')
   })
 })

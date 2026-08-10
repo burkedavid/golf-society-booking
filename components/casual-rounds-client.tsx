@@ -15,7 +15,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { CasualRoundWizard } from '@/components/casual-round-wizard'
-import { Plus, Swords, Target, Trash2, ChevronRight, Loader2, UsersRound } from 'lucide-react'
+import { Plus, Swords, Target, Trash2, ChevronRight, Loader2, UsersRound, ClipboardList } from 'lucide-react'
+import { formatLabel } from '@/lib/casual-scoring'
 
 interface CasualRoundSummary {
   id: string
@@ -79,7 +80,7 @@ export function CasualRoundsClient() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-bold text-gray-900">Your Rounds</h2>
-          <p className="text-sm text-gray-500">Stableford or matchplay vs anyone</p>
+          <p className="text-sm text-gray-500">On your own or against anyone — points or medal</p>
         </div>
         <Button
           onClick={() => setShowWizard(true)}
@@ -121,7 +122,9 @@ export function CasualRoundsClient() {
                       ? <UsersRound className={`w-5 h-5 ${round.format === 'fourball_matchplay' ? 'text-purple-600' : 'text-green-600'}`} />
                       : round.format === 'matchplay'
                         ? <Swords className="w-5 h-5 text-purple-600" />
-                        : <Target className="w-5 h-5 text-green-600" />}
+                        : round.format === 'strokeplay'
+                          ? <ClipboardList className="w-5 h-5 text-green-600" />
+                          : <Target className="w-5 h-5 text-green-600" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -139,11 +142,13 @@ export function CasualRoundsClient() {
                           ? 'bg-purple-100 text-purple-800 border border-purple-200'
                           : 'bg-green-100 text-green-800 border border-green-200'
                       }`}>
-                        {round.format === 'fourball_matchplay' ? 'Fourball MP 90%'
-                          : round.format === 'fourball_stableford' ? 'Fourball 85%'
-                          : round.format === 'matchplay' ? 'Matchplay'
-                          : `Stableford${round.allowance !== 100 ? ` ${round.allowance}%` : ''}`}
+                        {formatLabel(round.format, round.allowance, 'short')}
                       </span>
+                      {round.playerNames.length === 1 && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200 whitespace-nowrap">
+                          Solo
+                        </span>
+                      )}
                       {round.status === 'completed' && round.resultSummary ? (
                         <span className="text-xs font-medium text-gray-700">{round.resultSummary}</span>
                       ) : (

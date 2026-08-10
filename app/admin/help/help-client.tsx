@@ -1209,12 +1209,20 @@ export function AdminHelpClient() {
               locked or used by a society outing (padlock shown), in which case contact the secretary. All changes are logged.</li>
             <li>Choose a <strong>format</strong>:
               <ul className="ml-6 mt-1 space-y-1 list-disc">
-                <li><strong>Stableford</strong> — 2–4 players, points on every hole. Choose the handicap allowance: 100% for casual games or 95% (the WHS competition allowance)</li>
+                <li><strong>Stableford</strong> — 1–4 players, points on every hole</li>
+                <li><strong>Strokeplay (Medal)</strong> — 1–4 players, gross and net totals. Pick up on a hole and it scores
+                  <strong> net double bogey</strong> (par + 2 + your shots), the WHS maximum score, so one blob doesn&apos;t void the
+                  card; capped holes are ringed in amber on the scorecard</li>
                 <li><strong>Singles Matchplay</strong> — head-to-head vs 1 opponent. The lower handicap plays off scratch and the other receives the full difference in strokes at the hardest holes (WHS rules)</li>
                 <li><strong>Fourball (2v2)</strong> — pick two teams of 2; everyone plays their own ball and the team&apos;s better ball counts on each hole. Score it as <strong>Match Play</strong> (90% handicaps) or <strong>Better-Ball Stableford</strong> (85%)</li>
               </ul>
             </li>
-            <li>Enter the players — you are player 1 with your handicap prefilled (editable); opponents just need a name and handicap index. Playing handicaps preview live as you type</li>
+            <li>Stableford and Strokeplay let you choose the <strong>handicap allowance</strong>: 100% for a casual knock,
+              95% (the WHS allowance for individual stroke play and Stableford alike), or 85% for a tighter card — note 85% is
+              officially the four-ball allowance, so it&apos;s a society choice rather than the WHS singles default</li>
+            <li>Enter the players — you are player 1 with your handicap prefilled (editable); opponents just need a name and handicap index. Playing handicaps preview live as you type.
+              <strong> Playing on your own?</strong> Leave it at one row and tap Start Round — a solo round shows your Stableford
+              points <em>and</em> your gross/net together, since the same hole scores drive both</li>
           </ol>
 
           <h4 className="font-semibold mt-6">How Fourball Handicaps Work (WHS Appendix C)</h4>

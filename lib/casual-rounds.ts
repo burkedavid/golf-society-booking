@@ -1,10 +1,11 @@
 /**
  * Server-side helpers for the Casual Rounds feature.
  *
- * Casual rounds are friendly games (Stableford or singles matchplay) that a
- * user scores against up to 3 players from outside the society. Routes live
- * at /api/casual-rounds and are ownership-checked by createdById, so member
- * rollout only needs the access gate below to change.
+ * Casual rounds are friendly games (Stableford, Strokeplay, singles matchplay
+ * or fourball) that a user scores on their own or against up to 3 players from
+ * outside the society. Routes live at /api/casual-rounds and are
+ * ownership-checked by createdById, so member rollout only needs the access
+ * gate below to change.
  */
 
 import { z } from 'zod'
@@ -21,14 +22,19 @@ import {
   calculateAllowedPlayingHandicap,
   calculateMatchState,
   calculateStablefordStandings,
+  calculateStrokeplayStandings,
   calculateFourballMatchState,
   calculateFourballStandings,
   formatMatchStatus,
   formatFourballStatus,
   teamLabel,
   isFourball,
+  isPointsFormat,
+  isStrokeplay,
+  allowsSolo,
   MatchplayState,
   StablefordStanding,
+  StrokeplayStanding,
   FourballMatchState,
   FourballTeamStanding,
 } from '@/lib/casual-scoring'
@@ -48,14 +54,18 @@ const handicapIndexSchema = z.number().min(-10).max(54)
 
 export const createCasualRoundSchema = z.object({
   teeId: z.string().min(1),
-  format: z.enum(['stableford', 'matchplay', 'fourball_matchplay', 'fourball_stableford']),
-  allowance: z.union([z.literal(100), z.literal(95)]).default(100),
+  format: z.enum(['stableford', 'strokeplay', 'matchplay', 'fourball_matchplay', 'fourball_stableford']),
+  allowance: z.union([z.literal(100), z.literal(95), z.literal(85)]).default(100),
   players: z.array(z.object({
     name: z.string().trim().min(1).max(50),
     handicapIndex: handicapIndexSchema,
     team: z.union([z.literal(1), z.literal(2)]).optional(),
-  })).min(2).max(4),
+  })).min(1).max(4),
 }).refine(
+  // Solo needs a format you can score on your own - a match needs an opponent
+  data => data.players.length > 1 || allowsSolo(data.format),
+  { message: 'Solo rounds are Stableford or Strokeplay only' }
+).refine(
   data => data.format !== 'matchplay' || data.players.length === 2,
   { message: 'Matchplay requires exactly 2 players' }
 ).refine(
@@ -86,12 +96,18 @@ export type CreateCasualRoundInput = z.infer<typeof createCasualRoundSchema>
 
 /**
  * The allowance a round actually stores and applies (WHS Appendix C):
- * Stableford = the user's 100/95 toggle; singles matchplay = 100 (strokes come
- * from the PH difference); fourball matchplay = 90; fourball stableford = 85.
+ * Stableford and Strokeplay = the user's 100/95/85 toggle; singles matchplay =
+ * 100 (strokes come from the PH difference); fourball matchplay = 90; fourball
+ * stableford = 85.
+ *
+ * This switch is exhaustive on the zod enum on purpose: adding a format breaks
+ * the build here until it's wired, which is the only compile-time signal in the
+ * whole feature (every other format branch fails silently into Stableford).
  */
 export function allowanceForFormat(input: Pick<CreateCasualRoundInput, 'format' | 'allowance'>): AllowancePercent {
   switch (input.format) {
     case 'stableford': return input.allowance
+    case 'strokeplay': return input.allowance
     case 'matchplay': return 100
     case 'fourball_matchplay': return FOURBALL_MATCHPLAY_ALLOWANCE
     case 'fourball_stableford': return FOURBALL_STABLEFORD_ALLOWANCE
@@ -144,7 +160,8 @@ export function parseCasualHoles(holes: unknown): HoleSetup[] {
 export interface CasualDerivedState {
   matchState: MatchplayState | null
   matchStatus: string | null // singles OR fourball matchplay status line
-  standings: StablefordStanding[] | null // individual standings (also filled for fourball stableford)
+  standings: StablefordStanding[] | null // individual points (also filled for fourball stableford)
+  strokeplayStandings: StrokeplayStanding[] | null // gross/net medal standings
   fourballState: FourballMatchState | null
   teamStandings: FourballTeamStanding[] | null
 }
@@ -165,6 +182,7 @@ export function buildDerivedState(round: {
     matchState: null,
     matchStatus: null,
     standings: null,
+    strokeplayStandings: null,
     fourballState: null,
     teamStandings: null,
   }
@@ -193,8 +211,15 @@ export function buildDerivedState(round: {
       standings: calculateStablefordStandings(holes, players),
     }
   }
+  // Stableford and Strokeplay. Gate the SECOND table on player count, not
+  // format: a solo round shows points AND gross/net whichever it was started
+  // as, because the same hole scores drive both.
+  const solo = players.length === 1
   return {
     ...none,
-    standings: calculateStablefordStandings(holes, players),
+    standings:
+      isPointsFormat(round.format) || solo ? calculateStablefordStandings(holes, players) : null,
+    strokeplayStandings:
+      isStrokeplay(round.format) || solo ? calculateStrokeplayStandings(holes, players) : null,
   }
 }

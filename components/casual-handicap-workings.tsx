@@ -9,6 +9,7 @@ import {
   initialsLabels,
   isMatchFormat,
   isFourball,
+  isStrokeplay,
 } from '@/lib/casual-scoring'
 
 /**
@@ -110,6 +111,12 @@ export function CasualHandicapWorkings({
               scratch — everyone else receives the difference, taken at the hardest holes by stroke index.</>
             )}
             {!isMatch && ' Everyone plays off their own PH - shots fall at the hardest holes by stroke index.'}
+            {isStrokeplay(round.format) && (
+              <> Net is your gross minus that PH{allowancePercent !== 100
+                ? ` (the ${allowancePercent}% figure, not your full course handicap)`
+                : ''}, and any hole you pick up on scores net double bogey - par + 2 + your shots on
+                that hole.</>
+            )}
           </p>
         </div>
       )}

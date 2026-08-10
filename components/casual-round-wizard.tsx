@@ -22,10 +22,15 @@ import {
   Lock,
   Search,
   Eye,
+  ClipboardList,
 } from 'lucide-react'
 import { getHoleCount, type HoleSetup } from '@/lib/stableford'
 import {
   calculateAllowedPlayingHandicap,
+  formatLabel,
+  isAllowanceSelectable,
+  minPlayersForFormat,
+  maxPlayersForFormat,
   FOURBALL_MATCHPLAY_ALLOWANCE,
   FOURBALL_STABLEFORD_ALLOWANCE,
   type CasualAllowance,
@@ -70,7 +75,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
 
   const [course, setCourse] = useState<Course | null>(null)
   const [tee, setTee] = useState<Tee | null>(null)
-  const [format, setFormat] = useState<'stableford' | 'matchplay' | 'fourball'>('stableford')
+  const [format, setFormat] = useState<'stableford' | 'strokeplay' | 'matchplay' | 'fourball'>('stableford')
   const [fourballMode, setFourballMode] = useState<'matchplay' | 'stableford'>('matchplay')
   const [allowance, setAllowance] = useState<CasualAllowance>(100)
   const [players, setPlayers] = useState<PlayerInput[]>([{ name: '', handicapIndex: '', team: 1 }])
@@ -80,10 +85,13 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
   const apiFormat =
     format === 'fourball' ? (`fourball_${fourballMode}` as const) : format
   const effectiveAllowance =
-    format === 'stableford' ? allowance
+    isAllowanceSelectable(format) ? allowance
     : format === 'matchplay' ? 100
     : fourballMode === 'matchplay' ? FOURBALL_MATCHPLAY_ALLOWANCE
     : FOURBALL_STABLEFORD_ALLOWANCE
+  // Solo (1) for the individual formats, 2 for singles matchplay, 4 for fourball
+  const maxPlayers = maxPlayersForFormat(apiFormat)
+  const minPlayers = minPlayersForFormat(apiFormat)
 
   // Member add/edit state
   const [addingCourse, setAddingCourse] = useState(false)
@@ -226,19 +234,25 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
     }
   }, [session])
 
-  // Fourball plays exactly 4: pad the rows (default teams: you+P2 vs P3+P4)
+  // Fourball plays exactly 4: pad the rows (default teams: you+P2 vs P3+P4).
+  // Switching back trims the blank rows it added, or a solo round would be
+  // stuck invalid with three empty opponents and no obvious reason why.
   useEffect(() => {
-    if (isFourball) {
-      setPlayers(prev => {
+    setPlayers(prev => {
+      if (isFourball) {
         if (prev.length >= 4) return prev.map((p, i) => ({ ...p, team: p.team ?? (i < 2 ? 1 : 2) }))
         const padded = [...prev]
         while (padded.length < 4) {
           padded.push({ name: '', handicapIndex: '', team: padded.length < 2 ? 1 : 2 })
         }
         return padded
-      })
-    }
-  }, [isFourball])
+      }
+      const isBlank = (p: PlayerInput) => !p.name.trim() && !p.handicapIndex.trim()
+      const trimmed = [...prev]
+      while (trimmed.length > minPlayers && isBlank(trimmed[trimmed.length - 1])) trimmed.pop()
+      return trimmed.length === prev.length ? prev : trimmed
+    })
+  }, [isFourball, minPlayers])
 
   const holeCount = tee ? getHoleCount(tee) : 18
 
@@ -255,8 +269,6 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
     )
   }
 
-  const maxPlayers = format === 'matchplay' ? 2 : 4
-  const minPlayers = isFourball ? 4 : 2
   const visiblePlayers = players.slice(0, maxPlayers)
   const team1Count = visiblePlayers.filter(p => p.team === 1).length
   const teamsBalanced = !isFourball || (visiblePlayers.length === 4 && team1Count === 2)
@@ -316,6 +328,38 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
     }
   }
 
+  // Shared by the Stableford and Strokeplay cards. Label on its own line so the
+  // three buttons get a full-width row - at 375px that's ~98px each, plenty for
+  // "100%", where the old inline "100% (casual)" labels would have overflowed.
+  const ALLOWANCE_CAPTIONS: Record<CasualAllowance, string> = {
+    100: 'Casual play — full handicap',
+    95: 'WHS competition allowance for singles',
+    85: 'Tighter allowance — a society choice, not the WHS singles default',
+  }
+  const allowanceToggle = (
+    <div className="mt-3 space-y-2" onClick={e => e.stopPropagation()}>
+      <span className="text-sm text-gray-600">Handicap allowance</span>
+      <div className="flex gap-2">
+        {([100, 95, 85] as CasualAllowance[]).map(a => (
+          <button
+            key={a}
+            type="button"
+            onClick={() => setAllowance(a)}
+            data-testid={`allowance-${a}`}
+            className={`flex-1 h-11 rounded-lg text-sm font-medium border transition-colors whitespace-nowrap ${
+              allowance === a
+                ? 'bg-green-600 text-white border-green-600'
+                : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
+            }`}
+          >
+            {a}%
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-gray-500">{ALLOWANCE_CAPTIONS[allowance]}</p>
+    </div>
+  )
+
   const stepBack = () => {
     if (step === 'course') onCancel()
     else if (step === 'tee') {
@@ -355,11 +399,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
             {course ? course.name : 'New casual round'}
             {tee ? ` · ${tee.name} tees` : ''}
             {step === 'players'
-              ? ` · ${
-                  format === 'matchplay' ? 'Matchplay'
-                  : format === 'fourball' ? (fourballMode === 'matchplay' ? 'Fourball MP 90%' : 'Fourball 85%')
-                  : `Stableford ${allowance}%`
-                }`
+              ? ` · ${formatLabel(apiFormat, effectiveAllowance, 'short')}`
               : ''}
           </p>
         </div>
@@ -705,27 +745,38 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                 </div>
                 <div className="flex-1">
                   <p className="font-semibold text-gray-900">Stableford</p>
-                  <p className="text-sm text-gray-500">2–4 players, points on every hole</p>
+                  <p className="text-sm text-gray-500">1–4 players, points on every hole</p>
                 </div>
               </div>
-              {format === 'stableford' && (
-                <div className="mt-3 pl-13 flex items-center gap-2" onClick={e => e.stopPropagation()}>
-                  <span className="text-sm text-gray-600">Handicap allowance:</span>
-                  {([100, 95] as CasualAllowance[]).map(a => (
-                    <button
-                      key={a}
-                      type="button"
-                      onClick={() => setAllowance(a)}
-                      className={`px-3 h-11 rounded-lg text-sm font-medium border transition-colors ${
-                        allowance === a
-                          ? 'bg-green-600 text-white border-green-600'
-                          : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-                      }`}
-                    >
-                      {a}%{a === 100 ? ' (casual)' : ' (WHS comp)'}
-                    </button>
-                  ))}
+              {format === 'stableford' && allowanceToggle}
+            </CardContent>
+          </Card>
+
+          <Card
+            className={`cursor-pointer transition-all ${format === 'strokeplay' ? 'ring-2 ring-green-500 shadow-md' : 'hover:shadow-md'}`}
+            onClick={() => setFormat('strokeplay')}
+            data-testid="format-strokeplay"
+          >
+            <CardContent className="p-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
+                  <ClipboardList className="w-5 h-5 text-green-600" />
                 </div>
+                <div className="flex-1">
+                  <p className="font-semibold text-gray-900">Strokeplay (Medal)</p>
+                  <p className="text-sm text-gray-500">
+                    1–4 players, count every shot — gross and net
+                  </p>
+                </div>
+              </div>
+              {format === 'strokeplay' && (
+                <>
+                  {allowanceToggle}
+                  <p className="mt-2 text-xs text-gray-500">
+                    Pick up on a hole and it scores net double bogey (par + 2 + your shots), so one
+                    blob doesn&apos;t ruin the card.
+                  </p>
+                </>
               )}
             </CardContent>
           </Card>
@@ -829,7 +880,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                         Playing handicap {ph}
                       </span>
                     )}
-                    {index > 1 && !isFourball && (
+                    {index >= minPlayers && !isFourball && (
                       <Button
                         variant="ghost"
                         size="icon"
@@ -915,11 +966,15 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
               onClick={() => setPlayers(prev => [...prev, { name: '', handicapIndex: '', team: 2 }])}
             >
               <Plus className="w-4 h-4 mr-1" />
-              Add {visiblePlayers.length === 1 ? 'an opponent' : 'another player'}
+              Add {visiblePlayers.length === 1 ? 'a player' : 'another player'}
             </Button>
           )}
           {visiblePlayers.length === 1 && (
-            <p className="text-sm text-gray-500 text-center">Add at least one opponent to start</p>
+            <p className="text-sm text-gray-500 text-center">
+              {minPlayers === 1
+                ? 'Playing on your own? Just tap Start Round.'
+                : 'Add at least one opponent to start'}
+            </p>
           )}
 
           {isFourball && !teamsBalanced && visiblePlayers.length === 4 && (

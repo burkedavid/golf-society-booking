@@ -1,12 +1,17 @@
 /**
- * Casual Rounds scoring engine - friendly games vs non-members.
+ * Casual Rounds scoring engine - friendly games, solo or vs non-members.
  *
- * Two formats:
- * - Stableford (2-4 players): standard points per lib/stableford.ts, with a
- *   selectable handicap allowance (100% casual / 95% WHS competition).
+ * Formats:
+ * - Stableford (1-4 players): standard points per lib/stableford.ts, with a
+ *   selectable handicap allowance (100% casual / 95% WHS singles / 85% society).
+ * - Strokeplay / medal (1-4 players): gross and net totals off the same
+ *   selectable allowance. A picked-up hole scores net double bogey (the WHS
+ *   maximum score) rather than voiding the card.
  * - Singles Matchplay (exactly 2 players): WHS Appendix C - 100% of the
  *   difference between playing handicaps; the lower player plays off scratch
  *   and the higher receives the difference at the hardest holes by stroke index.
+ * - Fourball 2v2 (exactly 4): match play at 90% reduced to the lowest, or
+ *   better-ball Stableford at 85%.
  *
  * All functions are pure and shared by the API routes (persisted result) and
  * the client (live feedback) so the numbers can never drift.
@@ -18,15 +23,26 @@ import {
   calculateStrokesReceived,
   calculateStablefordPoints,
   calculateCountback,
+  getMaxScore,
 } from '@/lib/stableford'
 
 // ============================================
 // TYPES
 // ============================================
 
-export type CasualFormat = 'stableford' | 'matchplay' | 'fourball_matchplay' | 'fourball_stableford'
-/** The user-selectable Stableford allowance. */
-export type CasualAllowance = 100 | 95
+export type CasualFormat =
+  | 'stableford'
+  | 'strokeplay'
+  | 'matchplay'
+  | 'fourball_matchplay'
+  | 'fourball_stableford'
+/**
+ * The user-selectable allowance for the individual formats. WHS recommends 95%
+ * for individual stroke play AND individual Stableford; 85% is officially the
+ * four-ball allowance, but since 2024 committees may set their own, so the
+ * society can choose it for a tighter individual card.
+ */
+export type CasualAllowance = 100 | 95 | 85
 /** Every allowance the system applies (fourball allowances are fixed by format). */
 export type AllowancePercent = 100 | 95 | 90 | 85
 
@@ -43,9 +59,64 @@ export function isMatchFormat(format: string): boolean {
   return format === 'matchplay' || format === 'fourball_matchplay'
 }
 
+/** Medal play - gross and net totals rather than points. */
+export function isStrokeplay(format: string): boolean {
+  return format === 'strokeplay'
+}
+
+/** Formats that produce individual Stableford POINTS standings. */
+export function isPointsFormat(format: string): boolean {
+  return format === 'stableford' || format === 'fourball_stableford'
+}
+
+/** Formats where the player picks the allowance (100/95/85). */
+export function isAllowanceSelectable(format: string): boolean {
+  return format === 'stableford' || format === 'strokeplay'
+}
+
+/** Formats playable on your own - you need an opponent for a match. */
+export function allowsSolo(format: string): boolean {
+  return format === 'stableford' || format === 'strokeplay'
+}
+
+export function minPlayersForFormat(format: string): number {
+  if (isFourball(format)) return 4
+  return allowsSolo(format) ? 1 : 2
+}
+
+export function maxPlayersForFormat(format: string): number {
+  return format === 'matchplay' ? 2 : 4
+}
+
+/**
+ * The one place a format is turned into human text. Four components used to
+ * carry their own copy of this ternary, each quietly defaulting to Stableford.
+ * 'short' suits list badges, 'full' the page sub-headers.
+ */
+export function formatLabel(
+  format: string,
+  allowance: number,
+  style: 'full' | 'short' = 'full'
+): string {
+  switch (format) {
+    case 'matchplay':
+      return 'Matchplay'
+    case 'fourball_matchplay':
+      return style === 'short' ? 'Fourball MP 90%' : 'Fourball Match Play 90%'
+    case 'fourball_stableford':
+      return style === 'short' ? 'Fourball 85%' : 'Fourball Stableford 85%'
+    case 'strokeplay':
+      return `Strokeplay ${allowance}%`
+    default:
+      return style === 'short' && allowance === 100
+        ? 'Stableford'
+        : `Stableford ${allowance}%`
+  }
+}
+
 /** Element shape of CasualRound.players (JSON). Position 1 is the creator. */
 export interface CasualPlayer {
-  position: number // 1-4
+  position: number // 1-4 (a solo round has position 1 only)
   name: string
   userId: string | null // session user id for position 1, null for outsiders
   handicapIndex: number
@@ -364,7 +435,7 @@ export interface StablefordStanding {
 }
 
 /**
- * Rank 2-4 players by total points with countback tiebreak
+ * Rank 1-4 players by total points with countback tiebreak
  * (back 9 → back 6 → back 3 → last hole; back 9 skipped on 9-hole courses).
  */
 export function calculateStablefordStandings(
@@ -432,6 +503,194 @@ function compareByCountback(a: CountbackData, b: CountbackData): number {
 
 function sameCountback(a: CountbackData, b: CountbackData): boolean {
   return compareByCountback(a, b) === 0
+}
+
+// ============================================
+// STROKEPLAY (MEDAL)
+// ============================================
+
+/** One hole of a medal card, with the pickup already resolved to its cap. */
+export interface StrokeplayHoleScore {
+  /** Exactly as entered: null = not played, 0 = picked up. */
+  gross: number | null
+  /** The score that counts: the gross, or the net-double-bogey cap on a pickup. */
+  score: number | null
+  /** score - strokesReceived. */
+  net: number | null
+  strokesReceived: number
+  capped: boolean
+}
+
+/**
+ * Resolve one hole of a medal card.
+ *
+ * A picked-up hole (gross 0) scores the WHS maximum score - net double bogey,
+ * i.e. par + 2 + shots received - so one pickup doesn't void the card. The cap
+ * is DERIVED here and never written back to the players blob: gross 0 stays the
+ * pickup sentinel, or reopening and re-completing a round would apply the cap
+ * twice and lose the fact it was ever a pickup.
+ *
+ * Note a genuine high score is never capped - only pickups are.
+ */
+export function strokeplayHoleScore(
+  gross: number | null | undefined,
+  par: number,
+  strokesReceived: number
+): StrokeplayHoleScore {
+  if (gross === null || gross === undefined) {
+    return { gross: null, score: null, net: null, strokesReceived, capped: false }
+  }
+  if (gross === 0) {
+    const score = getMaxScore(par, strokesReceived)
+    return { gross: 0, score, net: score - strokesReceived, strokesReceived, capped: true }
+  }
+  return { gross, score: gross, net: gross - strokesReceived, strokesReceived, capped: false }
+}
+
+export interface StrokeplayStanding {
+  position: number // player position (1-4), not rank
+  name: string
+  rank: number // 1 = leading; ties share a rank
+  isTied: boolean
+  playingHandicap: number
+  grossTotal: number // sum of counting scores over ENTERED holes
+  netTotal: number
+  parTotal: number // par of the entered holes, so vsPar reads correctly mid-round
+  vsPar: number // netTotal - parTotal
+  frontGross: number
+  backGross: number | null // null on a 9-hole course
+  frontNet: number
+  backNet: number | null
+  holeGross: (number | null)[] // the COUNTING score (capped on a pickup)
+  holeNet: (number | null)[]
+  holeCapped: boolean[]
+  cappedCount: number
+  holesEntered: number
+  complete: boolean
+}
+
+/**
+ * Medal countback (CONGU/WHS convention): deduct the matching PROPORTION of the
+ * playing handicap from the gross for the holes considered - back 9 = PH x 9/18,
+ * back 6 = PH x 6/18, and so on. Generalised as PH x n / holeCount so 9-hole
+ * cards work too (back 6 = PH x 6/9).
+ *
+ * This is deliberately NOT the sum of the per-hole nets: those only deduct the
+ * strokes whose stroke index happens to fall inside the segment, which for e.g.
+ * PH 9 over the back 9 gives an arbitrary 0-9 instead of 4.5.
+ */
+interface StrokeplayCountback {
+  complete: boolean
+  netTotal: number
+  back9Net: number | null
+  back6Net: number
+  back3Net: number
+  lastNet: number
+}
+
+function strokeplayCountback(
+  scores: (number | null)[],
+  playingHandicap: number,
+  holeCount: number
+): StrokeplayCountback {
+  const segmentNet = (n: number): number => {
+    const segment = scores.slice(Math.max(0, holeCount - n))
+    const gross = segment.reduce<number>((sum, s) => sum + (s ?? 0), 0)
+    return gross - (playingHandicap * n) / holeCount
+  }
+  return {
+    complete: scores.every(s => s !== null),
+    netTotal: segmentNet(holeCount),
+    back9Net: holeCount === 18 ? segmentNet(9) : null,
+    back6Net: segmentNet(6),
+    back3Net: segmentNet(3),
+    lastNet: segmentNet(1),
+  }
+}
+
+// PH x 6/18 is not exact in binary, so two genuinely tied players can differ by
+// ~1e-16. A bare !== would report a false non-tie and a wrong isTied flag.
+const NET_EPSILON = 1e-9
+const netDiffers = (a: number, b: number): boolean => Math.abs(a - b) > NET_EPSILON
+
+/** Lower net wins; ties broken back 9 -> back 6 -> back 3 -> last hole. */
+function compareStrokeplay(a: StrokeplayCountback, b: StrokeplayCountback): number {
+  // A part-finished card can't be ranked against a finished one
+  if (a.complete !== b.complete) return a.complete ? -1 : 1
+  if (netDiffers(a.netTotal, b.netTotal)) return a.netTotal - b.netTotal
+  if (!a.complete) return 0 // no countback mid-round
+  if (a.back9Net !== null && b.back9Net !== null && netDiffers(a.back9Net, b.back9Net)) {
+    return a.back9Net - b.back9Net
+  }
+  if (netDiffers(a.back6Net, b.back6Net)) return a.back6Net - b.back6Net
+  if (netDiffers(a.back3Net, b.back3Net)) return a.back3Net - b.back3Net
+  if (netDiffers(a.lastNet, b.lastNet)) return a.lastNet - b.lastNet
+  return 0
+}
+
+/** Rank 1-4 players by net score (lower wins) with medal countback tiebreak. */
+export function calculateStrokeplayStandings(
+  holes: HoleSetup[],
+  players: CasualPlayer[]
+): StrokeplayStanding[] {
+  const holeCount = holes.length
+
+  const rows = players.map(player => {
+    const scored = holes.map((hole, i) =>
+      strokeplayHoleScore(
+        player.grossScores[i],
+        hole.par,
+        calculateStrokesReceived(player.playingHandicap, hole.strokeIndex, holeCount)
+      )
+    )
+    const holeGross = scored.map(s => s.score)
+    const holeNet = scored.map(s => s.net)
+    const holeCapped = scored.map(s => s.capped)
+    const entered = scored.filter(s => s.score !== null)
+    const sum = (values: (number | null)[]): number =>
+      values.reduce<number>((total, v) => total + (v ?? 0), 0)
+
+    const frontSlice = Math.min(9, holeCount)
+    const parTotal = holes.reduce(
+      (total, hole, i) => total + (holeGross[i] !== null ? hole.par : 0),
+      0
+    )
+    const netTotal = sum(holeNet)
+
+    return {
+      position: player.position,
+      name: player.name,
+      playingHandicap: player.playingHandicap,
+      grossTotal: sum(holeGross),
+      netTotal,
+      parTotal,
+      vsPar: netTotal - parTotal,
+      frontGross: sum(holeGross.slice(0, frontSlice)),
+      backGross: holeCount === 18 ? sum(holeGross.slice(9)) : null,
+      frontNet: sum(holeNet.slice(0, frontSlice)),
+      backNet: holeCount === 18 ? sum(holeNet.slice(9)) : null,
+      holeGross,
+      holeNet,
+      holeCapped,
+      cappedCount: holeCapped.filter(Boolean).length,
+      holesEntered: entered.length,
+      complete: entered.length === holeCount,
+      countback: strokeplayCountback(holeGross, player.playingHandicap, holeCount),
+    }
+  })
+
+  const sorted = [...rows].sort((a, b) => compareStrokeplay(a.countback, b.countback))
+
+  let rank = 1
+  return sorted.map((row, index) => {
+    const prev = sorted[index - 1]
+    const tiedWithPrev = prev ? compareStrokeplay(row.countback, prev.countback) === 0 : false
+    if (!tiedWithPrev && index > 0) rank = index + 1
+    const next = sorted[index + 1]
+    const tiedWithNext = next ? compareStrokeplay(row.countback, next.countback) === 0 : false
+    const { countback: _countback, ...rest } = row
+    return { ...rest, rank, isTied: tiedWithPrev || tiedWithNext }
+  })
 }
 
 // ============================================
@@ -820,6 +1079,32 @@ export function buildResultSummary(round: {
       return `Tied · ${leaders[0].totalPoints} pts each`
     }
     return `${leaders[0].name} win · ${leaders[0].totalPoints} pts`
+  }
+
+  // Solo: nobody "wins" a field of one, so report both numbers with the chosen
+  // format leading (the same hole scores drive points and gross/net alike)
+  if (round.players.length === 1) {
+    const [player] = round.players
+    const [medal] = calculateStrokeplayStandings(round.holes, round.players)
+    const [points] = calculateStablefordStandings(round.holes, round.players)
+    const medalText = `net ${medal.netTotal} (gross ${medal.grossTotal})`
+    const pointsText = `${points.totalPoints} pts`
+    const [label] = displayNames([player.name])
+    return isStrokeplay(round.format)
+      ? `${label} · ${medalText} · ${pointsText}`
+      : `${label} · ${pointsText} · ${medalText}`
+  }
+
+  if (isStrokeplay(round.format)) {
+    const medal = calculateStrokeplayStandings(round.holes, round.players)
+    const medalLabels = displayNames(medal.map(s => s.name))
+    const medalLeaders = medal
+      .map((s, i) => ({ ...s, label: medalLabels[i] }))
+      .filter(s => s.rank === 1)
+    if (medalLeaders.length > 1) {
+      return `Tied · ${medalLeaders.map(l => l.label).join(' & ')} on net ${medalLeaders[0].netTotal}`
+    }
+    return `${medalLeaders[0].label} wins · net ${medalLeaders[0].netTotal} (gross ${medalLeaders[0].grossTotal})`
   }
 
   const standings = calculateStablefordStandings(round.holes, round.players)
