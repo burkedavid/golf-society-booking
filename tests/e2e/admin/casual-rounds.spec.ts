@@ -649,6 +649,78 @@ test.describe.serial('Casual Rounds', () => {
     await expect(solo).toContainText('(4)') // gross so far
   })
 
+  test('strokeplay pickup: tapping the blob button in the UI caps the hole at net double bogey', async () => {
+    // Drives the actual pickup BUTTON rather than seeding gross 0 via the API,
+    // so the button, the per-hole CAP chip, the toggle-off and the ringed
+    // scorecard cell are all exercised in the browser.
+    const create = await apiJson(adminContext, 'post', '/api/casual-rounds', {
+      teeId: tee.id,
+      format: 'strokeplay',
+      allowance: 100,
+      players: [{ name: 'Blob Clicker', handicapIndex: 20 }], // PH 22
+    })
+    expect(create.status).toBe(201)
+    const roundId = create.body.round.id
+    createdRoundIds.push(roundId)
+
+    await page.goto(`/casual-rounds/${roundId}`)
+    await expect(page.getByTestId('hole-title')).toHaveText('Hole 1', { timeout: 20000 })
+
+    // Hole 1 is par 4 / SI 1; PH 22 gives 2 shots there
+    await expect(page.getByTestId('shots-chip-1')).toHaveText('+2 shots')
+
+    await page.screenshot({ path: 'test-results/pickup-1-before.png' })
+
+    // Tap the pickup (blob) button — no score entered first
+    await page.getByTestId('pickup-1').click()
+    await page.screenshot({ path: 'test-results/pickup-2-after-tap.png' })
+
+    // The score box shows the blob dash, and the chip shows the capped net + CAP.
+    // Cap = par 4 + 2 + 2 shots = 8, so net = 8 - 2 = 6.
+    await expect(page.getByTestId('gross-1')).toHaveText('–')
+    const chip = page.getByTestId('hole-chip-1')
+    await expect(chip).toContainText('net 6')
+    await expect(chip).toContainText('CAP')
+    // Solo, so the points half of the chip shows the 0 a blob earns
+    await expect(chip).toContainText('0 pts')
+
+    // Running totals pick the capped hole up straight away
+    await expect(page.getByTestId('solo-totals')).toContainText('net 6 (8)')
+    await expect(page.getByTestId('solo-totals')).toContainText('1 capped')
+
+    // Tapping it again clears the hole (the button toggles)
+    await page.getByTestId('pickup-1').click()
+    await expect(page.getByTestId('gross-1')).toHaveText('·')
+    await expect(page.getByTestId('solo-totals')).not.toContainText('capped')
+    await page.screenshot({ path: 'test-results/pickup-3-toggled-off.png' })
+
+    // Put the blob back, then par the remaining 17 holes via the API and finish
+    await page.getByTestId('pickup-1').click()
+    await expect(page.getByTestId('gross-1')).toHaveText('–')
+    await expect(page.getByTestId('save-state')).toContainText('Saved', { timeout: 15000 })
+
+    const holes = create.body.round.holes as { hole: number; par: number }[]
+    await apiJson(adminContext, 'put', `/api/casual-rounds/${roundId}/scores`, {
+      scores: [{ position: 1, holes: holes.filter(h => h.hole > 1).map(h => ({ hole: h.hole, gross: h.par })) }],
+    })
+
+    await page.reload()
+    // gross 71 - 4 + 8 = 75, net 75 - 22 = 53
+    await expect(page.getByTestId('solo-totals')).toContainText('net 53 (75)', { timeout: 20000 })
+    await page.getByTestId('finish-round').click()
+    await page.getByTestId('confirm-finish').click()
+    await expect(page.getByTestId('result-summary')).toBeVisible({ timeout: 20000 })
+
+    // The scorecard cell prints the 8 it was capped at, ringed as capped
+    const cell = page.getByTestId('card-cell-1-1')
+    await expect(cell).toHaveText('8')
+    await expect(cell).toHaveAttribute('data-capped', 'true')
+    await expect(cell).toHaveClass(/ring-amber-400/)
+    // A hole that was actually played carries no cap marker
+    await expect(page.getByTestId('card-cell-1-2')).not.toHaveAttribute('data-capped', 'true')
+    await page.screenshot({ path: 'test-results/pickup-4-result-card.png', fullPage: true })
+  })
+
   test('strokeplay pickup scores net double bogey and is flagged on the card', async () => {
     // Solo medal round, all pars except a pickup on hole 1 (par 4, SI 1).
     // PH 22 gives 2 shots there, so the cap is 4 + 2 + 2 = 8, net 6.
@@ -688,6 +760,107 @@ test.describe.serial('Casual Rounds', () => {
     await expect(page.getByText(/capped at net double bogey/)).toBeVisible()
     // Both tables render for a solo round
     await expect(page.getByTestId('stableford-standings')).toBeVisible()
+  })
+
+  /**
+   * Real card, real numbers: Bearsden GC (9 holes, par 35), White tee
+   * CR 34.7 / slope 122, played 13/07/26 off the 95% allowance.
+   *
+   *   D Burke    HI 40   -> half 20 x (122/113) - 0.3 = 21.29 -> 100%: 21, 95%: 20
+   *   D McIlroy  HI 17.6 -> half 8.8 x (122/113) - 0.3 =  9.20 -> 100%:  9, 95%:  9
+   *
+   * PH 20 over 9 holes = 2 shots a hole + a 3rd on SI 1-2; PH 9 = 1 shot a hole.
+   * Hand-checked and cross-checked against the API before this test was written.
+   */
+  test('Bearsden 9-hole card at 95%: Burke scores 12 points, McIlroy 17', async () => {
+    const PARS = [4, 3, 4, 4, 4, 5, 3, 4, 4] // par 35
+    const SIS = [2, 8, 1, 7, 5, 3, 9, 6, 4]
+    const BURKE = [6, 4, 9, 7, 8, 7, 8, 7, 6] // gross 62
+    const MCILROY = [5, 3, 6, 4, 5, 7, 4, 6, 5] // gross 45
+    const EXPECTED_BURKE_POINTS = [3, 3, 0, 1, 0, 2, 0, 1, 2] // = 12
+    const EXPECTED_MCILROY_POINTS = [2, 3, 1, 3, 2, 1, 2, 1, 2] // = 17
+
+    const bearsden = await createTestCourse(adminContext, { name: `Bearsden E2E ${RUN_ID}` })
+    const whiteTee = await apiJson(adminContext, 'post', `/api/admin/courses/${bearsden.id}/tees`, {
+      name: 'White',
+      colour: 'white',
+      gender: 'mens',
+      par: 35,
+      courseRating: 34.7,
+      slopeRating: 122,
+      holes: PARS.map((par, i) => ({ hole: i + 1, par, strokeIndex: SIS[i] })),
+    })
+    expect(whiteTee.status, JSON.stringify(whiteTee.body)).toBe(201)
+
+    const create = await apiJson(adminContext, 'post', '/api/casual-rounds', {
+      teeId: whiteTee.body.tee.id,
+      format: 'stableford',
+      allowance: 95,
+      players: [
+        // Position 1 is always the signed-in user, so this is Burke's card
+        { name: 'David Burke', handicapIndex: 40 },
+        { name: 'David McIlroy', handicapIndex: 17.6 },
+      ],
+    })
+    expect(create.status, JSON.stringify(create.body)).toBe(201)
+    const roundId = create.body.round.id
+    createdRoundIds.push(roundId)
+
+    // 95% applied to the raw 9-hole handicap before rounding
+    expect(create.body.round.players[0].playingHandicap).toBe(20)
+    expect(create.body.round.players[1].playingHandicap).toBe(9)
+
+    await page.goto(`/casual-rounds/${roundId}`)
+    await expect(page.getByTestId('hole-title')).toHaveText('Hole 1', { timeout: 20000 })
+
+    // Enter both cards through the UI: tapping the box sets par, then step to the score
+    for (let h = 0; h < 9; h++) {
+      await expect(page.getByTestId('hole-title')).toHaveText(`Hole ${h + 1}`)
+      for (const [pos, card] of [[1, BURKE], [2, MCILROY]] as const) {
+        const box = page.getByTestId(`gross-${pos}`)
+        await expect(async () => {
+          if ((await box.textContent())?.trim() === '·') await box.click()
+          expect((await box.textContent())?.trim()).not.toBe('·')
+        }).toPass({ timeout: 10000 })
+        const target = card[h]
+        let current = Number((await box.textContent())!.trim())
+        const stepper = target > current ? `plus-${pos}` : `minus-${pos}`
+        while (current !== target) {
+          await page.getByTestId(stepper).click()
+          current = Number((await box.textContent())!.trim())
+        }
+        await expect(box).toHaveText(String(target))
+      }
+      // Per-hole points chips match the hand-computed card
+      await expect(page.getByTestId('player-row-1'), `Burke hole ${h + 1}`)
+        .toContainText(`${EXPECTED_BURKE_POINTS[h]} pt`)
+      await expect(page.getByTestId('player-row-2'), `McIlroy hole ${h + 1}`)
+        .toContainText(`${EXPECTED_MCILROY_POINTS[h]} pt`)
+      if (h < 8) await page.getByTestId('next-hole').click()
+    }
+
+    // Running totals in the sticky bar: 12 and 17
+    const totals = page.getByTestId('stableford-totals')
+    await expect(totals).toContainText('12 pts', { timeout: 10000 })
+    await expect(totals).toContainText('17 pts')
+
+    // Finish and confirm the stored result names McIlroy the winner
+    await page.getByTestId('finish-round').click()
+    await page.getByTestId('confirm-finish').click()
+    await expect(page.getByTestId('result-summary')).toBeVisible({ timeout: 20000 })
+    await expect(page.getByTestId('result-summary')).toContainText('17 pts')
+
+    // And the server agrees, hole for hole
+    const done = await apiJson(adminContext, 'get', `/api/casual-rounds/${roundId}`)
+    const burke = done.body.derived.standings.find((s: { position: number }) => s.position === 1)
+    const mcilroy = done.body.derived.standings.find((s: { position: number }) => s.position === 2)
+    expect(burke.holePoints).toEqual(EXPECTED_BURKE_POINTS)
+    expect(mcilroy.holePoints).toEqual(EXPECTED_MCILROY_POINTS)
+    expect(burke.totalPoints).toBe(12)
+    expect(mcilroy.totalPoints).toBe(17)
+    expect(mcilroy.rank).toBe(1)
+
+    await deleteTestCourse(adminContext, bearsden.id)
   })
 
   test('a completed round can be reopened for edits', async () => {

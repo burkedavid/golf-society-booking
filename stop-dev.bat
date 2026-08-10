@@ -8,3 +8,4 @@ echo Stopping DB container...
 wsl -e docker stop golf-society-test-db
 
 echo Done. 
+w

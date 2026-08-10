@@ -227,7 +227,10 @@ export function CasualRoundResult({
                           }`}
                           title={!isMatchplay ? `${pointsFor(player, holeIndex)} pts` : undefined}
                         >
-                          <span className={
+                          <span
+                            data-testid={`card-cell-${player.position}-${h.hole}`}
+                            data-capped={cappedCell(player, holeIndex) ? 'true' : undefined}
+                            className={
                             cappedCell(player, holeIndex)
                               ? 'inline-block min-w-[18px] rounded ring-1 ring-amber-400 bg-amber-50 text-amber-800 font-bold'
                               : counts
