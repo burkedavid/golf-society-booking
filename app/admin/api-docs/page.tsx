@@ -908,6 +908,13 @@ const apiSections: ApiSection[] = [
         auth: 'authenticated',
         requestBody: '{ "scores": [{ "position": "number (1-4)", "holes": [{ "hole": "number", "gross": "number|null" }] }] }',
       },
+      {
+        method: 'GET',
+        path: '/api/admin/casual-rounds/stats',
+        description: 'Usage reporting for admins (query: ?days=365). Returns totals, adoption %, completion %, breakdowns by format and allowance, solo vs group, a monthly trend, top courses and per-member round counts. ACTIVITY METADATA ONLY - never returns scores, results, opponents or handicaps, and does not bypass the per-round ownership checks',
+        auth: 'admin',
+        responseExample: '{ "days": 365, "totals": { "rounds": 10, "completed": 4, "members": 3, "adoptionPercent": 4.8, "completionPercent": 40 }, "byFormat": [{ "format": "stableford", "label": "Stableford", "count": 7 }], "byAllowance": [{ "allowance": 95, "count": 5 }], "soloVsGroup": { "solo": 2, "group": 8 }, "monthly": [{ "month": "2026-08", "label": "Aug 26", "rounds": 10 }], "topCourses": [{ "courseName": "Bearsden Golf Club", "count": 2 }], "perMember": [{ "name": "David Burke", "memberNumber": "IGS032", "rounds": 5, "completed": 3, "lastPlayed": "2026-08-10T10:49:44.584Z" }] }',
+      },
     ],
   },
   {

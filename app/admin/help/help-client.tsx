@@ -1245,6 +1245,23 @@ export function AdminHelpClient() {
             <li><strong>Finish Round</strong> saves the result; completed rounds can be reopened for corrections or deleted</li>
           </ul>
 
+          <h4 className="font-semibold mt-6">Tracking Usage (Admin)</h4>
+          <p className="text-sm text-gray-600">
+            <strong>User menu → Casual Rounds Usage</strong> shows how much the feature is being used:
+            total rounds, how many members have tried it (and what share of the membership), the
+            completion rate, solo vs group play, a monthly trend, which formats and handicap
+            allowances people actually pick, the most-played courses, and a per-member round count
+            with the date they last played.
+          </p>
+          <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-2">
+            <h4 className="font-semibold text-blue-800 mb-2">Members&apos; rounds stay private</h4>
+            <p className="text-sm text-blue-700">
+              The usage page shows <strong>activity only</strong> — who played and when, never the
+              scores, opponents, handicaps or results. Casual rounds remain ownership-checked, so
+              even an admin cannot open another member&apos;s card.
+            </p>
+          </div>
+
           <div className="bg-green-50 border border-green-200 rounded-lg p-4 mt-4">
             <h4 className="font-semibold text-green-800 mb-2">Available to All Members</h4>
             <p className="text-sm text-green-700">

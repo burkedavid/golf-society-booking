@@ -74,6 +74,11 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
     router.push('/admin/logins')
   }
 
+  const handleCasualUsage = () => {
+    setIsOpen(false)
+    router.push('/admin/casual-rounds/usage')
+  }
+
   const handleDirectory = () => {
     setIsOpen(false)
     router.push('/member/directory')
@@ -223,6 +228,10 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
                 <Button onClick={handleActivity} variant="outline" size="sm" className="w-full mt-2 text-purple-600 border-purple-200 hover:bg-purple-50">
                   <Activity className="w-4 h-4 mr-2" />
                   Login Activity
+                </Button>
+                <Button onClick={handleCasualUsage} variant="outline" size="sm" className="w-full mt-2 text-green-600 border-green-200 hover:bg-green-50" data-testid="casual-usage-link">
+                  <TrendingUp className="w-4 h-4 mr-2" />
+                  Casual Rounds Usage
                 </Button>
                 <Button onClick={handleSettings} variant="outline" size="sm" className="w-full mt-2 text-blue-600 border-blue-200 hover:bg-blue-50">
                   <Settings className="w-4 h-4 mr-2" />
