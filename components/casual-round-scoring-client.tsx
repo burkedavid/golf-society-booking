@@ -422,7 +422,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
           </Button>
           <div className="text-center">
             <p className="text-2xl font-bold text-gray-900" data-testid="hole-title">Hole {hole.hole}</p>
-            <p className="text-sm text-gray-500">Par {hole.par} · SI {hole.strokeIndex}</p>
+            <p className="text-base sm:text-sm text-gray-500">Par {hole.par} · SI {hole.strokeIndex}</p>
           </div>
           <Button
             variant="outline"
@@ -582,7 +582,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                         <p className="font-semibold text-gray-900 truncate max-w-[55vw] sm:max-w-none">{player.name}</p>
                         {strokesReceived !== 0 && (
                           <span
-                            className={`text-[10px] font-bold rounded-full px-1.5 py-0.5 whitespace-nowrap flex-shrink-0 border ${
+                            className={`text-sm sm:text-xs font-bold rounded-full px-2.5 py-1 sm:px-2 sm:py-0.5 whitespace-nowrap flex-shrink-0 border ${
                               strokesReceived > 0
                                 ? 'text-blue-700 bg-blue-50 border-blue-200'
                                 : 'text-red-700 bg-red-50 border-red-200'
@@ -595,18 +595,18 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                           </span>
                         )}
                         {wonHole && (
-                          <span className="text-[10px] font-bold text-purple-700 bg-purple-100 border border-purple-200 rounded-full px-1.5 py-0.5 whitespace-nowrap">
+                          <span className="text-sm sm:text-xs font-bold text-purple-700 bg-purple-100 border border-purple-200 rounded-full px-2.5 py-1 sm:px-2 sm:py-0.5 whitespace-nowrap">
                             WON
                           </span>
                         )}
                         {holeWinner === 'half' && player.position === 1 && (
-                          <span className="text-[10px] font-bold text-gray-600 bg-gray-100 border border-gray-200 rounded-full px-1.5 py-0.5 whitespace-nowrap">
+                          <span className="text-sm sm:text-xs font-bold text-gray-600 bg-gray-100 border border-gray-200 rounded-full px-2.5 py-1 sm:px-2 sm:py-0.5 whitespace-nowrap">
                             HALVED
                           </span>
                         )}
                         {counting && (
                           <span
-                            className={`text-[10px] font-bold rounded-full px-1.5 py-0.5 whitespace-nowrap border ${
+                            className={`text-sm sm:text-xs font-bold rounded-full px-2.5 py-1 sm:px-2 sm:py-0.5 whitespace-nowrap border ${
                               isMatchplay
                                 ? 'text-purple-700 bg-purple-100 border-purple-200'
                                 : 'text-green-700 bg-green-100 border-green-200'
@@ -617,7 +617,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-gray-500">PH {player.playingHandicap}</p>
+                      <p className="text-sm sm:text-xs text-gray-500">PH {player.playingHandicap}</p>
                     </div>
 
                     <div className="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0">
@@ -625,7 +625,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                         the row still fits beside the steppers on a phone. */}
                     {!isMatchplay && (
                       <span
-                        className={`text-xs font-bold rounded-full px-2 py-1 whitespace-nowrap ${
+                        className={`flex flex-col items-center justify-center rounded-xl px-3 py-1.5 sm:px-2 sm:py-1 min-w-[76px] sm:min-w-0 leading-none whitespace-nowrap ${
                           gross === null || gross === undefined
                             ? 'text-gray-400'
                             : medalHole.capped && (isMedal || isSolo)
@@ -636,13 +636,30 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                         }`}
                         data-testid={`hole-chip-${player.position}`}
                       >
-                        {gross === null || gross === undefined
-                          ? '—'
-                          : isSolo
-                            ? `net ${medalHole.net} · ${points} pt${points === 1 ? '' : 's'}${medalHole.capped ? ' · CAP' : ''}`
-                            : isMedal
-                              ? `net ${medalHole.net}${medalHole.capped ? ' · CAP' : ''}`
-                              : `${points} pt${points === 1 ? '' : 's'}`}
+                        {gross === null || gross === undefined ? (
+                          <span className="text-xl sm:text-xs font-bold">—</span>
+                        ) : isSolo ? (
+                          // Points lead, medal net underneath - both readable at a glance
+                          <>
+                            <span className="text-xl sm:text-xs font-extrabold">
+                              {points} pt{points === 1 ? '' : 's'}
+                            </span>
+                            <span className="text-xs sm:text-[10px] font-semibold opacity-80 mt-0.5">
+                              net {medalHole.net}{medalHole.capped ? ' · CAP' : ''}
+                            </span>
+                          </>
+                        ) : isMedal ? (
+                          <>
+                            <span className="text-xl sm:text-xs font-extrabold">net {medalHole.net}</span>
+                            {medalHole.capped && (
+                              <span className="text-xs sm:text-[10px] font-semibold opacity-80 mt-0.5">CAP</span>
+                            )}
+                          </>
+                        ) : (
+                          <span className="text-xl sm:text-xs font-extrabold">
+                            {points} pt{points === 1 ? '' : 's'}
+                          </span>
+                        )}
                       </span>
                     )}
 
@@ -660,7 +677,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                         <Minus className="w-4 h-4" />
                       </Button>
                       <button
-                        className={`w-12 h-11 rounded-lg border text-lg font-bold transition-colors ${
+                        className={`w-14 h-12 sm:w-12 sm:h-11 rounded-lg border text-2xl sm:text-lg font-bold transition-colors ${
                           gross === 0
                             ? 'bg-red-50 border-red-200 text-red-600'
                             : gross === null || gross === undefined
@@ -721,20 +738,20 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                       <span className="ml-auto" data-testid={`team-hole-badge-${group.team}`}>
                         {fbHole?.winner ? (
                           teamWon ? (
-                            <span className="text-[10px] font-bold text-purple-700 bg-purple-100 border border-purple-200 rounded-full px-2 py-0.5 whitespace-nowrap">
+                            <span className="text-sm sm:text-xs font-bold text-purple-700 bg-purple-100 border border-purple-200 rounded-full px-2.5 py-1 sm:px-2 sm:py-0.5 whitespace-nowrap">
                               WON · net {teamNet}
                             </span>
                           ) : teamHalved ? (
-                            <span className="text-[10px] font-bold text-gray-600 bg-gray-100 border border-gray-200 rounded-full px-2 py-0.5 whitespace-nowrap">
+                            <span className="text-sm sm:text-xs font-bold text-gray-600 bg-gray-100 border border-gray-200 rounded-full px-2.5 py-1 sm:px-2 sm:py-0.5 whitespace-nowrap">
                               HALVED · net {teamNet ?? '–'}
                             </span>
                           ) : (
-                            <span className="text-[10px] font-medium text-gray-500 whitespace-nowrap">
+                            <span className="text-sm sm:text-xs font-medium text-gray-500 whitespace-nowrap">
                               net {teamNet ?? '–'}
                             </span>
                           )
                         ) : teamStanding && bothEntered ? (
-                          <span className="text-xs font-bold text-green-700 whitespace-nowrap">
+                          <span className="text-sm sm:text-xs font-bold text-green-700 whitespace-nowrap">
                             {teamStanding.holePoints[currentHole]} pt{teamStanding.holePoints[currentHole] === 1 ? '' : 's'} this hole
                           </span>
                         ) : null}
@@ -793,7 +810,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
             <div className="flex items-center gap-2" data-testid="match-status">
               {/* Side A */}
               <div className="flex-1 min-w-0 text-right">
-                <p className={`text-sm font-bold truncate ${
+                <p className={`text-base sm:text-sm font-bold truncate ${
                   bar.winner === 'a' || bar.leader === 'a'
                     ? 'text-purple-800'
                     : bar.winner || bar.leader
@@ -827,7 +844,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                     <p className="text-[11px] text-gray-500 whitespace-nowrap">
                       thru {bar.thru}
                       {bar.dormie && (
-                        <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[10px] align-middle">
+                        <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs sm:text-[10px] align-middle">
                           DORMIE
                         </span>
                       )}
@@ -838,7 +855,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
 
               {/* Side B */}
               <div className="flex-1 min-w-0 text-left">
-                <p className={`text-sm font-bold truncate ${
+                <p className={`text-base sm:text-sm font-bold truncate ${
                   bar.winner === 'b' || bar.leader === 'b'
                     ? 'text-purple-800'
                     : bar.winner || bar.leader
@@ -856,7 +873,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
               {teamStandings.map(t => (
                 <span
                   key={t.team}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-full text-base sm:text-xs border whitespace-nowrap ${
                     t.rank === 1 && t.totalPoints > 0
                       ? 'bg-green-50 border-green-200 text-green-900'
                       : 'bg-gray-50 border-gray-200 text-gray-700'
@@ -864,8 +881,8 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                 >
                   <span className={`w-2 h-2 rounded-full flex-shrink-0 ${t.team === 1 ? 'bg-emerald-500' : 'bg-sky-500'}`} />
                   {t.rank === 1 && t.totalPoints > 0 && <Trophy className="w-3 h-3 text-amber-500 flex-shrink-0" />}
-                  <span className="font-semibold">{teamLabel(players, t.team, 'initials')}</span>
-                  <span className="font-extrabold">{t.totalPoints} pts</span>
+                  <span className="text-xs sm:text-[11px] font-semibold">{teamLabel(players, t.team, 'initials')}</span>
+                  <span className="text-lg sm:text-xs font-extrabold">{t.totalPoints} pts</span>
                 </span>
               ))}
             </div>
@@ -884,7 +901,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
               ).map((text, i) => (
                 <span
                   key={text}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-full text-base sm:text-xs border whitespace-nowrap ${
                     i === 0
                       ? 'bg-green-50 border-green-200 text-green-900 font-extrabold'
                       : 'bg-gray-50 border-gray-200 text-gray-700'
@@ -894,7 +911,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
                 </span>
               ))}
               {soloMedal.cappedCount > 0 && (
-                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs border bg-amber-50 border-amber-200 text-amber-800 whitespace-nowrap">
+                <span className="inline-flex items-center px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-full text-sm sm:text-xs border bg-amber-50 border-amber-200 text-amber-800 whitespace-nowrap">
                   {soloMedal.cappedCount} capped
                 </span>
               )}
@@ -904,16 +921,16 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
               {strokeplayStandings.map(s => (
                 <span
                   key={s.position}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-full text-base sm:text-xs border whitespace-nowrap ${
                     s.rank === 1 && s.holesEntered > 0
                       ? 'bg-green-50 border-green-200 text-green-900'
                       : 'bg-gray-50 border-gray-200 text-gray-700'
                   }`}
                 >
                   {s.rank === 1 && s.holesEntered > 0 && <Trophy className="w-3 h-3 text-amber-500 flex-shrink-0" />}
-                  <span className="font-semibold">{medalLabels[s.position - 1]}</span>
-                  <span className="font-extrabold">net {s.netTotal}</span>
-                  <span className="text-gray-500">({s.grossTotal})</span>
+                  <span className="text-xs sm:text-[11px] font-semibold">{medalLabels[s.position - 1]}</span>
+                  <span className="text-lg sm:text-xs font-extrabold">net {s.netTotal}</span>
+                  <span className="text-xs sm:text-[11px] text-gray-500">({s.grossTotal})</span>
                 </span>
               ))}
             </div>
@@ -922,15 +939,15 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
               {standings.map((s, i) => (
                 <span
                   key={s.position}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs border whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-2.5 sm:py-1 rounded-full text-base sm:text-xs border whitespace-nowrap ${
                     s.rank === 1 && s.totalPoints > 0
                       ? 'bg-green-50 border-green-200 text-green-900'
                       : 'bg-gray-50 border-gray-200 text-gray-700'
                   }`}
                 >
                   {s.rank === 1 && s.totalPoints > 0 && <Trophy className="w-3 h-3 text-amber-500 flex-shrink-0" />}
-                  <span className="font-semibold">{standingLabels[i]}</span>
-                  <span className="font-extrabold">{s.totalPoints} pts</span>
+                  <span className="text-xs sm:text-[11px] font-semibold">{standingLabels[i]}</span>
+                  <span className="text-lg sm:text-xs font-extrabold">{s.totalPoints} pts</span>
                 </span>
               ))}
             </div>
