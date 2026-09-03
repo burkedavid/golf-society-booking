@@ -50,6 +50,7 @@ export default async function Dashboard() {
         venue: true,
         memberPrice: true,
         guestPrice: true,
+        guestsEnabled: true,
         showLiveLeaderboard: true,
         mealOrderingEnabled: true,
         registrationDeadline: true,
