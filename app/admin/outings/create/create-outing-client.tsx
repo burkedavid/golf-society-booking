@@ -255,8 +255,11 @@ export function CreateOutingClient() {
     setError('')
 
     const eventConfig = getEventTypeConfig()
-    const menuRequired = eventConfig.requiresMenu || formData.mealOrderingEnabled
-    const startersRequired = eventConfig.requiresStarters
+    // Menu options are only mandatory when meal ordering is switched on. Event
+    // types that default to meal ordering (e.g. Christmas Dinner) can still be
+    // created as a "coming soon" announcement with the menu added later.
+    const menuRequired = formData.mealOrderingEnabled
+    const startersRequired = menuRequired && eventConfig.requiresStarters
 
     if (startersRequired && selectedStarters.length === 0) {
       setError('Please add at least one starter option for this event')
@@ -311,9 +314,9 @@ export function CreateOutingClient() {
           registrationDeadline: formData.registrationDeadline ? new Date(formData.registrationDeadline + 'T23:59:59').toISOString() : undefined,
           mealOrderingEnabled: formData.mealOrderingEnabled,
           mealOrderingDeadline: formData.mealOrderingDeadline ? new Date(formData.mealOrderingDeadline).toISOString() : undefined,
-          starterOptions: getEventTypeConfig().requiresStarters || (formData.mealOrderingEnabled && selectedStarters.length > 0) ? selectedStarters : [],
-          mainCourseOptions: getEventTypeConfig().requiresMenu || formData.mealOrderingEnabled ? selectedMainCourses : [],
-          dessertOptions: getEventTypeConfig().requiresMenu || formData.mealOrderingEnabled ? selectedDesserts : []
+          starterOptions: menuRequired ? selectedStarters : [],
+          mainCourseOptions: menuRequired ? selectedMainCourses : [],
+          dessertOptions: menuRequired ? selectedDesserts : []
         }),
       })
 
@@ -681,8 +684,8 @@ export function CreateOutingClient() {
             </CardContent>
           </Card>
 
-          {/* Menu Management - Only for events that require menus or have meal ordering enabled */}
-          {(getEventTypeConfig().requiresMenu || formData.mealOrderingEnabled) && (
+          {/* Menu Management - Only when meal ordering is enabled */}
+          {formData.mealOrderingEnabled && (
           <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
             <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg">
               <div className="flex justify-between items-center">
