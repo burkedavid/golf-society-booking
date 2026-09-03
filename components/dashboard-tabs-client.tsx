@@ -155,6 +155,12 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
               const eventConfig = getEventConfig(outing.eventType)
               const EventIcon = eventConfig.icon
 
+              // Draft outings are "save the date" announcements: details may not be
+              // known yet, so the card hides unknowns instead of printing TBC.
+              const isComingSoon = outing.status === 'draft'
+              const daysUntilEvent = Math.ceil((new Date(outing.date).getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+              const eventCountdown = daysUntilEvent > 1 ? `in ${daysUntilEvent} days` : daysUntilEvent === 1 ? 'tomorrow' : daysUntilEvent === 0 ? 'today' : null
+
               // Captain's Pick card state
               const isCaptainsPick = outing.eventType === 'captains_pick'
               const cpPhase = isCaptainsPick ? getCaptainsPickPhase(outing) : null
@@ -165,23 +171,30 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                 <div key={outing.id} data-testid="outing-card" className={`${eventConfig.colors.cardBg} border-2 ${eventConfig.colors.cardBorder} rounded-xl p-3 sm:p-8 hover:shadow-lg transition-all duration-300`}>
                   <div className="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-3 lg:gap-6">
                     <div className="flex-1 min-w-0">
-                      <h3 className="text-base sm:text-2xl font-bold text-gray-900 mb-1 sm:mb-3 flex items-center">
+                      <h3 className="text-base sm:text-2xl font-bold text-gray-900 mb-1 sm:mb-3 flex flex-wrap items-center gap-y-1">
                         <EventIcon className={`w-4 h-4 sm:w-6 sm:h-6 mr-1 sm:mr-3 ${eventConfig.colors.iconColor}`} />
-                        {outing.name}
+                        <span className="min-w-0 break-words">{outing.name}</span>
+                        {isComingSoon && (
+                          <span className="ml-2 inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap flex-shrink-0">
+                            <span className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse"></span>
+                            Coming Soon
+                          </span>
+                        )}
                       </h3>
                       <p className="text-gray-600 mb-3 sm:mb-6 text-xs sm:text-lg leading-relaxed">{outing.description}</p>
 
                       {/* Info Grid */}
-                      <div className="grid grid-cols-3 sm:grid-cols-2 xl:grid-cols-4 gap-1.5 sm:gap-4 lg:gap-6 mb-2 sm:mb-4">
+                      <div className={`grid ${isComingSoon ? 'grid-cols-2 xl:grid-cols-3' : 'grid-cols-3 xl:grid-cols-4'} sm:grid-cols-2 gap-1.5 sm:gap-4 lg:gap-6 mb-2 sm:mb-4`}>
                         <div className="bg-blue-50 rounded-lg p-1.5 sm:p-4 border border-blue-100">
                           <div className="flex items-center mb-0.5 sm:mb-2">
                             <CalendarDays className="w-2.5 h-2.5 sm:w-4 sm:h-4 mr-0.5 sm:mr-2 text-blue-600" />
                             <span className="font-semibold text-blue-800 text-[10px] sm:text-sm">Date</span>
                           </div>
                           <p className="text-gray-900 font-medium text-[10px] sm:text-base leading-tight">{formatDateUK(outing.date)}</p>
-                          <p className="text-gray-600 text-[9px] sm:text-sm mt-0 sm:mt-1">{outing.time || 'TBC'}</p>
+                          <p className="text-gray-600 text-[9px] sm:text-sm mt-0 sm:mt-1">{outing.time || eventCountdown || 'Time TBC'}</p>
                         </div>
 
+                        {!isComingSoon && (
                         <div className="bg-yellow-50 rounded-lg p-1.5 sm:p-4 border border-yellow-100">
                           <div className="flex items-center mb-0.5 sm:mb-2">
                             <Clock className="w-2.5 h-2.5 sm:w-4 sm:h-4 mr-0.5 sm:mr-2 text-yellow-600" />
@@ -192,6 +205,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                              daysUntilDeadline > 0 ? `${daysUntilDeadline} days` : 'Closed'}
                           </p>
                         </div>
+                        )}
 
                         <div className="bg-green-50 rounded-lg p-1.5 sm:p-4 border border-green-100">
                           <div className="flex items-center mb-0.5 sm:mb-2">
@@ -199,11 +213,11 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                             <span className="font-semibold text-green-800 text-[10px] sm:text-sm">Price</span>
                           </div>
                           <p className="text-gray-900 font-medium text-[10px] sm:text-base leading-tight">
-                            {outing.memberPrice != null ? `£${outing.memberPrice}` : 'TBC'}
+                            {outing.memberPrice != null ? `£${outing.memberPrice}` : 'To be confirmed'}
                           </p>
                           {outing.guestsEnabled ? (
                             <p className="text-gray-600 text-[9px] sm:text-xs mt-0 sm:mt-1">
-                              {outing.guestPrice != null ? `Guest: £${outing.guestPrice}` : 'Guest: TBC'}
+                              {outing.guestPrice != null ? `Guest: £${outing.guestPrice}` : 'Guests welcome'}
                             </p>
                           ) : (
                             <p className="text-purple-600 text-[9px] sm:text-xs mt-0 sm:mt-1 font-medium">
@@ -212,7 +226,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                           )}
                         </div>
 
-                        <div className="bg-cyan-50 rounded-lg p-1.5 sm:p-4 border border-cyan-100 col-span-3 sm:col-span-1">
+                        <div className={`bg-cyan-50 rounded-lg p-1.5 sm:p-4 border border-cyan-100 ${isComingSoon ? 'col-span-2' : 'col-span-3'} sm:col-span-1`}>
                           <div className="flex items-center mb-0.5 sm:mb-2">
                             <MapPin className="w-2.5 h-2.5 sm:w-4 sm:h-4 mr-0.5 sm:mr-2 text-cyan-600 flex-shrink-0" />
                             <span className="font-semibold text-cyan-700 text-[10px] sm:text-sm">Venue</span>
@@ -382,14 +396,20 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                               Book Now
                             </Button>
                           </Link>
+                        ) : isComingSoon ? (
+                          <div
+                            data-testid="coming-soon-banner"
+                            className={`w-full lg:w-auto flex items-center justify-center gap-2 ${outing.eventType === 'christmas_dinner' ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-800'} border rounded-lg px-4 sm:px-6 py-2.5 sm:py-3 text-sm sm:text-base font-semibold`}
+                          >
+                            <CalendarDays className="w-4 h-4 flex-shrink-0" />
+                            <span>Save the date &bull; Booking opens soon</span>
+                          </div>
                         ) : (
                           <Button
                             className={`w-full lg:w-auto ${outing.eventType === 'christmas_dinner' ? 'bg-red-600' : 'bg-green-600'} text-white font-semibold px-4 sm:px-8 py-2 sm:py-4 rounded-lg shadow-lg transition-all duration-300 text-sm sm:text-lg min-w-[120px] sm:min-w-[140px] opacity-50 cursor-not-allowed`}
                             disabled
                           >
-                            {outing.status === 'draft' ? 'Coming Soon' :
-                             outing.status === 'closed' ? 'Reg Closed' :
-                             outing.status === 'cancelled' ? 'Cancelled' : 'Reg Closed'}
+                            {outing.status === 'cancelled' ? 'Cancelled' : 'Reg Closed'}
                           </Button>
                         )}
                       </div>

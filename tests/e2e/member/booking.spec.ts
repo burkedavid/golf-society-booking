@@ -92,13 +92,14 @@ test.describe('Phase 2: Member Booking Flows', () => {
         // Open outing should be visible with Book Now button
         await expect(page.locator(`text=${openOuting.name}`)).toBeVisible({ timeout: 10000 })
 
-        // Draft outing should be visible but show "Coming Soon" button (disabled)
+        // Draft outing should be visible as a "save the date" card: a Coming Soon
+        // badge in the header, a booking-opens-soon banner, and NO Book Now button
         await expect(page.locator(`text=${draftOuting.name}`)).toBeVisible({ timeout: 10000 })
 
-        // Find the Coming Soon button associated with the draft outing
-        const draftOutingCard = page.locator(`text=${draftOuting.name}`).locator('../../../..')
-        await expect(draftOutingCard.locator('button:has-text("Coming Soon")').first()).toBeVisible()
-        await expect(draftOutingCard.locator('button:has-text("Coming Soon")').first()).toBeDisabled()
+        const draftOutingCard = page.locator('[data-testid="outing-card"]', { hasText: draftOuting.name })
+        await expect(draftOutingCard.getByText('Coming Soon')).toBeVisible()
+        await expect(draftOutingCard.getByTestId('coming-soon-banner')).toBeVisible()
+        await expect(draftOutingCard.getByTestId('book-now-button')).toHaveCount(0)
 
         await memberContext.close()
       } finally {
