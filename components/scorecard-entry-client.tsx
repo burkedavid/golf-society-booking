@@ -933,7 +933,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
   const isEditable = !isVerified && !isSubmitted
 
   return (
-    <div className="pb-24">
+    <div className="pb-40">
       {/* Header — hidden when embedded in scoring hub */}
       {!hideHeader && (
         <PageHeader
@@ -1213,7 +1213,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
       </div>
 
       {/* Fixed bottom bar - Submit/Withdraw/Leaderboard */}
-      <div className="fixed bottom-16 left-0 right-0 bg-white border-t p-4 shadow-lg z-40 sm:bottom-0">
+      <div className="fixed left-0 right-0 bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px))] bg-white border-t p-4 shadow-lg z-40">
         <div className="max-w-lg mx-auto space-y-2">
           {/* Submit button - show when all holes filled and not yet submitted */}
           {!isSubmitted && !isVerified && getCompletedHoles() === holeCount && (

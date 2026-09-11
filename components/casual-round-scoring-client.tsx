@@ -375,7 +375,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
   const team2Label = isFourball ? teamLabel(players, 2, 'initials') : ''
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 pb-40">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 pb-64">
 
       {/* Header */}
       <PageHeader
