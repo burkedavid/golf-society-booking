@@ -16,12 +16,14 @@ export interface LoginEventData {
   userAgent?: string
   ipAddress?: string
   isPwa?: boolean
+  /** Client-reported touch screen (navigator.maxTouchPoints > 1). Distinguishes an iPad from a Mac. */
+  isTouch?: boolean
 }
 
 /**
  * Parse user agent string to extract device, browser, and OS info
  */
-function parseUserAgent(userAgent: string | undefined) {
+function parseUserAgent(userAgent: string | undefined, isTouch = false) {
   if (!userAgent) {
     return {
       deviceType: 'unknown',
@@ -42,14 +44,24 @@ function parseUserAgent(userAgent: string | undefined) {
     deviceType = 'desktop'
   }
 
+  // iPadOS 13+ sends a Macintosh user agent, so UAParser sees a desktop Mac.
+  // A Mac with a touch screen is an iPad.
+  let osName = os.name
+  let osVersion = os.version
+  if (deviceType === 'desktop' && isTouch && /mac os/i.test(os.name || '')) {
+    deviceType = 'tablet'
+    osName = 'iPadOS'
+    osVersion = undefined
+  }
+
   // Format browser string (e.g., "Chrome 120")
   const browserString = browser.name
     ? `${browser.name}${browser.version ? ' ' + browser.version.split('.')[0] : ''}`
     : null
 
   // Format OS string (e.g., "iOS 17", "Windows 11")
-  const osString = os.name
-    ? `${os.name}${os.version ? ' ' + os.version : ''}`
+  const osString = osName
+    ? `${osName}${osVersion ? ' ' + osVersion : ''}`
     : null
 
   return {
@@ -66,7 +78,7 @@ function parseUserAgent(userAgent: string | undefined) {
  * Errors are logged to console but don't affect the login flow.
  */
 export async function logLoginEvent(data: LoginEventData): Promise<void> {
-  const { deviceType, browser, os } = parseUserAgent(data.userAgent)
+  const { deviceType, browser, os } = parseUserAgent(data.userAgent, data.isTouch)
 
   // Fire-and-forget: don't await, just catch errors
   prisma.loginEvent

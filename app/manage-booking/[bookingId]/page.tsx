@@ -10,12 +10,12 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
-import { UserMenu } from '@/components/user-menu'
-import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Trash2, Save, CheckCircle, CreditCard, Copy, X, Info, AlertTriangle, Trophy, ChevronDown, ChevronRight } from 'lucide-react'
+import { CalendarDays, Clock, MapPin, Users, PoundSterling, Utensils, Plus, Minus, Trash2, Save, CheckCircle, CreditCard, Copy, X, Info, AlertTriangle, Trophy, ChevronDown, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { useToast } from '@/components/ui/use-toast'
 import { formatDateUK } from '@/lib/utils'
 import { calculatePlayingHandicap, getHoleCount } from '@/lib/stableford'
+import { PageHeader } from '@/components/page-header'
 
 interface Booking {
   id: string
@@ -418,28 +418,13 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 overflow-x-hidden">
 
       {/* Header */}
-      <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
-          <div className="flex justify-between items-center py-4 sm:py-6">
-            <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
-              <Link href="/dashboard" className="flex-shrink-0">
-                <Button variant="ghost" size="icon" className="sm:hidden w-8 h-8 rounded-full text-white hover:bg-green-700">
-                  <ArrowLeft className="w-4 h-4" />
-                </Button>
-                <Button variant="ghost" size="sm" className="hidden sm:flex text-white hover:bg-green-700">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Dashboard
-                </Button>
-              </Link>
-              <div className="min-w-0">
-                <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-white truncate">Manage Booking</h1>
-                <p className="text-green-100 text-xs sm:text-base truncate">Update or cancel your booking</p>
-              </div>
-            </div>
-            <UserMenu />
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        maxWidth="max-w-4xl"
+        backHref="/dashboard"
+        backLabel="Dashboard"
+        title="Manage Booking"
+        subtitle="Update or cancel your booking"
+      />
 
       {/* Main Content */}
       <div className="max-w-4xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-12">

@@ -13,6 +13,7 @@ import { ScrollToTop } from '@/components/scroll-to-top'
 import { ViewModeMarker } from '@/components/view-mode-marker'
 import { DashboardTabsClient } from '@/components/dashboard-tabs-client'
 import { CalendarDays, Users, Clock, Trophy, Star, Shield, Flag, ClipboardList } from 'lucide-react'
+import { PageHeader } from '@/components/page-header'
 
 // Force dynamic rendering — booking state is per-user and changes frequently
 export const dynamic = 'force-dynamic'
@@ -229,51 +230,42 @@ export default async function Dashboard() {
       <ScrollToTop />
       <ViewModeMarker mode="member" />
       {/* Header with Golf Theme - sticky so user always knows where they are */}
-      <div className="sticky top-0 z-20 bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4 sm:py-6">
-            <div className="flex items-center space-x-3 sm:space-x-6">
-              {/* Logo Section */}
-              <div className="flex-shrink-0">
-                <Image
-                  src="/image-640x886.png"
-                  alt="Irish Golf Society Scotland Logo"
-                  width={50}
-                  height={69}
-                  priority
-                  className="sm:w-[60px] sm:h-[83px] rounded-lg shadow-md"
-                />
-              </div>
-              <div>
-                <h1 className="text-xl sm:text-3xl font-bold text-white flex items-center">
-                  <Trophy className="w-5 h-5 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-yellow-400" />
-                  <span className="hidden sm:inline">Member Dashboard</span>
-                  <span className="sm:hidden">Dashboard</span>
-                </h1>
-                <p className="text-white text-sm sm:text-lg">Welcome, {session.user.name?.split(' ')[0]} {session.user.name?.split(' ')[1]?.[0] ? `${session.user.name.split(' ')[1][0]}.` : ''}</p>
+      <PageHeader
+        sticky
+        maxWidth="max-w-7xl"
+        leading={
+          <Image
+            src="/image-640x886.png"
+            alt="Irish Golf Society Scotland Logo"
+            width={50}
+            height={69}
+            priority
+            className="flex-shrink-0 sm:w-[60px] sm:h-[83px] rounded-lg shadow-md"
+          />
+        }
+        icon={<Trophy className="w-5 h-5 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-yellow-400 flex-shrink-0" />}
+        title="Member Dashboard"
+        shortTitle="Dashboard"
+        subtitle={<>Welcome, {session.user.name?.split(' ')[0]} {session.user.name?.split(' ')[1]?.[0] ? `${session.user.name.split(' ')[1][0]}.` : ''}</>}
+        actions={
+          <>
+            <div className="hidden sm:block text-right text-xs text-green-100 bg-green-900/30 rounded-lg p-2 backdrop-blur-sm">
+              <div className="flex items-center">
+                <Star className="w-3 h-3 mr-1 text-yellow-400" />
+                <span>Member #{session.user.memberNumber} • HC: {freshHandicap}</span>
               </div>
             </div>
-            <div className="flex items-center space-x-2 sm:space-x-6">
-              <div className="hidden sm:block text-right text-xs text-green-100 bg-green-900/30 rounded-lg p-2 backdrop-blur-sm">
-                <div className="flex items-center">
-                  <Star className="w-3 h-3 mr-1 text-yellow-400" />
-                  <span>Member #{session.user.memberNumber} • HC: {freshHandicap}</span>
-                </div>
-              </div>
-              {session.user.role === 'admin' && (
-                <Link href="/admin/dashboard">
-                  <Button className="bg-white text-green-800 hover:bg-green-50 border-2 border-white shadow-lg h-9 px-2 sm:px-3 font-semibold">
-                    <Shield className="w-4 h-4 mr-1" />
-                    <span className="text-xs sm:text-sm">Admin</span>
-                  </Button>
-                </Link>
-              )}
-              <ClientUserMenu variant="header" />
-            </div>
-          </div>
-
-        </div>
-      </div>
+            {session.user.role === 'admin' && (
+              <Link href="/admin/dashboard">
+                <Button className="bg-white text-green-800 hover:bg-green-50 border-2 border-white shadow-lg h-9 px-2 sm:px-3 font-semibold">
+                  <Shield className="w-4 h-4 mr-1" />
+                  <span className="text-xs sm:text-sm">Admin</span>
+                </Button>
+              </Link>
+            )}
+          </>
+        }
+      />
 
       {/* Compact Hero Section */}
       <div className="bg-gradient-to-r from-green-600 to-emerald-600 text-white py-3 sm:py-6">

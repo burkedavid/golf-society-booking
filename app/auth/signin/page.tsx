@@ -183,6 +183,8 @@ export default function SignInPage() {
         password: signInPassword,
         // Pass PWA status for login tracking analytics (/admin/logins)
         isPwa: isPwa ? 'true' : 'false',
+        // iPadOS reports a Mac user agent; a touch screen is what tells the server it is a tablet
+        isTouch: typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1 ? 'true' : 'false',
         // Pass CAPTCHA token for verification
         captchaToken: captchaToken || '',
         redirect: false,

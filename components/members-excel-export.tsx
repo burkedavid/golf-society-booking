@@ -166,7 +166,7 @@ export function MembersExcelExport() {
       disabled={isGenerating}
       variant="outline"
       size="sm"
-      className="h-9 text-xs sm:text-sm sm:text-white sm:border-white/30 sm:bg-white/10 sm:hover:bg-white/20"
+      className="h-9 text-xs sm:text-sm xl:text-white xl:border-white/30 xl:bg-white/10 xl:hover:bg-white/20"
     >
       {isGenerating ? (
         <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-1.5 animate-spin" />

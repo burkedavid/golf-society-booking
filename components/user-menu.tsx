@@ -104,13 +104,13 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
           variant="ghost"
           size="sm"
           onClick={handleLogout}
-          className={`sm:hidden ${variant === 'header' ? 'text-white hover:bg-white/10' : 'text-red-600 hover:bg-red-50'}`}
+          className={`desk:hidden ${variant === 'header' ? 'text-white hover:bg-white/10' : 'text-red-600 hover:bg-red-50'}`}
         >
           <LogOut className="w-4 h-4" />
         </Button>
 
         {/* Desktop: Full dropdown menu */}
-        <div className="relative hidden sm:block">
+        <div className="relative hidden desk:block">
           <Button
             variant="ghost"
             onClick={() => setIsOpen(!isOpen)}

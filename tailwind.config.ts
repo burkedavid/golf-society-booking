@@ -16,7 +16,12 @@ const config: Config = {
       'lg': '1024px',
       'xl': '1280px',
       '2xl': '1536px',
-      'landscape': {'raw': '(orientation: landscape)'},
+      // App-shell breakpoints. `desk` = a wide screen driven by a mouse (laptop/desktop).
+      // Anything else (phones AND iPads, in either orientation) gets the native-style
+      // shell: bottom tab bar, no dropdown menu. Never gate the shell on `sm:`/`lg:` alone -
+      // an iPad is 744-1366px wide and would otherwise fall into the desktop layout.
+      'desk': { raw: '(min-width: 1024px) and (pointer: fine)' },
+      'touch': { raw: '(pointer: coarse)' },
     },
     container: {
       center: true,

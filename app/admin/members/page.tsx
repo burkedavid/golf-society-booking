@@ -166,8 +166,9 @@ export default async function MembersPage({ searchParams }: PageProps) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       
-      {/* Header — clean on mobile, full on desktop */}
-      <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
+      {/* Header — title + menu up to desktop width (phones AND iPads), the full
+          inline button bar only from xl where all eight actions fit beside the title */}
+      <div className="app-header bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             <div className="flex items-center space-x-3">
@@ -182,7 +183,7 @@ export default async function MembersPage({ searchParams }: PageProps) {
               </div>
             </div>
             {/* Desktop: full button bar */}
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden xl:flex items-center gap-2">
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -210,17 +211,17 @@ export default async function MembersPage({ searchParams }: PageProps) {
               <AddMemberModal data-testid="add-member-button" />
               <ClientUserMenu variant="header" />
             </div>
-            {/* Mobile: just user menu */}
-            <div className="sm:hidden">
+            {/* Phone / tablet: just user menu */}
+            <div className="xl:hidden">
               <ClientUserMenu variant="header" />
             </div>
           </div>
         </div>
       </div>
 
-      {/* Mobile action bar — labelled buttons in a scrollable row */}
-      <div className="sm:hidden bg-green-50 border-b border-green-200 px-3 py-2.5 overflow-x-auto">
-        <div className="flex items-center gap-2 min-w-max">
+      {/* Phone / tablet action bar — labelled buttons in a scrollable row (wraps on tablets) */}
+      <div className="xl:hidden bg-green-50 border-b border-green-200 px-3 sm:px-6 py-2.5 overflow-x-auto">
+        <div className="flex items-center gap-2 min-w-max sm:min-w-0 sm:flex-wrap sm:max-w-[1600px] sm:mx-auto">
           <AddMemberModal />
           <InviteMemberModal />
           <Link href="/admin/invites">

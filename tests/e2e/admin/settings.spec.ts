@@ -473,14 +473,12 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       await page.goto('/dashboard')
       await page.waitForLoadState('networkidle')
 
-      // Should show bottom nav with member items
+      // Should show bottom nav with member items (scoped to the nav - the page
+      // has other matching text, e.g. the hidden desktop menu)
       const bottomNav = page.locator('[data-testid="bottom-nav"]')
-      if (await bottomNav.isVisible({ timeout: 5000 }).catch(() => false)) {
-        // Check for expected nav items
-        await expect(page.locator('text=/home|dashboard/i').first()).toBeVisible()
-        await expect(page.locator('text=/matchplay|competition/i').first()).toBeVisible()
-        await expect(page.locator('text=/my.*golf|golf/i').first()).toBeVisible()
-        await expect(page.locator('text=/profile|account/i').first()).toBeVisible()
+      await expect(bottomNav).toBeVisible({ timeout: 10000 })
+      for (const label of ['Home', 'Compete', 'Casual', 'My Golf', 'Members', 'Profile']) {
+        await expect(bottomNav.getByText(label, { exact: true })).toBeVisible()
       }
 
       await context.close()
@@ -496,13 +494,11 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       await page.goto('/admin/dashboard')
       await page.waitForLoadState('networkidle')
 
-      // Should show admin bottom nav
+      // Should show admin bottom nav with its items
       const bottomNav = page.locator('[data-testid="admin-bottom-nav"]')
-      if (await bottomNav.isVisible({ timeout: 5000 }).catch(() => false)) {
-        // Check for expected admin nav items
-        await expect(page.locator('text=/home|dashboard/i').first()).toBeVisible()
-        await expect(page.locator('text=/member/i').first()).toBeVisible()
-        await expect(page.locator('text=/course/i').first()).toBeVisible()
+      await expect(bottomNav).toBeVisible({ timeout: 10000 })
+      for (const label of ['Dashboard', 'Members', 'Create', 'Compete', 'Cuts', 'Courses']) {
+        await expect(bottomNav.getByText(label, { exact: true })).toBeVisible()
       }
 
       await context.close()

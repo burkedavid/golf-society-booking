@@ -76,14 +76,28 @@ export default defineConfig({
       dependencies: ['setup'],
     },
 
-    /* Mobile viewport - disabled until webkit is installed */
-    // {
-    //   name: 'mobile',
-    //   use: {
-    //     ...devices['iPhone 14'],
-    //   },
-    //   dependencies: ['setup'],
-    // },
+    /* App-shell projects: iPad/iPhone device emulation under Chromium (webkit is
+     * not installed). `hasTouch` makes `(pointer: coarse)` match, which is what
+     * switches the app into the native-style shell (see `desk:` in tailwind.config).
+     * Only the shell spec runs here - use --project=ipad etc. */
+    {
+      name: 'ipad',
+      testMatch: /ipad-shell\.spec\.ts/,
+      use: { ...devices['iPad (gen 7)'], browserName: 'chromium' },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'ipad-landscape',
+      testMatch: /ipad-shell\.spec\.ts/,
+      use: { ...devices['iPad Pro 11 landscape'], browserName: 'chromium' },
+      dependencies: ['setup'],
+    },
+    {
+      name: 'iphone',
+      testMatch: /ipad-shell\.spec\.ts/,
+      use: { ...devices['iPhone 13'], browserName: 'chromium' },
+      dependencies: ['setup'],
+    },
   ],
 
   /* Run your local dev server before starting the tests */

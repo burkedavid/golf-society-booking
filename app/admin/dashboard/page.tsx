@@ -251,7 +251,7 @@ export default async function AdminDashboard() {
       <ScrollToTop />
 
       {/* Header */}
-      <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
+      <div className="app-header bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center py-4">
             <div className="flex items-center space-x-3">
@@ -279,37 +279,37 @@ export default async function AdminDashboard() {
                   <span className="text-xs sm:text-sm">Member</span>
                 </Button>
               </Link>
-              <Link href="/admin/members" className="hidden sm:block">
+              <Link href="/admin/members" className="hidden desk:block">
                 <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
                   <UserCog className="w-4 h-4 mr-1" />
                   Members
                 </Button>
               </Link>
-              <Link href="/admin/competitions" className="hidden sm:block">
+              <Link href="/admin/competitions" className="hidden desk:block">
                 <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
                   <Trophy className="w-4 h-4 mr-1" />
                   Competitions
                 </Button>
               </Link>
-              <Link href="/admin/courses" className="hidden lg:block">
+              <Link href="/admin/courses" className="hidden desk:block">
                 <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
                   <MapPin className="w-4 h-4 mr-1" />
                   Courses
                 </Button>
               </Link>
-              <Link href="/admin/cuts" className="hidden lg:block">
+              <Link href="/admin/cuts" className="hidden desk:block">
                 <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
                   <Scissors className="w-4 h-4 mr-1" />
                   Cuts
                 </Button>
               </Link>
-              <Link href="/casual-rounds" className="hidden lg:block">
+              <Link href="/casual-rounds" className="hidden desk:block">
                 <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
                   <Swords className="w-4 h-4 mr-1" />
                   Casual
                 </Button>
               </Link>
-              <Link href="/admin/outings/create" className="hidden sm:block" data-testid="create-outing-link">
+              <Link href="/admin/outings/create" className="hidden desk:block" data-testid="create-outing-link">
                 <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white h-9">
                   <Plus className="w-4 h-4 mr-1" />
                   New Outing

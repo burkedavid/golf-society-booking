@@ -5,6 +5,7 @@ import { AuthProvider } from '@/components/auth-provider'
 import { Toaster } from '@/components/ui/toaster'
 import { BottomNav } from '@/components/bottom-nav'
 import { AdminBottomNav } from '@/components/admin-bottom-nav'
+import { PwaSplashLinks } from '@/components/pwa-splash-links'
 
 const inter = Inter({ subsets: ['latin'], display: 'swap' })
 
@@ -14,18 +15,20 @@ export const metadata: Metadata = {
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
-    statusBarStyle: 'default',
+    statusBarStyle: 'black-translucent',
     title: 'IGS Scotland',
   },
   icons: {
     icon: [
-      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/favicon.png', type: 'image/png' },
       { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
       { url: '/web-app-manifest-192x192.png', sizes: '192x192', type: 'image/png' },
       { url: '/web-app-manifest-512x512.png', sizes: '512x512', type: 'image/png' },
     ],
     apple: [
       { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+      { url: '/apple-touch-icon-167x167.png', sizes: '167x167', type: 'image/png' },
+      { url: '/apple-touch-icon-152x152.png', sizes: '152x152', type: 'image/png' },
     ],
     other: [
       { url: '/favicon.svg', type: 'image/svg+xml' },
@@ -44,10 +47,7 @@ export default function RootLayout({
         {/* Enhanced Mobile Viewport with Safe Area Support */}
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 
-        {/* iOS PWA Configuration */}
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="IGS Scotland" />
+        {/* iOS PWA meta tags (capable / status bar / title) come from metadata.appleWebApp above */}
 
         {/* Android PWA Configuration */}
         <meta name="mobile-web-app-capable" content="yes" />
@@ -65,6 +65,10 @@ export default function RootLayout({
 
         {/* Icons and Manifest */}
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="apple-touch-icon" sizes="167x167" href="/apple-touch-icon-167x167.png" />
+        <link rel="apple-touch-icon" sizes="152x152" href="/apple-touch-icon-152x152.png" />
+        {/* iOS/iPadOS launch screens (portrait + landscape per device) */}
+        <PwaSplashLinks />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
         <link rel="manifest" href="/manifest.json" />
@@ -89,7 +93,7 @@ export default function RootLayout({
       <body className={inter.className} suppressHydrationWarning>
         <AuthProvider>
           {/* PWA scroll container - fixed shell approach for iOS */}
-          <div className="pwa-scroll-container pb-10 sm:pb-0">
+          <div className="pwa-scroll-container">
             {children}
           </div>
           <BottomNav />

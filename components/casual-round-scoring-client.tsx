@@ -55,6 +55,7 @@ import {
 } from '@/lib/casual-scoring'
 import { CasualRoundResult } from '@/components/casual-round-result'
 import { CasualHandicapWorkings } from '@/components/casual-handicap-workings'
+import { PageHeader } from '@/components/page-header'
 
 interface CasualRoundData {
   id: string
@@ -374,37 +375,26 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
   const team2Label = isFourball ? teamLabel(players, 2, 'initials') : ''
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 pb-64 sm:pb-40">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 pb-40">
 
       {/* Header */}
-      <div className={`bg-gradient-to-r shadow-xl ${isMatchplay ? 'from-purple-800 via-purple-700 to-indigo-800' : 'from-green-800 via-green-700 to-emerald-800'}`}>
-        <div className="max-w-3xl mx-auto px-4">
-          <div className="flex justify-between items-center py-3">
-            <div className="flex items-center gap-2 min-w-0">
-              <Button
-                variant="ghost"
-                size="icon"
-                className={`text-white w-9 h-9 flex-shrink-0 ${isMatchplay ? 'hover:bg-purple-700' : 'hover:bg-green-700'}`}
-                onClick={() => router.push('/casual-rounds')}
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-              <div className="min-w-0">
-                <h1 className="text-base sm:text-lg font-bold text-white truncate">{round.courseName}</h1>
-                <p className="text-xs text-white/80 truncate">
-                  {round.teeName} · {formatLabel(round.format, round.allowance)}
-                  {isSolo ? ' · Solo' : ''}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 text-xs text-white/90 flex-shrink-0" data-testid="save-state">
-              {saveState === 'saving' && <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Saving</>}
-              {saveState === 'saved' && <><Check className="w-3.5 h-3.5" /> Saved</>}
-              {saveState === 'error' && <><CloudOff className="w-3.5 h-3.5 text-amber-300" /> <span className="text-amber-300">Offline</span></>}
-            </div>
+      <PageHeader
+        size="compact"
+        maxWidth="max-w-3xl"
+        gradient={isMatchplay ? 'from-purple-800 via-purple-700 to-indigo-800' : 'from-green-800 via-green-700 to-emerald-800'}
+        backHref="/casual-rounds"
+        backLabel="Casual"
+        showMenu={false}
+        title={round.courseName}
+        subtitle={<>{round.teeName} · {formatLabel(round.format, round.allowance)}{isSolo ? ' · Solo' : ''}</>}
+        actions={
+          <div className="flex items-center gap-2 text-xs text-white/90 flex-shrink-0" data-testid="save-state">
+            {saveState === 'saving' && <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Saving</>}
+            {saveState === 'saved' && <><Check className="w-3.5 h-3.5" /> Saved</>}
+            {saveState === 'error' && <><CloudOff className="w-3.5 h-3.5 text-amber-300" /> <span className="text-amber-300">Offline</span></>}
           </div>
-        </div>
-      </div>
+        }
+      />
 
       <div className="max-w-3xl mx-auto px-4 py-4 space-y-4">
 
@@ -775,7 +765,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
       {/* Sticky status + finish bar. On mobile the admin bottom nav (h-16 +
           safe area, sm:hidden, z-100) owns the screen bottom - sit above it
           or the Finish button is buried underneath and unreachable. */}
-      <div className="fixed left-0 right-0 bg-white border-t border-gray-200 shadow-[0_-2px_10px_rgba(0,0,0,0.06)] bottom-[calc(4rem+env(safe-area-inset-bottom,0px))] sm:bottom-0 sm:pb-[env(safe-area-inset-bottom,0px)]">
+      <div className="fixed left-0 right-0 bg-white border-t border-gray-200 shadow-[0_-2px_10px_rgba(0,0,0,0.06)] bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px))] pb-0 desk:pb-[env(safe-area-inset-bottom,0px)]">
         <div className="max-w-3xl mx-auto px-4 py-3 space-y-2">
           {(() => {
             // One scoreboard for both match formats: sides are players (singles)

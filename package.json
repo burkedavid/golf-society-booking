@@ -13,6 +13,7 @@
     "build:dev": "prisma generate && prisma db push && next build",
     "start": "next start",
     "lint": "next lint",
+    "pwa:assets": "node scripts/generate-pwa-assets.cjs",
     "postinstall": "prisma generate",
     "docker:up": "docker-compose -f docker-compose.test.yml up -d",
     "docker:down": "docker-compose -f docker-compose.test.yml down",

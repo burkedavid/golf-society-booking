@@ -2,10 +2,11 @@
 
 import { useState, useCallback } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Trophy, CheckCircle, ClipboardList, Users, UserCheck } from 'lucide-react'
+import { Trophy, CheckCircle, ClipboardList, Users, UserCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LiveLeaderboard } from '@/components/live-leaderboard'
 import type { LeaderboardData } from '@/hooks/use-leaderboard-polling'
+import { PageHeader } from '@/components/page-header'
 
 interface LiveLeaderboardPageClientProps {
   outingId: string
@@ -14,6 +15,8 @@ interface LiveLeaderboardPageClientProps {
   scoreStatus: 'no_score' | 'not_started' | 'in_progress' | 'submitted' | 'verified'
   isLive?: boolean
   hasGuests?: boolean
+  /** Viewer has a booking (or an existing score) for this outing. Spectators get no score CTA. */
+  isPlayer?: boolean
 }
 
 export function LiveLeaderboardPageClient({
@@ -23,15 +26,16 @@ export function LiveLeaderboardPageClient({
   scoreStatus,
   isLive = true,
   hasGuests = false,
+  isPlayer = true,
 }: LiveLeaderboardPageClientProps) {
   const [showScoreEntry, setShowScoreEntry] = useState(false)
   const [activeTab, setActiveTab] = useState<'members' | 'guests'>('members')
   const [hasGuestScores, setHasGuestScores] = useState(false)
 
   const handleDataUpdate = useCallback((data: LeaderboardData) => {
-    setShowScoreEntry(isLive && !!data.outing.allowMemberScoreEntry)
+    setShowScoreEntry(isLive && isPlayer && !!data.outing.allowMemberScoreEntry)
     setHasGuestScores(data.leaderboard.some(e => e.isGuest))
-  }, [isLive])
+  }, [isLive, isPlayer])
 
   // Determine button text and style based on score status
   const getScoreButton = () => {
@@ -65,24 +69,17 @@ export function LiveLeaderboardPageClient({
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex flex-col">
       {/* Header */}
-      <div className="sticky top-0 z-20 bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center py-3 sm:py-4 gap-2">
-            <Link href="/dashboard" className="flex-shrink-0">
-              <Button variant="ghost" size="icon" className="w-10 h-10 rounded-full text-white hover:bg-green-700">
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-            </Link>
-            <div className="min-w-0 flex-1">
-              <h1 className="text-lg sm:text-xl font-bold text-white flex items-center gap-1.5">
-                <Trophy className="w-5 h-5 text-yellow-400 flex-shrink-0" />
-                <span className="truncate">{outingName}</span>
-              </h1>
-              <p className="text-green-200 text-xs">{isLive ? 'Live Leaderboard' : 'Results'}</p>
-            </div>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        sticky
+        size="compact"
+        maxWidth="max-w-4xl"
+        backHref="/dashboard"
+        backLabel="Dashboard"
+        showMenu={false}
+        icon={<Trophy className="w-5 h-5 mr-1.5 text-yellow-400 flex-shrink-0" />}
+        title={outingName}
+        subtitle={isLive ? 'Live Leaderboard' : 'Results'}
+      />
 
       {/* Tabs - only show when guest scores exist */}
       {hasGuestScores && (

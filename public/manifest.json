@@ -1,12 +1,14 @@
 {
+  "id": "/",
   "name": "Irish Golf Society Scotland",
   "short_name": "IGS Scotland",
   "description": "Golf society booking and management system for the Irish Golf Society Scotland",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#065f46",
   "theme_color": "#059669",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "icons": [
     {
       "src": "/web-app-manifest-192x192.png",
@@ -26,12 +28,42 @@
       "type": "image/png"
     },
     {
+      "src": "/apple-touch-icon-167x167.png",
+      "sizes": "167x167",
+      "type": "image/png"
+    },
+    {
+      "src": "/apple-touch-icon-152x152.png",
+      "sizes": "152x152",
+      "type": "image/png"
+    },
+    {
       "src": "/favicon-96x96.png",
       "sizes": "96x96",
       "type": "image/png"
     }
   ],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Home",
+      "url": "/dashboard",
+      "icons": [{ "src": "/web-app-manifest-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Casual Rounds",
+      "short_name": "Casual",
+      "url": "/casual-rounds",
+      "icons": [{ "src": "/web-app-manifest-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "My Profile",
+      "short_name": "Profile",
+      "url": "/profile",
+      "icons": [{ "src": "/web-app-manifest-192x192.png", "sizes": "192x192" }]
+    }
+  ],
   "categories": ["sports", "lifestyle"],
   "lang": "en-GB",
   "dir": "ltr"
-} 
+}

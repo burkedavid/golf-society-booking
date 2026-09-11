@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { UserMenu } from '@/components/user-menu'
 import { BankTransferModal } from '@/components/bank-transfer-modal'
 import { MealSelectionCard } from '@/components/meal-selection-card'
 import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Info, AlertTriangle } from 'lucide-react'
@@ -17,6 +16,7 @@ import { WhosGoing } from '@/components/whos-going'
 import { CaptainsPickStatus, type CaptainsPickInfo } from '@/components/captains-pick-status'
 import Link from 'next/link'
 import { formatDateUK } from '@/lib/utils'
+import { PageHeader } from '@/components/page-header'
 
 interface MenuItem {
   id?: string
@@ -365,28 +365,13 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
       <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
         
         {/* Header */}
-        <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex justify-between items-center py-4 sm:py-6">
-              <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
-                <Link href="/dashboard" className="flex-shrink-0">
-                  <Button variant="ghost" size="icon" className="sm:hidden w-8 h-8 rounded-full text-white hover:bg-green-700">
-                    <ArrowLeft className="w-4 h-4" />
-                  </Button>
-                  <Button variant="ghost" size="sm" className="hidden sm:flex text-white hover:bg-green-700">
-                    <ArrowLeft className="w-4 h-4 mr-2" />
-                    Back to Dashboard
-                  </Button>
-                </Link>
-                <div className="min-w-0">
-                  <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-white truncate">Your Booking</h1>
-                  <p className="text-green-100 text-xs sm:text-base truncate">Irish Golf Society Scotland</p>
-                </div>
-              </div>
-              <UserMenu />
-            </div>
-          </div>
-        </div>
+        <PageHeader
+          maxWidth="max-w-4xl"
+          backHref="/dashboard"
+          backLabel="Dashboard"
+          title="Your Booking"
+          subtitle="Irish Golf Society Scotland"
+        />
 
         {/* Existing Booking Content */}
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12">
@@ -534,34 +519,19 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       
       {/* Mobile-Optimized Header */}
-      <div className="bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4 sm:py-6">
-            <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
-              <Link href="/dashboard" className="flex-shrink-0">
-                <Button variant="ghost" size="icon" className="sm:hidden w-8 h-8 rounded-full text-white hover:bg-green-700">
-                  <ArrowLeft className="w-4 h-4" />
-                </Button>
-                <Button variant="ghost" size="sm" className="hidden sm:flex text-white hover:bg-green-700">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Dashboard
-                </Button>
-              </Link>
-              <div className="min-w-0">
-                <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold text-white truncate">Book Golf Outing</h1>
-                <p className="text-green-100 text-xs sm:text-base truncate">Irish Golf Society Scotland</p>
-              </div>
-            </div>
-            <UserMenu />
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        maxWidth="max-w-6xl"
+        backHref="/dashboard"
+        backLabel="Dashboard"
+        title="Book Golf Outing"
+        subtitle="Irish Golf Society Scotland"
+      />
 
       {/* Main Content */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
           {/* Outing Details & Booking Form */}
-          <div className="lg:col-span-2 space-y-6 lg:space-y-8">
+          <div className="md:col-span-2 space-y-6 lg:space-y-8">
             {/* Captain's Pick: picked-member banner */}
             {outing.eventType === 'captains_pick' && (
               <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 flex items-start gap-3">

@@ -458,7 +458,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       {/* Header - Single row on mobile */}
-      <div className="bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
+      <div className="app-header bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-4">
           <div className="flex items-center justify-between gap-2">
             {/* Left: Back + Title + Status */}

@@ -46,11 +46,50 @@
     overscroll-behavior: none;
   }
 
+  /* Bottom tab bar clearance. The nav components set data-bottom-nav on <html>
+   * while mounted; the height matches the nav (h-16, md:h-18) and is zero on
+   * mouse-driven desktops where the nav is hidden (see `desk` in tailwind.config). */
+  :root {
+    --bottom-nav-height: 4rem;
+  }
+  @media (min-width: 768px) {
+    :root { --bottom-nav-height: 4.5rem; }
+  }
+  @media (min-width: 1024px) and (pointer: fine) {
+    :root { --bottom-nav-height: 0px; }
+  }
+  html[data-bottom-nav] .pwa-scroll-container {
+    padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+  }
+
   /* iOS Safe Area Support for iPhone notch/Dynamic Island */
   @supports (padding: max(0px)) {
     body {
       padding-left: env(safe-area-inset-left);
       padding-right: env(safe-area-inset-right);
+    }
+  }
+
+  /* Page headers sit under the translucent status bar when installed
+   * (apple-mobile-web-app-status-bar-style=black-translucent + viewport-fit=cover),
+   * so every sticky page header carries .app-header to pad for it. */
+  .app-header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  /* Installed-app polish: no text selection or long-press callouts on chrome,
+   * no rubber-banding past the shell. Applies to iPhone and iPad alike. */
+  @media (display-mode: standalone) {
+    .app-header,
+    .app-header *,
+    nav[data-bottom-nav-bar],
+    nav[data-bottom-nav-bar] * {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    a, img, button {
+      -webkit-touch-callout: none;
     }
   }
 
@@ -160,11 +199,7 @@
 }
 
 @layer utilities {
-  /* Safe area utilities */
-  .safe-top {
-    padding-top: env(safe-area-inset-top);
-  }
-
+  /* Safe area utility (top handled by .app-header in the base layer) */
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom);
   }

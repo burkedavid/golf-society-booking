@@ -24,6 +24,7 @@ import {
   type StrokeplayStanding,
 } from '@/lib/casual-scoring'
 import { CasualHandicapWorkings } from '@/components/casual-handicap-workings'
+import { PageHeader } from '@/components/page-header'
 
 interface RoundForResult {
   id: string
@@ -292,31 +293,23 @@ export function CasualRoundResult({
   )
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 pb-28 sm:pb-12">
+    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 pb-12">
 
       {/* Header */}
-      <div className={`bg-gradient-to-r shadow-xl ${isMatchplay ? 'from-purple-800 via-purple-700 to-indigo-800' : 'from-green-800 via-green-700 to-emerald-800'}`}>
-        <div className="max-w-3xl mx-auto px-4">
-          <div className="flex items-center gap-2 py-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              className={`text-white w-9 h-9 ${isMatchplay ? 'hover:bg-purple-700' : 'hover:bg-green-700'}`}
-              onClick={onBack}
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-bold text-white truncate">{round.courseName}</h1>
-              <p className="text-xs text-white/80 truncate">
-                {round.teeName} · {formatLabel(round.format, round.allowance)}
-                {isSolo ? ' · Solo' : ''} ·{' '}
-                {new Date(round.playedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        size="compact"
+        maxWidth="max-w-3xl"
+        gradient={isMatchplay ? 'from-purple-800 via-purple-700 to-indigo-800' : 'from-green-800 via-green-700 to-emerald-800'}
+        onBack={onBack}
+        backLabel="Casual"
+        showMenu={false}
+        title={round.courseName}
+        subtitle={<>
+          {round.teeName} · {formatLabel(round.format, round.allowance)}
+          {isSolo ? ' · Solo' : ''} ·{' '}
+          {new Date(round.playedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+        </>}
+      />
 
       <div className="max-w-3xl mx-auto px-4 py-5 space-y-4">
 

@@ -16,6 +16,8 @@ export const authOptions: NextAuthOptions = {
         password: { label: 'Password', type: 'password' },
         // PWA status passed from signin page for login tracking analytics
         isPwa: { label: 'Is PWA', type: 'text' },
+        // Touch-screen flag so iPads (desktop-class UA) are classified as tablets
+        isTouch: { label: 'Is Touch', type: 'text' },
         // CAPTCHA token for bot protection (required after 2 failed attempts)
         captchaToken: { label: 'CAPTCHA Token', type: 'text' }
       },
@@ -30,6 +32,7 @@ export const authOptions: NextAuthOptions = {
         const ipAddress = extractIpAddress(headers)
         // PWA status is passed from the signin page (more reliable than header detection)
         const isPwa = credentials.isPwa === 'true'
+        const isTouch = credentials.isTouch === 'true'
 
         // Check rate limit BEFORE processing login
         const rateLimitResult = await checkRateLimit(ipAddress)
@@ -43,7 +46,8 @@ export const authOptions: NextAuthOptions = {
               failureReason: 'Rate limited',
               userAgent,
               ipAddress,
-              isPwa
+              isPwa,
+              isTouch
             })
           } catch (err) {
             console.error('Login tracking error (non-blocking):', err)
@@ -64,7 +68,8 @@ export const authOptions: NextAuthOptions = {
                 failureReason: 'CAPTCHA failed',
                 userAgent,
                 ipAddress,
-                isPwa
+                isPwa,
+                isTouch
               })
             } catch (err) {
               console.error('Login tracking error (non-blocking):', err)
@@ -91,7 +96,8 @@ export const authOptions: NextAuthOptions = {
               failureReason: 'Invalid credentials',
               userAgent,
               ipAddress,
-              isPwa
+              isPwa,
+              isTouch
             })
           } catch (err) {
             console.error('Login tracking error (non-blocking):', err)
@@ -113,7 +119,8 @@ export const authOptions: NextAuthOptions = {
               failureReason: 'Invalid credentials',
               userAgent,
               ipAddress,
-              isPwa
+              isPwa,
+              isTouch
             })
           } catch (err) {
             console.error('Login tracking error (non-blocking):', err)
@@ -129,7 +136,8 @@ export const authOptions: NextAuthOptions = {
             success: true,
             userAgent,
             ipAddress,
-            isPwa
+            isPwa,
+            isTouch
           })
           updateUserLoginStats(user.id)
         } catch (err) {

@@ -137,7 +137,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
             </p>
           </div>
         ) : (
-          <div className="space-y-4 sm:space-y-8">
+          <div className="grid grid-cols-1 gap-4 sm:gap-8 xl:grid-cols-2 xl:items-start">
             {upcomingOutings.map((outing: any) => {
               const totalPeople = outing.bookings.reduce((total: number, booking: any) => {
                 const guests = JSON.parse(booking.guests || '[]')
@@ -184,7 +184,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                       <p className="text-gray-600 mb-3 sm:mb-6 text-xs sm:text-lg leading-relaxed">{outing.description}</p>
 
                       {/* Info Grid */}
-                      <div className={`grid ${isComingSoon ? 'grid-cols-2 xl:grid-cols-3' : 'grid-cols-3 xl:grid-cols-4'} sm:grid-cols-2 gap-1.5 sm:gap-4 lg:gap-6 mb-2 sm:mb-4`}>
+                      <div className={`grid ${isComingSoon ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-3 md:grid-cols-4'} sm:grid-cols-2 gap-1.5 sm:gap-4 lg:gap-6 mb-2 sm:mb-4`}>
                         <div className="bg-blue-50 rounded-lg p-1.5 sm:p-4 border border-blue-100">
                           <div className="flex items-center mb-0.5 sm:mb-2">
                             <CalendarDays className="w-2.5 h-2.5 sm:w-4 sm:h-4 mr-0.5 sm:mr-2 text-blue-600" />

@@ -11,14 +11,23 @@ export function BottomNav() {
   const pathname = usePathname()
   const [loadingHref, setLoadingHref] = useState<string | null>(null)
 
+  // Show for members, OR for admins when on member pages (not /admin/*)
+  const isOnAdminPages = pathname.startsWith('/admin')
+  const visible = !!session && !(session.user.role === 'admin' && isOnAdminPages)
+
   // Reset loading state when pathname changes (navigation complete)
   useEffect(() => {
     setLoadingHref(null)
   }, [pathname])
 
-  // Show for members, OR for admins when on member pages (not /admin/*)
-  const isOnAdminPages = pathname.startsWith('/admin')
-  if (!session || (session.user.role === 'admin' && isOnAdminPages)) {
+  // Tell the scroll container to reserve room for the bar (see globals.css)
+  useEffect(() => {
+    if (!visible) return
+    document.documentElement.setAttribute('data-bottom-nav', '')
+    return () => document.documentElement.removeAttribute('data-bottom-nav')
+  }, [visible])
+
+  if (!visible) {
     return null
   }
 
@@ -40,7 +49,9 @@ export function BottomNav() {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-[100] sm:hidden pointer-events-auto"
+      data-bottom-nav-bar
+      data-testid="bottom-nav"
+      className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-sm border-t border-gray-200 z-[100] desk:hidden pointer-events-auto"
       style={{
         touchAction: 'none',
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
@@ -49,7 +60,7 @@ export function BottomNav() {
       }}
       onTouchMove={(e) => e.stopPropagation()}
     >
-      <div className="flex justify-around items-center h-16">
+      <div className="flex justify-around items-center h-16 md:h-[4.5rem] max-w-2xl mx-auto">
         {navItems.map((item) => {
           const isActive = pathname === item.href ||
             (item.href !== '/dashboard' && pathname.startsWith(item.href))
@@ -74,11 +85,11 @@ export function BottomNav() {
                 }`}
             >
               {isLoading ? (
-                <Loader2 className="w-6 h-6 animate-spin" />
+                <Loader2 className="w-6 h-6 md:w-7 md:h-7 animate-spin" />
               ) : (
-                <Icon className={`w-6 h-6 ${isActive ? 'stroke-[2.5]' : ''}`} />
+                <Icon className={`w-6 h-6 md:w-7 md:h-7 ${isActive ? 'stroke-[2.5]' : ''}`} />
               )}
-              <span className={`text-[11px] mt-1 ${isActive || isLoading ? 'font-semibold' : ''}`}>
+              <span className={`text-[11px] md:text-xs mt-1 ${isActive || isLoading ? 'font-semibold' : ''}`}>
                 {item.label}
               </span>
             </Link>

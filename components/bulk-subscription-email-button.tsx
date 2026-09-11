@@ -192,7 +192,7 @@ export function BulkSubscriptionEmailButton({ unpaidCount }: BulkSubscriptionEma
               <Button
                 variant="outline"
                 size="sm"
-                className="h-9 text-xs sm:text-sm sm:bg-white/10 sm:border-white/30 sm:text-white sm:hover:bg-white/20"
+                className="h-9 text-xs sm:text-sm xl:bg-white/10 xl:border-white/30 xl:text-white xl:hover:bg-white/20"
                 disabled={unpaidCount === 0}
               >
                 <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-1.5" />

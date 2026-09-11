@@ -15,8 +15,11 @@ export async function sharePdf(
 
   // Share sheet on phones only - desktop browsers (incl. Windows Chrome,
   // which technically supports file sharing) should just download
+  // iPadOS reports a Mac user agent, so also treat a touch-screen "Mac" as mobile
   const isMobile =
-    typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
+    typeof navigator !== 'undefined' &&
+    (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+      (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
 
   if (isMobile && typeof navigator.share === 'function' && 'canShare' in navigator) {
     const file = new File([blob], filename, { type: 'application/pdf' })

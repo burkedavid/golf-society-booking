@@ -5,8 +5,9 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
-import { ArrowLeft, Trophy } from 'lucide-react'
+import { Trophy } from 'lucide-react'
 import { MatchplayDetailClient } from '@/components/matchplay-detail-client'
+import { PageHeader } from '@/components/page-header'
 
 export const dynamic = 'force-dynamic'
 
@@ -125,35 +126,17 @@ export default async function MatchplayDetailPage({ params }: PageProps) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
       {/* Header */}
-      <div className="sticky top-0 z-20 bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-start py-3 sm:py-4">
-            {/* Left side: Back + Title */}
-            <div className="flex items-start space-x-2 sm:space-x-3 min-w-0 flex-1">
-              <Link href="/matchplay" className="flex-shrink-0 mt-0.5">
-                <Button variant="ghost" size="icon" className="w-8 h-8 rounded-full text-white hover:bg-green-700">
-                  <ArrowLeft className="w-4 h-4" />
-                </Button>
-              </Link>
-              <div className="min-w-0 flex-1">
-                <h1 className="text-lg sm:text-2xl font-bold text-white flex items-center">
-                  <Trophy className="w-5 h-5 sm:w-6 sm:h-6 mr-1.5 sm:mr-2 text-yellow-400 flex-shrink-0" />
-                  <span className="truncate">{competition.name}</span>
-                </h1>
-                {competition.description && (
-                  <p className="text-green-100 text-xs sm:text-sm mt-1 line-clamp-2">
-                    {competition.description}
-                  </p>
-                )}
-              </div>
-            </div>
-            {/* Right side: User menu */}
-            <div className="flex-shrink-0 ml-2">
-              <ClientUserMenu variant="header" />
-            </div>
-          </div>
-        </div>
-      </div>
+      <PageHeader
+        sticky
+        size="compact"
+        maxWidth="max-w-4xl"
+        gradient="from-emerald-800 via-green-700 to-emerald-800"
+        backHref="/matchplay"
+        backLabel="Compete"
+        icon={<Trophy className="w-5 h-5 sm:w-6 sm:h-6 mr-1.5 sm:mr-2 text-yellow-400 flex-shrink-0" />}
+        title={competition.name}
+        subtitle={competition.description || undefined}
+      />
 
       {/* Main Content */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">

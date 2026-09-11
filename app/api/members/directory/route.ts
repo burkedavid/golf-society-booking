@@ -3,8 +3,10 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 
-// Cache this route for 5 minutes, revalidate in background
-export const revalidate = 300
+// Per-user (reads the session from request headers), so it can never be
+// statically cached. Declaring it dynamic stops `next build` trying to
+// pre-render it and logging a DYNAMIC_SERVER_USAGE error.
+export const dynamic = 'force-dynamic'
 
 export async function GET() {
   try {

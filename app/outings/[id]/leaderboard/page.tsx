@@ -64,6 +64,9 @@ export default async function LeaderboardPage({ params }: PageProps) {
     where: { outingId: id, userId: session.user.id },
     select: { guests: true },
   })
+  // Only players (booked, or already holding a score row entered by an admin)
+  // get the score-entry CTA. Spectators following the leaderboard do not.
+  const isPlayer = !!booking || !!userScore
   let hasGuests = false
   if (booking?.guests) {
     try {
@@ -83,6 +86,7 @@ export default async function LeaderboardPage({ params }: PageProps) {
       scoreStatus={scoreStatus}
       isLive={isLive}
       hasGuests={hasGuests}
+      isPlayer={isPlayer}
     />
   )
 }
