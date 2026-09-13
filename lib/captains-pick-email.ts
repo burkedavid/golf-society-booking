@@ -56,19 +56,19 @@ function detailsBox(outing: CaptainsPickEmailData['outing']): string {
                             <tr>
                               <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">
                                 <span style="color: #6b7280; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Event</span>
-                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 16px; font-weight: 600;">${outing.name}</p>
+                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 16px; font-weight: 600;">${escapeHtml(outing.name)}</p>
                               </td>
                             </tr>
                             <tr>
                               <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">
                                 <span style="color: #6b7280; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Date</span>
-                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 15px; font-weight: 500;">${formatEventDate(outing.date)}${outing.time ? ` &bull; ${outing.time}` : ''}</p>
+                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 15px; font-weight: 500;">${formatEventDate(outing.date)}${outing.time ? ` &bull; ${escapeHtml(outing.time)}` : ''}</p>
                               </td>
                             </tr>
                             <tr>
                               <td style="padding: 12px 16px;${outing.memberPrice ? ' border-bottom: 1px solid #e5e7eb;' : ''}">
                                 <span style="color: #6b7280; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Venue</span>
-                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 15px; font-weight: 500;">${outing.venue || 'TBC'}</p>
+                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 15px; font-weight: 500;">${escapeHtml(outing.venue || 'TBC')}</p>
                               </td>
                             </tr>
                             ${priceRow}
@@ -133,7 +133,7 @@ function emailShell(badge: string, content: string): string {
               </table>
               <!-- Sub-footer -->
               <p style="margin: 24px 0 0 0; color: #9ca3af; font-size: 12px;">
-                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
+                Questions? Email the Secretary at ${escapeHtml(process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || '')}
               </p>
             </td>
           </tr>
@@ -170,15 +170,15 @@ export function getTeamPickedEmailContent(
     : ''
 
   const content = `
-                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${outing.name}</h2>
+                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${escapeHtml(outing.name)}</h2>
                     <p style="margin: 0 0 24px 0; color: ${ACCENT}; font-size: 15px; font-weight: 600;">You've been picked for the team!</p>
 
-                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(firstName)},</p>
 
                     ${customMessageBlock(overrides)}
 
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">
-                      Great news - the captain has picked you for <strong>${outing.name}</strong>. Congratulations!
+                      Great news - the captain has picked you for <strong>${escapeHtml(outing.name)}</strong>. Congratulations!
                     </p>
 
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">
@@ -223,15 +223,15 @@ export function getTeamReserveEmailContent(
   const { outing } = data
 
   const content = `
-                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${outing.name}</h2>
+                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${escapeHtml(outing.name)}</h2>
                     <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px; font-weight: 600;">Team selection update</p>
 
-                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(firstName)},</p>
 
                     ${customMessageBlock(overrides)}
 
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">
-                      Thank you for putting your name forward for <strong>${outing.name}</strong>. The captain has now picked the team, and on this occasion you haven't been selected - but you're on the <strong>reserve list</strong>.
+                      Thank you for putting your name forward for <strong>${escapeHtml(outing.name)}</strong>. The captain has now picked the team, and on this occasion you haven't been selected - but you're on the <strong>reserve list</strong>.
                     </p>
 
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">

@@ -161,9 +161,11 @@ interface ScoresTabProps {
   outingName: string
   eventDate: Date
   eventType: string
+  /** Fires when the pending score-edit map becomes non-empty / empty (false after a successful save) */
+  onDirtyChange?: (dirty: boolean) => void
 }
 
-export function ScoresTab({ outingId, outingName, eventDate, eventType }: ScoresTabProps) {
+export function ScoresTab({ outingId, outingName, eventDate, eventType, onDirtyChange }: ScoresTabProps) {
   const { toast } = useToast()
   const [activeView, setActiveView] = useState<'entry' | 'leaderboard' | 'prizes'>('entry')
   const [scoreSort, setScoreSort] = useState<'default' | 'alpha'>('alpha')
@@ -1153,6 +1155,13 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
   // Memoize expensive calculations to prevent unnecessary re-renders
   const hasUnsavedChanges = useMemo(() => Object.keys(scoreEdits).length > 0, [scoreEdits])
 
+  // Let the parent guard tab switches (the tab unmounts on switch, which would
+  // drop every pending edit); reset to clean when this tab goes away
+  useEffect(() => {
+    onDirtyChange?.(hasUnsavedChanges)
+  }, [hasUnsavedChanges, onDirtyChange])
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange])
+
   // Memoize score entry stats
   const scoreEntryStats = useMemo(() => ({
     totalPlayers: players.length,
@@ -1863,7 +1872,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">None</SelectItem>
-                      {eligiblePlayers.all.map(p => (
+                      {podiumEligiblePlayers.map(p => (
                         <SelectItem key={p.id} value={p.id}>
                           {p.name} ({p.totalPoints} pts)
                         </SelectItem>
@@ -1886,7 +1895,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">None</SelectItem>
-                      {eligiblePlayers.all.map(p => (
+                      {podiumEligiblePlayers.map(p => (
                         <SelectItem key={p.id} value={p.id}>
                           {p.name} ({p.totalPoints} pts)
                         </SelectItem>
@@ -1909,7 +1918,7 @@ export function ScoresTab({ outingId, outingName, eventDate, eventType }: Scores
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="none">None</SelectItem>
-                      {eligiblePlayers.all.map(p => (
+                      {podiumEligiblePlayers.map(p => (
                         <SelectItem key={p.id} value={p.id}>
                           {p.name} ({p.totalPoints} pts)
                         </SelectItem>

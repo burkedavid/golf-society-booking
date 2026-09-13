@@ -47,6 +47,7 @@ export function ProfileClient({ user, initialCuts, initialTotalCut }: ProfileCli
     homeGolfClub: user.homeGolfClub || ''
   })
   const [handicapInputValue, setHandicapInputValue] = useState(user.handicap.toString())
+  const [handicapError, setHandicapError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
   const [passwordData, setPasswordData] = useState({
@@ -84,8 +85,19 @@ export function ProfileClient({ user, initialCuts, initialTotalCut }: ProfileCli
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsSubmitting(true)
     setMessage(null)
+    setHandicapError(null)
+
+    // Validate the raw handicap input at submit time - never coerce empty to 0
+    const trimmed = handicapInputValue.trim()
+    const handicap = trimmed === '' ? NaN : Number(trimmed)
+    if (!Number.isFinite(handicap) || handicap < 0 || handicap > 54) {
+      setHandicapError('Handicap must be between 0 and 54')
+      return
+    }
+
+    setIsSubmitting(true)
+    const payload = { ...formData, handicap }
 
     try {
       const response = await fetch('/api/profile', {
@@ -93,19 +105,21 @@ export function ProfileClient({ user, initialCuts, initialTotalCut }: ProfileCli
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       })
 
       if (response.ok) {
         const result = await response.json()
         setMessage({ type: 'success', text: 'Profile updated successfully!' })
-        
+        setFormData(prev => ({ ...prev, handicap }))
+        setHandicapInputValue(handicap.toString())
+
         // Update the local user state with the new data
         setCurrentUser(prev => ({
           ...prev,
           email: formData.email,
           phone: formData.phone || null,
-          handicap: formData.handicap,
+          handicap,
           homeGolfClub: formData.homeGolfClub || null
         }))
         
@@ -387,24 +401,26 @@ export function ProfileClient({ user, initialCuts, initialTotalCut }: ProfileCli
                 pattern="[0-9]*\.?[0-9]*"
                 value={handicapInputValue}
                 onChange={(e) => {
-                  const val = e.target.value.replace(/[^0-9.]/g, '')
-                  // Allow intermediate states like "31." while typing
-                  setHandicapInputValue(val)
-                  const num = parseFloat(val)
-                  if (!isNaN(num) && num >= 0 && num <= 54) {
-                    handleInputChange('handicap', num)
-                  } else if (val === '' || val === '.') {
-                    handleInputChange('handicap', 0)
-                  }
+                  // Keep the raw string (allows intermediate states like "31." while typing);
+                  // range validation happens at submit time
+                  setHandicapInputValue(e.target.value.replace(/[^0-9.]/g, ''))
+                  if (handicapError) setHandicapError(null)
                 }}
-                className="w-full"
+                className={`w-full ${handicapError ? 'border-red-500 focus-visible:ring-red-500' : ''}`}
                 placeholder="e.g., 17.2"
-                required
+                aria-invalid={!!handicapError}
+                aria-describedby={handicapError ? 'handicap-error' : undefined}
                 style={{ fontSize: '16px' }}
               />
-              <p className="text-xs text-gray-500">
-                Keep this updated for accurate pairing and competition purposes
-              </p>
+              {handicapError ? (
+                <p id="handicap-error" className="text-xs text-red-600" role="alert">
+                  {handicapError}
+                </p>
+              ) : (
+                <p className="text-xs text-gray-500">
+                  Keep this updated for accurate pairing and competition purposes
+                </p>
+              )}
             </div>
 
             {/* Home Golf Club */}

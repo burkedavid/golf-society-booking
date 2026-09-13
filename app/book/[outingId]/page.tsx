@@ -117,17 +117,21 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
     }
   }
 
+  // Keep the first `n` entries when shrinking, pad with `fill` when growing
+  const resizeArray = <T,>(arr: T[], n: number, fill: T): T[] =>
+    Array.from({ length: n }, (_, i) => (i < arr.length ? arr[i] : fill))
+
   const handleGuestCountChange = (count: number) => {
     setGuestCount(count)
-    // Initialize arrays for new guest count
-    setGuestNames(Array(count).fill(''))
+    // Resize arrays so existing guest details survive a count change
+    setGuestNames(prev => resizeArray(prev, count, ''))
     // For Christmas dinners, handicap is not relevant, so set to '0'
     const defaultHandicap = outing?.eventType === 'christmas_dinner' ? '0' : '28'
-    setGuestHandicaps(Array(count).fill(defaultHandicap))
-    setGuestStarters(Array(count).fill(''))
-    setGuestMainCourses(Array(count).fill(''))
-    setGuestDesserts(Array(count).fill(''))
-    setGuestSpecialRequests(Array(count).fill(''))
+    setGuestHandicaps(prev => resizeArray(prev, count, defaultHandicap))
+    setGuestStarters(prev => resizeArray(prev, count, ''))
+    setGuestMainCourses(prev => resizeArray(prev, count, ''))
+    setGuestDesserts(prev => resizeArray(prev, count, ''))
+    setGuestSpecialRequests(prev => resizeArray(prev, count, ''))
   }
 
   const handleGuestNameChange = (index: number, name: string) => {

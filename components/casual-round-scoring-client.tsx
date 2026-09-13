@@ -24,6 +24,7 @@ import {
   Ban,
   Loader2,
   CloudOff,
+  RefreshCw,
   Check,
   Flag,
   Trophy,
@@ -71,9 +72,61 @@ interface CasualRoundData {
   players: CasualPlayer[]
   resultSummary: string | null
   playedAt: string
+  updatedAt?: string
 }
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'error'
+
+// ---------------------------------------------------------------------------
+// Local draft - scores live only in memory until the PUT succeeds, so a
+// crashed tab / dead signal on the course would lose them. Mirror the member
+// scorecard: every local mutation is written to localStorage and replayed on
+// the next load if it is newer than what the server has.
+// ---------------------------------------------------------------------------
+interface CasualDraft {
+  roundId: string
+  savedAt: number
+  players: CasualPlayer[]
+  /** [position, holeNumbers[]] pairs still awaiting a successful save */
+  dirty: [number, number[]][]
+}
+
+const draftKey = (roundId: string) => `casual-round-draft:${roundId}`
+
+function readDraft(roundId: string): CasualDraft | null {
+  try {
+    const raw = localStorage.getItem(draftKey(roundId))
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as CasualDraft
+    if (parsed?.roundId !== roundId || !Array.isArray(parsed.players) || !Array.isArray(parsed.dirty)) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function writeDraft(draft: CasualDraft) {
+  try {
+    localStorage.setItem(draftKey(draft.roundId), JSON.stringify(draft))
+  } catch {
+    // Storage full / private mode - the in-memory state is still the truth
+  }
+}
+
+function clearDraft(roundId: string) {
+  try {
+    localStorage.removeItem(draftKey(roundId))
+  } catch {
+    // ignore
+  }
+}
+
+function countFilledScores(players: CasualPlayer[]): number {
+  return players.reduce(
+    (n, p) => n + p.grossScores.filter(s => s !== null && s !== undefined).length,
+    0
+  )
+}
 
 export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
   const router = useRouter()
@@ -90,39 +143,35 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
 
   // Dirty tracking for the autosave: position -> set of hole numbers
   const dirtyRef = useRef<Map<number, Set<number>>>(new Map())
+  // Holes carried by the PUT currently in flight (still unconfirmed, so they
+  // stay in the local draft until the server says OK)
+  const inFlightDirtyRef = useRef<Map<number, Set<number>>>(new Map())
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const inFlightRef = useRef<Promise<void> | null>(null)
   const playersRef = useRef<CasualPlayer[]>([])
   playersRef.current = players
 
-  useEffect(() => {
-    // Cancelled-effect guard: React StrictMode mounts twice in dev, firing two
-    // fetches - without this, the slower response lands AFTER the user's first
-    // taps and setPlayers(server data) silently wipes them
-    let cancelled = false
-    fetch(`/api/casual-rounds/${roundId}`)
-      .then(res => (res.ok ? res.json() : Promise.reject()))
-      .then(data => {
-        if (cancelled) return
-        setRound(data.round)
-        setPlayers(data.round.players)
-        // Resume at the first hole any player is missing
-        const holes: HoleSetup[] = data.round.holes
-        const roundPlayers: CasualPlayer[] = data.round.players
-        const firstIncomplete = holes.findIndex((_, i) =>
-          roundPlayers.some(p => p.grossScores[i] === null || p.grossScores[i] === undefined)
-        )
-        setCurrentHole(firstIncomplete === -1 ? holes.length - 1 : firstIncomplete)
-        setLoading(false)
+  // Snapshot everything not yet confirmed by the server into localStorage;
+  // clears the draft once nothing is outstanding
+  const persistDraft = useCallback(() => {
+    const merged = new Map<number, Set<number>>()
+    for (const source of [dirtyRef.current, inFlightDirtyRef.current]) {
+      source.forEach((holeSet, position) => {
+        const set = merged.get(position) || new Set<number>()
+        holeSet.forEach(h => set.add(h))
+        merged.set(position, set)
       })
-      .catch(() => {
-        if (cancelled) return
-        setLoadError('Could not load this round')
-        setLoading(false)
-      })
-    return () => {
-      cancelled = true
     }
+    if (merged.size === 0) {
+      clearDraft(roundId)
+      return
+    }
+    writeDraft({
+      roundId,
+      savedAt: Date.now(),
+      players: playersRef.current,
+      dirty: Array.from(merged.entries()).map(([position, set]) => [position, Array.from(set)]),
+    })
   }, [roundId])
 
   // Saves run strictly one at a time: overlapping PUTs could otherwise arrive
@@ -135,6 +184,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
       while (dirtyRef.current.size > 0) {
         const dirty = dirtyRef.current
         dirtyRef.current = new Map()
+        inFlightDirtyRef.current = dirty
         const payload = {
           scores: Array.from(dirty.entries()).map(([position, holeSet]) => ({
             position,
@@ -154,14 +204,19 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
             keepalive: true,
           })
           if (!res.ok) throw new Error()
+          inFlightDirtyRef.current = new Map()
           setSaveState('saved')
+          // Nothing outstanding -> the server is the truth again
+          if (dirtyRef.current.size === 0) clearDraft(roundId)
         } catch {
           // Re-mark everything dirty so the next edit or retry resends it
+          inFlightDirtyRef.current = new Map()
           for (const entry of payload.scores) {
             const set = dirtyRef.current.get(entry.position) || new Set<number>()
             entry.holes.forEach(h => set.add(h.hole))
             dirtyRef.current.set(entry.position, set)
           }
+          persistDraft()
           setSaveState('error')
           break
         }
@@ -172,43 +227,133 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
 
     inFlightRef.current = run
     return run
-  }, [roundId])
+  }, [roundId, persistDraft])
 
   const scheduleSave = useCallback(() => {
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
     saveTimerRef.current = setTimeout(flushSave, 800)
   }, [flushSave])
 
+  useEffect(() => {
+    // Cancelled-effect guard: React StrictMode mounts twice in dev, firing two
+    // fetches - without this, the slower response lands AFTER the user's first
+    // taps and setPlayers(server data) silently wipes them
+    let cancelled = false
+    fetch(`/api/casual-rounds/${roundId}`)
+      .then(res => (res.ok ? res.json() : Promise.reject()))
+      .then(data => {
+        if (cancelled) return
+        const serverRound: CasualRoundData = data.round
+        let roundPlayers: CasualPlayer[] = serverRound.players
+
+        // Replay a local draft the server never received (tab died / no signal
+        // before the PUT landed). Only holes the draft still had marked dirty
+        // are taken, and only when the draft is newer than the server row or
+        // the server is visibly missing scores the draft has.
+        const draft = readDraft(roundId)
+        if (draft) {
+          const serverUpdated = serverRound.updatedAt ? Date.parse(serverRound.updatedAt) : 0
+          const draftIsNewer = draft.savedAt > serverUpdated
+          const serverHasFewer = countFilledScores(serverRound.players) < countFilledScores(draft.players)
+          if (serverRound.status !== 'completed' && draft.dirty.length > 0 && (draftIsNewer || serverHasFewer)) {
+            let merged = false
+            roundPlayers = serverRound.players.map(p => ({ ...p, grossScores: [...p.grossScores] }))
+            for (const [position, holeNumbers] of draft.dirty) {
+              const draftPlayer = draft.players.find(dp => dp.position === position)
+              const target = roundPlayers.find(rp => rp.position === position)
+              if (!draftPlayer || !target) continue
+              for (const holeNumber of holeNumbers) {
+                const value = draftPlayer.grossScores[holeNumber - 1]
+                if (value === undefined) continue
+                target.grossScores[holeNumber - 1] = value
+                const set = dirtyRef.current.get(position) || new Set<number>()
+                set.add(holeNumber)
+                dirtyRef.current.set(position, set)
+                merged = true
+              }
+            }
+            if (merged) {
+              playersRef.current = roundPlayers
+              persistDraft()
+              scheduleSave()
+            } else {
+              clearDraft(roundId)
+            }
+          } else {
+            clearDraft(roundId)
+          }
+        }
+
+        setRound(serverRound)
+        setPlayers(roundPlayers)
+        // Resume at the first hole any player is missing
+        const holes: HoleSetup[] = serverRound.holes
+        const firstIncomplete = holes.findIndex((_, i) =>
+          roundPlayers.some(p => p.grossScores[i] === null || p.grossScores[i] === undefined)
+        )
+        setCurrentHole(firstIncomplete === -1 ? holes.length - 1 : firstIncomplete)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setLoadError('Could not load this round')
+        setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [roundId, persistDraft, scheduleSave])
+
   // Flush immediately when the page is being hidden (navigation, tab close,
   // phone screen lock on the course) so the debounce window can't lose the
-  // last tap - the keepalive fetch survives the page teardown
+  // last tap - the keepalive fetch survives the page teardown. Also retry the
+  // moment the connection returns.
   useEffect(() => {
     const onPageHide = () => {
       if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
       flushSave()
     }
+    const onOnline = () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+      flushSave()
+    }
     window.addEventListener('pagehide', onPageHide)
     document.addEventListener('visibilitychange', onPageHide)
+    window.addEventListener('online', onOnline)
     return () => {
       window.removeEventListener('pagehide', onPageHide)
       document.removeEventListener('visibilitychange', onPageHide)
+      window.removeEventListener('online', onOnline)
     }
   }, [flushSave])
 
+  // While a save has failed, keep retrying every 15s (navigator.onLine is
+  // unreliable on phones, so poll rather than trust the offline event)
+  useEffect(() => {
+    if (saveState !== 'error') return
+    const interval = setInterval(() => {
+      if (dirtyRef.current.size > 0) flushSave()
+    }, 15_000)
+    return () => clearInterval(interval)
+  }, [saveState, flushSave])
+
   const setGross = useCallback((position: number, holeIndex: number, gross: number | null) => {
-    setPlayers(prev =>
-      prev.map(p =>
-        p.position === position
-          ? { ...p, grossScores: p.grossScores.map((s, i) => (i === holeIndex ? gross : s)) }
-          : p
-      )
+    const next = playersRef.current.map(p =>
+      p.position === position
+        ? { ...p, grossScores: p.grossScores.map((s, i) => (i === holeIndex ? gross : s)) }
+        : p
     )
+    // Update the ref synchronously so the draft (and a save firing before the
+    // next render) sees this tap even when two arrive in the same tick
+    playersRef.current = next
+    setPlayers(next)
     const set = dirtyRef.current.get(position) || new Set<number>()
     set.add(holeIndex + 1)
     dirtyRef.current.set(position, set)
+    persistDraft()
     setSaveState('idle')
     scheduleSave()
-  }, [scheduleSave])
+  }, [scheduleSave, persistDraft])
 
   // Derived state recomputed client-side with the same lib the server uses
   const holes = round?.holes ?? []
@@ -314,6 +459,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
         setFinishError(data.error || 'Could not complete the round')
         return
       }
+      clearDraft(roundId)
       setRound(prev => (prev ? { ...prev, status: 'completed', resultSummary: data.round.resultSummary } : prev))
     } finally {
       setFinishing(false)
@@ -397,6 +543,33 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
       />
 
       <div className="max-w-3xl mx-auto px-4 py-4 space-y-4">
+
+        {/* Save failed - scores are held on this device; let the user retry */}
+        {saveState === 'error' && (
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2"
+            role="status"
+            data-testid="save-error-banner"
+          >
+            <div className="flex items-center gap-2 text-sm text-amber-900 min-w-0">
+              <CloudOff className="w-4 h-4 flex-shrink-0 text-amber-600" />
+              <span>Scores not saved yet. They&apos;re kept on this phone and will retry automatically.</span>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-10 border-amber-400 bg-white text-amber-900 hover:bg-amber-100"
+              onClick={() => {
+                if (saveTimerRef.current) clearTimeout(saveTimerRef.current)
+                flushSave()
+              }}
+              data-testid="retry-save"
+            >
+              <RefreshCw className="w-4 h-4 mr-1.5" />
+              Retry now
+            </Button>
+          </div>
+        )}
 
         {/* Hole navigation */}
         <div className="flex items-center justify-between gap-2">

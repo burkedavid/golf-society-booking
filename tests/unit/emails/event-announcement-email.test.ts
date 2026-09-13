@@ -191,4 +191,44 @@ describe('getEventAnnouncementEmailContent', () => {
     const result = getEventAnnouncementEmailContent(makeData())
     expect(result.html).toContain('Booking is now open')
   })
+
+  describe('HTML escaping of admin-entered text', () => {
+    const hostileName = 'Spring <script>alert(1)</script> Outing & Dinner'
+
+    it('escapes the outing name in the HTML body', () => {
+      const result = getEventAnnouncementEmailContent(makeData({
+        outing: { ...makeData().outing, name: hostileName },
+      }))
+      expect(result.html).not.toContain('<script>')
+      expect(result.html).toContain('Spring &lt;script&gt;alert(1)&lt;/script&gt; Outing &amp; Dinner')
+    })
+
+    it('leaves the plain-text subject unescaped', () => {
+      const result = getEventAnnouncementEmailContent(makeData({
+        outing: { ...makeData().outing, name: hostileName },
+      }))
+      expect(result.subject).toContain(hostileName)
+    })
+
+    it('escapes venue, time and description', () => {
+      const result = getEventAnnouncementEmailContent(makeData({
+        outing: {
+          ...makeData().outing,
+          venue: 'Royal "Troon" & Co',
+          time: '<b>09:00</b>',
+          description: 'Tom & Jerry\'s <i>day</i>',
+        },
+      }))
+      expect(result.html).toContain('Royal &quot;Troon&quot; &amp; Co')
+      expect(result.html).toContain('&lt;b&gt;09:00&lt;/b&gt;')
+      expect(result.html).toContain('Tom &amp; Jerry&#39;s &lt;i&gt;day&lt;/i&gt;')
+      expect(result.html).not.toContain('<b>09:00</b>')
+    })
+
+    it('does not double-escape the already-escaped custom message', () => {
+      const result = getEventAnnouncementEmailContent(makeData(), { customMessage: 'Bring & share' })
+      expect(result.html).toContain('Bring &amp; share')
+      expect(result.html).not.toContain('&amp;amp;')
+    })
+  })
 })

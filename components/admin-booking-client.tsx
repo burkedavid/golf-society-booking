@@ -94,6 +94,7 @@ export function AdminBookingClient({ outing, bookingCount, menu }: AdminBookingC
         isOpen={showEditModal}
         onClose={() => setShowEditModal(false)}
         outing={outing}
+        bookingCount={bookingCount}
       />
     </>
   )

@@ -39,8 +39,20 @@ export default function JoinPage() {
   // CAPTCHA
   const [captchaToken, setCaptchaToken] = useState<string | null>(null)
   const [showCaptcha, setShowCaptcha] = useState(false)
+  // Set when the widget/script fails to load or render; bumping the key re-mounts the widget on Retry
+  const [captchaError, setCaptchaError] = useState<string | null>(null)
+  const [captchaKey, setCaptchaKey] = useState(0)
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
   const formRef = useRef<HTMLFormElement>(null)
+
+  const handleCaptchaError = (code: string) => {
+    setCaptchaToken(null)
+    setCaptchaError(code)
+  }
+  const retryCaptcha = () => {
+    setCaptchaError(null)
+    setCaptchaKey(k => k + 1)
+  }
 
   // Auto-submit when CAPTCHA is verified
   useEffect(() => {
@@ -526,21 +538,40 @@ export default function JoinPage() {
 
                 {/* CAPTCHA */}
                 {turnstileSiteKey && showCaptcha && (
-                  <div className={`flex flex-col items-center rounded-lg p-4 border ${
-                    captchaToken ? 'bg-green-50 border-green-200' : 'bg-amber-50 border-amber-200'
-                  }`}>
-                    <div className={`flex items-center gap-2 mb-2 text-sm font-medium ${
-                      captchaToken ? 'text-green-700' : 'text-amber-800'
-                    }`}>
-                      <Shield className="w-4 h-4" />
-                      <span>{captchaToken ? 'Security check complete' : 'Security check in progress...'}</span>
+                  captchaError ? (
+                    <div className="rounded-lg border border-red-200 bg-red-50 p-4 space-y-3" role="alert">
+                      <div className="flex items-start gap-2 text-sm text-red-800">
+                        <Shield className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                        <span>Security check couldn&apos;t load. Refresh the page or try a different network, then try again.</span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={retryCaptcha}
+                        className="w-full min-h-[44px] border-red-300 text-red-800 hover:bg-red-100"
+                      >
+                        Retry
+                      </Button>
                     </div>
-                    <TurnstileWidget
-                      siteKey={turnstileSiteKey}
-                      onVerify={setCaptchaToken}
-                      onExpire={() => setCaptchaToken(null)}
-                    />
-                  </div>
+                  ) : (
+                    <div className={`flex flex-col items-center rounded-lg p-4 border ${
+                      captchaToken ? 'bg-green-50 border-green-200' : 'bg-amber-50 border-amber-200'
+                    }`}>
+                      <div className={`flex items-center gap-2 mb-2 text-sm font-medium ${
+                        captchaToken ? 'text-green-700' : 'text-amber-800'
+                      }`}>
+                        <Shield className="w-4 h-4" />
+                        <span>{captchaToken ? 'Security check complete' : 'Security check in progress...'}</span>
+                      </div>
+                      <TurnstileWidget
+                        key={captchaKey}
+                        siteKey={turnstileSiteKey}
+                        onVerify={setCaptchaToken}
+                        onExpire={() => setCaptchaToken(null)}
+                        onError={handleCaptchaError}
+                      />
+                    </div>
+                  )
                 )}
 
                 <Button

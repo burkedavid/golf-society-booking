@@ -3,6 +3,8 @@
  * Sent to the secretary when a new member signs up
  */
 
+import { escapeHtml } from '@/lib/utils'
+
 export interface NewMemberEmailData {
   name: string
   email: string
@@ -40,7 +42,7 @@ export function getNewMemberEmailContent(member: NewMemberEmailData): string {
     optionalFields.push(`
       <div style="padding: 12px 0; border-bottom: 1px solid #f3f4f6;">
         <div style="color: #6b7280; font-size: 12px; margin-bottom: 4px;">Place of Birth</div>
-        <div style="color: #111827; font-size: 15px; font-weight: 500;">${member.placeOfBirth}</div>
+        <div style="color: #111827; font-size: 15px; font-weight: 500;">${escapeHtml(member.placeOfBirth)}</div>
       </div>
     `)
   }
@@ -49,7 +51,7 @@ export function getNewMemberEmailContent(member: NewMemberEmailData): string {
     optionalFields.push(`
       <div style="padding: 12px 0; border-bottom: 1px solid #f3f4f6;">
         <div style="color: #6b7280; font-size: 12px; margin-bottom: 4px;">Home Golf Club</div>
-        <div style="color: #111827; font-size: 15px; font-weight: 500;">${member.homeGolfClub}</div>
+        <div style="color: #111827; font-size: 15px; font-weight: 500;">${escapeHtml(member.homeGolfClub)}</div>
       </div>
     `)
   }
@@ -58,7 +60,7 @@ export function getNewMemberEmailContent(member: NewMemberEmailData): string {
     optionalFields.push(`
       <div style="padding: 12px 0; border-bottom: 1px solid #f3f4f6;">
         <div style="color: #6b7280; font-size: 12px; margin-bottom: 4px;">Referred By</div>
-        <div style="color: #111827; font-size: 15px; font-weight: 500;">${member.proposingMember}</div>
+        <div style="color: #111827; font-size: 15px; font-weight: 500;">${escapeHtml(member.proposingMember)}</div>
       </div>
     `)
   }
@@ -99,7 +101,7 @@ export function getNewMemberEmailContent(member: NewMemberEmailData): string {
                   <td style="padding: 24px 20px;">
                     <!-- Member Name Header -->
                     <div style="text-align: center; margin-bottom: 20px;">
-                      <h2 style="margin: 0 0 4px 0; color: #111827; font-size: 22px; font-weight: 700;">${member.name}</h2>
+                      <h2 style="margin: 0 0 4px 0; color: #111827; font-size: 22px; font-weight: 700;">${escapeHtml(member.name)}</h2>
                       <div style="display: inline-block; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 600; ${membershipBadgeStyle}">
                         ${membershipLabel}
                       </div>
@@ -110,7 +112,7 @@ export function getNewMemberEmailContent(member: NewMemberEmailData): string {
                       <tr>
                         <td width="50%" style="padding: 12px; background-color: #f9fafb; border-radius: 8px 0 0 8px; text-align: center;">
                           <div style="color: #6b7280; font-size: 11px; text-transform: uppercase; margin-bottom: 4px;">Member #</div>
-                          <div style="color: #059669; font-size: 18px; font-weight: 700;">${member.memberNumber}</div>
+                          <div style="color: #059669; font-size: 18px; font-weight: 700;">${escapeHtml(member.memberNumber)}</div>
                         </td>
                         <td width="50%" style="padding: 12px; background-color: #f9fafb; border-radius: 0 8px 8px 0; text-align: center; border-left: 2px solid #ffffff;">
                           <div style="color: #6b7280; font-size: 11px; text-transform: uppercase; margin-bottom: 4px;">Handicap</div>
@@ -125,12 +127,12 @@ export function getNewMemberEmailContent(member: NewMemberEmailData): string {
 
                       <div style="padding-bottom: 12px; border-bottom: 1px solid #e5e7eb;">
                         <div style="color: #6b7280; font-size: 12px; margin-bottom: 4px;">Email</div>
-                        <a href="mailto:${member.email}" style="color: #059669; font-size: 15px; font-weight: 500; text-decoration: none; word-break: break-all;">${member.email}</a>
+                        <a href="mailto:${member.email}" style="color: #059669; font-size: 15px; font-weight: 500; text-decoration: none; word-break: break-all;">${escapeHtml(member.email)}</a>
                       </div>
 
                       <div style="padding-top: 12px;">
                         <div style="color: #6b7280; font-size: 12px; margin-bottom: 4px;">Phone</div>
-                        <a href="tel:${member.phone}" style="color: #059669; font-size: 15px; font-weight: 500; text-decoration: none;">${member.phone}</a>
+                        <a href="tel:${member.phone}" style="color: #059669; font-size: 15px; font-weight: 500; text-decoration: none;">${escapeHtml(member.phone)}</a>
                       </div>
                     </div>
 

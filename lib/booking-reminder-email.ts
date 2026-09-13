@@ -79,7 +79,7 @@ export function getBookingReminderEmailContent(
     <tr>
       <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">
         <span style="color: #6b7280; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Time</span>
-        <p style="margin: 4px 0 0 0; color: #111827; font-size: 15px; font-weight: 500;">${outing.time}</p>
+        <p style="margin: 4px 0 0 0; color: #111827; font-size: 15px; font-weight: 500;">${escapeHtml(outing.time)}</p>
       </td>
     </tr>
   ` : ''
@@ -88,7 +88,7 @@ export function getBookingReminderEmailContent(
     <tr>
       <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">
         <span style="color: #6b7280; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Venue</span>
-        <p style="margin: 4px 0 0 0; color: #111827; font-size: 15px; font-weight: 500;">${outing.venue}</p>
+        <p style="margin: 4px 0 0 0; color: #111827; font-size: 15px; font-weight: 500;">${escapeHtml(outing.venue)}</p>
       </td>
     </tr>
   ` : ''
@@ -178,9 +178,9 @@ export function getBookingReminderEmailContent(
                 <tr>
                   <td style="padding: 40px;">
                     <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">Quick Reminder</h2>
-                    <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">${outing.name}</p>
+                    <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">${escapeHtml(outing.name)}</p>
 
-                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(firstName)},</p>
 
                     ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${config.accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
 
@@ -198,7 +198,7 @@ export function getBookingReminderEmailContent(
                             <tr>
                               <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">
                                 <span style="color: #6b7280; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Event</span>
-                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 16px; font-weight: 600;">${outing.name}</p>
+                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 16px; font-weight: 600;">${escapeHtml(outing.name)}</p>
                               </td>
                             </tr>
                             <tr>
@@ -234,7 +234,7 @@ export function getBookingReminderEmailContent(
                     </table>
 
                     <p style="margin: 24px 0 0 0; color: #374151; font-size: 15px; line-height: 1.6;">
-                      It would be great to see you there! If you have any questions, just email us at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}.
+                      It would be great to see you there! If you have any questions, just email us at ${escapeHtml(process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || '')}.
                     </p>
                   </td>
                 </tr>
@@ -254,7 +254,7 @@ export function getBookingReminderEmailContent(
               </table>
               <!-- Sub-footer -->
               <p style="margin: 24px 0 0 0; color: #9ca3af; font-size: 12px;">
-                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
+                Questions? Email the Secretary at ${escapeHtml(process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || '')}
               </p>
             </td>
           </tr>

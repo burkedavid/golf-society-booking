@@ -13,6 +13,7 @@ import { ProfileAvatar } from '@/components/profile-avatar'
 import { ProfilePhotoDialog } from '@/components/profile-photo-dialog'
 import { Users, Mail, Phone, Trophy, Search, X, CreditCard, CheckCircle, XCircle, ChevronLeft, ChevronRight, List, Filter, RotateCcw, Shield } from 'lucide-react'
 import { PromoteAdminButton } from '@/components/promote-admin-button'
+import { DemoteAdminButton } from '@/components/demote-admin-button'
 import { formatDateUK } from '@/lib/utils'
 
 interface Member {
@@ -458,11 +459,13 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                       <td className="px-3 py-3 whitespace-nowrap text-right">
                         <div className="flex items-center justify-end space-x-1">
                           <MemberEditModal member={member} onCutChange={handleCutChange} onMemberUpdate={handleMemberUpdate} />
-                          {member.role !== 'admin' && (
+                          {member.role !== 'admin' ? (
                             <>
                               <PasswordResetButton memberId={member.id} memberName={member.name} />
                               <PromoteAdminButton memberId={member.id} memberName={member.name} />
                             </>
+                          ) : (
+                            <DemoteAdminButton memberId={member.id} memberName={member.name} />
                           )}
                           <SubscriptionEmailButton
                             memberId={member.id}

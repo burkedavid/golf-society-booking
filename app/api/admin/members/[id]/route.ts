@@ -191,6 +191,48 @@ export async function POST(
       })
     }
 
+    if (action === 'demote-to-member') {
+      // Guard: an admin cannot remove their own admin access
+      if (session.user.id === id) {
+        return NextResponse.json(
+          { error: 'You cannot demote yourself. Ask another admin to do it.' },
+          { status: 400 }
+        )
+      }
+
+      const user = await prisma.user.findUnique({
+        where: { id },
+        select: { name: true, email: true, role: true }
+      })
+
+      if (!user) {
+        return NextResponse.json({ error: 'User not found' }, { status: 404 })
+      }
+
+      if (user.role !== 'admin') {
+        return NextResponse.json({ error: 'User is not an admin' }, { status: 400 })
+      }
+
+      // Guard: never leave the society with no admin at all
+      const adminCount = await prisma.user.count({ where: { role: 'admin' } })
+      if (adminCount <= 1) {
+        return NextResponse.json(
+          { error: 'Cannot demote the last remaining admin. Promote another member to admin first.' },
+          { status: 400 }
+        )
+      }
+
+      await prisma.user.update({
+        where: { id },
+        data: { role: 'member' }
+      })
+
+      return NextResponse.json({
+        success: true,
+        message: `${user.name} is now a regular member`
+      })
+    }
+
     return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
 
   } catch (error) {

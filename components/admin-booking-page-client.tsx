@@ -109,6 +109,8 @@ interface AdminBookingPageClientProps {
   }
 }
 
+type AdminTab = 'bookings' | 'scores' | 'groups' | 'team'
+
 export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) {
   const router = useRouter()
   const [paymentFilter, setPaymentFilter] = useState<string>('all')
@@ -116,9 +118,29 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
   const [expandedBookings, setExpandedBookings] = useState<Set<string>>(new Set())
   const [updatingPayment, setUpdatingPayment] = useState<string | null>(null)
   const [sendingReminder, setSendingReminder] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<'bookings' | 'scores' | 'groups' | 'team'>(
+  const [activeTab, setActiveTab] = useState<AdminTab>(
     outing.eventType === 'captains_pick' ? 'team' : 'bookings'
   )
+  // Tabs unmount on switch, so a tab with unsaved edits (Scores' pending
+  // score map, Groups' unsaved drag/drop) reports dirtiness here and we
+  // confirm before discarding it
+  const [tabDirty, setTabDirty] = useState(false)
+  const [pendingTab, setPendingTab] = useState<AdminTab | null>(null)
+
+  const requestTab = (tab: AdminTab) => {
+    if (tab === activeTab) return
+    if (tabDirty) {
+      setPendingTab(tab)
+      return
+    }
+    setActiveTab(tab)
+  }
+
+  const discardAndSwitch = () => {
+    if (pendingTab) setActiveTab(pendingTab)
+    setTabDirty(false)
+    setPendingTab(null)
+  }
 
   // Restore tab from URL hash (e.g. #team after a reload), then keep it in sync
   useEffect(() => {
@@ -415,7 +437,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
             {showTeamTab && (
               <Button
                 variant={activeTab === 'team' ? 'default' : 'outline'}
-                onClick={() => setActiveTab('team')}
+                onClick={() => requestTab('team')}
                 className={activeTab === 'team' ? 'bg-amber-600 hover:bg-amber-700' : ''}
                 data-testid="team-tab"
               >
@@ -425,7 +447,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
             )}
             <Button
               variant={activeTab === 'bookings' ? 'default' : 'outline'}
-              onClick={() => setActiveTab('bookings')}
+              onClick={() => requestTab('bookings')}
               className={activeTab === 'bookings' ? 'bg-blue-600 hover:bg-blue-700' : ''}
             >
               <Users className="w-4 h-4 mr-2" />
@@ -433,7 +455,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
             </Button>
             <Button
               variant={activeTab === 'scores' ? 'default' : 'outline'}
-              onClick={() => setActiveTab('scores')}
+              onClick={() => requestTab('scores')}
               className={activeTab === 'scores' ? 'bg-green-600 hover:bg-green-700' : ''}
               data-testid="scores-tab"
             >
@@ -442,7 +464,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
             </Button>
             <Button
               variant={activeTab === 'groups' ? 'default' : 'outline'}
-              onClick={() => setActiveTab('groups')}
+              onClick={() => requestTab('groups')}
               className={activeTab === 'groups' ? 'bg-purple-600 hover:bg-purple-700' : ''}
             >
               <UsersRound className="w-4 h-4 mr-2" />
@@ -487,6 +509,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                 outingName={outing.name}
                 eventDate={new Date(outing.date)}
                 eventType={outing.eventType}
+                onDirtyChange={setTabDirty}
               />
             </CardContent>
           </Card>
@@ -510,6 +533,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                 outingName={outing.name}
                 outingDate={outing.date?.toString()}
                 outingVenue={outing.venue || undefined}
+                onDirtyChange={setTabDirty}
               />
             </CardContent>
           </Card>
@@ -1249,6 +1273,28 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
           </>
         )}
       </div>
+
+      {/* Unsaved tab edits guard */}
+      <AlertDialog open={pendingTab !== null} onOpenChange={(open) => !open && setPendingTab(null)}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>You have unsaved scores</AlertDialogTitle>
+            <AlertDialogDescription>
+              Leave this tab and discard them?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel autoFocus className="sm:w-auto">Stay</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={discardAndSwitch}
+              className="bg-red-600 hover:bg-red-700 sm:w-auto"
+              data-testid="discard-tab-edits"
+            >
+              Discard
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Reminder Confirmation Dialog */}
       <AlertDialog open={reminderConfirm?.open ?? false} onOpenChange={(open) => !open && setReminderConfirm(null)}>

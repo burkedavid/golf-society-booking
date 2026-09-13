@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -13,7 +13,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react'
-import { ScorecardEntryClient } from '@/components/scorecard-entry-client'
+import { ScorecardEntryClient, type ScorecardEntryClientHandle } from '@/components/scorecard-entry-client'
 
 interface Player {
   type: 'member' | 'guest'
@@ -55,6 +55,19 @@ export function ScoringHubClient({ outingId }: ScoringHubClientProps) {
   const [players, setPlayers] = useState<Player[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const [toast, setToast] = useState<string | null>(null)
+  // The active scorecard is keyed by player, so changing activeIndex UNMOUNTS
+  // it - flush its pending (800ms debounced) auto-save before every swap
+  const cardRef = useRef<ScorecardEntryClientHandle>(null)
+
+  const switchPlayer = useCallback(async (index: number) => {
+    await cardRef.current?.flushSave()
+    setActiveIndex(index)
+  }, [])
+
+  const goBack = useCallback(async () => {
+    await cardRef.current?.flushSave()
+    router.push('/member/my-golf')
+  }, [router])
 
   const fetchGroup = useCallback(async () => {
     try {
@@ -116,7 +129,7 @@ export function ScoringHubClient({ outingId }: ScoringHubClientProps) {
       setToast(`Saved! Moving to ${nextPlayer.name}...`)
       setTimeout(() => {
         setToast(null)
-        setActiveIndex(nextIndex)
+        switchPlayer(nextIndex)
       }, 1500)
     } else {
       // Check if there are any unsubmitted before the current player
@@ -126,12 +139,12 @@ export function ScoringHubClient({ outingId }: ScoringHubClientProps) {
         setToast(`Saved! Moving to ${nextPlayer.name}...`)
         setTimeout(() => {
           setToast(null)
-          setActiveIndex(earlierIndex)
+          switchPlayer(earlierIndex)
         }, 1500)
       }
       // If all submitted, toast will show but we stay — completion screen renders
     }
-  }, [players])
+  }, [players, switchPlayer])
 
   if (loading) {
     return (
@@ -240,7 +253,7 @@ export function ScoringHubClient({ outingId }: ScoringHubClientProps) {
             variant="ghost"
             size="icon"
             className="text-white hover:bg-green-700"
-            onClick={() => router.push('/member/my-golf')}
+            onClick={goBack}
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
@@ -263,7 +276,7 @@ export function ScoringHubClient({ outingId }: ScoringHubClientProps) {
               return (
                 <button
                   key={`pill-${player.type}-${player.guestIndex ?? 'member'}`}
-                  onClick={() => setActiveIndex(index)}
+                  onClick={() => switchPlayer(index)}
                   className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all flex-shrink-0 ${
                     isActive
                       ? 'bg-green-600 text-white shadow-md'
@@ -308,6 +321,7 @@ export function ScoringHubClient({ outingId }: ScoringHubClientProps) {
       {/* Scorecard area */}
       <div className="max-w-lg mx-auto">
         <ScorecardEntryClient
+          ref={cardRef}
           key={`${activePlayer.type}-${activePlayer.guestIndex ?? 'member'}`}
           outingId={outingId}
           scoreId={activePlayer.scoreId ?? undefined}

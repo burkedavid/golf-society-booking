@@ -18,7 +18,10 @@
       "WebFetch(domain:golf-society-booking.vercel.app)",
       "WebFetch(domain:localhost)",
       "Bash(identify:*)",
-      "Bash(grep -n \"^    </div>$\\\\|^  </div>$\\\\|^    </$\\\\|^  \\)\" /mnt/c/Users/david.burke/GitProjects/golf-society-booking/components/admin-invites-client.tsx)"
+      "Bash(grep -n \"^    </div>$\\\\|^  </div>$\\\\|^    </$\\\\|^  \\)\" /mnt/c/Users/david.burke/GitProjects/golf-society-booking/components/admin-invites-client.tsx)",
+      "Bash(python3 -)",
+      "Bash(git add *)",
+      "Bash(git commit -q -m 'docs: add status line to UX review *)"
     ],
     "deny": [],
     "ask": []

@@ -24,6 +24,7 @@ import { CalendarClock, Loader2, AlertTriangle, CheckCircle } from 'lucide-react
 
 interface SubscriptionResetButtonProps {
   currentYear: number
+  /** Unfiltered count of role=member accounts - exactly what the API resets. Never pass a search-scoped count. */
   totalMembers: number
   'data-testid'?: string
 }
@@ -106,7 +107,7 @@ export function SubscriptionResetButton({ currentYear, totalMembers, 'data-testi
             </AlertDialogTrigger>
           </TooltipTrigger>
           <TooltipContent side="bottom">
-            <p>Advance membership year to {nextYear} and reset all {totalMembers} members to unpaid</p>
+            <p>Advance membership year to {nextYear} and reset all {totalMembers} members to unpaid. Admins are not affected.</p>
           </TooltipContent>
         </Tooltip>
       <AlertDialogContent className="sm:max-w-[500px]">
@@ -130,7 +131,7 @@ export function SubscriptionResetButton({ currentYear, totalMembers, 'data-testi
               <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-2">
                 <div className="flex justify-between items-center">
                   <span className="text-gray-600">Members affected:</span>
-                  <span className="text-lg font-bold text-gray-900">{totalMembers}</span>
+                  <span className="text-lg font-bold text-gray-900">All {totalMembers}</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-gray-600">Current year:</span>

@@ -48,6 +48,15 @@ export function TurnstileWidget({
     onErrorRef.current = onError
   }, [onVerify, onExpire, onError])
 
+  // Load timeout: fire onError('timeout') once if the widget hasn't rendered within 15s of mount
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const clearLoadTimeout = () => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current)
+      timeoutRef.current = null
+    }
+  }
+
   const renderWidget = () => {
     if (!containerRef.current || !window.turnstile || widgetIdRef.current || renderedRef.current) {
       return
@@ -63,13 +72,24 @@ export function TurnstileWidget({
         theme,
         size,
       })
+      clearLoadTimeout()
     } catch (error) {
       console.error('Failed to render Turnstile widget:', error)
       renderedRef.current = false
+      clearLoadTimeout()
+      onErrorRef.current?.('render-failed')
     }
   }
 
   useEffect(() => {
+    // Start the load timeout before attempting to render
+    timeoutRef.current = setTimeout(() => {
+      timeoutRef.current = null
+      if (!widgetIdRef.current) {
+        onErrorRef.current?.('timeout')
+      }
+    }, 15000)
+
     // If script already loaded, render immediately
     if (window.turnstile && !renderedRef.current) {
       renderWidget()
@@ -84,6 +104,7 @@ export function TurnstileWidget({
 
     // Cleanup on unmount
     return () => {
+      clearLoadTimeout()
       window.onTurnstileLoad = prevCallback
       if (widgetIdRef.current && window.turnstile) {
         try {
@@ -102,12 +123,18 @@ export function TurnstileWidget({
     renderWidget()
   }
 
+  const handleScriptError = () => {
+    clearLoadTimeout()
+    onErrorRef.current?.('script-failed')
+  }
+
   return (
     <>
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit"
         strategy="afterInteractive"
         onLoad={handleScriptLoad}
+        onError={handleScriptError}
       />
       <div
         ref={containerRef}

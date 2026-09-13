@@ -336,9 +336,10 @@ describe('getChampionAnnouncementEmailContent', () => {
     expect(result.html).toContain('Hi Patrick')
   })
 
-  it('includes winner name in the HTML', () => {
+  it('includes winner name in the HTML (HTML-escaped)', () => {
     const result = getChampionAnnouncementEmailContent(makeChampionData())
-    expect(result.html).toContain("Seamus O'Sullivan")
+    expect(result.html).toContain('Seamus O&#39;Sullivan')
+    expect(result.html).not.toContain("Seamus O'Sullivan")
   })
 
   it('includes runner-up name in the HTML', () => {

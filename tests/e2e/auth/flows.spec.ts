@@ -25,6 +25,19 @@ const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || ''
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || ''
 const TEST_PASSWORD = process.env.E2E_TEST_PASSWORD || process.env.E2E_MEMBER_PASSWORD || ''
 
+/**
+ * Registration needs Cloudflare Turnstile to complete. With the TEST site key
+ * (1x00000000000000000000AA) it auto-passes; with the real key a headless browser
+ * sits on "Security check in progress..." forever. Skip, with the reason, in that case.
+ */
+async function skipIfCaptchaCannotComplete(page: import('@playwright/test').Page) {
+  const pending = page.getByText(/security check in progress/i)
+  const stillPending = await pending.isVisible({ timeout: 8000 }).catch(() => false)
+  if (stillPending) {
+    test.skip(true, 'Turnstile did not complete: set NEXT_PUBLIC_TURNSTILE_SITE_KEY to the test key 1x00000000000000000000AA for E2E runs')
+  }
+}
+
 test.describe('Phase 1: Authentication & Profile', () => {
 
   // ============================================
@@ -97,7 +110,10 @@ test.describe('Phase 1: Authentication & Profile', () => {
       await page.fill('input#signup-email', MEMBER_EMAIL) // Existing email
       await page.fill('input#signup-password', TEST_PASSWORD)
       await page.fill('input#signup-phone', '07700 900999')
+      await page.locator('input[name="bornInIreland"]').first().check()
+      await page.fill('input#signup-handicap', '18')
       await page.click('[data-testid="create-account-button"]')
+      await skipIfCaptchaCannotComplete(page)
 
       // Should show error about duplicate email
       await expect(page.locator('text=/already|exists|registered/i').first()).toBeVisible({ timeout: 10000 })
@@ -117,7 +133,10 @@ test.describe('Phase 1: Authentication & Profile', () => {
       await page.fill('input#signup-email', testEmail)
       await page.fill('input#signup-password', TEST_PASSWORD)
       await page.fill('input#signup-phone', '07700 900998')
+      await page.locator('input[name="bornInIreland"]').first().check()
+      await page.fill('input#signup-handicap', '18')
       await page.click('[data-testid="create-account-button"]')
+      await skipIfCaptchaCannotComplete(page)
 
       // Should show success message or redirect to dashboard
       const successIndicator = page.locator('text=/success|created|welcome|dashboard/i')

@@ -123,6 +123,19 @@ export default function SignInPage() {
     setCaptchaToken(null)
   }, [])
 
+  // CAPTCHA failure state - set when the widget/script fails to load or render;
+  // bumping the key re-mounts the widget on Retry
+  const [captchaError, setCaptchaError] = useState<string | null>(null)
+  const [captchaKey, setCaptchaKey] = useState(0)
+  const handleCaptchaError = useCallback((code: string) => {
+    setCaptchaToken(null)
+    setCaptchaError(code)
+  }, [])
+  const retryCaptcha = useCallback(() => {
+    setCaptchaError(null)
+    setCaptchaKey(k => k + 1)
+  }, [])
+
   // Sign Up Form State
   const [signUpEmail, setSignUpEmail] = useState('')
   const [signUpPassword, setSignUpPassword] = useState('')
@@ -140,7 +153,18 @@ export default function SignInPage() {
   // Sign Up CAPTCHA state (shown after user tries to submit)
   const [signUpCaptchaToken, setSignUpCaptchaToken] = useState<string | null>(null)
   const [showSignUpCaptcha, setShowSignUpCaptcha] = useState(false)
+  const [signUpCaptchaError, setSignUpCaptchaError] = useState<string | null>(null)
+  const [signUpCaptchaKey, setSignUpCaptchaKey] = useState(0)
   const signUpFormRef = useRef<HTMLFormElement>(null)
+
+  const handleSignUpCaptchaError = useCallback((code: string) => {
+    setSignUpCaptchaToken(null)
+    setSignUpCaptchaError(code)
+  }, [])
+  const retrySignUpCaptcha = useCallback(() => {
+    setSignUpCaptchaError(null)
+    setSignUpCaptchaKey(k => k + 1)
+  }, [])
 
   // Auto-submit sign-up form when CAPTCHA is verified
   useEffect(() => {
@@ -499,6 +523,22 @@ export default function SignInPage() {
                           <Shield className="w-4 h-4" />
                           <span>Security check complete</span>
                         </div>
+                      ) : captchaError ? (
+                        // Widget failed to load/render - explain and offer a retry
+                        <div className="rounded-lg border border-red-200 bg-red-50 p-3 space-y-2" role="alert">
+                          <div className="flex items-start gap-2 text-sm text-red-800">
+                            <Shield className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                            <span>Security check couldn&apos;t load. Refresh the page or try a different network, then try again.</span>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={retryCaptcha}
+                            className="w-full min-h-[44px] border-red-300 text-red-800 hover:bg-red-100"
+                          >
+                            Retry
+                          </Button>
+                        </div>
                       ) : (
                         // Show widget only when not yet verified
                         <>
@@ -507,9 +547,11 @@ export default function SignInPage() {
                             <span>Automatic security check...</span>
                           </div>
                           <TurnstileWidget
+                            key={captchaKey}
                             siteKey={turnstileSiteKey}
                             onVerify={handleCaptchaVerify}
                             onExpire={handleCaptchaExpire}
+                            onError={handleCaptchaError}
                             theme="light"
                           />
                         </>
@@ -519,7 +561,7 @@ export default function SignInPage() {
 
                   <Button
                     type="submit"
-                    disabled={loading}
+                    disabled={loading || (captchaRequired && !!turnstileSiteKey && !isRateLimited && !!captchaError)}
                     data-testid="signin-button"
                     className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold py-3 px-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5 text-base"
                   >
@@ -826,23 +868,42 @@ export default function SignInPage() {
 
                   {/* CAPTCHA - Shown after user tries to submit, auto-submits when verified */}
                   {turnstileSiteKey && showSignUpCaptcha && (
-                    <div className={`flex flex-col items-center rounded-lg p-4 border ${
-                      signUpCaptchaToken
-                        ? 'bg-green-50 border-green-200'
-                        : 'bg-amber-50 border-amber-200'
-                    }`}>
-                      <div className={`flex items-center gap-2 mb-2 text-sm font-medium ${
-                        signUpCaptchaToken ? 'text-green-700' : 'text-amber-800'
-                      }`}>
-                        <Shield className="w-4 h-4" />
-                        <span>{signUpCaptchaToken ? 'Security check complete' : 'Security check in progress...'}</span>
+                    signUpCaptchaError ? (
+                      <div className="rounded-lg border border-red-200 bg-red-50 p-4 space-y-3" role="alert">
+                        <div className="flex items-start gap-2 text-sm text-red-800">
+                          <Shield className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                          <span>Security check couldn&apos;t load. Refresh the page or try a different network, then try again.</span>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={retrySignUpCaptcha}
+                          className="w-full min-h-[44px] border-red-300 text-red-800 hover:bg-red-100"
+                        >
+                          Retry
+                        </Button>
                       </div>
-                      <TurnstileWidget
-                        siteKey={turnstileSiteKey}
-                        onVerify={setSignUpCaptchaToken}
-                        onExpire={() => setSignUpCaptchaToken(null)}
-                      />
-                    </div>
+                    ) : (
+                      <div className={`flex flex-col items-center rounded-lg p-4 border ${
+                        signUpCaptchaToken
+                          ? 'bg-green-50 border-green-200'
+                          : 'bg-amber-50 border-amber-200'
+                      }`}>
+                        <div className={`flex items-center gap-2 mb-2 text-sm font-medium ${
+                          signUpCaptchaToken ? 'text-green-700' : 'text-amber-800'
+                        }`}>
+                          <Shield className="w-4 h-4" />
+                          <span>{signUpCaptchaToken ? 'Security check complete' : 'Security check in progress...'}</span>
+                        </div>
+                        <TurnstileWidget
+                          key={signUpCaptchaKey}
+                          siteKey={turnstileSiteKey}
+                          onVerify={setSignUpCaptchaToken}
+                          onExpire={() => setSignUpCaptchaToken(null)}
+                          onError={handleSignUpCaptchaError}
+                        />
+                      </div>
+                    )
                   )}
 
                   <Button

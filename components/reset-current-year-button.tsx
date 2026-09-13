@@ -24,6 +24,7 @@ import { RotateCcw, Loader2, CheckCircle } from 'lucide-react'
 
 interface ResetCurrentYearButtonProps {
   currentYear: number
+  /** Unfiltered count of role=member accounts - exactly what the API resets. Never pass a search-scoped count. */
   totalMembers: number
 }
 
@@ -96,7 +97,7 @@ export function ResetCurrentYearButton({ currentYear, totalMembers }: ResetCurre
             </AlertDialogTrigger>
           </TooltipTrigger>
           <TooltipContent side="bottom">
-            <p>Reset all {totalMembers} members to unpaid (year stays at {currentYear})</p>
+            <p>Reset all {totalMembers} members to unpaid (year stays at {currentYear}). Admins are not affected.</p>
           </TooltipContent>
         </Tooltip>
         <AlertDialogContent className="sm:max-w-[425px]">
@@ -113,7 +114,7 @@ export function ResetCurrentYearButton({ currentYear, totalMembers }: ResetCurre
                 <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 space-y-1">
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Members affected:</span>
-                    <span className="font-bold text-amber-700">{totalMembers}</span>
+                    <span className="font-bold text-amber-700">All {totalMembers}</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-gray-600">Year:</span>

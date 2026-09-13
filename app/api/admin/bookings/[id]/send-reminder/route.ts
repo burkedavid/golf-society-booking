@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { Resend } from 'resend'
-import { formatDateUK } from '@/lib/utils'
+import { formatDateUK, escapeHtml } from '@/lib/utils'
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
@@ -74,7 +74,7 @@ function getPaymentReminderEmail(
                     <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">Payment Reminder</h2>
                     <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">Outstanding balance for your booking</p>
 
-                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(firstName)},</p>
 
                     <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Just a friendly reminder that we haven't yet received payment for your booking. Here are the details:</p>
 
@@ -86,7 +86,7 @@ function getPaymentReminderEmail(
                             <tr>
                               <td style="padding: 8px 0; border-bottom: 1px solid #e5e7eb;">
                                 <span style="color: #6b7280; font-size: 13px;">Event</span>
-                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 16px; font-weight: 600;">${outing.name}</p>
+                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 16px; font-weight: 600;">${escapeHtml(outing.name)}</p>
                               </td>
                             </tr>
                             <tr>
@@ -105,7 +105,7 @@ function getPaymentReminderEmail(
                             <tr>
                               <td style="padding: 8px 0; border-bottom: 1px solid #e5e7eb;">
                                 <span style="color: #6b7280; font-size: 13px;">Venue</span>
-                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 15px;">${outing.venue}</p>
+                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 15px;">${escapeHtml(outing.venue)}</p>
                               </td>
                             </tr>
                             ` : ''}
@@ -137,7 +137,7 @@ function getPaymentReminderEmail(
                       <tr>
                         <td style="background-color: #f9fafb; border: 2px dashed #d1d5db; border-radius: 12px; padding: 20px 16px; text-align: center;">
                           <p style="margin: 0 0 8px 0; color: #6b7280; font-size: 12px; text-transform: uppercase;">Your Payment Reference</p>
-                          <p style="margin: 0; font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace; font-size: 16px; font-weight: 700; color: #059669; word-break: break-all;">${reference}</p>
+                          <p style="margin: 0; font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace; font-size: 16px; font-weight: 700; color: #059669; word-break: break-all;">${escapeHtml(reference)}</p>
                           <p style="margin: 10px 0 0 0; color: #9ca3af; font-size: 11px;">Use this exact reference for your bank transfer</p>
                         </td>
                       </tr>
@@ -146,7 +146,7 @@ function getPaymentReminderEmail(
                     <!-- Admin Mistake Note -->
                     <p style="margin: 24px 0 0 0; padding: 16px; background-color: #ecfdf5; border-radius: 8px; color: #065f46; font-size: 14px; line-height: 1.5;">
                       <strong>Already paid or think this is a mistake?</strong><br>
-                      No worries at all! Just email us at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''} and let us know — we'll get it sorted right away.
+                      No worries at all! Just email us at ${escapeHtml(process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || '')} and let us know — we'll get it sorted right away.
                     </p>
                   </td>
                 </tr>
@@ -166,7 +166,7 @@ function getPaymentReminderEmail(
               </table>
               <!-- Sub-footer -->
               <p style="margin: 24px 0 0 0; color: #9ca3af; font-size: 12px;">
-                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
+                Questions? Email the Secretary at ${escapeHtml(process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || '')}
               </p>
             </td>
           </tr>

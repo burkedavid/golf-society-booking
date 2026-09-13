@@ -103,9 +103,17 @@ export default async function MembersPage({ searchParams }: PageProps) {
     })
   }
 
-  // Fetch total count for pagination
+  // Fetch total count for pagination (search/filter scoped)
   const totalMembers = await prisma.user.count({
     where: whereClause
+  })
+
+  // Unfiltered count of accounts the subscription reset routes actually touch
+  // (updateMany where role = 'member'). The reset dialogs must show THIS, never
+  // the filtered count above, or a search for three members would say
+  // "3 affected" and wipe everyone.
+  const resettableMemberCount = await prisma.user.count({
+    where: { role: 'member' }
   })
 
   // Fetch paginated members with their booking statistics, subscription data, and active cuts
@@ -197,8 +205,8 @@ export default async function MembersPage({ searchParams }: PageProps) {
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
-              <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
-              <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} data-testid="reset-subscriptions" />
+              <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={resettableMemberCount} />
+              <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={resettableMemberCount} data-testid="reset-subscriptions" />
               <BulkSubscriptionEmailButton unpaidCount={unpaidCount} />
               <MembersExcelExport />
               <Link href="/admin/invites">
@@ -236,8 +244,8 @@ export default async function MembersPage({ searchParams }: PageProps) {
             <CalendarDays className="w-3 h-3" />
             {currentSubscriptionYear}
           </span>
-          <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
-          <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={totalMembers} />
+          <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={resettableMemberCount} />
+          <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={resettableMemberCount} />
         </div>
       </div>
 

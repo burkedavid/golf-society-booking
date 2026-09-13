@@ -23,9 +23,10 @@ describe('getNewMemberEmailContent', () => {
     expect(result).toContain('<!DOCTYPE html>')
   })
 
-  it('includes the member name', () => {
+  it('includes the member name (HTML-escaped)', () => {
     const result = getNewMemberEmailContent(makeData())
-    expect(result).toContain("Seamus O'Sullivan")
+    expect(result).toContain('Seamus O&#39;Sullivan')
+    expect(result).not.toContain("Seamus O'Sullivan")
   })
 
   it('includes the member email', () => {

@@ -88,6 +88,8 @@ interface FourBallsTabProps {
   outingName: string
   outingDate?: string
   outingVenue?: string
+  /** Fires when unsaved group changes appear / are saved or discarded */
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 // ─── Draggable player row ─────────────────────────────────────────────────────
@@ -303,7 +305,7 @@ function DroppableGroupCard({
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: FourBallsTabProps) {
+export function FourBallsTab({ outingId, outingName, outingDate, outingVenue, onDirtyChange }: FourBallsTabProps) {
   const { toast } = useToast()
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -349,6 +351,12 @@ export function FourBallsTab({ outingId, outingName, outingDate, outingVenue }: 
   }, [outingId, toast])
 
   useEffect(() => { fetchData() }, [fetchData])
+
+  // Parent guards tab switches (this tab unmounts on switch); reset on unmount
+  useEffect(() => {
+    onDirtyChange?.(hasChanges)
+  }, [hasChanges, onDirtyChange])
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange])
 
   useEffect(() => {
     if (!hasChanges) return

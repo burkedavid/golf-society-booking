@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Shield, CheckCircle, AlertTriangle } from 'lucide-react'
 
@@ -11,14 +12,27 @@ interface PromoteAdminButtonProps {
   memberName: string
 }
 
+/** Last word of the member's name, used as the typed confirmation phrase */
+function getSurname(name: string): string {
+  const parts = name.trim().split(/\s+/)
+  return parts[parts.length - 1] || name.trim()
+}
+
 export function PromoteAdminButton({ memberId, memberName }: PromoteAdminButtonProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(false)
+  const [confirmText, setConfirmText] = useState('')
   const router = useRouter()
 
+  const surname = getSurname(memberName)
+  const typed = confirmText.trim().toLowerCase()
+  const isConfirmed = typed.length > 0 && (typed === surname.toLowerCase() || typed === 'promote')
+
   const handlePromote = async () => {
+    if (!isConfirmed) return
+
     setLoading(true)
     setError('')
 
@@ -54,6 +68,7 @@ export function PromoteAdminButton({ memberId, memberName }: PromoteAdminButtonP
   const handleClose = () => {
     setSuccess(false)
     setError('')
+    setConfirmText('')
     setIsOpen(false)
   }
 
@@ -65,6 +80,8 @@ export function PromoteAdminButton({ memberId, memberName }: PromoteAdminButtonP
         onClick={() => setIsOpen(true)}
         className="text-purple-600 border-purple-200 hover:bg-purple-50 w-8 h-8 p-0"
         title="Promote to Admin"
+        aria-label="Promote to Admin"
+        data-testid="promote-admin-button"
       >
         <Shield className="w-4 h-4" />
       </Button>
@@ -108,6 +125,35 @@ export function PromoteAdminButton({ memberId, memberName }: PromoteAdminButtonP
                   </div>
                 </div>
 
+                <div className="border-t pt-4">
+                  <label htmlFor={`promote-confirm-${memberId}`} className="block text-sm font-medium text-gray-700 mb-2">
+                    To confirm, type their surname <strong className="text-purple-700">{surname}</strong> (or <strong className="text-purple-700">PROMOTE</strong>)
+                  </label>
+                  <Input
+                    id={`promote-confirm-${memberId}`}
+                    type="text"
+                    autoComplete="off"
+                    placeholder={`Type ${surname} to confirm`}
+                    value={confirmText}
+                    onChange={(e) => setConfirmText(e.target.value)}
+                    style={{ fontSize: '16px' }}
+                    className={`text-center font-mono min-h-[44px] ${
+                      isConfirmed
+                        ? 'border-green-500 bg-green-50 focus-visible:ring-green-500'
+                        : confirmText.length > 0
+                          ? 'border-red-300'
+                          : ''
+                    }`}
+                    disabled={loading}
+                  />
+                  {isConfirmed && (
+                    <p className="text-green-600 text-sm mt-1 flex items-center gap-1">
+                      <CheckCircle className="w-4 h-4" />
+                      Confirmed - you can now promote
+                    </p>
+                  )}
+                </div>
+
                 {error && (
                   <div className="bg-red-50 border border-red-200 rounded-md p-3">
                     <div className="text-red-800 text-sm">{error}</div>
@@ -119,14 +165,16 @@ export function PromoteAdminButton({ memberId, memberName }: PromoteAdminButtonP
                     type="button"
                     variant="outline"
                     onClick={handleClose}
-                    className="w-full sm:w-auto"
+                    disabled={loading}
+                    className="w-full sm:w-auto min-h-[44px] sm:min-h-0"
                   >
                     Cancel
                   </Button>
                   <Button
                     onClick={handlePromote}
-                    disabled={loading}
-                    className="bg-purple-600 hover:bg-purple-700 w-full sm:w-auto"
+                    disabled={!isConfirmed || loading}
+                    className="bg-purple-600 hover:bg-purple-700 w-full sm:w-auto min-h-[44px] sm:min-h-0 disabled:opacity-50"
+                    data-testid="confirm-promote-button"
                   >
                     <Shield className="w-4 h-4 mr-2" />
                     {loading ? 'Promoting...' : 'Promote to Admin'}

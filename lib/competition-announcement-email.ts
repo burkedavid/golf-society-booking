@@ -88,7 +88,7 @@ export function getCompetitionAnnouncementEmailContent(
   const portalUrl = 'https://igss-portal.vercel.app/matchplay'
 
   const descriptionSection = competition.description ? `
-    <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">${competition.description}</p>
+    <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(competition.description)}</p>
   ` : ''
 
   const maxEntriesRow = competition.maxEntries ? `
@@ -134,10 +134,10 @@ export function getCompetitionAnnouncementEmailContent(
                 <!-- Content -->
                 <tr>
                   <td style="padding: 40px;">
-                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${competition.name}</h2>
+                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${escapeHtml(competition.name)}</h2>
                     <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">Entries are now open!</p>
 
-                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(firstName)},</p>
 
                     ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
 
@@ -157,7 +157,7 @@ export function getCompetitionAnnouncementEmailContent(
                             <tr>
                               <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">
                                 <span style="color: #6b7280; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Competition</span>
-                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 16px; font-weight: 600;">${competition.name}</p>
+                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 16px; font-weight: 600;">${escapeHtml(competition.name)}</p>
                               </td>
                             </tr>
                             <tr>
@@ -222,7 +222,7 @@ export function getCompetitionAnnouncementEmailContent(
               </table>
               <!-- Sub-footer -->
               <p style="margin: 24px 0 0 0; color: #9ca3af; font-size: 12px;">
-                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
+                Questions? Email the Secretary at ${escapeHtml(process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || '')}
               </p>
             </td>
           </tr>
@@ -306,17 +306,17 @@ export function getCompetitionReminderEmailContent(
                 <!-- Content -->
                 <tr>
                   <td style="padding: 40px;">
-                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${competition.name}</h2>
+                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${escapeHtml(competition.name)}</h2>
                     <p style="margin: 0 0 24px 0; color: #d97706; font-size: 15px; font-weight: 600;">
                       ${daysRemaining === 0 ? 'Last chance to enter!' : daysRemaining === 1 ? 'Only 1 day left to enter!' : `Only ${daysRemaining} days left to enter!`}
                     </p>
 
-                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(firstName)},</p>
 
                     ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
 
                     <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">
-                      Just a reminder that the entry deadline for <strong>${competition.name}</strong> is approaching. Don't miss out!
+                      Just a reminder that the entry deadline for <strong>${escapeHtml(competition.name)}</strong> is approaching. Don't miss out!
                     </p>
 
                     <!-- Details Box -->
@@ -327,7 +327,7 @@ export function getCompetitionReminderEmailContent(
                             <tr>
                               <td style="padding: 12px 16px; border-bottom: 1px solid #e5e7eb;">
                                 <span style="color: #6b7280; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Competition</span>
-                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 16px; font-weight: 600;">${competition.name}</p>
+                                <p style="margin: 4px 0 0 0; color: #111827; font-size: 16px; font-weight: 600;">${escapeHtml(competition.name)}</p>
                               </td>
                             </tr>
                             <tr>
@@ -392,7 +392,7 @@ export function getCompetitionReminderEmailContent(
               </table>
               <!-- Sub-footer -->
               <p style="margin: 24px 0 0 0; color: #9ca3af; font-size: 12px;">
-                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
+                Questions? Email the Secretary at ${escapeHtml(process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || '')}
               </p>
             </td>
           </tr>
@@ -468,10 +468,10 @@ export function getCompetitionDrawEmailContent(
                 <!-- Content -->
                 <tr>
                   <td style="padding: 40px;">
-                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${competition.name}</h2>
+                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${escapeHtml(competition.name)}</h2>
                     <p style="margin: 0 0 24px 0; color: ${accent}; font-size: 15px; font-weight: 600;">The draw has been made!</p>
 
-                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(firstName)},</p>
 
                     ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
 
@@ -510,7 +510,7 @@ export function getCompetitionDrawEmailContent(
                 </tr>
               </table>
               <p style="margin: 24px 0 0 0; color: #9ca3af; font-size: 12px;">
-                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
+                Questions? Email the Secretary at ${escapeHtml(process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || '')}
               </p>
             </td>
           </tr>
@@ -529,17 +529,17 @@ export function getCompetitionDrawEmailContent(
   const initials = opponent.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)
 
   const profileImage = opponent.profileImageUrl
-    ? `<img src="${opponent.profileImageUrl}" alt="${opponent.name}" width="80" height="80" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid ${accent};" />`
-    : `<div style="width: 80px; height: 80px; border-radius: 50%; background-color: ${accentLight}; border: 3px solid ${accent}; display: inline-flex; align-items: center; justify-content: center; line-height: 80px; text-align: center;"><span style="font-size: 28px; font-weight: 700; color: ${accent};">${initials}</span></div>`
+    ? `<img src="${opponent.profileImageUrl}" alt="${escapeHtml(opponent.name)}" width="80" height="80" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid ${accent};" />`
+    : `<div style="width: 80px; height: 80px; border-radius: 50%; background-color: ${accentLight}; border: 3px solid ${accent}; display: inline-flex; align-items: center; justify-content: center; line-height: 80px; text-align: center;"><span style="font-size: 28px; font-weight: 700; color: ${accent};">${escapeHtml(initials)}</span></div>`
 
   const handicapText = opponent.handicap !== null ? `Handicap: ${opponent.handicap}` : 'Handicap: N/A'
 
   const phoneRow = opponent.phone
-    ? `<tr><td style="padding: 6px 0;"><a href="tel:${opponent.phone}" style="color: ${accent}; text-decoration: none; font-size: 14px;">&#128222; ${opponent.phone}</a></td></tr>`
+    ? `<tr><td style="padding: 6px 0;"><a href="tel:${opponent.phone}" style="color: ${accent}; text-decoration: none; font-size: 14px;">&#128222; ${escapeHtml(opponent.phone)}</a></td></tr>`
     : ''
 
   const emailRow = opponent.email
-    ? `<tr><td style="padding: 6px 0; word-break: break-all;"><a href="mailto:${opponent.email}" style="color: ${accent}; text-decoration: none; font-size: 13px; word-break: break-all;">&#9993; ${opponent.email}</a></td></tr>`
+    ? `<tr><td style="padding: 6px 0; word-break: break-all;"><a href="mailto:${opponent.email}" style="color: ${accent}; text-decoration: none; font-size: 13px; word-break: break-all;">&#9993; ${escapeHtml(opponent.email)}</a></td></tr>`
     : ''
 
   const homeBadge = data.isHome
@@ -591,10 +591,10 @@ export function getCompetitionDrawEmailContent(
                 <!-- Content -->
                 <tr>
                   <td style="padding: 40px;">
-                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${competition.name}</h2>
+                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${escapeHtml(competition.name)}</h2>
                     <p style="margin: 0 0 24px 0; color: ${accent}; font-size: 15px; font-weight: 600;">The draw has been made!</p>
 
-                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+                    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(firstName)},</p>
 
                     ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
 
@@ -607,7 +607,7 @@ export function getCompetitionDrawEmailContent(
                       <tr>
                         <td style="background-color: #f9fafb; padding: 24px; text-align: center;">
                           ${profileImage}
-                          <p style="margin: 16px 0 4px 0; color: #111827; font-size: 20px; font-weight: 700;">${opponent.name}</p>
+                          <p style="margin: 16px 0 4px 0; color: #111827; font-size: 20px; font-weight: 700;">${escapeHtml(opponent.name)}</p>
                           <p style="margin: 0 0 8px 0; color: #6b7280; font-size: 14px;">${handicapText}</p>
                           ${homeBadge}
                           <table role="presentation" cellspacing="0" cellpadding="0" style="margin: 16px auto 0 auto;">
@@ -655,7 +655,7 @@ export function getCompetitionDrawEmailContent(
                 </tr>
               </table>
               <p style="margin: 24px 0 0 0; color: #9ca3af; font-size: 12px;">
-                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
+                Questions? Email the Secretary at ${escapeHtml(process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || '')}
               </p>
             </td>
           </tr>
@@ -688,18 +688,18 @@ export function getMatchReadyEmailContent(
 
   // Table-based initials circle (inline-flex doesn't work in most email clients)
   const profileImage = opponent.profileImageUrl
-    ? `<img src="${opponent.profileImageUrl}" alt="${opponent.name}" width="80" height="80" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid ${accent};" />`
-    : `<table role="presentation" cellspacing="0" cellpadding="0" style="margin: 0 auto;"><tr><td width="80" height="80" align="center" valign="middle" style="width: 80px; height: 80px; border-radius: 50%; background-color: ${accentLight}; border: 3px solid ${accent}; font-size: 28px; font-weight: 700; color: ${accent}; text-align: center;">${initials}</td></tr></table>`
+    ? `<img src="${opponent.profileImageUrl}" alt="${escapeHtml(opponent.name)}" width="80" height="80" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid ${accent};" />`
+    : `<table role="presentation" cellspacing="0" cellpadding="0" style="margin: 0 auto;"><tr><td width="80" height="80" align="center" valign="middle" style="width: 80px; height: 80px; border-radius: 50%; background-color: ${accentLight}; border: 3px solid ${accent}; font-size: 28px; font-weight: 700; color: ${accent}; text-align: center;">${escapeHtml(initials)}</td></tr></table>`
 
   const handicapText = opponent.handicap !== null ? `Handicap: ${opponent.handicap}` : 'Handicap: N/A'
 
   // Large tap targets for phone links (min 44px height)
   const phoneRow = opponent.phone
-    ? `<tr><td style="padding: 8px 0;"><a href="tel:${opponent.phone}" style="display: inline-block; color: ${accent}; text-decoration: none; font-size: 16px; padding: 8px 16px; background: ${accentLight}; border-radius: 8px; min-height: 44px; line-height: 28px;">&#128222; ${opponent.phone}</a></td></tr>`
+    ? `<tr><td style="padding: 8px 0;"><a href="tel:${opponent.phone}" style="display: inline-block; color: ${accent}; text-decoration: none; font-size: 16px; padding: 8px 16px; background: ${accentLight}; border-radius: 8px; min-height: 44px; line-height: 28px;">&#128222; ${escapeHtml(opponent.phone)}</a></td></tr>`
     : ''
 
   const emailRow = opponent.email
-    ? `<tr><td style="padding: 8px 0; word-break: break-all;"><a href="mailto:${opponent.email}" style="display: inline-block; color: ${accent}; text-decoration: none; font-size: 15px; padding: 8px 16px; background: ${accentLight}; border-radius: 8px; min-height: 44px; line-height: 28px; word-break: break-all;">&#9993; ${opponent.email}</a></td></tr>`
+    ? `<tr><td style="padding: 8px 0; word-break: break-all;"><a href="mailto:${opponent.email}" style="display: inline-block; color: ${accent}; text-decoration: none; font-size: 15px; padding: 8px 16px; background: ${accentLight}; border-radius: 8px; min-height: 44px; line-height: 28px; word-break: break-all;">&#9993; ${escapeHtml(opponent.email)}</a></td></tr>`
     : ''
 
   const deadlineText = data.roundDeadline
@@ -755,10 +755,10 @@ export function getMatchReadyEmailContent(
                 <!-- Content -->
                 <tr>
                   <td style="padding: 24px 20px;">
-                    <h2 style="margin: 0 0 6px 0; color: #111827; font-size: 22px; font-weight: 700;">${competition.name}</h2>
+                    <h2 style="margin: 0 0 6px 0; color: #111827; font-size: 22px; font-weight: 700;">${escapeHtml(competition.name)}</h2>
                     <p style="margin: 0 0 20px 0; color: ${accent}; font-size: 15px; font-weight: 600;">Round ${roundNumber} - Your match is ready!</p>
 
-                    <p style="margin: 0 0 12px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+                    <p style="margin: 0 0 12px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(firstName)},</p>
 
                     <p style="margin: 0 0 20px 0; color: #374151; font-size: 15px; line-height: 1.6;">
                       Both matches from the previous round are complete and your Round ${roundNumber} match is now ready. Please get in touch with your opponent to arrange your game.
@@ -769,7 +769,7 @@ export function getMatchReadyEmailContent(
                       <tr>
                         <td style="background-color: #f9fafb; padding: 20px 16px; text-align: center;">
                           ${profileImage}
-                          <p style="margin: 14px 0 4px 0; color: #111827; font-size: 20px; font-weight: 700;">${opponent.name}</p>
+                          <p style="margin: 14px 0 4px 0; color: #111827; font-size: 20px; font-weight: 700;">${escapeHtml(opponent.name)}</p>
                           <p style="margin: 0 0 12px 0; color: #6b7280; font-size: 14px;">${handicapText}</p>
                           <table role="presentation" cellspacing="0" cellpadding="0" style="margin: 0 auto;">
                             ${phoneRow}
@@ -812,7 +812,7 @@ export function getMatchReadyEmailContent(
                 </tr>
               </table>
               <p style="margin: 16px 0 0 0; color: #9ca3af; font-size: 12px;">
-                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
+                Questions? Email the Secretary at ${escapeHtml(process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || '')}
               </p>
             </td>
           </tr>
@@ -876,10 +876,10 @@ export function getChampionAnnouncementEmailContent(
                 <!-- Content -->
                 <tr>
                   <td style="padding: 40px;">
-                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${competition.name}</h2>
+                    <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${escapeHtml(competition.name)}</h2>
                     <p style="margin: 0 0 24px 0; color: ${accent}; font-size: 15px; font-weight: 600;">We have a champion!</p>
 
-                    <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+                    <p style="margin: 0 0 24px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(firstName)},</p>
 
                     ${overrides?.customMessage ? `<p style="margin: 0 0 24px 0; background: #f0fdf4; border-left: 4px solid ${accent}; padding: 12px 16px; color: #374151; font-size: 15px; line-height: 1.6;">${escapeHtml(overrides.customMessage).replace(/\n/g, '<br/>')}</p>` : ''}
 
@@ -889,13 +889,13 @@ export function getChampionAnnouncementEmailContent(
                         <td style="background-color: ${accentLight}; padding: 24px; text-align: center;">
                           <p style="margin: 0 0 8px 0; font-size: 40px; line-height: 1;">&#127942;</p>
                           <p style="margin: 0 0 2px 0; color: #92400e; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Winner</p>
-                          <p style="margin: 0; color: #111827; font-size: 24px; font-weight: 700;">${data.winnerName}</p>
+                          <p style="margin: 0; color: #111827; font-size: 24px; font-weight: 700;">${escapeHtml(data.winnerName)}</p>
                         </td>
                       </tr>
                       <tr>
                         <td style="background-color: #f9fafb; padding: 16px 24px; text-align: center; border-top: 1px solid #e5e7eb;">
                           <p style="margin: 0 0 2px 0; color: #6b7280; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;">Runner-Up</p>
-                          <p style="margin: 0; color: #374151; font-size: 18px; font-weight: 600;">${data.runnerUpName}</p>
+                          <p style="margin: 0; color: #374151; font-size: 18px; font-weight: 600;">${escapeHtml(data.runnerUpName)}</p>
                         </td>
                       </tr>
                     </table>
@@ -931,7 +931,7 @@ export function getChampionAnnouncementEmailContent(
                 </tr>
               </table>
               <p style="margin: 24px 0 0 0; color: #9ca3af; font-size: 12px;">
-                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
+                Questions? Email the Secretary at ${escapeHtml(process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || '')}
               </p>
             </td>
           </tr>

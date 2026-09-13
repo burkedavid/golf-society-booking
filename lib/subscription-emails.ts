@@ -95,7 +95,7 @@ export function getSubscriptionEmailContent(
               </table>
               <!-- Sub-footer -->
               <p style="margin: 24px 0 0 0; color: #9ca3af; font-size: 12px;">
-                Questions? Email the Secretary at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''}
+                Questions? Email the Secretary at ${escapeHtml(process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || '')}
               </p>
             </td>
           </tr>
@@ -139,7 +139,7 @@ export function getSubscriptionEmailContent(
       <tr>
         <td style="background-color: #f9fafb; border: 2px dashed #d1d5db; border-radius: 12px; padding: 20px 16px; text-align: center;">
           <p style="margin: 0 0 8px 0; color: #6b7280; font-size: 12px; text-transform: uppercase;">Your Payment Reference</p>
-          <p style="margin: 0; font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace; font-size: 16px; font-weight: 700; color: #059669; word-break: break-all;">${reference}</p>
+          <p style="margin: 0; font-family: 'SF Mono', 'Monaco', 'Inconsolata', 'Roboto Mono', monospace; font-size: 16px; font-weight: 700; color: #059669; word-break: break-all;">${escapeHtml(reference)}</p>
           <p style="margin: 10px 0 0 0; color: #9ca3af; font-size: 11px;">Use this exact reference for your bank transfer</p>
         </td>
       </tr>
@@ -151,7 +151,7 @@ export function getSubscriptionEmailContent(
       <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">${year} Membership</h2>
       <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">Renew early and save up to £20</p>
 
-      <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+      <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(firstName)},</p>
 
       ${customMessageBlock}
 
@@ -176,7 +176,7 @@ export function getSubscriptionEmailContent(
       <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">Deadline Approaching</h2>
       <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">Don't miss out on the best rate</p>
 
-      <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+      <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(firstName)},</p>
 
       ${customMessageBlock}
 
@@ -199,7 +199,7 @@ export function getSubscriptionEmailContent(
     <h2 style="margin: 0 0 8px 0; color: #111827; font-size: 28px; font-weight: 700;">Payment Outstanding</h2>
     <p style="margin: 0 0 24px 0; color: #6b7280; font-size: 15px;">Your ${year} membership fee is due</p>
 
-    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${firstName},</p>
+    <p style="margin: 0 0 16px 0; color: #374151; font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(firstName)},</p>
 
     ${customMessageBlock}
 
@@ -219,7 +219,7 @@ export function getSubscriptionEmailContent(
     ${referenceBox}
 
     <p style="margin: 0; padding: 16px; background-color: #f9fafb; border-radius: 8px; color: #6b7280; font-size: 14px; line-height: 1.5;">
-      Already paid? No worries — just email us at ${process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || ''} and we'll update your records.
+      Already paid? No worries — just email us at ${escapeHtml(process.env.REPLY_TO_EMAIL || process.env.SECRETARY_EMAIL || '')} and we'll update your records.
     </p>
   `
   return {

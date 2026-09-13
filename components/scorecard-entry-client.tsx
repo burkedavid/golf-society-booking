@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, forwardRef, useImperativeHandle } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -116,7 +116,15 @@ interface ScorecardEntryClientProps {
 
 const DRAFT_KEY_PREFIX = 'scorecard-draft-'
 
-export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestIndex, guestName, onBack, onCardSubmitted, hideHeader }: ScorecardEntryClientProps) {
+/** Imperative handle so a parent (the group scoring hub) can flush a pending auto-save before swapping cards */
+export interface ScorecardEntryClientHandle {
+  flushSave: () => Promise<void>
+}
+
+export const ScorecardEntryClient = forwardRef<ScorecardEntryClientHandle, ScorecardEntryClientProps>(function ScorecardEntryClient(
+  { outingId, scoreId: scoreIdProp, guestIndex, guestName, onBack, onCardSubmitted, hideHeader }: ScorecardEntryClientProps,
+  ref
+) {
   const isGuestEntry = guestIndex !== undefined && guestName !== undefined
   const router = useRouter()
   const [loading, setLoading] = useState(true)
@@ -166,6 +174,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
   const saveQueuedRef = useRef(false)
   // Track dirty state (unsaved changes exist)
   const [isDirty, setIsDirty] = useState(false)
+  const isDirtyRef = useRef(false)
   // Track version in a ref too (for save function to always read latest)
   const versionRef = useRef(0)
 
@@ -177,6 +186,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
   // Keep refs in sync with state
   useEffect(() => { scoresRef.current = scores }, [scores])
   useEffect(() => { versionRef.current = version }, [version])
+  useEffect(() => { isDirtyRef.current = isDirty }, [isDirty])
 
   // Online/offline detection + auto-retry when connection returns
   useEffect(() => {
@@ -638,6 +648,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
       localStorage.removeItem(draftKey)
       setHasDraft(false)
       setIsDirty(false)
+      isDirtyRef.current = false
       setSyncFailed(false)
 
       // Update version for optimistic locking
@@ -691,6 +702,8 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
     await autoSaveRef.current()
   }, [scores])
 
+  useImperativeHandle(ref, () => ({ flushSave }), [flushSave])
+
   // Auto-save on every score change (debounced 800ms — fast enough for mobile)
   // Only depends on `scores` — uses ref for autoSave to avoid version-change loops
   useEffect(() => {
@@ -701,6 +714,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
     if (!hasAnyScore) return
 
     setIsDirty(true)
+    isDirtyRef.current = true
 
     if (autoSaveTimer.current) {
       clearTimeout(autoSaveTimer.current)
@@ -716,6 +730,43 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scores])
+
+  // Fire-and-forget keepalive PUT built from refs (no React state needed) — used
+  // on beforeunload and on unmount as the last line of defence
+  const keepaliveSaveRef = useRef<() => void>(() => {})
+  keepaliveSaveRef.current = () => {
+    // Use fetch with keepalive as last resort for page unload/unmount
+    // keepalive allows the request to outlive the page
+    const currentScores = scoresRef.current
+    const currentVersion = versionRef.current
+    const holes = currentScores.map((grossScore, index) => ({
+      holeNumber: index + 1,
+      grossScore
+    }))
+    const completedCount = currentScores.filter(s => s !== null).length
+    const body: any = {
+      holes,
+      version: currentVersion,
+      isComplete: completedCount === currentScores.length
+    }
+    if (isGuestEntry) {
+      body.isGuest = true
+      body.guestName = guestName
+      body.guestIndex = guestIndex
+    }
+    let url = `/api/outings/${outingId}/scorecard`
+    if (scoreId) url += `?scoreId=${scoreId}`
+    try {
+      fetch(url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+        keepalive: true,
+      })
+    } catch {
+      // Best-effort — if this fails, localStorage draft is the backup
+    }
+  }
 
   // Save on visibility change (user switches tabs / locks phone) and beforeunload
   useEffect(() => {
@@ -736,37 +787,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
           clearTimeout(autoSaveTimer.current)
           autoSaveTimer.current = null
         }
-        // Use fetch with keepalive as last resort for page unload
-        // keepalive allows the request to outlive the page
-        const currentScores = scoresRef.current
-        const currentVersion = versionRef.current
-        const holes = currentScores.map((grossScore, index) => ({
-          holeNumber: index + 1,
-          grossScore
-        }))
-        const completedCount = currentScores.filter(s => s !== null).length
-        const body: any = {
-          holes,
-          version: currentVersion,
-          isComplete: completedCount === currentScores.length
-        }
-        if (isGuestEntry) {
-          body.isGuest = true
-          body.guestName = guestName
-          body.guestIndex = guestIndex
-        }
-        let url = `/api/outings/${outingId}/scorecard`
-        if (scoreId) url += `?scoreId=${scoreId}`
-        try {
-          fetch(url, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body),
-            keepalive: true,
-          })
-        } catch {
-          // Best-effort — if this fails, localStorage draft is the backup
-        }
+        keepaliveSaveRef.current()
       }
     }
 
@@ -779,6 +800,22 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
       if (retryTimer.current) clearTimeout(retryTimer.current)
     }
   }, [isDirty, outingId, scoreId, isGuestEntry, guestName, guestIndex])
+
+  // Unmount safeguard: the debounce effect's cleanup only CLEARS the pending
+  // timer, so a card swapped out mid-debounce (group scoring hub) would lose
+  // its last taps. The hub awaits flushSave() first; this covers any other
+  // unmount path. Skipped if a save is already in flight (fetch outlives us).
+  useEffect(() => {
+    return () => {
+      if (autoSaveTimer.current) {
+        clearTimeout(autoSaveTimer.current)
+        autoSaveTimer.current = null
+      }
+      if (isDirtyRef.current && !isSavingRef.current) {
+        keepaliveSaveRef.current()
+      }
+    }
+  }, [])
 
   const clearDraft = () => {
     localStorage.removeItem(draftKey)
@@ -799,6 +836,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
     setConfirmResetCard(false)
     setActiveNine('front')
     setIsDirty(false)
+    isDirtyRef.current = false
     setSyncFailed(false)
     if (retryTimer.current) { clearTimeout(retryTimer.current); retryTimer.current = null }
     // Delete from database BEFORE clearing local scores
@@ -1565,7 +1603,7 @@ export function ScorecardEntryClient({ outingId, scoreId: scoreIdProp, guestInde
       </Dialog>
     </div>
   )
-}
+})
 
 // Hole Row Component
 interface HoleRowProps {

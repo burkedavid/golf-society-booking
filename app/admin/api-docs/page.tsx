@@ -384,9 +384,10 @@ const apiSections: ApiSection[] = [
       {
         method: 'POST',
         path: '/api/admin/members/[id]',
-        description: 'Create member with specific ID (admin registration)',
+        description: 'Member actions: reset-password (returns temp password; admins excluded), promote-to-admin, demote-to-member (400 if demoting yourself or the last remaining admin)',
         auth: 'admin',
-        requestBody: '{ "name": "string", "email": "string", "password": "string", "handicap": "number", "role": "string" }',
+        requestBody: '{ "action": "reset-password" | "promote-to-admin" | "demote-to-member" }',
+        responseExample: '{ "success": true, "message": "string", "tempPassword"?: "string", "userInfo"?: { "name": "string", "email": "string", "memberNumber": "string" } }',
       },
       {
         method: 'DELETE',

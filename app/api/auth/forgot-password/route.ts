@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db'
 import { Resend } from 'resend'
 import { z } from 'zod'
 import crypto from 'crypto'
+import { escapeHtml } from '@/lib/utils'
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
@@ -85,7 +86,7 @@ export async function POST(request: NextRequest) {
             <div style="background: #f9f9f9; padding: 30px; border-radius: 10px; border: 1px solid #e5e5e5;">
               <h2 style="color: #059669; margin-top: 0;">Reset Your Password</h2>
               
-              <p>Hello <strong>${user.name}</strong>,</p>
+              <p>Hello <strong>${escapeHtml(user.name)}</strong>,</p>
               
               <p>We received a request to reset your password for your Irish Golf Society Scotland account. If you made this request, click the button below to reset your password:</p>
               
@@ -118,7 +119,7 @@ export async function POST(request: NextRequest) {
               </p>
               
               <p style="font-size: 12px; color: #999; margin-top: 30px;">
-                This email was sent to ${user.email} for your Irish Golf Society Scotland account (${user.memberNumber}).
+                This email was sent to ${escapeHtml(user.email)} for your Irish Golf Society Scotland account (${escapeHtml(user.memberNumber)}).
               </p>
             </div>
           </body>

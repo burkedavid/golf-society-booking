@@ -3,6 +3,8 @@
  * Sent to prospective members when admin invites them
  */
 
+import { escapeHtml } from '@/lib/utils'
+
 export interface InviteEmailData {
   email: string
   name?: string | null
@@ -22,7 +24,7 @@ export function getInviteEmailContent(data: InviteEmailData): string {
     minute: '2-digit'
   })
 
-  const greeting = data.name ? `Hello ${data.name}` : 'Hello'
+  const greeting = data.name ? `Hello ${escapeHtml(data.name)}` : 'Hello'
 
   return `
     <!DOCTYPE html>

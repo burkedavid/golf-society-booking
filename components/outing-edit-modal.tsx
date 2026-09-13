@@ -7,7 +7,16 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { CalendarDays, MapPin, Users, PoundSterling, Clock, Save, X, Utensils } from 'lucide-react'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { CalendarDays, MapPin, Users, PoundSterling, Clock, Save, X, Utensils, AlertTriangle } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
 interface OutingEditModalProps {
@@ -30,11 +39,17 @@ interface OutingEditModalProps {
     status?: string
     guestsEnabled?: boolean
   }
+  /** Number of existing bookings - used to confirm before cancelling/closing an outing that members have booked */
+  bookingCount?: number
 }
 
-export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProps) {
+type ConfirmStatus = 'cancelled' | 'closed'
+
+export function OutingEditModal({ isOpen, onClose, outing, bookingCount = 0 }: OutingEditModalProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [pendingStatusConfirm, setPendingStatusConfirm] = useState<ConfirmStatus | null>(null)
   const [formData, setFormData] = useState({
     name: outing.name,
     description: outing.description || '',
@@ -51,9 +66,30 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
     guestsEnabled: outing.guestsEnabled !== false  // Default to true if not set
   })
 
+  const originalStatus = outing.status || 'draft'
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+
+    // Cancelling or closing an outing that members have already booked needs an explicit confirmation
+    const movingToRestrictive =
+      (formData.status === 'cancelled' || formData.status === 'closed') && formData.status !== originalStatus
+    if (movingToRestrictive && bookingCount > 0) {
+      setPendingStatusConfirm(formData.status as ConfirmStatus)
+      return
+    }
+
+    await saveOuting()
+  }
+
+  const handleConfirmStatusChange = async () => {
+    setPendingStatusConfirm(null)
+    await saveOuting()
+  }
+
+  const saveOuting = async () => {
     setLoading(true)
+    setError('')
 
     try {
       const response = await fetch(`/api/admin/outings/${outing.id}`, {
@@ -82,10 +118,18 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
         router.refresh()
         onClose()
       } else {
-        console.error('Failed to update outing')
+        let message = 'Failed to update outing'
+        try {
+          const errorData = await response.json()
+          if (errorData?.error) message = errorData.error
+        } catch {
+          // non-JSON error body - keep the generic message
+        }
+        setError(message)
       }
     } catch (error) {
       console.error('Error updating outing:', error)
+      setError('An error occurred while saving. Please check your connection and try again.')
     } finally {
       setLoading(false)
     }
@@ -361,6 +405,12 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
             </p>
           </div>
 
+          {error && (
+            <div className="bg-red-50 border border-red-200 rounded-md p-4" role="alert">
+              <div className="text-red-800 text-sm">{error}</div>
+            </div>
+          )}
+
           {/* Action Buttons */}
           <div className="flex justify-end space-x-3 pt-6 border-t">
             <Button
@@ -384,6 +434,43 @@ export function OutingEditModal({ isOpen, onClose, outing }: OutingEditModalProp
           </div>
         </form>
       </DialogContent>
+
+      {/* Confirm cancelling/closing an outing that already has bookings */}
+      <AlertDialog
+        open={pendingStatusConfirm !== null}
+        onOpenChange={(open) => { if (!open) setPendingStatusConfirm(null) }}
+      >
+        <AlertDialogContent className="sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center text-red-700">
+              <AlertTriangle className="w-5 h-5 mr-2 flex-shrink-0" />
+              {pendingStatusConfirm === 'cancelled' ? 'Cancel this outing?' : 'Close bookings for this outing?'}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-left">
+              <span className="block mb-2">
+                <strong>{bookingCount}</strong> {bookingCount === 1 ? 'member has a booking' : 'members have bookings'} for{' '}
+                <strong>{outing.name}</strong>.
+              </span>
+              <span className="block">
+                {pendingStatusConfirm === 'cancelled'
+                  ? 'Cancelling hides the event from them. No email is sent automatically.'
+                  : 'Closing stops any new bookings. Existing bookings are kept. No email is sent automatically.'}
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+            <AlertDialogCancel className="w-full sm:w-auto min-h-[44px] sm:min-h-0 mt-0">Keep as is</AlertDialogCancel>
+            <Button
+              type="button"
+              onClick={handleConfirmStatusChange}
+              className="bg-red-600 hover:bg-red-700 text-white w-full sm:w-auto min-h-[44px] sm:min-h-0"
+              data-testid="confirm-status-change-button"
+            >
+              {pendingStatusConfirm === 'cancelled' ? 'Yes, cancel outing' : 'Yes, close bookings'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   )
 } 

@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Edit, X, Save, Trash2, AlertTriangle, Trophy, Plus, Calendar } from 'lucide-react'
 import { useMobileDialog } from '@/hooks/use-mobile-dialog'
+import { useToast } from '@/components/ui/use-toast'
 
 interface Member {
   id: string
@@ -41,6 +42,7 @@ interface MemberEditModalProps {
 }
 
 export function MemberEditModal({ member, onCutChange, onMemberUpdate }: MemberEditModalProps) {
+  const { toast } = useToast()
   const router = useRouter()
   const [isOpen, setIsOpen] = useMobileDialog()
   const [activeTab, setActiveTab] = useState<'details' | 'cuts'>('details')
@@ -48,7 +50,7 @@ export function MemberEditModal({ member, onCutChange, onMemberUpdate }: MemberE
   const [error, setError] = useState('')
   const [showDeleteDialog, setShowDeleteDialog] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
-  const [formData, setFormData] = useState({
+  const getInitialFormData = () => ({
     name: member.name,
     email: member.email,
     phone: member.phone || '',
@@ -57,6 +59,17 @@ export function MemberEditModal({ member, onCutChange, onMemberUpdate }: MemberE
     placeOfBirth: member.placeOfBirth || '',
     membershipType: member.membershipType || 'full'
   })
+  const [formData, setFormData] = useState(getInitialFormData)
+
+  // Re-seed from the member prop every time the dialog opens so abandoned edits never replay
+  const handleOpenChange = (open: boolean) => {
+    setIsOpen(open)
+    if (open) {
+      setFormData(getInitialFormData())
+      setError('')
+      setActiveTab('details')
+    }
+  }
 
   // Cuts state
   const [cutsLoading, setCutsLoading] = useState(false)
@@ -122,6 +135,7 @@ export function MemberEditModal({ member, onCutChange, onMemberUpdate }: MemberE
 
       if (response.ok) {
         setIsOpen(false)
+        toast({ title: 'Member updated', description: `${formData.name}'s details were saved.` })
         // Update parent state if callback provided, otherwise reload
         if (onMemberUpdate) {
           onMemberUpdate({
@@ -222,14 +236,16 @@ export function MemberEditModal({ member, onCutChange, onMemberUpdate }: MemberE
       <Button
         variant="outline"
         size="sm"
-        onClick={() => setIsOpen(true)}
+        onClick={() => handleOpenChange(true)}
         className="text-blue-600 border-blue-200 hover:bg-blue-50 w-8 h-8 p-0"
         title="Edit Member"
+        aria-label="Edit Member"
+        data-testid="edit-member-button"
       >
         <Edit className="w-4 h-4" />
       </Button>
 
-      <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-xl font-semibold text-blue-600">Edit Member</DialogTitle>
@@ -389,7 +405,7 @@ export function MemberEditModal({ member, onCutChange, onMemberUpdate }: MemberE
                   Delete
                 </Button>
                 <div className="flex gap-3 order-1 sm:order-2">
-                  <Button type="button" variant="outline" onClick={() => setIsOpen(false)} className="flex-1 sm:flex-none">
+                  <Button type="button" variant="outline" onClick={() => setIsOpen(false)} disabled={loading} className="flex-1 sm:flex-none">
                     Cancel
                   </Button>
                   <Button type="submit" disabled={loading} className="bg-blue-600 hover:bg-blue-700 flex-1 sm:flex-none">
