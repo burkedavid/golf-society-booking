@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/tooltip'
 import { ProfileAvatar } from '@/components/profile-avatar'
 import { TeamAnnounceButton } from '@/components/team-announce-button'
+import { TeamShareButton } from '@/components/team-share-button'
 import {
   Star, Users, CheckCircle, Clock, Mail, ArrowUp, ArrowDown,
   UserPlus, AlertTriangle, Loader2, ChevronDown, ChevronUp, PoundSterling, X
@@ -61,6 +62,9 @@ interface TeamData {
     registrationDeadline: string | null
     teamAnnouncedAt: string | null
     phase: 'interest_open' | 'picking' | 'team_announced' | 'closed'
+    date?: string | null
+    time?: string | null
+    venue?: string | null
   }
   team: TeamMember[]
   reserves: TeamMember[]
@@ -233,9 +237,20 @@ export function TeamPickTab({ outingId }: { outingId: string }) {
           </div>
         </div>
         {announced && (
-          <p className="text-xs text-gray-500 mt-2">
-            Team announced {formatDateShort(outing.teamAnnouncedAt!)} - promoting a reserve emails them automatically.
-          </p>
+          <>
+            <p className="text-xs text-gray-500 mt-2">
+              Team announced {formatDateShort(outing.teamAnnouncedAt!)} - promoting a reserve emails them automatically.
+            </p>
+            {team.length > 0 && (
+              <div className="mt-3">
+                <p className="text-xs font-medium text-gray-600 mb-1.5">Post the team to the WhatsApp group (picked players only, reserves stay private)</p>
+                <TeamShareButton
+                  outing={{ name: outing.name, date: outing.date, time: outing.time, venue: outing.venue }}
+                  teamNames={team.map(m => m.user.name)}
+                />
+              </div>
+            )}
+          </>
         )}
       </div>
 

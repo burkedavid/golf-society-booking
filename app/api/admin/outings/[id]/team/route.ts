@@ -50,7 +50,11 @@ export async function GET(
         status: true,
         capacity: true,
         registrationDeadline: true,
-        teamAnnouncedAt: true
+        teamAnnouncedAt: true,
+        // For the captain's "share team" message
+        date: true,
+        time: true,
+        venue: true
       }
     })
 

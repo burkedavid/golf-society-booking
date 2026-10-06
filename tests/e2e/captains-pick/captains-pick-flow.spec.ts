@@ -379,6 +379,21 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
     expect(teamData.outing.teamAnnouncedAt).toBeTruthy()
     expect(teamData.outing.phase).toBe('team_announced')
     expect(teamData.team.every((m: any) => m.emailSent)).toBeTruthy()
+
+    // Once announced, the captain can post the picked team to WhatsApp. The message
+    // names every pick and no reserve.
+    await adminPage.goto(`/admin/bookings/${outing.id}#team`)
+    const whatsapp = adminPage.getByTestId('share-team-whatsapp')
+    await expect(whatsapp).toBeVisible({ timeout: 20000 })
+    const [popup] = await Promise.all([
+      adminPage.waitForEvent('popup', { timeout: 15000 }),
+      whatsapp.click(),
+    ])
+    const shared = decodeURIComponent(new URL(popup.url()).searchParams.get('text') || '')
+    await popup.close()
+    for (const m of teamData.team) expect(shared).toContain(m.user.name)
+    for (const r of teamData.reserves) expect(shared).not.toContain(r.user.name)
+    expect(shared).toContain(OUTING_NAME)
   })
 
   test('post-announce reminder targets picked members without a booking', async () => {

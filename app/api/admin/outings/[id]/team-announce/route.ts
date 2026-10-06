@@ -11,6 +11,11 @@ import {
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
+// Sending a batch and writing the per-member log can exceed Vercel's default
+// function timeout; a timeout after Resend accepted the batch leaves the admin
+// seeing an error while the emails (and the dedup log) have already gone out.
+export const maxDuration = 60
+
 // Service account email to exclude from member emails
 const SERVICE_ACCOUNT_EMAIL = process.env.REPLY_TO_EMAIL || 'igss1994@yahoo.co.uk'
 
@@ -250,6 +255,7 @@ export async function POST(
       failed: 0,
       skipped: pickedSent.size + reserveSent.size
     }
+    let lastError: string | null = null
 
     // Send in batches of 100 (Resend limit)
     const BATCH_SIZE = 100
@@ -257,6 +263,9 @@ export async function POST(
       const batch = recipients.slice(i, i + BATCH_SIZE)
 
       try {
+        // Note: resend 6.x batch validation is strict - one bad address rejects the
+        // whole batch with `error` set and `data` null. Nothing is logged in that case
+        // so a retry goes to everyone.
         const response = await resend.batch.send(
           batch.map(r => ({
             from: FROM,
@@ -264,27 +273,31 @@ export async function POST(
             replyTo: replyTo ? [replyTo] : undefined,
             subject: r.subject,
             html: r.html
-          })),
-          { batchValidation: 'permissive' } as Record<string, unknown>
+          }))
         )
 
         console.log(`Team announce batch ${Math.floor(i / BATCH_SIZE) + 1} response:`, JSON.stringify(response, null, 2))
 
-        if (response.error && !response.data) {
+        if (response.error || !response.data) {
           console.error('Team announce batch completely failed:', response.error)
           results.failed += batch.length
+          lastError = response.error?.message || 'Email service rejected the batch'
           continue
         }
 
-        results.sent += batch.length
+        // Only count (and log as notified) what Resend actually accepted
+        const acceptedCount = Array.isArray(response.data.data) ? response.data.data.length : batch.length
+        const accepted = batch.slice(0, acceptedCount)
+        results.sent += accepted.length
+        results.failed += batch.length - accepted.length
 
-        for (const r of batch) {
+        for (const r of accepted) {
           console.log(`✓ Sent ${r.emailType} to ${r.email}`)
         }
 
         try {
           await prisma.outingTeamEmailLog.createMany({
-            data: batch.map(r => ({
+            data: accepted.map(r => ({
               outingId,
               userId: r.userId,
               emailType: r.emailType,
@@ -299,7 +312,19 @@ export async function POST(
       } catch (error) {
         console.error('Team announce batch send failed:', error)
         results.failed += batch.length
+        lastError = error instanceof Error ? error.message : 'Email service unavailable'
       }
+    }
+
+    console.log(`Team announcement complete: ${results.sent} sent, ${results.failed} failed, ${results.skipped} skipped`)
+
+    // Nothing went out and nothing had gone out before: do NOT mark the team as
+    // announced, and tell the admin why so they can fix the cause and retry.
+    if (results.sent === 0 && results.skipped === 0) {
+      return NextResponse.json(
+        { success: false, error: `No emails were sent: ${lastError || 'unknown error'}`, batchId, results },
+        { status: 502 }
+      )
     }
 
     // Mark the team as announced on the first real send - this opens booking
@@ -311,9 +336,7 @@ export async function POST(
       })
     }
 
-    console.log(`Team announcement complete: ${results.sent} sent, ${results.failed} failed, ${results.skipped} skipped`)
-
-    return NextResponse.json({ success: true, batchId, results })
+    return NextResponse.json({ success: true, batchId, results, ...(lastError ? { warning: lastError } : {}) })
   } catch (error) {
     console.error('Error sending team announcement:', error)
     return NextResponse.json({ error: 'Failed to send emails' }, { status: 500 })
