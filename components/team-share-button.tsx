@@ -57,25 +57,28 @@ export function TeamShareButton({ outing, teamNames }: TeamShareButtonProps) {
   const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
   return (
-    <div className="flex flex-wrap gap-2" data-testid="team-share">
+    <div
+      className={`grid gap-2 ${canNativeShare ? 'grid-cols-3' : 'grid-cols-2'} sm:flex sm:flex-wrap`}
+      data-testid="team-share"
+    >
       <Button
         type="button"
         onClick={openWhatsApp}
-        className="min-h-[44px] bg-[#25D366] hover:bg-[#1ebe5d] text-white"
+        className="min-h-[44px] px-2 sm:px-4 bg-[#25D366] hover:bg-[#1ebe5d] text-white"
         data-testid="share-team-whatsapp"
       >
-        <MessageCircle className="w-4 h-4 mr-2" />
-        Share to WhatsApp
+        <MessageCircle className="w-4 h-4 sm:mr-2 shrink-0" />
+        <span className="ml-1.5 sm:ml-0">WhatsApp</span>
       </Button>
       {canNativeShare && (
-        <Button type="button" variant="outline" onClick={nativeShare} className="min-h-[44px]" aria-label="Share team">
-          <Share2 className="w-4 h-4 mr-2" />
-          Share
+        <Button type="button" variant="outline" onClick={nativeShare} className="min-h-[44px] px-2 sm:px-4" aria-label="Share team">
+          <Share2 className="w-4 h-4 sm:mr-2 shrink-0" />
+          <span className="ml-1.5 sm:ml-0">Share</span>
         </Button>
       )}
-      <Button type="button" variant="outline" onClick={copyToClipboard} className="min-h-[44px]" data-testid="share-team-copy">
-        {copied ? <Check className="w-4 h-4 mr-2 text-green-600" /> : <Copy className="w-4 h-4 mr-2" />}
-        {copied ? 'Copied' : 'Copy list'}
+      <Button type="button" variant="outline" onClick={copyToClipboard} className="min-h-[44px] px-2 sm:px-4" data-testid="share-team-copy">
+        {copied ? <Check className="w-4 h-4 sm:mr-2 shrink-0 text-green-600" /> : <Copy className="w-4 h-4 sm:mr-2 shrink-0" />}
+        <span className="ml-1.5 sm:ml-0">{copied ? 'Copied' : 'Copy'}</span>
       </Button>
     </div>
   )
