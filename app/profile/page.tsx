@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
+import { prisma } from '@/lib/db'
 import { ProfilePageClient } from '@/components/profile-page-client'
 import { getActiveCuts, getEffectiveCut, getDaysUntilExpiry } from '@/lib/handicap-cuts'
 
@@ -11,11 +12,20 @@ export default async function ProfilePage() {
     redirect('/auth/signin')
   }
 
-  // Fetch handicap cuts server-side so the profile loads instantly (no spinner)
-  const [activeCuts, totalCut] = await Promise.all([
+  // Read the member FRESH from the database. The JWT session copy refreshes only
+  // every 5 minutes, so right after saving a new handicap the session still holds
+  // the old one and the form would reopen showing it.
+  const [freshUser, activeCuts, totalCut] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { id: true, name: true, email: true, phone: true, memberNumber: true, handicap: true, role: true, profileImageUrl: true, homeGolfClub: true },
+    }),
     getActiveCuts(session.user.id),
     getEffectiveCut(session.user.id),
   ])
+  if (!freshUser) {
+    redirect('/auth/signin')
+  }
 
   const cuts = activeCuts.map(cut => ({
     id: cut.id,
@@ -26,5 +36,5 @@ export default async function ProfilePage() {
     daysUntilExpiry: getDaysUntilExpiry(cut.expiresAt),
   }))
 
-  return <ProfilePageClient user={session.user} initialCuts={cuts} initialTotalCut={totalCut} />
+  return <ProfilePageClient user={freshUser} initialCuts={cuts} initialTotalCut={totalCut} />
 }
