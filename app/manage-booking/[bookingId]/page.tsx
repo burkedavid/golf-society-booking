@@ -62,6 +62,17 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
   const router = useRouter()
   const { toast } = useToast()
   const [booking, setBooking] = useState<Booking | null>(null)
+  // The JWT session copy of the handicap can be up to 5 minutes stale; read it fresh
+  // so a profile change shows here immediately (same pattern as the casual-round wizard)
+  const [freshHandicap, setFreshHandicap] = useState<number | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/profile')
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => { if (!cancelled && typeof data?.user?.handicap === 'number') setFreshHandicap(data.user.handicap) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [showAttendees, setShowAttendees] = useState(false)
@@ -417,6 +428,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
 
   // Inter-society outings ignore handicap cuts
   const memberCut: number = booking.outing?.applyHandicapCuts === false ? 0 : ((session?.user as any)?.handicapCut || 0)
+  const memberHandicap: number = freshHandicap ?? ((session?.user as any)?.handicap ?? 0)
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 overflow-x-hidden">
@@ -506,7 +518,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                     <span className="text-[10px] text-gray-500 font-medium block">HI</span>
                     <div className="flex items-center justify-center gap-0.5 mt-0.5">
                       <span className="text-sm font-semibold text-gray-600">
-                        {((session.user as any).handicap - memberCut).toFixed(1)}
+                        {(memberHandicap - memberCut).toFixed(1)}
                       </span>
                       {memberCut > 0 && (
                         <span className="inline-flex items-center gap-0.5 text-amber-600">
@@ -521,7 +533,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                   <span className="text-[10px] text-gray-500 font-medium block">Playing Handicap</span>
                   <span className="text-3xl sm:text-4xl font-bold text-blue-700 block leading-tight">
                     {calculatePlayingHandicap(
-                      (session.user as any).handicap - memberCut,
+                      memberHandicap - memberCut,
                       booking.outing.courseSetup.tee.courseRating,
                       booking.outing.courseSetup.tee.slopeRating,
                       booking.outing.courseSetup.tee.par,
@@ -540,7 +552,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                 <div className="flex items-center gap-1">
                   <span className="text-xs sm:text-sm text-gray-600">HI:</span>
                   <span className="text-sm sm:text-base font-semibold">
-                    {((session.user as any).handicap - memberCut).toFixed(1)}
+                    {(memberHandicap - memberCut).toFixed(1)}
                   </span>
                   {memberCut > 0 && (
                     <span className="inline-flex items-center gap-0.5 text-amber-600">

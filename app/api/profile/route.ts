@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { updateFutureBookingHandicaps } from '@/lib/handicap'
+import { recalculateScoresForMember } from '@/lib/score-recalc'
 import { z } from 'zod'
 
 const updateProfileSchema = z.object({
@@ -87,8 +88,14 @@ export async function PUT(request: NextRequest) {
       }
     })
 
-    // Update handicap on future bookings
+    // Update handicap on future bookings AND recalculate any in-progress scorecards
+    // (a card started today keeps a stored playing handicap; without this it stays stale)
     await updateFutureBookingHandicaps(session.user.id, validatedData.handicap)
+    try {
+      await recalculateScoresForMember(session.user.id)
+    } catch (recalcError) {
+      console.error('Profile handicap recalculation failed (non-blocking):', recalcError)
+    }
 
     return NextResponse.json({
       message: 'Profile updated successfully',

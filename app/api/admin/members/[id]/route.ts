@@ -4,6 +4,7 @@ import { del } from '@vercel/blob'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { updateFutureBookingHandicaps } from '@/lib/handicap'
+import { recalculateScoresForMember } from '@/lib/score-recalc'
 import { generateSubscriptionReference } from '@/lib/subscription'
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
@@ -76,8 +77,13 @@ export async function PATCH(
       }
     })
 
-    // Update handicap on future bookings
+    // Update handicap on future bookings AND recalculate in-progress scorecards
     await updateFutureBookingHandicaps(id, parseFloat(handicap))
+    try {
+      await recalculateScoresForMember(id)
+    } catch (recalcError) {
+      console.error('Admin handicap recalculation failed (non-blocking):', recalcError)
+    }
 
     return NextResponse.json({
       success: true,
