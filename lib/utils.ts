@@ -108,3 +108,8 @@ export function handleApiError(error: unknown): { message: string; status: numbe
   // Default to internal server error for unknown errors
   return { message: 'Internal server error', status: 500 }
 } 
+
+/** £ amount for display: whole pounds stay whole (£75), pence are kept when present (£86.50). */
+export function formatGBP(amount: number): string {
+  return Number.isInteger(amount) ? `£${amount.toFixed(0)}` : `£${amount.toFixed(2)}`
+}

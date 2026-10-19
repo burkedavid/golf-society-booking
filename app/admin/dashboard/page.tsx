@@ -4,6 +4,9 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
+import { calculatePlayingHandicap, getHoleCount } from '@/lib/stableford'
+import { formatGBP } from '@/lib/utils'
+import { isGolfEvent } from '@/lib/booking'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { AdminOutingTabs } from '@/components/admin-outing-tabs'
 import { Button } from '@/components/ui/button'
@@ -66,12 +69,25 @@ export default async function AdminDashboard() {
   }
 
   // Fetch dashboard data
+  const cutNow = new Date()
   const allOutings = await prisma.outing.findMany({
     include: {
       bookings: {
         include: {
-          user: true
+          user: {
+            include: {
+              // Active cuts so the card can show each booked member's HI and PH
+              handicapCuts: {
+                where: { expiresAt: { gt: cutNow } },
+                select: { amount: true, outingId: true }
+              }
+            }
+          }
         }
+      },
+      // Tee ratings needed to derive the playing handicap on the card
+      courseSetup: {
+        include: { tee: { select: { name: true, par: true, courseRating: true, slopeRating: true, holes: true } } }
       },
       // Captain's Pick: active interest registrations, in sign-up order,
       // so the dashboard can show who's interested like the member view does
@@ -490,7 +506,7 @@ export default async function AdminDashboard() {
                   }, 0)
                   const availableSpaces = outing.capacity - totalPeople
                   const progressPercentage = (totalPeople / outing.capacity) * 100
-                  const totalRevenue = outing.bookings.reduce((sum: number, booking: any) => sum + booking.totalCost, 0)
+                  const totalRevenue = outing.bookings.reduce((sum: number, booking: any) => sum + (booking.costOverride ?? booking.totalCost), 0)
 
                   // Get event-specific configuration
                   const eventConfig = getEventConfig(outing.eventType)
@@ -543,7 +559,7 @@ export default async function AdminDashboard() {
                           </div>
                           <div className="text-center p-2 sm:p-4 bg-amber-50 rounded-lg">
                             <PoundSterling className="w-4 h-4 sm:w-6 sm:h-6 mx-auto text-amber-600 mb-1" />
-                            <p className="text-xs sm:text-sm font-semibold text-gray-900">£{totalRevenue.toFixed(0)}</p>
+                            <p className="text-xs sm:text-sm font-semibold text-gray-900">{formatGBP(totalRevenue)}</p>
                             <p className="text-[10px] sm:text-xs text-gray-500">{outing.bookings.length} bookings</p>
                           </div>
                           <div className="text-center p-2 sm:p-4 bg-red-50 rounded-lg">
@@ -636,9 +652,22 @@ export default async function AdminDashboard() {
                             <div className="mt-3 space-y-2 max-h-64 overflow-y-auto">
                               {outing.bookings.map((booking: any) => {
                                 const guests = JSON.parse(booking.guests || '[]')
+                                // Golf events: show the member's handicap index (cut-adjusted unless the
+                                // outing ignores cuts) and, once a tee is set, their playing handicap.
+                                const golf = isGolfEvent(outing.eventType)
+                                const cut = outing.applyHandicapCuts
+                                  ? (booking.user.handicapCuts || [])
+                                      .filter((c: any) => c.outingId !== outing.id)
+                                      .reduce((sum: number, c: any) => sum + c.amount, 0)
+                                  : 0
+                                const hi = booking.user.handicap - cut
+                                const tee = outing.courseSetup?.tee
+                                const ph = golf && tee && tee.courseRating != null && tee.slopeRating != null
+                                  ? calculatePlayingHandicap(hi, tee.courseRating, tee.slopeRating, tee.par, getHoleCount(tee))
+                                  : null
                                 return (
-                                  <div key={booking.id} className="bg-gray-50 rounded-lg p-2 sm:p-3">
-                                    <div className="flex items-center justify-between">
+                                  <div key={booking.id} className="bg-gray-50 rounded-lg p-2 sm:p-3" data-testid="dashboard-booking-row">
+                                    <div className="flex items-center justify-between gap-2">
                                       <div className="flex items-center gap-2 min-w-0">
                                         <div className="w-7 h-7 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
                                           <span className="text-white font-bold text-[10px]">
@@ -647,13 +676,21 @@ export default async function AdminDashboard() {
                                         </div>
                                         <div className="min-w-0">
                                           <p className="text-xs font-semibold text-gray-900 truncate">{booking.user.name}</p>
-                                          <p className="text-[10px] text-gray-500">
-                                            {guests.length > 0 ? `+${guests.length} guest${guests.length > 1 ? 's' : ''}` : 'No guests'}
+                                          <p className="text-[11px] text-gray-500 truncate">
+                                            {golf && (
+                                              <span className="text-gray-700">
+                                                HI <span className="font-semibold">{hi.toFixed(1)}</span>
+                                                {cut > 0 && <span className="text-amber-600"> ↓{cut}</span>}
+                                                {ph !== null && <span className="text-blue-700 font-semibold"> · PH {ph}</span>}
+                                              </span>
+                                            )}
+                                            {golf && guests.length > 0 && ' · '}
+                                            {guests.length > 0 ? `+${guests.length} guest${guests.length > 1 ? 's' : ''}` : (golf ? '' : 'No guests')}
                                           </p>
                                         </div>
                                       </div>
                                       <span className="text-xs font-semibold text-green-700 bg-green-100 px-2 py-0.5 rounded-full whitespace-nowrap">
-                                        £{booking.totalCost.toFixed(0)}
+                                        {formatGBP(booking.costOverride ?? booking.totalCost)}
                                       </span>
                                     </div>
                                   </div>
@@ -686,7 +723,7 @@ export default async function AdminDashboard() {
                         const guests = JSON.parse(booking.guests || '[]')
                         return total + 1 + guests.length
                       }, 0)
-                      const totalRevenue = outing.bookings.reduce((sum: number, booking: any) => sum + booking.totalCost, 0)
+                      const totalRevenue = outing.bookings.reduce((sum: number, booking: any) => sum + (booking.costOverride ?? booking.totalCost), 0)
                       const unpaidCount = outing.bookings.filter((b: any) => b.paymentStatus === 'pending').length
 
                       return (
