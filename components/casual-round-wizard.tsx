@@ -811,7 +811,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                 <div className="flex-1">
                   <p className="font-semibold text-gray-900">Fourball (2v2)</p>
                   <p className="text-sm text-gray-500">
-                    Two teams of 2 — everyone plays their own ball, the team&apos;s better ball counts
+                    Two teams of 2, everyone plays their own ball. Choose whether you play for holes or for points.
                   </p>
                 </div>
               </div>
@@ -820,8 +820,8 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                   {/* Both mode buttons share one row on phones (flex-1, no wrap) */}
                   <div className="flex gap-2">
                     {([
-                      { mode: 'matchplay' as const, label: 'Match Play · 90%' },
-                      { mode: 'stableford' as const, label: 'Better Ball · 85%' },
+                      { mode: 'matchplay' as const, label: 'Match Play · holes' },
+                      { mode: 'stableford' as const, label: 'Stableford · points' },
                     ]).map(({ mode, label }) => (
                       <button
                         key={mode}
@@ -838,11 +838,17 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                       </button>
                     ))}
                   </div>
-                  <p className="text-xs text-gray-500">
-                    {fourballMode === 'matchplay'
-                      ? '90% handicaps, lowest plays off scratch — the team’s better net ball wins the hole (WHS)'
-                      : '85% handicaps, no reduction — each player scores their own points, the team takes the better (WHS)'}
-                  </p>
+                  {fourballMode === 'matchplay' ? (
+                    <div className="text-xs text-gray-600 space-y-1">
+                      <p><span className="font-semibold text-gray-800">You play for holes.</span> On each hole the pair with the lower net score wins it. The match ends when one pair is more holes up than are left, e.g. 3&amp;2.</p>
+                      <p className="text-gray-500">Handicaps: 90% of course handicap, then everyone is reduced so the lowest player plays off scratch (WHS).</p>
+                    </div>
+                  ) : (
+                    <div className="text-xs text-gray-600 space-y-1">
+                      <p><span className="font-semibold text-gray-800">You play for points.</span> Every player scores Stableford points on every hole and the pair keeps its better score. Highest total after the round wins.</p>
+                      <p className="text-gray-500">Handicaps: 85% of course handicap, no reduction (WHS).</p>
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
