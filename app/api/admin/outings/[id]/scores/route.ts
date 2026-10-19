@@ -172,7 +172,8 @@ export async function GET(
       if (memberScore) assignedScoreIds.add(memberScore.id)
 
       // Calculate total active cut and check if any cut came from THIS outing
-      const activeCuts = booking.user.handicapCuts || []
+      // Inter-society outings ignore cuts entirely
+      const activeCuts = outing.applyHandicapCuts ? (booking.user.handicapCuts || []) : []
       const totalCut = activeCuts.reduce((sum, cut) => sum + cut.amount, 0)
       const cutFromThisOuting = activeCuts.some(cut => cut.outingId === outingId)
 
@@ -235,6 +236,7 @@ export async function GET(
         allowMemberScoreEntry: outing.allowMemberScoreEntry,
         memberEntryDeadline: outing.memberEntryDeadline,
         showLiveLeaderboard: outing.showLiveLeaderboard,
+        applyHandicapCuts: outing.applyHandicapCuts,
       },
       players,
       scores: outing.scores,
@@ -320,9 +322,11 @@ export async function POST(
       if (ph == null && courseSetup && score.playerId) {
         const player = playerMap.get(score.playerId)
         if (player) {
-          const totalCut = player.handicapCuts
-            .filter(c => c.outingId !== outingId)
-            .reduce((sum, c) => sum + c.amount, 0)
+          const totalCut = outing.applyHandicapCuts
+            ? player.handicapCuts
+                .filter(c => c.outingId !== outingId)
+                .reduce((sum, c) => sum + c.amount, 0)
+            : 0
           const cutAdj = player.handicap - totalCut
           ph = calculatePlayingHandicap(cutAdj, (courseSetup.tee as any).courseRating, (courseSetup.tee as any).slopeRating, courseSetup.tee.par, getHoleCount(courseSetup.tee))
         }

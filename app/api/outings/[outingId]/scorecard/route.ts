@@ -82,6 +82,7 @@ export async function GET(
         name: true,
         date: true,
         allowMemberScoreEntry: true,
+        applyHandicapCuts: true,
         memberEntryDeadline: true,
         showLiveLeaderboard: true,
         courseSetup: {
@@ -213,7 +214,7 @@ export async function GET(
     })
 
     // Get effective handicap cut from HandicapCut table
-    const effectiveCut = member ? await getEffectiveCut(member.id) : 0
+    const effectiveCut = member && outing.applyHandicapCuts ? await getEffectiveCut(member.id) : 0
 
     // Calculate playing handicap from member's handicap index (adjusted for any cut)
     // Use consistent fallback logic with PUT/POST endpoints for null courseRating/slopeRating
@@ -322,6 +323,7 @@ export async function PUT(
         id: true,
         name: true,
         allowMemberScoreEntry: true,
+        applyHandicapCuts: true,
         memberEntryDeadline: true,
         courseSetup: {
           select: {
@@ -499,7 +501,7 @@ export async function PUT(
           },
           select: { amount: true }
         })
-        const totalCut = cuts.reduce((sum, c) => sum + c.amount, 0)
+        const totalCut = outing.applyHandicapCuts ? cuts.reduce((sum, c) => sum + c.amount, 0) : 0
         playingHandicap = calculatePlayingHandicap(
           member.handicap - totalCut,
           tee.courseRating,
@@ -538,7 +540,7 @@ export async function PUT(
     const countback = calculateCountback(calculatedHoles.map(h => h.points ?? 0))
 
     // Get effective handicap cut from database BEFORE transaction (not from session - session may be stale)
-    const effectiveCut = await getEffectiveCut(session.user.id)
+    const effectiveCut = outing.applyHandicapCuts ? await getEffectiveCut(session.user.id) : 0
 
     // Use transaction to update score and hole scores
     const updatedScore = await prisma.$transaction(async (tx) => {
@@ -739,6 +741,7 @@ export async function PATCH(
       select: {
         id: true,
         allowMemberScoreEntry: true,
+        applyHandicapCuts: true,
         courseSetup: { select: { tee: { select: { holes: true } } } }
       }
     })
@@ -917,6 +920,7 @@ export async function POST(
       select: {
         id: true,
         allowMemberScoreEntry: true,
+        applyHandicapCuts: true,
         courseSetup: {
           select: {
             tee: {
@@ -1063,7 +1067,7 @@ export async function POST(
     }
 
     // Get effective handicap cut from database (not session - session may be stale)
-    const effectiveCut = await getEffectiveCut(member.id)
+    const effectiveCut = outing.applyHandicapCuts ? await getEffectiveCut(member.id) : 0
 
     // Determine the handicap to use (new value or existing, adjusted for cut)
     const handicapToUse = newHandicap !== undefined
@@ -1174,6 +1178,7 @@ export async function DELETE(
       select: {
         id: true,
         allowMemberScoreEntry: true,
+        applyHandicapCuts: true,
         memberEntryDeadline: true,
         scoresFinalized: true,
       }

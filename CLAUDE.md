@@ -405,6 +405,10 @@ interface MenuItem {
 - `scoresFinalized`: Timestamp when scores are locked
 - `guestsEligibleForPodium`: Whether guests can win 1st/2nd/3rd prizes
 
+### Inter-society outings: `Outing.applyHandicapCuts` (2026-10)
+
+Matches against other societies are played off FULL handicaps. `applyHandicapCuts` (default true; create form + edit modal checkbox, golf events only) switches cuts off for that outing everywhere a playing handicap is derived: admin bookings page chips, four-balls, admin scores GET/POST, admin scorecard, member scorecard GET/PUT/POST + handicap confirm, `lib/score-recalc.ts`, dashboard booking cards and manage-booking. Any new code that subtracts cuts for an outing MUST check this flag. Cuts themselves are untouched (they still apply to other outings).
+
 ### Stableford & Handicap Calculations (IMPORTANT)
 
 **ALWAYS use the shared functions in `lib/stableford.ts`** for golf calculations. NEVER duplicate formulas inline.

@@ -72,7 +72,10 @@ export default async function AdminBookingsPage({ params }: { params: Promise<{ 
             updatedAt: booking.updatedAt.toISOString(),
             user: {
               ...booking.user,
-              handicapCut: booking.user.handicapCuts.reduce((sum: number, cut: { amount: number }) => sum + cut.amount, 0)
+              // Inter-society outings ignore cuts entirely
+              handicapCut: outing.applyHandicapCuts
+                ? booking.user.handicapCuts.reduce((sum: number, cut: { amount: number }) => sum + cut.amount, 0)
+                : 0
             }
           }))
         }}

@@ -35,10 +35,11 @@ export async function PUT(
       memberEntryDeadline,
       showLiveLeaderboard,
       scoresFinalized,
+      applyHandicapCuts,
     } = body
 
     // Check if this is a partial update (only specific fields)
-    const isPartialUpdate = (allowMemberScoreEntry !== undefined || showLiveLeaderboard !== undefined || scoresFinalized !== undefined) && name === undefined
+    const isPartialUpdate = (allowMemberScoreEntry !== undefined || showLiveLeaderboard !== undefined || scoresFinalized !== undefined || applyHandicapCuts !== undefined) && name === undefined
 
     // Check if outing exists (needed before validation - price rules depend on eventType)
     const existingOuting = await prisma.outing.findUnique({
@@ -85,6 +86,7 @@ export async function PUT(
           ...(allowMemberScoreEntry !== undefined && { allowMemberScoreEntry }),
           ...(memberEntryDeadline && { memberEntryDeadline: new Date(memberEntryDeadline) }),
           ...(showLiveLeaderboard !== undefined && { showLiveLeaderboard }),
+          ...(applyHandicapCuts !== undefined && { applyHandicapCuts }),
           ...(scoresFinalized !== undefined && { scoresFinalized: scoresFinalized ? new Date() : null }),
         }
       })
@@ -156,7 +158,8 @@ export async function PUT(
         guestsEnabled: guestsEnabled !== undefined ? guestsEnabled : existingOuting.guestsEnabled,
         allowMemberScoreEntry: allowMemberScoreEntry !== undefined ? allowMemberScoreEntry : existingOuting.allowMemberScoreEntry,
         memberEntryDeadline: parseDeadlineDate(memberEntryDeadline) || existingOuting.memberEntryDeadline,
-        showLiveLeaderboard: showLiveLeaderboard !== undefined ? showLiveLeaderboard : existingOuting.showLiveLeaderboard
+        showLiveLeaderboard: showLiveLeaderboard !== undefined ? showLiveLeaderboard : existingOuting.showLiveLeaderboard,
+        applyHandicapCuts: applyHandicapCuts !== undefined ? applyHandicapCuts : existingOuting.applyHandicapCuts
       }
     })
 

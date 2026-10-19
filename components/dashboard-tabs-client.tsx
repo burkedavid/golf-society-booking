@@ -435,6 +435,8 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
         ) : (
           <div className="space-y-3 sm:space-y-6">
             {userBookings.map((booking: any) => {
+              // Inter-society outings ignore handicap cuts
+              const memberCut = booking.outing?.applyHandicapCuts === false ? 0 : session.user.handicapCut
               const guests = JSON.parse(booking.guests || '[]')
               const memberMeals = JSON.parse(booking.memberMeals || '{}')
               const guestMeals = JSON.parse(booking.guestMeals || '[]')
@@ -524,16 +526,16 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                               ⛳ {booking.outing.courseSetup.tee.name} Tee • Par {booking.outing.courseSetup.tee.par}
                             </p>
                             <div className="flex items-center gap-3 text-xs">
-                              <span className="text-gray-500">HI <span className="font-semibold text-gray-700">{(session.user.handicap - session.user.handicapCut).toFixed(1)}</span></span>
-                              <span className="text-blue-700 font-bold text-sm bg-blue-100 px-1.5 py-0.5 rounded">PH {calculatePlayingHandicap(session.user.handicap - session.user.handicapCut, booking.outing.courseSetup.tee.courseRating, booking.outing.courseSetup.tee.slopeRating, booking.outing.courseSetup.tee.par, getHoleCount(booking.outing.courseSetup.tee))}</span>
+                              <span className="text-gray-500">HI <span className="font-semibold text-gray-700">{(session.user.handicap - memberCut).toFixed(1)}</span></span>
+                              <span className="text-blue-700 font-bold text-sm bg-blue-100 px-1.5 py-0.5 rounded">PH {calculatePlayingHandicap(session.user.handicap - memberCut, booking.outing.courseSetup.tee.courseRating, booking.outing.courseSetup.tee.slopeRating, booking.outing.courseSetup.tee.par, getHoleCount(booking.outing.courseSetup.tee))}</span>
                             </div>
                           </div>
                         </div>
                       ) : (
                         <div className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="text-gray-500">HI: <span className="font-semibold text-gray-700">{(session.user.handicap - session.user.handicapCut).toFixed(1)}</span>
-                              {session.user.handicapCut > 0 && <span className="text-amber-600 ml-1">↓{session.user.handicapCut}</span>}
+                            <span className="text-gray-500">HI: <span className="font-semibold text-gray-700">{(session.user.handicap - memberCut).toFixed(1)}</span>
+                              {memberCut > 0 && <span className="text-amber-600 ml-1">↓{memberCut}</span>}
                             </span>
                             <span className="text-gray-400 italic">CH &amp; PH once course is set</span>
                           </div>
@@ -571,12 +573,12 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                             <div className="flex justify-between items-center">
                               <span className="text-gray-600">Handicap:</span>
                               <span className="font-medium flex items-center gap-1">
-                                {session.user.handicapCut > 0 ? (
+                                {memberCut > 0 ? (
                                   <>
-                                    {(session.user.handicap - session.user.handicapCut).toFixed(1)}
+                                    {(session.user.handicap - memberCut).toFixed(1)}
                                     <span className="inline-flex items-center gap-0.5 text-amber-600">
                                       <Trophy className="w-3 h-3" />
-                                      <span className="text-[10px] font-semibold">&darr;{session.user.handicapCut}</span>
+                                      <span className="text-[10px] font-semibold">&darr;{memberCut}</span>
                                     </span>
                                   </>
                                 ) : (

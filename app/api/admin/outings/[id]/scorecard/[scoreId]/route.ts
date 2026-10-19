@@ -120,9 +120,12 @@ export async function PUT(
         }
       })
       if (player) {
-        const totalCut = player.handicapCuts
-          .filter(c => c.outingId !== outingId) // Don't apply cuts from this outing
-          .reduce((sum, c) => sum + c.amount, 0)
+        const cutsApply = (await prisma.outing.findUnique({ where: { id: outingId }, select: { applyHandicapCuts: true } }))?.applyHandicapCuts ?? true
+        const totalCut = cutsApply
+          ? player.handicapCuts
+              .filter(c => c.outingId !== outingId) // Don't apply cuts from this outing
+              .reduce((sum, c) => sum + c.amount, 0)
+          : 0 // inter-society outing: cuts ignored
         const cutAdj = player.handicap - totalCut
         playingHandicap = calculatePlayingHandicap(
           cutAdj,

@@ -38,6 +38,7 @@ interface OutingEditModalProps {
     eventType?: string
     status?: string
     guestsEnabled?: boolean
+    applyHandicapCuts?: boolean
   }
   /** Number of existing bookings - used to confirm before cancelling/closing an outing that members have booked */
   bookingCount?: number
@@ -63,7 +64,8 @@ export function OutingEditModal({ isOpen, onClose, outing, bookingCount = 0 }: O
     registrationDeadline: outing.registrationDeadline ? new Date(outing.registrationDeadline).toISOString().split('T')[0] : '',
     mealOrderingEnabled: outing.mealOrderingEnabled || false,
     mealOrderingDeadline: outing.mealOrderingDeadline ? new Date(outing.mealOrderingDeadline).toISOString().split('T')[0] : '',
-    guestsEnabled: outing.guestsEnabled !== false  // Default to true if not set
+    guestsEnabled: outing.guestsEnabled !== false,  // Default to true if not set
+    applyHandicapCuts: outing.applyHandicapCuts !== false  // Default to true if not set
   })
 
   const originalStatus = outing.status || 'draft'
@@ -110,7 +112,8 @@ export function OutingEditModal({ isOpen, onClose, outing, bookingCount = 0 }: O
           registrationDeadline: formData.registrationDeadline ? new Date(formData.registrationDeadline + 'T23:59:59').toISOString() : null,
           mealOrderingEnabled: formData.mealOrderingEnabled,
           mealOrderingDeadline: formData.mealOrderingDeadline ? new Date(formData.mealOrderingDeadline + 'T23:59:59').toISOString() : null,
-          guestsEnabled: formData.guestsEnabled
+          guestsEnabled: formData.guestsEnabled,
+          applyHandicapCuts: formData.applyHandicapCuts
         }),
       })
 
@@ -383,6 +386,29 @@ export function OutingEditModal({ isOpen, onClose, outing, bookingCount = 0 }: O
                 : 'Members can only book for themselves. Enable later to allow guest additions.'}
             </p>
           </div>
+
+          {/* Handicap cuts toggle (golf events) */}
+          {(outing.eventType === undefined || outing.eventType === 'golf_outing' || outing.eventType === 'captains_pick') && (
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+            <div className="flex items-center space-x-3">
+              <input
+                id="applyHandicapCuts"
+                type="checkbox"
+                checked={formData.applyHandicapCuts}
+                onChange={(e) => setFormData(prev => ({ ...prev, applyHandicapCuts: e.target.checked }))}
+                className="w-4 h-4 text-amber-600 rounded focus:ring-amber-500"
+              />
+              <Label htmlFor="applyHandicapCuts" className="text-sm font-medium text-gray-900 cursor-pointer flex items-center">
+                Apply handicap cuts to this outing
+              </Label>
+            </div>
+            <p className="text-xs text-gray-600 mt-2 ml-7">
+              {formData.applyHandicapCuts
+                ? 'Members play off their cut-adjusted handicap.'
+                : 'Inter-society match: cuts are ignored and members play off their full handicap.'}
+            </p>
+          </div>
+          )}
 
           {/* Meal Ordering Toggle */}
           <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">

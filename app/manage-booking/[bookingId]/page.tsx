@@ -39,6 +39,7 @@ interface Booking {
     eventType: string
     mealOrderingEnabled: boolean
     mealOrderingRequired: boolean
+    applyHandicapCuts?: boolean
     mealOrderingDeadline?: string
     guestsEnabled: boolean
     maxGuests: number
@@ -414,6 +415,9 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
     )
   }
 
+  // Inter-society outings ignore handicap cuts
+  const memberCut: number = booking.outing?.applyHandicapCuts === false ? 0 : ((session?.user as any)?.handicapCut || 0)
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 overflow-x-hidden">
 
@@ -502,12 +506,12 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                     <span className="text-[10px] text-gray-500 font-medium block">HI</span>
                     <div className="flex items-center justify-center gap-0.5 mt-0.5">
                       <span className="text-sm font-semibold text-gray-600">
-                        {((session.user as any).handicap - ((session.user as any).handicapCut || 0)).toFixed(1)}
+                        {((session.user as any).handicap - memberCut).toFixed(1)}
                       </span>
-                      {((session.user as any).handicapCut || 0) > 0 && (
+                      {memberCut > 0 && (
                         <span className="inline-flex items-center gap-0.5 text-amber-600">
                           <Trophy className="w-2.5 h-2.5" />
-                          <span className="text-[9px] font-semibold">&darr;{(session.user as any).handicapCut}</span>
+                          <span className="text-[9px] font-semibold">&darr;{memberCut}</span>
                         </span>
                       )}
                     </div>
@@ -517,7 +521,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                   <span className="text-[10px] text-gray-500 font-medium block">Playing Handicap</span>
                   <span className="text-3xl sm:text-4xl font-bold text-blue-700 block leading-tight">
                     {calculatePlayingHandicap(
-                      (session.user as any).handicap - ((session.user as any).handicapCut || 0),
+                      (session.user as any).handicap - memberCut,
                       booking.outing.courseSetup.tee.courseRating,
                       booking.outing.courseSetup.tee.slopeRating,
                       booking.outing.courseSetup.tee.par,
@@ -536,12 +540,12 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                 <div className="flex items-center gap-1">
                   <span className="text-xs sm:text-sm text-gray-600">HI:</span>
                   <span className="text-sm sm:text-base font-semibold">
-                    {((session.user as any).handicap - ((session.user as any).handicapCut || 0)).toFixed(1)}
+                    {((session.user as any).handicap - memberCut).toFixed(1)}
                   </span>
-                  {((session.user as any).handicapCut || 0) > 0 && (
+                  {memberCut > 0 && (
                     <span className="inline-flex items-center gap-0.5 text-amber-600">
                       <Trophy className="w-3 h-3" />
-                      <span className="text-[10px] font-semibold">&darr;{(session.user as any).handicapCut}</span>
+                      <span className="text-[10px] font-semibold">&darr;{memberCut}</span>
                     </span>
                   )}
                 </div>

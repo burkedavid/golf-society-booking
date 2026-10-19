@@ -34,6 +34,9 @@ const postSchema = z.union([saveGroupsSchema, generateSchema])
 async function extractPlayers(outingId: string): Promise<FourBallPlayer[]> {
   const now = new Date()
 
+  // Inter-society outings ignore handicap cuts
+  const cutsApply = (await prisma.outing.findUnique({ where: { id: outingId }, select: { applyHandicapCuts: true } }))?.applyHandicapCuts ?? true
+
   const bookings = await prisma.booking.findMany({
     where: { outingId },
     include: {
@@ -57,7 +60,7 @@ async function extractPlayers(outingId: string): Promise<FourBallPlayer[]> {
 
   for (const booking of bookings) {
     // Calculate effective handicap (with cuts applied)
-    const totalCut = booking.user.handicapCuts.reduce((sum, cut) => sum + cut.amount, 0)
+    const totalCut = cutsApply ? booking.user.handicapCuts.reduce((sum, cut) => sum + cut.amount, 0) : 0
     const effectiveHandicap = booking.user.handicap - totalCut
 
     players.push({

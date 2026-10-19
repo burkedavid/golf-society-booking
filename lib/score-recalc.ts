@@ -93,7 +93,7 @@ export async function recalculateScore(
       },
       select: { amount: true }
     })
-    const totalCut = cuts.reduce((sum, c) => sum + c.amount, 0)
+    const totalCut = score.outing.applyHandicapCuts ? cuts.reduce((sum, c) => sum + c.amount, 0) : 0
     handicapIndex = player.handicap - totalCut
   } else {
     return null

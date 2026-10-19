@@ -39,7 +39,8 @@ export function CreateOutingClient() {
     registrationDeadline: '',
     mealOrderingEnabled: false,
     mealOrderingDeadline: '',
-    guestsEnabled: true  // Can be disabled for members-first booking
+    guestsEnabled: true,  // Can be disabled for members-first booking
+    applyHandicapCuts: true  // Untick for inter-society matches
   })
 
   // Database menu options
@@ -551,6 +552,31 @@ export function CreateOutingClient() {
                     </div>
                   </div>
                   <Users className="w-5 h-5 text-purple-400" />
+                </div>
+                )}
+
+                {/* Handicap cuts (golf events only) */}
+                {(formData.eventType === 'golf_outing' || formData.eventType === 'captains_pick') && (
+                <div className="flex items-center justify-between p-4 bg-amber-50 border border-amber-200 rounded-lg">
+                  <div className="flex items-center space-x-3">
+                    <input
+                      type="checkbox"
+                      id="applyHandicapCuts"
+                      checked={formData.applyHandicapCuts}
+                      onChange={(e) => handleCheckboxChange('applyHandicapCuts', e.target.checked)}
+                      className="w-4 h-4 text-amber-600 focus:ring-amber-500 border-gray-300 rounded"
+                    />
+                    <div>
+                      <Label htmlFor="applyHandicapCuts" className="font-medium text-amber-800">
+                        Apply handicap cuts
+                      </Label>
+                      <p className="text-sm text-gray-600">
+                        {formData.applyHandicapCuts
+                          ? 'Members play off their cut-adjusted handicap (normal society outing)'
+                          : 'Cuts ignored - members play off their full handicap (inter-society match)'}
+                      </p>
+                    </div>
+                  </div>
                 </div>
                 )}
 
