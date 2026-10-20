@@ -87,6 +87,8 @@ test.describe('Phase 2: Member Booking Flows', () => {
         const page = await memberContext.newPage()
 
         await page.goto('/dashboard')
+        // Members with a booking land on My Bookings; outing cards live on Events
+        await page.getByTestId('tab-events').click()
         await page.waitForLoadState('networkidle')
 
         // Open outing should be visible with Book Now button
@@ -148,6 +150,8 @@ test.describe('Phase 2: Member Booking Flows', () => {
       const page = await context.newPage()
 
       await page.goto('/dashboard')
+      // Members with a booking land on My Bookings; outing cards live on Events
+      await page.getByTestId('tab-events').click()
 
       // Find and click Book Now for our test outing
       const outingCard = page.locator(`text=${testOuting.name}`).locator('..')

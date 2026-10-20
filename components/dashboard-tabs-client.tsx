@@ -1,12 +1,12 @@
 'use client'
 
-import React, { useState, lazy, Suspense } from 'react'
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import Link from 'next/link'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { CalendarDays, Users, Clock, MapPin, PoundSterling, TreePine, UserCheck, History, ChevronDown, ChevronRight, Settings, Trophy, Copy, CheckCircle, Utensils, Star, Shirt } from 'lucide-react'
 import { WhosGoing } from '@/components/whos-going'
-import { NextOutingCard } from '@/components/next-outing-card'
+import { DASHBOARD_TAB_EVENT } from '@/components/dashboard-tab-shortcut'
 import { formatDateUK } from '@/lib/utils'
 import { calculatePlayingHandicap, getHoleCount } from '@/lib/stableford'
 import { getCaptainsPickPhase } from '@/lib/captains-pick'
@@ -84,11 +84,24 @@ interface DashboardTabsProps {
 
 export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBookings, session, liveLeaderboardOutingId, currentUserId, myInterests = [] }: DashboardTabsProps) {
   const now = new Date()
-  // Members with a booking and nothing new to book land on My Bookings, not an empty
-  // Events tab (older members read "No upcoming events" as "nothing booked")
-  const defaultTab = userBookings.length > 0 && upcomingOutings.length === 0 ? 'bookings' : 'events'
+  // Members with an upcoming booking land on My Bookings (older members could not find
+  // their booking behind the Events tab). Tab positions are unchanged.
+  const defaultTab = userBookings.length > 0 ? 'bookings' : 'events'
   const [activeTab, setActiveTab] = useState<string>(defaultTab)
+  const tabsRef = useRef<HTMLDivElement>(null)
   const showBookings = () => setActiveTab('bookings')
+
+  // Stat tiles above the tabs act as shortcuts (see DashboardTabShortcut)
+  useEffect(() => {
+    const onShowTab = (e: Event) => {
+      const tab = (e as CustomEvent<string>).detail
+      if (tab !== 'events' && tab !== 'bookings') return
+      setActiveTab(tab)
+      tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+    window.addEventListener(DASHBOARD_TAB_EVENT, onShowTab)
+    return () => window.removeEventListener(DASHBOARD_TAB_EVENT, onShowTab)
+  }, [])
   const [copiedRef, setCopiedRef] = useState<string | null>(null)
   const [expandedAttendees, setExpandedAttendees] = useState<Set<string>>(new Set())
 
@@ -109,12 +122,13 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
         <DashboardLeaderboardCard outingId={liveLeaderboardOutingId} currentUserId={currentUserId} />
       </Suspense>
     )}
-    <NextOutingCard bookings={userBookings} onShowAllBookings={showBookings} />
+    <div ref={tabsRef} className="scroll-mt-2">
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
       <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 rounded-t-lg overflow-hidden">
         <TabsList className="grid w-full grid-cols-2 h-12 bg-gray-100 rounded-none p-1">
           <TabsTrigger
             value="events"
+            data-testid="tab-events"
             className="min-h-[44px] text-sm font-semibold data-[state=active]:bg-white data-[state=active]:text-green-700 data-[state=active]:shadow-sm rounded-md"
           >
             <CalendarDays className="w-4 h-4 mr-1.5" />
@@ -122,6 +136,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
           </TabsTrigger>
           <TabsTrigger
             value="bookings"
+            data-testid="tab-bookings"
             className="min-h-[44px] text-sm font-semibold data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-sm rounded-md"
           >
             <Users className="w-4 h-4 mr-1.5" />
@@ -739,6 +754,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
         )}
       </TabsContent>
     </Tabs>
+    </div>
     </>
   )
 }

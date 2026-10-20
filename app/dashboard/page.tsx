@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { authOptions } from '@/lib/auth'
 import { prisma, withRetry } from '@/lib/db'
 import { getEffectiveCut } from '@/lib/handicap-cuts'
+import { DashboardTabShortcut } from '@/components/dashboard-tab-shortcut'
 import { isGolfEvent } from '@/lib/booking'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -313,6 +314,7 @@ export default async function Dashboard() {
         {/* Ultra-Compact Stats Cards for Mobile - 4 columns on mobile */}
         <div className="grid grid-cols-4 gap-1.5 sm:gap-3 lg:gap-6 mb-4 sm:mb-8 lg:mb-12">
           {/* Available - Green (action/go) */}
+          <DashboardTabShortcut tab="events" label="Show outings available to book">
           <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardContent className="p-1.5 sm:p-3 lg:p-6">
               <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
@@ -326,8 +328,10 @@ export default async function Dashboard() {
               </div>
             </CardContent>
           </Card>
+          </DashboardTabShortcut>
 
           {/* Future - Purple (anticipation/upcoming) */}
+          <DashboardTabShortcut tab="events" label="Show outings coming soon">
           <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardContent className="p-1.5 sm:p-3 lg:p-6">
               <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
@@ -341,8 +345,10 @@ export default async function Dashboard() {
               </div>
             </CardContent>
           </Card>
+          </DashboardTabShortcut>
 
           {/* Booked - Blue (confirmed/trust) */}
+          <DashboardTabShortcut tab="bookings" label="Show my bookings">
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 shadow-lg hover:shadow-xl transition-all duration-300">
             <CardContent className="p-1.5 sm:p-3 lg:p-6">
               <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
@@ -356,6 +362,7 @@ export default async function Dashboard() {
               </div>
             </CardContent>
           </Card>
+          </DashboardTabShortcut>
 
           {/* Handicap - Yellow/Gold (achievement/trophy) - Shows cut if applicable */}
           <Card className={`shadow-lg hover:shadow-xl transition-all duration-300 ${

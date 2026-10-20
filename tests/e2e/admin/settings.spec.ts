@@ -409,6 +409,8 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       const page = await context.newPage()
 
       await page.goto('/dashboard')
+      // Members with a booking land on My Bookings; outing cards live on Events
+      await page.getByTestId('tab-events').click()
       await page.waitForLoadState('networkidle')
 
       // Click on first outing if available
