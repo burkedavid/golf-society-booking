@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { BankTransferModal } from '@/components/bank-transfer-modal'
 import { MealSelectionCard } from '@/components/meal-selection-card'
-import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Info, AlertTriangle } from 'lucide-react'
+import { CalendarDays, Clock, MapPin, Users, PoundSterling, ArrowLeft, Utensils, Plus, Minus, Info, AlertTriangle, Shirt } from 'lucide-react'
 import { WhosGoing } from '@/components/whos-going'
 import { CaptainsPickStatus, type CaptainsPickInfo } from '@/components/captains-pick-status'
 import Link from 'next/link'
@@ -33,6 +33,7 @@ interface Outing {
   date: string
   time: string
   venue: string
+  dressCode?: string | null
   memberPrice: number
   guestPrice: number
   capacity: number
@@ -576,6 +577,15 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                       <p className="font-semibold text-xs sm:text-base truncate">{outing.venue}</p>
                     </div>
                   </div>
+                  {outing.dressCode && (
+                    <div className="flex items-center bg-purple-50 rounded-lg p-2 sm:p-3" data-testid="book-dress-code">
+                      <Shirt className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-purple-600 flex-shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wide">Dress code</p>
+                        <p className="font-semibold text-xs sm:text-base truncate">{outing.dressCode}</p>
+                      </div>
+                    </div>
+                  )}
                   <div className="flex items-center bg-blue-50 rounded-lg p-2 sm:p-3">
                     <Users className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-blue-600 flex-shrink-0" />
                     <div>

@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
-import { CalendarDays, Clock, MapPin, Users, PoundSterling, Utensils, Plus, Minus, Trash2, Save, CheckCircle, CreditCard, Copy, X, Info, AlertTriangle, Trophy, ChevronDown, ChevronRight } from 'lucide-react'
+import { CalendarDays, Clock, MapPin, Users, PoundSterling, Utensils, Plus, Minus, Trash2, Save, CheckCircle, CreditCard, Copy, X, Info, AlertTriangle, Trophy, ChevronDown, ChevronRight, Shirt } from 'lucide-react'
 import Link from 'next/link'
 import { useToast } from '@/components/ui/use-toast'
 import { formatDateUK } from '@/lib/utils'
@@ -34,6 +34,7 @@ interface Booking {
     date: string
     time: string
     venue: string
+    dressCode?: string | null
     memberPrice: number
     guestPrice: number
     eventType: string
@@ -468,6 +469,12 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                   <span className="font-bold text-green-700 bg-green-100 px-2 py-0.5 rounded">£{calculateTotal().toFixed(2)}</span>
                 </div>
               </div>
+              {booking.outing.dressCode && (
+                <div className="flex items-center gap-1.5 mt-2 text-xs text-gray-700" data-testid="booking-dress-code">
+                  <Shirt className="w-3.5 h-3.5 text-purple-600 flex-shrink-0" />
+                  <span>Dress code: <span className="font-semibold">{booking.outing.dressCode}</span></span>
+                </div>
+              )}
               {booking.paymentReference && (
                 <p className="text-[10px] text-gray-400 mt-1.5 text-center">
                   Ref: <span className="font-mono">{booking.paymentReference}</span>
@@ -481,6 +488,11 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                 <div className="bg-blue-50 p-4 rounded-lg overflow-hidden">
                   <MapPin className="w-6 h-6 mx-auto text-blue-600 mb-2 flex-shrink-0" />
                   <p className="font-semibold text-gray-800 text-sm line-clamp-2">{booking.outing.venue}</p>
+                  {booking.outing.dressCode && (
+                    <p className="text-xs text-purple-700 mt-1.5 flex items-center justify-center gap-1" data-testid="booking-dress-code-desktop">
+                      <Shirt className="w-3.5 h-3.5" /> {booking.outing.dressCode}
+                    </p>
+                  )}
                 </div>
                 <div className="bg-green-50 p-4 rounded-lg overflow-hidden">
                   <PoundSterling className="w-6 h-6 mx-auto text-green-600 mb-2" />

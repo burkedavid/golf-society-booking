@@ -27,6 +27,8 @@ interface AdminBookingClientProps {
     eventType?: string
     status?: string
     guestsEnabled?: boolean
+    applyHandicapCuts?: boolean
+    dressCode?: string | null
   }
   bookingCount: number
   menu?: {

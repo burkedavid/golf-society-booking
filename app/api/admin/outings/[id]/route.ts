@@ -36,6 +36,7 @@ export async function PUT(
       showLiveLeaderboard,
       scoresFinalized,
       applyHandicapCuts,
+      dressCode,
     } = body
 
     // Check if this is a partial update (only specific fields)
@@ -159,7 +160,8 @@ export async function PUT(
         allowMemberScoreEntry: allowMemberScoreEntry !== undefined ? allowMemberScoreEntry : existingOuting.allowMemberScoreEntry,
         memberEntryDeadline: parseDeadlineDate(memberEntryDeadline) || existingOuting.memberEntryDeadline,
         showLiveLeaderboard: showLiveLeaderboard !== undefined ? showLiveLeaderboard : existingOuting.showLiveLeaderboard,
-        applyHandicapCuts: applyHandicapCuts !== undefined ? applyHandicapCuts : existingOuting.applyHandicapCuts
+        applyHandicapCuts: applyHandicapCuts !== undefined ? applyHandicapCuts : existingOuting.applyHandicapCuts,
+        dressCode: dressCode !== undefined ? ((typeof dressCode === 'string' && dressCode.trim()) ? dressCode.trim().slice(0, 60) : null) : existingOuting.dressCode
       }
     })
 

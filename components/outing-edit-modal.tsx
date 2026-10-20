@@ -16,7 +16,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
-import { CalendarDays, MapPin, Users, PoundSterling, Clock, Save, X, Utensils, AlertTriangle } from 'lucide-react'
+import { CalendarDays, MapPin, Users, PoundSterling, Clock, Save, X, Utensils, AlertTriangle, Shirt } from 'lucide-react'
+import { DRESS_CODE_OPTIONS, DRESS_CODE_NONE } from '@/lib/dress-code'
 import { useRouter } from 'next/navigation'
 
 interface OutingEditModalProps {
@@ -39,6 +40,7 @@ interface OutingEditModalProps {
     status?: string
     guestsEnabled?: boolean
     applyHandicapCuts?: boolean
+    dressCode?: string | null
   }
   /** Number of existing bookings - used to confirm before cancelling/closing an outing that members have booked */
   bookingCount?: number
@@ -65,7 +67,8 @@ export function OutingEditModal({ isOpen, onClose, outing, bookingCount = 0 }: O
     mealOrderingEnabled: outing.mealOrderingEnabled || false,
     mealOrderingDeadline: outing.mealOrderingDeadline ? new Date(outing.mealOrderingDeadline).toISOString().split('T')[0] : '',
     guestsEnabled: outing.guestsEnabled !== false,  // Default to true if not set
-    applyHandicapCuts: outing.applyHandicapCuts !== false  // Default to true if not set
+    applyHandicapCuts: outing.applyHandicapCuts !== false,  // Default to true if not set
+    dressCode: outing.dressCode || DRESS_CODE_NONE
   })
 
   const originalStatus = outing.status || 'draft'
@@ -113,7 +116,8 @@ export function OutingEditModal({ isOpen, onClose, outing, bookingCount = 0 }: O
           mealOrderingEnabled: formData.mealOrderingEnabled,
           mealOrderingDeadline: formData.mealOrderingDeadline ? new Date(formData.mealOrderingDeadline + 'T23:59:59').toISOString() : null,
           guestsEnabled: formData.guestsEnabled,
-          applyHandicapCuts: formData.applyHandicapCuts
+          applyHandicapCuts: formData.applyHandicapCuts,
+          dressCode: formData.dressCode === DRESS_CODE_NONE ? null : formData.dressCode
         }),
       })
 
@@ -258,6 +262,28 @@ export function OutingEditModal({ isOpen, onClose, outing, bookingCount = 0 }: O
                 placeholder={formData.status === 'draft' ? "TBC" : ""}
                 required={formData.status !== 'draft'}
               />
+            </div>
+
+            <div>
+              <Label htmlFor="dressCode" className="text-sm font-medium text-gray-700 flex items-center">
+                <Shirt className="w-4 h-4 mr-1" />
+                Dress code
+              </Label>
+              <Select value={formData.dressCode} onValueChange={(value) => setFormData(prev => ({ ...prev, dressCode: value }))}>
+                <SelectTrigger id="dressCode" className="mt-1 bg-white">
+                  <SelectValue placeholder="Not specified" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={DRESS_CODE_NONE}>Not specified</SelectItem>
+                  {DRESS_CODE_OPTIONS.map(option => (
+                    <SelectItem key={option} value={option}>{option}</SelectItem>
+                  ))}
+                  {/* Keep a value set earlier that is no longer in the list */}
+                  {formData.dressCode !== DRESS_CODE_NONE && !(DRESS_CODE_OPTIONS as readonly string[]).includes(formData.dressCode) && (
+                    <SelectItem value={formData.dressCode}>{formData.dressCode}</SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
             </div>
 
             <div>

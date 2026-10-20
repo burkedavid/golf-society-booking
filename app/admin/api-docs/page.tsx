@@ -458,7 +458,7 @@ const apiSections: ApiSection[] = [
         path: '/api/admin/outings',
         description: 'Create new outing',
         auth: 'admin',
-        requestBody: '{ "title": "string", "date": "date", "eventType": "string", "capacity": "number", "applyHandicapCuts": "boolean (default true; false = inter-society match, cuts ignored)", ... }',
+        requestBody: '{ "title": "string", "date": "date", "eventType": "string", "capacity": "number", "applyHandicapCuts": "boolean (default true; false = inter-society match, cuts ignored)", "dressCode": "string | null (e.g. Smart golf attire, Jacket and tie)", ... }',
       },
       {
         method: 'GET',

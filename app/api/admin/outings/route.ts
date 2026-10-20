@@ -30,6 +30,7 @@ const createOutingSchema = z.object({
   mealOrderingDeadline: z.string().optional(),
   allowMemberScoreEntry: z.boolean().optional().default(false),
   applyHandicapCuts: z.boolean().optional().default(true),
+  dressCode: z.string().max(60).nullable().optional(),
   memberEntryDeadline: z.string().optional(),
   starterOptions: z.array(menuOptionSchema).optional(),
   mainCourseOptions: z.array(menuOptionSchema).optional(),
@@ -70,6 +71,7 @@ export async function POST(request: NextRequest) {
           mealOrderingDeadline: parseDeadlineDate(validatedData.mealOrderingDeadline),
           allowMemberScoreEntry: validatedData.allowMemberScoreEntry || false,
           applyHandicapCuts: validatedData.applyHandicapCuts ?? true,
+          dressCode: validatedData.dressCode?.trim() || null,
           memberEntryDeadline: parseDeadlineDate(validatedData.memberEntryDeadline)
         }
       })

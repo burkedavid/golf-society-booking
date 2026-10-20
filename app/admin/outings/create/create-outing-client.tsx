@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Home, Calendar, MapPin, Users, PoundSterling, Utensils, Plus, X, Settings } from 'lucide-react'
+import { Home, Calendar, MapPin, Users, PoundSterling, Utensils, Plus, X, Settings, Shirt } from 'lucide-react'
+import { DRESS_CODE_OPTIONS, DRESS_CODE_NONE } from '@/lib/dress-code'
 import Link from 'next/link'
 import { ClientUserMenu } from '@/components/client-user-menu'
 
@@ -40,7 +41,8 @@ export function CreateOutingClient() {
     mealOrderingEnabled: false,
     mealOrderingDeadline: '',
     guestsEnabled: true,  // Can be disabled for members-first booking
-    applyHandicapCuts: true  // Untick for inter-society matches
+    applyHandicapCuts: true,  // Untick for inter-society matches
+    dressCode: DRESS_CODE_NONE as string  // Dress code for the meal after
   })
 
   // Database menu options
@@ -314,6 +316,7 @@ export function CreateOutingClient() {
           date: new Date(formData.date).toISOString(),
           registrationDeadline: formData.registrationDeadline ? new Date(formData.registrationDeadline + 'T23:59:59').toISOString() : undefined,
           mealOrderingEnabled: formData.mealOrderingEnabled,
+          dressCode: formData.dressCode === DRESS_CODE_NONE ? null : formData.dressCode,
           mealOrderingDeadline: formData.mealOrderingDeadline ? new Date(formData.mealOrderingDeadline).toISOString() : undefined,
           starterOptions: menuRequired ? selectedStarters : [],
           mainCourseOptions: menuRequired ? selectedMainCourses : [],
@@ -554,6 +557,26 @@ export function CreateOutingClient() {
                   <Users className="w-5 h-5 text-purple-400" />
                 </div>
                 )}
+
+                {/* Dress code for the meal after */}
+                <div>
+                  <Label htmlFor="dressCode" className="flex items-center">
+                    <Shirt className="w-4 h-4 mr-1.5 text-gray-500" />
+                    Dress code {formData.eventType === 'golf_outing' || formData.eventType === 'captains_pick' ? '(meal after golf)' : ''}
+                  </Label>
+                  <Select value={formData.dressCode} onValueChange={(value) => handleSelectChange('dressCode', value)}>
+                    <SelectTrigger id="dressCode" className="mt-1">
+                      <SelectValue placeholder="Not specified" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={DRESS_CODE_NONE}>Not specified</SelectItem>
+                      {DRESS_CODE_OPTIONS.map(option => (
+                        <SelectItem key={option} value={option}>{option}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-gray-500 mt-1">Shown to members on their booking. Leave as Not specified to hide it.</p>
+                </div>
 
                 {/* Handicap cuts (golf events only) */}
                 {(formData.eventType === 'golf_outing' || formData.eventType === 'captains_pick') && (
