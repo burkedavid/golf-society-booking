@@ -4,8 +4,9 @@ import React, { useState, lazy, Suspense } from 'react'
 import Link from 'next/link'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
-import { CalendarDays, Users, Clock, MapPin, PoundSterling, TreePine, UserCheck, History, ChevronDown, ChevronRight, Settings, Trophy, Copy, CheckCircle, Utensils, Star } from 'lucide-react'
+import { CalendarDays, Users, Clock, MapPin, PoundSterling, TreePine, UserCheck, History, ChevronDown, ChevronRight, Settings, Trophy, Copy, CheckCircle, Utensils, Star, Shirt } from 'lucide-react'
 import { WhosGoing } from '@/components/whos-going'
+import { NextOutingCard } from '@/components/next-outing-card'
 import { formatDateUK } from '@/lib/utils'
 import { calculatePlayingHandicap, getHoleCount } from '@/lib/stableford'
 import { getCaptainsPickPhase } from '@/lib/captains-pick'
@@ -83,7 +84,11 @@ interface DashboardTabsProps {
 
 export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBookings, session, liveLeaderboardOutingId, currentUserId, myInterests = [] }: DashboardTabsProps) {
   const now = new Date()
-  const defaultTab = 'events'
+  // Members with a booking and nothing new to book land on My Bookings, not an empty
+  // Events tab (older members read "No upcoming events" as "nothing booked")
+  const defaultTab = userBookings.length > 0 && upcomingOutings.length === 0 ? 'bookings' : 'events'
+  const [activeTab, setActiveTab] = useState<string>(defaultTab)
+  const showBookings = () => setActiveTab('bookings')
   const [copiedRef, setCopiedRef] = useState<string | null>(null)
   const [expandedAttendees, setExpandedAttendees] = useState<Set<string>>(new Set())
 
@@ -104,7 +109,8 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
         <DashboardLeaderboardCard outingId={liveLeaderboardOutingId} currentUserId={currentUserId} />
       </Suspense>
     )}
-    <Tabs defaultValue={defaultTab} className="w-full">
+    <NextOutingCard bookings={userBookings} onShowAllBookings={showBookings} />
+    <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
       <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 rounded-t-lg overflow-hidden">
         <TabsList className="grid w-full grid-cols-2 h-12 bg-gray-100 rounded-none p-1">
           <TabsTrigger
@@ -131,10 +137,24 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
             <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-full w-16 h-16 sm:w-24 sm:h-24 flex items-center justify-center mx-auto mb-3 sm:mb-6">
               <CalendarDays className="h-8 w-8 sm:h-12 sm:w-12 text-gray-400" />
             </div>
-            <h3 className="text-base sm:text-xl font-semibold text-gray-900 mb-2">No upcoming events</h3>
-            <p className="text-gray-600 max-w-md mx-auto text-xs sm:text-base">
-              Check back soon for new society events.
+            <h3 className="text-base sm:text-xl font-semibold text-gray-900 mb-2">
+              {userBookings.length > 0 ? 'No new outings to book' : 'No upcoming events'}
+            </h3>
+            <p className="text-gray-600 max-w-md mx-auto text-sm sm:text-base">
+              {userBookings.length > 0
+                ? `You're already booked on ${userBookings.length === 1 ? 'an outing' : `${userBookings.length} outings`}. New society events will appear here.`
+                : 'Check back soon for new society events.'}
             </p>
+            {userBookings.length > 0 && (
+              <Button
+                type="button"
+                onClick={showBookings}
+                className="mt-4 min-h-[48px] px-6 text-base bg-green-600 hover:bg-green-700 text-white"
+                data-testid="events-empty-see-bookings"
+              >
+                See my booking{userBookings.length > 1 ? 's' : ''}
+              </Button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:gap-8 xl:grid-cols-2 xl:items-start">
@@ -461,6 +481,12 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                               <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-green-500 flex-shrink-0" />
                               <span>{formatDateUK(booking.outing.date)} at {booking.outing.time || 'TBC'}</span>
                             </p>
+                            {booking.outing.dressCode && (
+                              <p className="flex items-center" data-testid="booking-card-dress-code">
+                                <Shirt className="w-3 h-3 sm:w-4 sm:h-4 mr-1 sm:mr-2 text-purple-500 flex-shrink-0" />
+                                <span>Dress code: <span className="font-semibold">{booking.outing.dressCode}</span></span>
+                              </p>
+                            )}
                           </div>
                         </div>
 
