@@ -303,6 +303,19 @@ const apiSections: ApiSection[] = [
       },
       {
         method: 'GET',
+        path: '/api/admin/outings/[id]/seating',
+        description: 'Christmas Dinner seating plan: people derived live from bookings (member + named guests, meals, dietary) and the saved plan, cleaned of cancelled bookings',
+        auth: 'admin',
+      },
+      {
+        method: 'PUT',
+        path: '/api/admin/outings/[id]/seating',
+        description: 'Save the seating plan. Optimistic concurrency: send the version you loaded (0 for a new plan); returns 409 with the current plan if another admin saved first',
+        auth: 'admin',
+        requestBody: '{ "version": 3, "tables": [{ "id": "t1", "name": "Top table", "shape": "round" | "rect", "seats": 10 }], "assignments": { "<bookingId>:m": { "tableId": "t1", "seat": 0 } }, "pinned": ["<bookingId>:m"] }',
+      },
+      {
+        method: 'GET',
         path: '/api/admin/outings/[id]/team',
         description: 'Get team selection data: picked team (with booking/payment/email status), ordered reserves, withdrawn list, and phase',
         auth: 'admin',

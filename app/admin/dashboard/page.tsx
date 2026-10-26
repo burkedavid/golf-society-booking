@@ -12,7 +12,7 @@ import { AdminOutingTabs } from '@/components/admin-outing-tabs'
 import { Button } from '@/components/ui/button'
 import { ClientUserMenu } from '@/components/client-user-menu'
 import { ScrollToTop } from '@/components/scroll-to-top'
-import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock, Scissors, Home, Shield, Star } from 'lucide-react'
+import { CalendarDays, Users, PoundSterling, UserCog, Trophy, Plus, TreePine, UserCheck, ChevronDown, ChevronRight, History, CreditCard, Swords, MapPin, ClipboardList, ClipboardCheck, Clock, Scissors, Home, Shield, Star, Armchair } from 'lucide-react'
 import { OwedStatCard, SubsStatCard } from '@/components/admin-stat-dialogs'
 import { ManageOutingButton } from '@/components/manage-outing-button'
 import { CompetitionCardLink } from '@/components/competition-card-link'
@@ -536,6 +536,15 @@ export default async function AdminDashboard() {
 
                       {/* Content */}
                       <div className="p-3 sm:p-4">
+                        {outing.eventType === 'christmas_dinner' && (
+                          <Link
+                            href={`/admin/bookings/${outing.id}#seating`}
+                            className="mb-3 flex items-center justify-center gap-2 w-full min-h-[44px] rounded-lg border border-red-200 bg-red-50 text-red-800 text-sm font-semibold hover:bg-red-100"
+                            data-testid="dashboard-seating-plan-link"
+                          >
+                            <Armchair className="w-4 h-4" /> Seating plan
+                          </Link>
+                        )}
                         {/* Stats Grid - 4 cols */}
                         <div className="grid grid-cols-4 gap-2 sm:gap-4 mb-3">
                           <div className="text-center p-2 sm:p-4 bg-blue-50 rounded-lg">

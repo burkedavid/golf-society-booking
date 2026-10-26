@@ -552,6 +552,14 @@ All status badges use consistent styling with `whitespace-nowrap` to prevent tex
 
 **Key files**: `lib/captains-pick.ts` (phase + reserve ordering), `lib/captains-pick-email.ts` (picked/reserve templates), `app/api/outings/[outingId]/interest/route.ts` (member register/withdraw, soft-withdraw + reactivate pattern copied from matchplay), `app/api/admin/outings/[id]/team/route.ts` (pick/unpick/promote/reorder/add/remove), `app/api/admin/outings/[id]/team-announce/route.ts` (preview/test/send/reset-logs), `components/team-pick-tab.tsx`, `components/team-announce-button.tsx`, `components/captains-pick-status.tsx` (member phase screens), models `OutingInterest` + `OutingTeamEmailLog` + `Outing.teamAnnouncedAt`.
 
+### Christmas Dinner seating plan (2026-10)
+
+Admin-only **Seating plan** tab on `/admin/bookings/[outingId]` (`#seating`), shown for `christmas_dinner` only, plus a shortcut on the dinner's admin dashboard card. Members never see it; admins share the PDF.
+- Engine is pure in `lib/seating.ts` (unit tests: `tests/unit/seating/seating.test.ts`): `autoArrange` (parties = member + guests always in one unbroken run of seats; largest first into the least-full table; tightest fitting run; pinned people never move and their party sits beside them), `placeUnseated` (seat newcomers without moving anyone), `moveOrSwap`, `sanitizeAssignments`, `seatPositions`. Seat numbers walk round the table (rect: top L to R, then bottom R to L) so consecutive seats are neighbours for both shapes.
+- People are derived LIVE from bookings with keys `${bookingId}:m` / `${bookingId}:g${i}`; cancelled bookings simply drop out (sanitize on read and save) and new bookings appear in the Not seated tray.
+- `SeatingPlan` model (one per outing): `tables`/`assignments`/`pinned` JSON + `version`. `PUT /api/admin/outings/[id]/seating` is optimistic-concurrency (409 + current plan) so two admins cannot overwrite each other; the UI saves after every change.
+- PDFs are built client-side in `lib/seating-pdf.ts` (plan diagrams, meals + dietary by seat, A to Z find-your-seat; fold-over place cards), stamped with the plan version, shared via `lib/share-pdf.ts` (native share sheet on phones).
+
 ### Adding a New Event Type (checklist)
 
 There is NO central event-type registry — config is duplicated across many files. A new eventType must touch:

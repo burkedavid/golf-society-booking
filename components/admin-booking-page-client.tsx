@@ -15,7 +15,8 @@ import { ProfileAvatar } from '@/components/profile-avatar'
 import { ScoresTab } from '@/components/scores-tab'
 import { FourBallsTab } from '@/components/four-balls-tab'
 import { TeamPickTab } from '@/components/team-pick-tab'
-import { Home, Users, UsersRound, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail, FileText, FileSpreadsheet, Star } from 'lucide-react'
+import { SeatingPlanTab } from '@/components/seating-plan-tab'
+import { Home, Users, UsersRound, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail, FileText, FileSpreadsheet, Star, Armchair } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK, formatDateShort } from '@/lib/utils'
 import { calculatePlayingHandicap } from '@/lib/stableford'
@@ -111,7 +112,7 @@ interface AdminBookingPageClientProps {
   }
 }
 
-type AdminTab = 'bookings' | 'scores' | 'groups' | 'team'
+type AdminTab = 'bookings' | 'scores' | 'groups' | 'team' | 'seating'
 
 export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) {
   const router = useRouter()
@@ -147,7 +148,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
   // Restore tab from URL hash (e.g. #team after a reload), then keep it in sync
   useEffect(() => {
     const hash = window.location.hash.replace('#', '')
-    if (hash === 'team' || hash === 'scores' || hash === 'groups' || hash === 'bookings') {
+    if (hash === 'team' || hash === 'scores' || hash === 'groups' || hash === 'bookings' || (hash === 'seating' && outing.eventType === 'christmas_dinner')) {
       setActiveTab(hash)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -169,6 +170,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
   const isEventDay = eventDate <= today
   const showScoresTab = isGolfEvent(outing.eventType)
   const showTeamTab = outing.eventType === 'captains_pick'
+  const showSeatingTab = outing.eventType === 'christmas_dinner'
 
   // Calculate total people
   const totalPeople = outing.bookings.reduce((total: number, booking: any) => {
@@ -435,8 +437,8 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
           </CardContent>
         </Card>
 
-        {/* Tab Navigation - Only show if scores/team tabs are available */}
-        {(showScoresTab || showTeamTab) && (
+        {/* Tab Navigation - Only show if scores/team/seating tabs are available */}
+        {(showScoresTab || showTeamTab || showSeatingTab) && (
           <div className="flex flex-wrap gap-2 mb-6">
             {showTeamTab && (
               <Button
@@ -457,6 +459,18 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
               <Users className="w-4 h-4 mr-2" />
               Bookings
             </Button>
+            {showSeatingTab && (
+              <Button
+                variant={activeTab === 'seating' ? 'default' : 'outline'}
+                onClick={() => requestTab('seating')}
+                className={activeTab === 'seating' ? 'bg-red-600 hover:bg-red-700' : ''}
+                data-testid="seating-tab-button"
+              >
+                <Armchair className="w-4 h-4 mr-2" />
+                Seating plan
+              </Button>
+            )}
+            {showScoresTab && (
             <Button
               variant={activeTab === 'scores' ? 'default' : 'outline'}
               onClick={() => requestTab('scores')}
@@ -466,6 +480,8 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
               <Trophy className="w-4 h-4 mr-2" />
               Scores
             </Button>
+            )}
+            {showScoresTab && (
             <Button
               variant={activeTab === 'groups' ? 'default' : 'outline'}
               onClick={() => requestTab('groups')}
@@ -474,8 +490,12 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
               <UsersRound className="w-4 h-4 mr-2" />
               Groups
             </Button>
+            )}
           </div>
         )}
+
+        {/* Seating plan (Christmas Dinner) */}
+        {showSeatingTab && activeTab === 'seating' && <SeatingPlanTab outingId={outing.id} />}
 
         {/* Team Tab Content (Captain's Pick) */}
         {showTeamTab && activeTab === 'team' && (
@@ -544,7 +564,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
         )}
 
         {/* Bookings Tab Content - Show when bookings tab is active or when no tabs are available */}
-        {(activeTab === 'bookings' || (!showScoresTab && !showTeamTab)) && (
+        {(activeTab === 'bookings' || (!showScoresTab && !showTeamTab && !showSeatingTab)) && (
           <>
         {/* Meal Summary for Catering - Mobile Optimized */}
         {outing.bookings.length > 0 && (

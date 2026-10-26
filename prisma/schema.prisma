@@ -117,6 +117,7 @@ model Outing {
   bookingReminderLogs  BookingReminderLog[]
   interests            OutingInterest[]
   teamEmailLogs        OutingTeamEmailLog[]
+  seatingPlan          SeatingPlan?
 
   @@index([date])
   @@index([status])
@@ -734,4 +735,22 @@ model InviteToken {
   @@index([email])
   @@index([status])
   @@map("invite_tokens")
+}
+
+// Christmas Dinner seating plan (admin only). People are derived live from bookings;
+// see lib/seating.ts for the person-key format and placement rules.
+model SeatingPlan {
+  id            String   @id @default(cuid())
+  outingId      String   @unique
+  tables        Json     @default("[]") // SeatingTable[]: { id, name, shape: 'round' | 'rect', seats }
+  assignments   Json     @default("{}") // personKey -> { tableId, seat }
+  pinned        Json     @default("[]") // personKeys auto-arrange must not move
+  version       Int      @default(1)      // optimistic concurrency between admins
+  updatedByName String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  outing        Outing   @relation(fields: [outingId], references: [id], onDelete: Cascade)
+
+  @@map("seating_plans")
 }
