@@ -347,9 +347,9 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
 
   const saveLabel =
     saveState === 'saving' ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Saving</> :
-    saveState === 'saved' ? <><CheckCircle className="w-3.5 h-3.5 text-green-600" /> Saved · v{version}</> :
+    saveState === 'saved' ? <><CheckCircle className="w-3.5 h-3.5 text-green-600" /> All changes saved · version {version}</> :
     saveState === 'error' ? <><AlertTriangle className="w-3.5 h-3.5 text-red-600" /> Not saved <button className="underline ml-1" onClick={save}>Retry</button></> :
-    version > 0 ? <>v{version}{stampInfo.updatedByName ? ` · ${stampInfo.updatedByName}` : ''}</> : null
+    version > 0 ? <>Version {version}{stampInfo.updatedByName ? ` · ${stampInfo.updatedByName}` : ''}</> : null
 
   return (
     <div className="space-y-4 pb-28" data-testid="seating-tab">
@@ -419,6 +419,14 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
               {pdfBusy === 'cards' ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Tags className="w-4 h-4 mr-1.5" />} Place cards
             </Button>
           </div>
+          <Button
+            variant="outline"
+            className="w-full min-h-[44px] -mt-2 text-red-600 border-red-200 hover:bg-red-50 hover:text-red-700"
+            onClick={() => setConfirmReset(true)}
+            data-testid="seating-reset"
+          >
+            <RotateCcw className="w-4 h-4 mr-1.5" /> Reset plan and start again
+          </Button>
 
           {/* Unseated tray */}
           {unseated.length > 0 && (
@@ -612,15 +620,6 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
               data-testid="seating-add-table"
             >
               <Plus className="w-4 h-4 mr-1.5" /> Add table
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full min-h-[44px] text-red-600 border-red-200 hover:bg-red-50"
-              onClick={() => setConfirmReset(true)}
-              data-testid="seating-reset"
-            >
-              <RotateCcw className="w-4 h-4 mr-1.5" /> Reset table plan
             </Button>
           </div>
         </DialogContent>

@@ -164,7 +164,6 @@ test.describe.serial('Christmas Dinner seating plan', () => {
 
   test('reset table plan clears every table and returns to setup', async () => {
     await expect(page.getByTestId('seating-move-hint')).toBeVisible()
-    await page.getByTestId('seating-edit-tables').click()
     await page.getByTestId('seating-reset').click()
     await page.getByTestId('seating-confirm-reset').click()
 
