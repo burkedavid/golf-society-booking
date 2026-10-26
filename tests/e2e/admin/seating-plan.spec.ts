@@ -162,6 +162,24 @@ test.describe.serial('Christmas Dinner seating plan', () => {
     expect(cards.suggestedFilename()).toMatch(/place-cards-v\d+\.pdf$/)
   })
 
+  test('reset table plan clears every table and returns to setup', async () => {
+    await expect(page.getByTestId('seating-move-hint')).toBeVisible()
+    await page.getByTestId('seating-edit-tables').click()
+    await page.getByTestId('seating-reset').click()
+    await page.getByTestId('seating-confirm-reset').click()
+
+    await expect(page.getByTestId('seating-setup')).toBeVisible()
+    await expect(page.getByTestId('seating-save-state')).toContainText(/Saved/, { timeout: 15000 })
+    const { plan } = await getPlan()
+    expect(plan.tables).toHaveLength(0)
+    expect(plan.assignments).toEqual({})
+
+    // And it can be set up again straight away
+    await page.getByTestId('seating-create-tables').click()
+    await expect(page.getByTestId('seating-table-0')).toBeVisible()
+    await expect(page.getByTestId('seating-unseated')).toHaveCount(0)
+  })
+
   test('members cannot read or change the seating plan', async ({ browser }) => {
     const member = await browser.newContext({ storageState: path.join(__dirname, '../../.auth/member.json') })
     try {

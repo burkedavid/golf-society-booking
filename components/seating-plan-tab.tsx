@@ -17,7 +17,7 @@ import {
 import { useToast } from '@/components/ui/use-toast'
 import {
   Sparkles, LayoutGrid, FileDown, Tags, Pin, PinOff, UserMinus, X, Circle, RectangleHorizontal,
-  Plus, Minus, Trash2, Loader2, CheckCircle, AlertTriangle, Users, Armchair,
+  Plus, Minus, Trash2, Loader2, CheckCircle, AlertTriangle, Users, Armchair, RotateCcw, Hand, ArrowLeftRight,
 } from 'lucide-react'
 import {
   autoArrange,
@@ -117,6 +117,14 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
   const [conflict, setConflict] = useState<{ message: string; plan: LoadedData['plan'] } | null>(null)
   const [tablesOpen, setTablesOpen] = useState(false)
   const [confirmArrange, setConfirmArrange] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
+  // People who just moved, briefly highlighted so the admin can see where they went
+  const [justMoved, setJustMoved] = useState<string[]>([])
+  useEffect(() => {
+    if (justMoved.length === 0) return
+    const t = setTimeout(() => setJustMoved([]), 1800)
+    return () => clearTimeout(t)
+  }, [justMoved])
   const [pdfBusy, setPdfBusy] = useState<'plan' | 'cards' | null>(null)
 
   // Quick setup values for the empty state
@@ -232,9 +240,11 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
     const target = assignments[key]
     if (target) {
       commit({ assignments: moveOrSwap(assignments, selected, target) })
+      setJustMoved([selected, key])
     } else if (selectedRef) {
       // selected is seated, tapped person is unseated: unseated person takes the seat
       commit({ assignments: moveOrSwap(assignments, key, selectedRef) })
+      setJustMoved([selected, key])
     } else {
       return setSelected(key)
     }
@@ -244,6 +254,7 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
   const tapEmptySeat = (tableId: string, seat: number) => {
     if (!selected) return
     commit({ assignments: moveOrSwap(assignments, selected, { tableId, seat }) })
+    setJustMoved([selected])
     setSelected(null)
   }
 
@@ -281,6 +292,12 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
     const next = Array.from({ length: setupCount }, (_, i) => ({ id: newTableId() + i, name: `Table ${i + 1}`, shape: setupShape, seats: setupSeats }))
     const result = autoArrange(next, parties, {})
     commit({ tables: next, assignments: result.assignments, pinned: [] })
+  }
+
+  const resetPlan = () => {
+    setSelected(null)
+    setTablesOpen(false)
+    commit({ tables: [], assignments: {}, pinned: [] })
   }
 
   const updateTables = (next: SeatingTable[]) => {
@@ -431,6 +448,17 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
             </div>
           )}
 
+          {!selected && (
+            <div className="rounded-xl bg-blue-50 border border-blue-200 px-3 py-2.5 text-blue-900" data-testid="seating-move-hint">
+              <p className="flex items-center gap-2 text-sm font-semibold"><Hand className="w-4 h-4 flex-shrink-0" /> Moving people</p>
+              <ol className="mt-1.5 space-y-1 text-sm">
+                <li className="flex gap-2"><span className="flex-shrink-0 w-5 h-5 rounded-full bg-blue-600 text-white text-xs font-semibold flex items-center justify-center">1</span>Tap the person you want to move</li>
+                <li className="flex gap-2"><span className="flex-shrink-0 w-5 h-5 rounded-full bg-blue-600 text-white text-xs font-semibold flex items-center justify-center">2</span>Tap an empty seat to move them, or another person to swap places</li>
+              </ol>
+              <p className="mt-1.5 text-xs text-blue-800">Works at any table, and after Auto-arrange. Pin people first if they must stay put when you re-arrange.</p>
+            </div>
+          )}
+
           {/* Tables */}
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {tables.map((table, tIndex) => {
@@ -475,6 +503,7 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
                       const key = occupant.get(`${table.id}#${seat}`)
                       const person = key ? byKey.get(key) : undefined
                       const isSel = key && key === selected
+                      const moved = !!key && justMoved.includes(key)
                       return (
                         <li key={seat}>
                           <button
@@ -482,7 +511,7 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
                             onClick={() => (key ? tapPerson(key) : tapEmptySeat(table.id, seat))}
                             data-testid={`seat-${tIndex}-${seat}`}
                             data-person-key={key || ''}
-                            className={`w-full flex items-center gap-2.5 min-h-[44px] px-3 text-left ${isSel ? 'bg-green-50' : selected && !key ? 'bg-green-50/40' : ''}`}
+                            className={`w-full flex items-center gap-2.5 min-h-[44px] px-3 text-left transition-colors duration-700 ${isSel ? 'bg-green-100 ring-2 ring-inset ring-green-600' : moved ? 'bg-amber-100' : selected && !key ? 'bg-green-50/60' : 'active:bg-gray-100'}`}
                           >
                             <span className="w-6 text-xs text-gray-400 tabular-nums">{seat + 1}</span>
                             {person ? (
@@ -493,9 +522,21 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
                                   {person.isGuest && <span className="block truncate text-xs text-gray-500">Guest of {person.hostName}</span>}
                                 </span>
                                 {pinnedSet.has(person.key) && <Pin className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" aria-label="Pinned" />}
+                                {isSel ? (
+                                  <span className="flex-shrink-0 rounded-full bg-green-600 px-2 py-0.5 text-xs font-semibold text-white">Moving</span>
+                                ) : selected ? (
+                                  <span className="flex-shrink-0 inline-flex items-center gap-1 rounded-full border border-green-600 px-2 py-0.5 text-xs font-medium text-green-700"><ArrowLeftRight className="w-3 h-3" /> Swap</span>
+                                ) : (
+                                  <ArrowLeftRight className="w-4 h-4 flex-shrink-0 text-gray-300" aria-hidden />
+                                )}
                               </>
+                            ) : selected ? (
+                              <span className="flex-1 flex items-center justify-between">
+                                <span className="text-sm text-gray-400">Empty seat</span>
+                                <span className="rounded-full bg-green-600 px-2 py-0.5 text-xs font-semibold text-white">Move here</span>
+                              </span>
                             ) : (
-                              <span className={`text-sm ${selected ? 'text-green-700 font-medium' : 'text-gray-400'}`}>{selected ? 'Move here' : 'Empty seat'}</span>
+                              <span className="text-sm text-gray-400">Empty seat</span>
                             )}
                           </button>
                         </li>
@@ -513,11 +554,9 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
       {selectedPerson && (
         <div className="fixed left-0 right-0 z-40 bottom-[calc(var(--bottom-nav-height)+env(safe-area-inset-bottom,0px))] desk:bottom-0 border-t bg-white shadow-[0_-4px_16px_rgba(0,0,0,0.08)]" data-testid="seating-selection-bar">
           <div className="max-w-3xl mx-auto px-3 py-2.5">
-            <p className="text-sm font-semibold text-gray-900 truncate">{selectedPerson.name}</p>
-            <p className="text-xs text-gray-600 mb-2 truncate">
-              {selectedRef ? `${tableName(selectedRef.tableId)}, seat ${selectedRef.seat + 1}. ` : 'Not seated. '}
-              Tap a seat to move them, or a person to swap.
-            </p>
+            <p className="text-sm font-semibold text-gray-900 truncate">Moving {selectedPerson.name}</p>
+            <p className="text-xs text-gray-600 truncate">{selectedRef ? `Now at ${tableName(selectedRef.tableId)}, seat ${selectedRef.seat + 1}` : 'Not seated yet'}</p>
+            <p className="text-sm font-medium text-green-700 mb-2">Now tap <span className="font-semibold">Move here</span> on an empty seat, or <span className="font-semibold">Swap</span> on a person.</p>
             <div className="grid grid-cols-3 gap-2">
               <Button variant="outline" className="min-h-[44px]" disabled={!selectedRef} onClick={togglePin} data-testid="seating-pin">
                 {pinnedSet.has(selectedPerson.key) ? <><PinOff className="w-4 h-4 mr-1" /> Unpin</> : <><Pin className="w-4 h-4 mr-1" /> Pin</>}
@@ -574,9 +613,36 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
             >
               <Plus className="w-4 h-4 mr-1.5" /> Add table
             </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full min-h-[44px] text-red-600 border-red-200 hover:bg-red-50"
+              onClick={() => setConfirmReset(true)}
+              data-testid="seating-reset"
+            >
+              <RotateCcw className="w-4 h-4 mr-1.5" /> Reset table plan
+            </Button>
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Confirm reset */}
+      <AlertDialog open={confirmReset} onOpenChange={setConfirmReset}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Reset the table plan?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This removes every table and seat, including pinned people, and takes you back to the start so you can set the tables up again. Bookings are not affected.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-[44px]">Keep current plan</AlertDialogCancel>
+            <AlertDialogAction className="min-h-[44px] bg-red-600 hover:bg-red-700" onClick={resetPlan} data-testid="seating-confirm-reset">
+              Reset plan
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Confirm re-arrange */}
       <AlertDialog open={confirmArrange} onOpenChange={setConfirmArrange}>
