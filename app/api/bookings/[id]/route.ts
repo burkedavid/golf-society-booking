@@ -3,6 +3,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { z } from 'zod'
+import { calculateBookingTotal, calculateCurrentCapacity, isRegistrationOpen, reconcilePaymentStatus } from '@/lib/booking'
+import { syncSeatingAfterGuestChange } from '@/lib/seating-sync'
 
 // GET /api/bookings/[id] - Get booking details
 export async function GET(
@@ -166,11 +168,51 @@ export async function PUT(
       }, { status: 400 })
     }
 
+    const outing = existingBooking.outing
+    const addingGuests = newGuestCount > existingGuests.length
+
+    if (addingGuests) {
+      // After the deadline the meal order may already be with the venue
+      if (!isRegistrationOpen(outing.registrationDeadline)) {
+        return NextResponse.json({
+          error: 'The booking deadline has passed, so guests can no longer be added. Please contact the organiser.'
+        }, { status: 400 })
+      }
+      if (newGuestCount > outing.maxGuests) {
+        return NextResponse.json({
+          error: `You can bring up to ${outing.maxGuests} guest${outing.maxGuests === 1 ? '' : 's'} to this event.`
+        }, { status: 400 })
+      }
+      const otherBookings = await prisma.booking.findMany({
+        where: { outingId: outing.id, id: { not: id } },
+        select: { guests: true }
+      })
+      const spacesLeft = outing.capacity - calculateCurrentCapacity(otherBookings) - 1
+      if (newGuestCount > spacesLeft) {
+        return NextResponse.json({
+          error: spacesLeft > 0
+            ? `Only ${spacesLeft} more place${spacesLeft === 1 ? ' is' : 's are'} left for guests.`
+            : 'This event is full, so no more guests can be added.'
+        }, { status: 400 })
+      }
+    }
+
     // Create guests array
     const guests = validatedData.guestNames.map((name, index) => ({
       name: name.trim(),
-      handicap: validatedData.guestHandicaps[index] || (existingBooking.outing.eventType === 'christmas_dinner' ? 0 : 28)
+      handicap: validatedData.guestHandicaps[index] || (outing.eventType === 'christmas_dinner' ? 0 : 28)
     })).filter(guest => guest.name.length > 0)
+
+    // The price comes from the outing, never from the client - and only when the number
+    // of guests changes, so a meal-only edit never moves a hand-set or older-priced total
+    const totalCost = outing.memberPrice === null || guests.length === existingGuests.length
+      ? existingBooking.totalCost
+      : calculateBookingTotal(outing.memberPrice, outing.guestPrice ?? 0, guests.length)
+    const paymentStatus = reconcilePaymentStatus(
+      existingBooking.paymentStatus,
+      existingBooking.amountPaid,
+      existingBooking.costOverride ?? totalCost
+    )
 
     // Update the booking
     const updatedBooking = await prisma.booking.update({
@@ -180,12 +222,19 @@ export async function PUT(
         memberMeals: JSON.stringify(validatedData.memberMeals),
         guestMeals: JSON.stringify(validatedData.guestMeals),
         ...(validatedData.expectedGuests !== undefined && { expectedGuests: validatedData.expectedGuests }),
-        totalCost: validatedData.totalCost
+        totalCost,
+        paymentStatus
       },
       include: {
         outing: true
       }
     })
+
+    const oldNames = existingGuests.map((g: { name?: string }) => g.name || '')
+    const newNames = guests.map(g => g.name)
+    if (oldNames.join('\u0000') !== newNames.join('\u0000')) {
+      await syncSeatingAfterGuestChange(outing.id, id, oldNames, newNames)
+    }
 
     return NextResponse.json({
       message: 'Booking updated successfully',

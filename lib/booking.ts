@@ -428,3 +428,27 @@ export function validateBooking(
     errors: allErrors
   }
 }
+
+/**
+ * Re-derive payment status after a booking's total changes (e.g. a member adds or
+ * removes a guest). `amountPaid` is what the member had paid when last marked paid.
+ * - Paid, and the total rose above what was paid  -> back to pending (balance due)
+ * - Pending with a part payment that now covers the total -> paid again
+ * Comp/refunded bookings, and bookings never paid, are left alone.
+ */
+export function reconcilePaymentStatus(
+  paymentStatus: string,
+  amountPaid: number | null | undefined,
+  newTotal: number
+): string {
+  if (amountPaid === null || amountPaid === undefined) return paymentStatus
+  if (paymentStatus === 'paid' && newTotal > amountPaid + 0.005) return 'pending'
+  if (paymentStatus === 'pending' && amountPaid > 0 && newTotal <= amountPaid + 0.005) return 'paid'
+  return paymentStatus
+}
+
+/** Balance still owed (positive) or overpaid (negative) against what was paid. 0 when unknown. */
+export function paymentBalance(amountPaid: number | null | undefined, total: number): number {
+  if (amountPaid === null || amountPaid === undefined) return 0
+  return Math.round((total - amountPaid) * 100) / 100
+}

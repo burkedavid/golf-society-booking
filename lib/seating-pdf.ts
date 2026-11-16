@@ -207,9 +207,31 @@ export async function buildSeatingPack(input: PdfInput) {
     })
     y = (doc as any).lastAutoTable.finalY + 6
   }
+  // People booked but not yet given a seat: still on the meal order, flagged so the venue
+  // and the organiser can see the plan is not finished
+  const notSeated = input.people.filter(p => !input.assignments[p.key])
+  if (notSeated.length > 0) {
+    autoTable(doc, {
+      startY: y,
+      head: [
+        [{ content: `Not seated yet (${notSeated.length}) - still to be given a seat`, colSpan: 6, styles: { halign: 'left', fillColor: [217, 119, 6] } }],
+        ['', 'Name', 'Starter', 'Main', 'Dessert', 'Dietary / notes'],
+      ],
+      body: notSeated.map(p => [
+        '-',
+        p.isGuest ? `${p.name} (guest of ${p.hostName} - sits with them)` : p.name,
+        p.meals.starter, p.meals.main, p.meals.dessert, p.dietary,
+      ]),
+      styles: { fontSize: 8, cellPadding: 1.5, fillColor: [255, 247, 237] },
+      headStyles: { fillColor: [180, 83, 9] },
+      columnStyles: { 0: { cellWidth: 10, halign: 'center' }, 1: { cellWidth: 38 } },
+      margin: { left: 10, right: 10, bottom: 12 },
+    })
+    y = (doc as any).lastAutoTable.finalY + 6
+  }
   if (y === 24) {
     doc.setFontSize(10)
-    doc.text('Nobody is seated yet.', 10, 30)
+    doc.text('Nobody is booked yet.', 10, 30)
   }
 
   // --- 3. A to Z find-your-seat list

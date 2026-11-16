@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
+import { useState, useMemo, useEffect, useTransition } from 'react'
 import dynamic from 'next/dynamic'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -15,13 +15,14 @@ import { ProfileAvatar } from '@/components/profile-avatar'
 import { ScoresTab } from '@/components/scores-tab'
 import { FourBallsTab } from '@/components/four-balls-tab'
 import { TeamPickTab } from '@/components/team-pick-tab'
-import { SeatingPlanTab } from '@/components/seating-plan-tab'
-import { Home, Users, UsersRound, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail, FileText, FileSpreadsheet, Star, Armchair } from 'lucide-react'
+import { SeatingPlanTab, SEATING_UNSEATED_EVENT } from '@/components/seating-plan-tab'
+import { Home, Users, UsersRound, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail, FileText, FileSpreadsheet, Star, Armchair, RefreshCw } from 'lucide-react'
 import Link from 'next/link'
 import { formatDateUK, formatDateShort } from '@/lib/utils'
 import { calculatePlayingHandicap } from '@/lib/stableford'
-import { isGolfEvent } from '@/lib/booking'
+import { isGolfEvent, paymentBalance } from '@/lib/booking'
 import { useRouter } from 'next/navigation'
+import { useRefreshOnResume } from '@/lib/use-refresh-on-resume'
 
 // Lazy load heavy PDF/Excel libraries (~250KB combined) - only loaded when needed
 const PDFGenerator = dynamic(
@@ -90,6 +91,7 @@ interface AdminBookingPageClientProps {
       status: string
       paymentStatus: string
       paymentReceivedAt: string | null
+      amountPaid?: number | null
       createdAt: string
       updatedAt: string
       user: {
@@ -116,6 +118,13 @@ type AdminTab = 'bookings' | 'scores' | 'groups' | 'team' | 'seating'
 
 export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) {
   const router = useRouter()
+  // Bookings come from the server render; refresh them when the admin comes back to
+  // the app (members may have added guests meanwhile) and on demand
+  const [refreshPending, startRefresh] = useTransition()
+  const [loadedAt, setLoadedAt] = useState(() => new Date())
+  useEffect(() => { setLoadedAt(new Date()) }, [outing])
+  const refreshBookings = () => startRefresh(() => router.refresh())
+  useRefreshOnResume(refreshBookings)
   const [paymentFilter, setPaymentFilter] = useState<string>('all')
   const [guestFilter, setGuestFilter] = useState<string>('all')
   const [expandedBookings, setExpandedBookings] = useState<Set<string>>(new Set())
@@ -171,6 +180,26 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
   const showScoresTab = isGolfEvent(outing.eventType)
   const showTeamTab = outing.eventType === 'captains_pick'
   const showSeatingTab = outing.eventType === 'christmas_dinner'
+  // Flag on the Seating plan button: people booked but without a seat (e.g. a guest added
+  // after the plan was made). Re-read whenever the bookings refresh.
+  const [unseatedCount, setUnseatedCount] = useState(0)
+  useEffect(() => {
+    if (!showSeatingTab) return
+    let cancelled = false
+    fetch(`/api/admin/outings/${outing.id}/seating`)
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (cancelled || !d?.plan?.tables?.length) return
+        setUnseatedCount(d.people.filter((p: { key: string }) => !d.plan.assignments[p.key]).length)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [showSeatingTab, outing])
+  useEffect(() => {
+    const onCount = (e: Event) => setUnseatedCount((e as CustomEvent<number>).detail)
+    window.addEventListener(SEATING_UNSEATED_EVENT, onCount)
+    return () => window.removeEventListener(SEATING_UNSEATED_EVENT, onCount)
+  }, [])
 
   // Calculate total people
   const totalPeople = outing.bookings.reduce((total: number, booking: any) => {
@@ -437,6 +466,20 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
           </CardContent>
         </Card>
 
+        {/* Freshness: when this list was loaded, with a manual refresh (no pull-to-refresh in the installed app) */}
+        <div className="flex items-center justify-end gap-2 -mt-2 mb-3 text-xs text-gray-500" data-testid="bookings-updated-at">
+          <span>Updated {loadedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
+          <button
+            type="button"
+            onClick={refreshBookings}
+            disabled={refreshPending}
+            className="inline-flex items-center gap-1 min-h-[44px] px-2 font-medium text-blue-600 disabled:opacity-60"
+            data-testid="bookings-refresh"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshPending ? 'animate-spin' : ''}`} /> Refresh
+          </button>
+        </div>
+
         {/* Tab Navigation - Only show if scores/team/seating tabs are available */}
         {(showScoresTab || showTeamTab || showSeatingTab) && (
           <div className="flex flex-wrap gap-2 mb-6">
@@ -468,6 +511,11 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
               >
                 <Armchair className="w-4 h-4 mr-2" />
                 Seating plan
+                {unseatedCount > 0 && (
+                  <span className="ml-2 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-white text-xs font-bold" data-testid="seating-unseated-badge" title={`${unseatedCount} not seated`}>
+                    {unseatedCount}
+                  </span>
+                )}
               </Button>
             )}
             {showScoresTab && (
@@ -1164,6 +1212,21 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                 </span>
                               )}
                             </div>
+
+                            {/* Part paid: a guest was added after paying (or removed, leaving credit) */}
+                            {(() => {
+                              const balance = paymentBalance(booking.amountPaid, booking.costOverride ?? booking.totalCost)
+                              if (balance === 0 || booking.paymentStatus === 'comp' || booking.paymentStatus === 'refunded') return null
+                              return balance > 0 ? (
+                                <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold whitespace-nowrap" data-testid="balance-due">
+                                  £{balance.toFixed(2)} due
+                                </span>
+                              ) : (
+                                <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-semibold whitespace-nowrap" data-testid="balance-overpaid">
+                                  £{(-balance).toFixed(2)} overpaid
+                                </span>
+                              )
+                            })()}
 
                             {/* Expand/Collapse Button */}
                             {hasDetails && (

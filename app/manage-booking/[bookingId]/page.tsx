@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, use } from 'react'
+import { useState, useEffect, useRef, use } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -19,6 +19,7 @@ import { PageHeader } from '@/components/page-header'
 
 interface Booking {
   id: string
+  updatedAt?: string
   totalCost: number
   memberHandicap: number
   guests: any[]
@@ -102,6 +103,28 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
   const [expectedGuests, setExpectedGuests] = useState(0)
   const [originalTotalCost, setOriginalTotalCost] = useState(0)
 
+  // Unsaved changes are kept in sessionStorage: iOS can quietly close a backgrounded
+  // app, and members were losing a half-entered guest while checking WhatsApp
+  const draftKey = `booking-draft-${bookingId}`
+  const loadedSnapshot = useRef<string | null>(null)
+  const [draftReady, setDraftReady] = useState(false)
+  const currentForm = {
+    guestCount, guestNames, guestHandicaps, guestStarters, guestMainCourses, guestDesserts,
+    guestSpecialRequests, memberStarter, memberMainCourse, memberDessert, specialRequests, expectedGuests,
+  }
+  const formJson = JSON.stringify(currentForm)
+  useEffect(() => {
+    if (!draftReady || !booking) return
+    try {
+      if (formJson === loadedSnapshot.current) sessionStorage.removeItem(draftKey)
+      else sessionStorage.setItem(draftKey, JSON.stringify({ updatedAt: booking.updatedAt, form: currentForm }))
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formJson, draftReady, booking])
+  const clearDraft = () => {
+    try { sessionStorage.removeItem(draftKey) } catch {}
+  }
+
   useEffect(() => {
     if (status === 'loading') return
     if (!session) {
@@ -136,7 +159,46 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
         setMemberDessert(memberMeals.dessert || '')
         setSpecialRequests(memberMeals.specialRequests || '')
         setExpectedGuests(data.expectedGuests || 0)
-        
+
+        // Restore an unsaved draft, but only if the booking has not changed since it was made
+        loadedSnapshot.current = JSON.stringify({
+          guestCount: guests.length,
+          guestNames: guests.map((g: any) => g.name),
+          guestHandicaps: guests.map((g: any) => String(g.handicap ?? 28)),
+          guestStarters: guestMeals.map((g: any) => g.starter || ''),
+          guestMainCourses: guestMeals.map((g: any) => g.mainCourse || ''),
+          guestDesserts: guestMeals.map((g: any) => g.dessert || ''),
+          guestSpecialRequests: guestMeals.map((g: any) => g.specialRequests || ''),
+          memberStarter: memberMeals.starter || '',
+          memberMainCourse: memberMeals.mainCourse || '',
+          memberDessert: memberMeals.dessert || '',
+          specialRequests: memberMeals.specialRequests || '',
+          expectedGuests: data.expectedGuests || 0,
+        })
+        try {
+          const raw = sessionStorage.getItem(draftKey)
+          const draft = raw ? JSON.parse(raw) : null
+          if (draft && draft.updatedAt === data.updatedAt && draft.form) {
+            const f = draft.form
+            setGuestCount(f.guestCount)
+            setGuestNames(f.guestNames)
+            setGuestHandicaps(f.guestHandicaps)
+            setGuestStarters(f.guestStarters)
+            setGuestMainCourses(f.guestMainCourses)
+            setGuestDesserts(f.guestDesserts)
+            setGuestSpecialRequests(f.guestSpecialRequests)
+            setMemberStarter(f.memberStarter)
+            setMemberMainCourse(f.memberMainCourse)
+            setMemberDessert(f.memberDessert)
+            setSpecialRequests(f.specialRequests)
+            setExpectedGuests(f.expectedGuests)
+            toast({ title: 'Unsaved changes restored', description: 'Tap Save Changes to keep them.' })
+          } else if (draft) {
+            sessionStorage.removeItem(draftKey)
+          }
+        } catch {}
+        setDraftReady(true)
+
         console.log('Booking data loaded:', {
           guestCount: guests.length,
           memberMeals,
@@ -220,6 +282,13 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
     setGuestSpecialRequests(prev => [...prev, ''])
     setGuestCount(prev => prev + 1)
     setFormKey(prev => prev + 1)
+    // Take them straight to the new guest's name, not their own meal choices
+    const newIndex = guestCount
+    setTimeout(() => {
+      const input = document.getElementById(`guestName${newIndex}`) as HTMLInputElement | null
+      input?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      input?.focus({ preventScroll: true })
+    }, 150)
   }
 
   const handleGuestNameChange = (index: number, name: string) => {
@@ -323,6 +392,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
       })
 
       if (response.ok) {
+        clearDraft()
         const newTotal = calculateTotal()
         const additionalAmount = newTotal - originalTotalCost
 
@@ -369,6 +439,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
       })
 
       if (response.ok) {
+        clearDraft()
         setNavigating(true)
         window.location.href = '/dashboard'
       } else {
@@ -590,6 +661,76 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
             </CardDescription>
           </CardHeader>
           <CardContent key={formKey} className="space-y-6 overflow-x-hidden">
+            {/* Member Meal Choices */}
+            {(booking.outing.menu.starter?.length > 0 || booking.outing.menu.mainCourse.length > 0) && (
+              <div>
+                <Label className="text-base font-semibold mb-4 block" data-testid="member-meals-heading">Your own meals{session?.user?.name ? ` (${session.user.name.split(' ')[0]})` : ''}</Label>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-3 sm:p-4 bg-green-50 rounded-lg border overflow-hidden">
+                  {booking.outing.menu.starter?.length > 0 && (
+                    <div className="min-w-0">
+                      <Label className="text-sm font-medium mb-2 block">Starter</Label>
+                      <Select key={`member-starter-${formKey}`} value={memberStarter} onValueChange={(value) => {
+                        console.log('Member starter changed to:', value)
+                        setMemberStarter(value)
+                      }}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue placeholder="Select starter" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {booking.outing.menu.starter.map((starter, index) => {
+                            const starterName = typeof starter === 'string' ? starter : (starter as any).name || String(starter)
+                            return (
+                              <SelectItem key={`${starterName}-${index}`} value={starterName}>{starterName}</SelectItem>
+                            )
+                          })}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  <div className="min-w-0">
+                    <Label className="text-sm font-medium mb-2 block">Main Course</Label>
+                    <Select key={`member-main-${formKey}`} value={memberMainCourse} onValueChange={(value) => {
+                      console.log('Member main course changed to:', value)
+                      setMemberMainCourse(value)
+                    }}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select main course" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {booking.outing.menu.mainCourse.map((course, index) => {
+                          const courseName = typeof course === 'string' ? course : (course as any).name || String(course)
+                          return (
+                            <SelectItem key={`${courseName}-${index}`} value={courseName}>{courseName}</SelectItem>
+                          )
+                        })}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  
+                  <div className="min-w-0">
+                    <Label className="text-sm font-medium mb-2 block">Dessert</Label>
+                    <Select key={`member-dessert-${formKey}`} value={memberDessert} onValueChange={(value) => {
+                      console.log('Member dessert changed to:', value)
+                      setMemberDessert(value)
+                    }}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select dessert" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {booking.outing.menu.dessert.map((dessert, index) => {
+                          const dessertName = typeof dessert === 'string' ? dessert : (dessert as any).name || String(dessert)
+                          return (
+                            <SelectItem key={`${dessertName}-${index}`} value={dessertName}>{dessertName}</SelectItem>
+                          )
+                        })}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Guest Count - hidden entirely for Captain's Pick (members only) */}
             {booking.outing.eventType !== 'captains_pick' && (
             <div className="overflow-x-hidden">
@@ -697,76 +838,6 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
             </div>
             )}
 
-            {/* Member Meal Choices */}
-            {(booking.outing.menu.starter?.length > 0 || booking.outing.menu.mainCourse.length > 0) && (
-              <div>
-                <Label className="text-base font-semibold mb-4 block">Your Meal Choices</Label>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 p-3 sm:p-4 bg-green-50 rounded-lg border overflow-hidden">
-                  {booking.outing.menu.starter?.length > 0 && (
-                    <div className="min-w-0">
-                      <Label className="text-sm font-medium mb-2 block">Starter</Label>
-                      <Select key={`member-starter-${formKey}`} value={memberStarter} onValueChange={(value) => {
-                        console.log('Member starter changed to:', value)
-                        setMemberStarter(value)
-                      }}>
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Select starter" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {booking.outing.menu.starter.map((starter, index) => {
-                            const starterName = typeof starter === 'string' ? starter : (starter as any).name || String(starter)
-                            return (
-                              <SelectItem key={`${starterName}-${index}`} value={starterName}>{starterName}</SelectItem>
-                            )
-                          })}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-
-                  <div className="min-w-0">
-                    <Label className="text-sm font-medium mb-2 block">Main Course</Label>
-                    <Select key={`member-main-${formKey}`} value={memberMainCourse} onValueChange={(value) => {
-                      console.log('Member main course changed to:', value)
-                      setMemberMainCourse(value)
-                    }}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select main course" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {booking.outing.menu.mainCourse.map((course, index) => {
-                          const courseName = typeof course === 'string' ? course : (course as any).name || String(course)
-                          return (
-                            <SelectItem key={`${courseName}-${index}`} value={courseName}>{courseName}</SelectItem>
-                          )
-                        })}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <div className="min-w-0">
-                    <Label className="text-sm font-medium mb-2 block">Dessert</Label>
-                    <Select key={`member-dessert-${formKey}`} value={memberDessert} onValueChange={(value) => {
-                      console.log('Member dessert changed to:', value)
-                      setMemberDessert(value)
-                    }}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select dessert" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {booking.outing.menu.dessert.map((dessert, index) => {
-                          const dessertName = typeof dessert === 'string' ? dessert : (dessert as any).name || String(dessert)
-                          return (
-                            <SelectItem key={`${dessertName}-${index}`} value={dessertName}>{dessertName}</SelectItem>
-                          )
-                        })}
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </div>
-            )}
-
             {/* Guest Details */}
             {guestCount > 0 && (
               <div>
@@ -828,6 +899,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                         {/* Guest Meal Choices */}
                         {(booking.outing.menu.starter?.length > 0 || booking.outing.menu.mainCourse.length > 0) && (
                           <>
+                          <p className="text-sm font-semibold text-blue-800 mt-4 mb-2">{guestNames[i]?.trim() ? `${guestNames[i].trim()}'s meals` : `Guest ${i + 1}'s meals`}</p>
                             {console.log(`Rendering meal choices for guest ${i}:`, {
                               starter: guestStarters[i] || 'empty',
                               mainCourse: guestMainCourses[i] || 'empty',

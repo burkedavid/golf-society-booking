@@ -89,7 +89,7 @@ test.describe.serial('Christmas Dinner seating plan', () => {
 
     await expect(page.getByTestId('seating-table-0')).toBeVisible()
     await expect(page.getByTestId('seating-table-1')).toBeVisible()
-    await expect(page.getByTestId('seating-save-state')).toContainText(/Saved/, { timeout: 15000 })
+    await expect(page.getByTestId('seating-save-state')).toContainText(/saved/i, { timeout: 15000 })
     await expect(page.getByTestId('seating-unseated')).toHaveCount(0)
 
     const data = await getPlan()
@@ -112,7 +112,7 @@ test.describe.serial('Christmas Dinner seating plan', () => {
     await expect(page.getByTestId('seating-selection-bar')).toBeVisible()
     await page.getByTestId('seat-1-0').click()
     await expect(page.getByTestId('seating-selection-bar')).toHaveCount(0)
-    await expect(page.getByTestId('seating-save-state')).toContainText(/Saved/, { timeout: 15000 })
+    await expect(page.getByTestId('seating-save-state')).toContainText(/saved/i, { timeout: 15000 })
 
     const after = (await getPlan()).plan.assignments
     expect(after[a!]).toEqual(before[b!])
@@ -130,7 +130,7 @@ test.describe.serial('Christmas Dinner seating plan', () => {
 
     await page.getByTestId('seating-seat-unseated').click()
     await expect(page.getByTestId('seating-unseated')).toHaveCount(0)
-    await expect(page.getByTestId('seating-save-state')).toContainText(/Saved/, { timeout: 15000 })
+    await expect(page.getByTestId('seating-save-state')).toContainText(/saved/i, { timeout: 15000 })
 
     const after = (await getPlan()).plan.assignments
     for (const [k, ref] of Object.entries(before)) if (k !== key) expect(after[k]).toEqual(ref)
@@ -168,7 +168,7 @@ test.describe.serial('Christmas Dinner seating plan', () => {
     await page.getByTestId('seating-confirm-reset').click()
 
     await expect(page.getByTestId('seating-setup')).toBeVisible()
-    await expect(page.getByTestId('seating-save-state')).toContainText(/Saved/, { timeout: 15000 })
+    await expect(page.getByTestId('seating-save-state')).toContainText(/saved/i, { timeout: 15000 })
     const { plan } = await getPlan()
     expect(plan.tables).toHaveLength(0)
     expect(plan.assignments).toEqual({})

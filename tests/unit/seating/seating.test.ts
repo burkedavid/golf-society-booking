@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import {
+  remapGuestKeys,
+  insertSeatsAfter,
+  moveWholeParty,
+  MAX_SEATS,
   autoArrange,
   placeUnseated,
   moveOrSwap,
@@ -181,5 +185,98 @@ describe('surnameSortKey', () => {
   it('sorts by surname first', () => {
     const names = ['Mary Walsh', 'John Burke', 'Seamus O\'Neill']
     expect([...names].sort((a, b) => surnameSortKey(a).localeCompare(surnameSortKey(b)))).toEqual(['John Burke', 'Seamus O\'Neill', 'Mary Walsh'])
+  })
+})
+
+
+describe('guest list changes after the plan is made', () => {
+  const t = (id: string, seats: number) => ({ id, name: id, shape: 'round' as const, seats })
+
+  it('a new guest whose host table is full waits for the admin instead of sitting elsewhere', () => {
+    const tables = [t('A', 2), t('B', 4)]
+    const parties = [
+      { bookingId: 'h', keys: [memberKey('h'), guestKey('h', 0)] },
+      { bookingId: 'x', keys: [memberKey('x')] },
+    ]
+    // Host and another member fill table A; then the host adds a guest
+    const current = { [memberKey('h')]: { tableId: 'A', seat: 0 }, [memberKey('x')]: { tableId: 'A', seat: 1 } }
+    const result = placeUnseated(tables, parties, current)
+    expect(result.assignments[guestKey('h', 0)]).toBeUndefined()
+    expect(result.waitingForHost).toEqual([{ bookingId: 'h', tableId: 'A', keys: [guestKey('h', 0)] }])
+    expect(result.assignments[memberKey('x')]).toEqual({ tableId: 'A', seat: 1 })
+  })
+
+  it('"add a seat" puts the guest right beside the host and keeps everyone\'s neighbours', () => {
+    const tables = [t('A', 3)]
+    const a = {
+      [memberKey('h')]: { tableId: 'A', seat: 0 },
+      [memberKey('x')]: { tableId: 'A', seat: 1 },
+      [memberKey('y')]: { tableId: 'A', seat: 2 },
+    }
+    const next = insertSeatsAfter(tables, a, 'A', 0, 1)!
+    expect(next.tables[0].seats).toBe(4)
+    expect(next.newSeats).toEqual([1])
+    expect(next.assignments[memberKey('h')]).toEqual({ tableId: 'A', seat: 0 })
+    expect(next.assignments[memberKey('x')]).toEqual({ tableId: 'A', seat: 2 })
+    expect(next.assignments[memberKey('y')]).toEqual({ tableId: 'A', seat: 3 })
+  })
+
+  it('"add a seat" refuses to go past the maximum table size', () => {
+    expect(insertSeatsAfter([t('A', MAX_SEATS)], {}, 'A', 0, 1)).toBeNull()
+  })
+
+  it('"move the group" seats host and guests together at a table with room, nobody else moves', () => {
+    const tables = [t('A', 2), t('B', 4)]
+    const party = { bookingId: 'h', keys: [memberKey('h'), guestKey('h', 0)] }
+    const a = { [memberKey('h')]: { tableId: 'A', seat: 0 }, [memberKey('x')]: { tableId: 'A', seat: 1 }, [memberKey('z')]: { tableId: 'B', seat: 0 } }
+    const next = moveWholeParty(tables, party, a)!
+    expect(next[memberKey('h')].tableId).toBe('B')
+    expect(next[guestKey('h', 0)].tableId).toBe('B')
+    expect(next[memberKey('x')]).toEqual({ tableId: 'A', seat: 1 })
+    expect(next[memberKey('z')]).toEqual({ tableId: 'B', seat: 0 })
+  })
+
+  it('"move the group" returns null when no table can take them all together', () => {
+    const tables = [t('A', 2)]
+    const party = { bookingId: 'h', keys: [memberKey('h'), guestKey('h', 0), guestKey('h', 1)] }
+    expect(moveWholeParty(tables, party, { [memberKey('h')]: { tableId: 'A', seat: 0 } })).toBeNull()
+  })
+
+  it('a new guest with room beside the host sits beside them, not split', () => {
+    const tables = [t('A', 4)]
+    const parties = [{ bookingId: 'h', keys: [memberKey('h'), guestKey('h', 0)] }]
+    const result = placeUnseated(tables, parties, { [memberKey('h')]: { tableId: 'A', seat: 0 } })
+    expect(result.splitParties).toEqual([])
+    expect([1, 3]).toContain(result.assignments[guestKey('h', 0)].seat)
+  })
+
+  it('removing a guest frees their seat and keeps the others (and pins) with the right people', () => {
+    const a = {
+      [memberKey('h')]: { tableId: 'A', seat: 0 },
+      [guestKey('h', 0)]: { tableId: 'A', seat: 1 }, // Ann
+      [guestKey('h', 1)]: { tableId: 'A', seat: 2 }, // Bob
+      [memberKey('o')]: { tableId: 'A', seat: 3 },
+    }
+    const pinned = [guestKey('h', 1)] // Bob is pinned
+    const r = remapGuestKeys(a, pinned, 'h', ['Ann', 'Bob'], ['Bob'])
+    expect(r.changed).toBe(true)
+    expect(r.assignments[guestKey('h', 0)]).toEqual({ tableId: 'A', seat: 2 }) // Bob keeps his seat
+    expect(r.assignments[guestKey('h', 1)]).toBeUndefined()
+    expect(r.pinned).toEqual([guestKey('h', 0)])
+    expect(r.assignments[memberKey('o')]).toEqual({ tableId: 'A', seat: 3 })
+    expect(r.assignments[memberKey('h')]).toEqual({ tableId: 'A', seat: 0 })
+  })
+
+  it('adding a guest or renaming nothing leaves the plan untouched', () => {
+    const a = { [memberKey('h')]: { tableId: 'A', seat: 0 }, [guestKey('h', 0)]: { tableId: 'A', seat: 1 } }
+    const r = remapGuestKeys(a, [], 'h', ['Ann'], ['Ann', 'Cara'])
+    expect(r.changed).toBe(false)
+    expect(r.assignments).toEqual(a)
+  })
+
+  it('a renamed guest loses their seat (treated as a different person)', () => {
+    const a = { [guestKey('h', 0)]: { tableId: 'A', seat: 1 } }
+    const r = remapGuestKeys(a, [], 'h', ['Ann'], ['Anne'])
+    expect(r.assignments).toEqual({})
   })
 })

@@ -229,9 +229,9 @@ const apiSections: ApiSection[] = [
       {
         method: 'PUT',
         path: '/api/bookings/[id]',
-        description: 'Update booking',
+        description: 'Update own booking (guests, meals). Price is recalculated on the server (client totalCost ignored); a paid booking whose total rises goes back to pending with amountPaid kept (balance due). Adding guests is blocked after the registration deadline, beyond maxGuests or capacity. Seating plan seats/pins follow guest changes.',
         auth: 'authenticated',
-        requestBody: '{ "guests": [...], "memberMeal": "string", "guestMeals": [...] }',
+        requestBody: '{ "guestCount": 1, "guestNames": ["..."], "guestHandicaps": [0], "memberMeals": {...}, "guestMeals": [{...}], "expectedGuests": 0, "totalCost": 0 }',
       },
       {
         method: 'DELETE',

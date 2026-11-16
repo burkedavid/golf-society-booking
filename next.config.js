@@ -73,7 +73,8 @@ const withPWA = withPWAInit({
       handler: 'NetworkFirst',
       options: {
         cacheName: 'html-pages',
-        networkTimeoutSeconds: 10,
+        // No network timeout: falling back to a saved copy on a slow connection showed members
+        // their booking as it was before they changed it. The cache is now only an offline fallback.
         expiration: {
           maxEntries: 50,
           maxAgeSeconds: 24 * 60 * 60, // 1 day

@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useRefreshOnResume } from '@/lib/use-refresh-on-resume'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { CalendarDays, Users, Clock, MapPin, PoundSterling, TreePine, UserCheck, History, ChevronDown, ChevronRight, Settings, Trophy, Copy, CheckCircle, Utensils, Star, Shirt } from 'lucide-react'
@@ -83,6 +85,10 @@ interface DashboardTabsProps {
 }
 
 export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBookings, session, liveLeaderboardOutingId, currentUserId, myInterests = [] }: DashboardTabsProps) {
+  // Server-rendered bookings: re-fetch when the member comes back to the app, or the
+  // installed iPhone app keeps showing the page as it was when they left
+  const router = useRouter()
+  useRefreshOnResume(() => router.refresh())
   const now = new Date()
   // Members with an upcoming booking land on My Bookings (older members could not find
   // their booking behind the Events tab). Tab positions are unchanged.

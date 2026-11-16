@@ -560,6 +560,16 @@ Admin-only **Seating plan** tab on `/admin/bookings/[outingId]` (`#seating`), sh
 - `SeatingPlan` model (one per outing): `tables`/`assignments`/`pinned` JSON + `version`. `PUT /api/admin/outings/[id]/seating` is optimistic-concurrency (409 + current plan) so two admins cannot overwrite each other; the UI saves after every change.
 - PDFs are built client-side in `lib/seating-pdf.ts` (plan diagrams, meals + dietary by seat, A to Z find-your-seat; fold-over place cards), stamped with the plan version, shared via `lib/share-pdf.ts` (native share sheet on phones).
 
+### Booking changes after booking: refresh, payment, seating (2026-11)
+
+From a live report (member added a guest; their screen and the organiser's still showed "No guests"):
+- **Refresh on return to the app**: `lib/use-refresh-on-resume.ts` (`useRefreshOnResume`) re-fetches after the page was hidden 15s+ (iOS app switch = `visibilitychange`) and reloads on a back/forward-cache `pageshow` (Next discards a soft refresh there). Skips while a dialog is open. Used by the member dashboard, admin bookings page (plus an "Updated HH:MM · Refresh" line) and the seating tab (only when no save/selection/conflict). NEVER use it on a page with an unsaved form (manage-booking).
+- **Manage booking**: member's own meals ("Your own meals (Name)") sit ABOVE Guests; each guest's meals are inside their card; Add Guest focuses the new name box; unsaved edits are kept in `sessionStorage` (`booking-draft-<id>`, discarded if the booking's `updatedAt` changed).
+- **Pricing/payment**: `PUT /api/bookings/[id]` prices from the outing (`calculateBookingTotal`), never the client. `Booking.amountPaid` (set when an admin marks paid; backfilled) + `reconcilePaymentStatus()` in `lib/booking.ts`: paid booking whose total rises -> pending with a "£X due" chip on the admin card (`paymentBalance`); covered again -> paid. Adding guests is blocked after `registrationDeadline`, over `maxGuests` or capacity.
+- **Seating**: guest keys are positional, so guest changes call `syncSeatingAfterGuestChange()` (`lib/seating-sync.ts` -> `remapGuestKeys`) from both the member and admin booking PUTs: seats and pins follow guests by name, a removed guest's seat is freed, version bumps. New guests land in Not seated; "Seat them" names anyone who could not sit next to their host. Cancelled bookings drop out on read.
+- **PWA cache**: the HTML NetworkFirst rule has NO network timeout - the old 10s fallback served stale pages on slow 4G; the cache is now offline-only.
+- Dev: the dev server must run on Windows (`start-dev.bat`); a WSL `next dev` cannot see edits on /mnt/c. Tests: `tests/e2e/member/guest-add-refresh.spec.ts`, `tests/e2e/admin/seating-booking-changes.spec.ts`.
+
 ### Adding a New Event Type (checklist)
 
 There is NO central event-type registry — config is duplicated across many files. A new eventType must touch:

@@ -15,13 +15,16 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { useToast } from '@/components/ui/use-toast'
+import { useRefreshOnResume } from '@/lib/use-refresh-on-resume'
 import {
   Sparkles, LayoutGrid, FileDown, Tags, Pin, PinOff, UserMinus, X, Circle, RectangleHorizontal,
-  Plus, Minus, Trash2, Loader2, CheckCircle, AlertTriangle, Users, Armchair, RotateCcw, Hand, ArrowLeftRight,
+  Plus, Minus, Trash2, Loader2, CheckCircle, AlertTriangle, Users, Armchair, RotateCcw, Hand, ArrowLeftRight, RefreshCw,
 } from 'lucide-react'
 import {
   autoArrange,
   placeUnseated,
+  insertSeatsAfter,
+  moveWholeParty,
   moveOrSwap,
   sanitizeAssignments,
   seatPositions,
@@ -103,9 +106,13 @@ function ShapeToggle({ value, onChange }: { value: TableShape; onChange: (v: Tab
   )
 }
 
+/** Window event carrying the current number of unseated people (for the tab badge). */
+export const SEATING_UNSEATED_EVENT = 'seating:unseated'
+
 export function SeatingPlanTab({ outingId }: { outingId: string }) {
   const { toast } = useToast()
   const [data, setData] = useState<LoadedData | null>(null)
+  const [loadedAt, setLoadedAt] = useState<Date | null>(null)
   const [loadError, setLoadError] = useState('')
   const [tables, setTables] = useState<SeatingTable[]>([])
   const [assignments, setAssignments] = useState<Assignments>({})
@@ -118,6 +125,7 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
   const [tablesOpen, setTablesOpen] = useState(false)
   const [confirmArrange, setConfirmArrange] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
+  const [confirmPdf, setConfirmPdf] = useState<'plan' | 'cards' | null>(null)
   // People who just moved, briefly highlighted so the admin can see where they went
   const [justMoved, setJustMoved] = useState<string[]>([])
   useEffect(() => {
@@ -153,6 +161,7 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Could not load the seating plan')
       const json: LoadedData = await res.json()
       setData(json)
+      setLoadedAt(new Date())
       applyPlan(json.plan)
       setConflict(null)
       setSaveState('idle')
@@ -212,6 +221,14 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
     if (changeTick > 0) save()
   }, [changeTick, save])
 
+  // Bookings change under the plan (guests added, members backing out): reload when the
+  // admin comes back to the app, unless they are mid-change
+  const reloadIfIdle = () => {
+    if (savingRef.current || pendingRef.current || conflict || selected || tablesOpen) return
+    load()
+  }
+  useRefreshOnResume(reloadIfIdle)
+
   // ---------- derived
   const people = data?.people || []
   const parties = data?.parties || []
@@ -228,10 +245,33 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
   }, [assignments])
   const unseated = people.filter(p => !assignments[p.key])
   const totalSeats = tables.reduce((s, t) => s + t.seats, 0)
+  // Keep the "not seated" badge on the Seating plan button in step with this tab
+  const unseatedForBadge = data && tables.length > 0 ? unseated.length : 0
+  useEffect(() => {
+    if (!data) return
+    window.dispatchEvent(new CustomEvent(SEATING_UNSEATED_EVENT, { detail: unseatedForBadge }))
+  }, [data, unseatedForBadge])
   const pinnedSet = new Set(pinned)
   const selectedPerson = selected ? byKey.get(selected) : undefined
   const selectedRef = selected ? assignments[selected] : undefined
   const tableName = (id: string) => tables.find(t => t.id === id)?.name || ''
+
+  // Guests whose host already has a seat: they must join the host's table, never another
+  const waitingForHost = useMemo(() => {
+    const out: { party: (typeof parties)[number]; hostKey: string; hostSeat: number; tableId: string; keys: string[]; free: number }[] = []
+    for (const party of parties) {
+      const hostKey = party.keys[0]
+      const hostRef = assignments[hostKey]
+      if (!hostRef) continue
+      const keys = party.keys.filter(k => !assignments[k])
+      if (keys.length === 0) continue
+      const table = tables.find(t => t.id === hostRef.tableId)
+      if (!table) continue
+      const taken = Object.values(assignments).filter(r => r.tableId === table.id).length
+      out.push({ party, hostKey, hostSeat: hostRef.seat, tableId: table.id, keys, free: table.seats - taken })
+    }
+    return out
+  }, [parties, assignments, tables])
 
   // ---------- actions
   const tapPerson = (key: string) => {
@@ -277,15 +317,52 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
     const result = mode === 'unseated' ? placeUnseated(tables, parties, fixed) : autoArrange(tables, parties, fixed)
     commit({ assignments: result.assignments })
     setSelected(null)
+    // Name who ended up away from their party, e.g. a guest added after the host's table filled
+    const splitNotes = result.splitParties.map(bookingId => {
+      const party = parties.find(p => p.bookingId === bookingId)
+      const host = party ? byKey.get(party.keys[0]) : undefined
+      const placed = (party?.keys || []).filter(k => !fixed[k] && result.assignments[k])
+      const where = Array.from(new Set(placed.map(k => tableName(result.assignments[k].tableId)))).join(', ')
+      const names = placed.map(k => byKey.get(k)?.name).filter(Boolean).join(', ')
+      return host && names ? `${names} could not sit next to ${host.name} and ${placed.length === 1 ? 'is' : 'are'} at ${where}` : ''
+    }).filter(Boolean)
+    const waitingNotes = result.waitingForHost.map(w => {
+      const host = byKey.get(w.keys.length ? parties.find(p => p.bookingId === w.bookingId)?.keys[0] || '' : '')
+      const names = w.keys.map(k => byKey.get(k)?.name).filter(Boolean).join(', ')
+      return host ? `${names} must sit with ${host.name}, but ${tableName(w.tableId)} is full - see the flag above` : ''
+    }).filter(Boolean)
     const notes = [
+      ...waitingNotes,
       result.unseated.length ? `${result.unseated.length} could not be seated - add seats or tables` : '',
-      result.splitParties.length ? `${result.splitParties.length} group${result.splitParties.length > 1 ? 's' : ''} had to be split up` : '',
+      ...(splitNotes.length ? splitNotes : result.splitParties.length ? [`${result.splitParties.length} group${result.splitParties.length > 1 ? 's' : ''} had to be split up`] : []),
     ].filter(Boolean)
     toast({
       title: mode === 'unseated' ? 'Seated the new people' : 'Tables arranged',
-      description: notes.length ? notes.join('. ') : 'Everyone is sitting with their guests.',
-      variant: result.unseated.length ? 'destructive' : undefined,
+      description: notes.length ? `${notes.join('. ')}.${splitNotes.length ? ' Swap someone to bring them together.' : ''}` : 'Everyone is sitting with their guests.',
+      variant: result.unseated.length || result.splitParties.length || result.waitingForHost.length ? 'destructive' : undefined,
     })
+  }
+
+  const seatBesideHost = (w: (typeof waitingForHost)[number]) => {
+    const result = placeUnseated(tables, [w.party], assignments)
+    commit({ assignments: result.assignments })
+    setJustMoved(w.keys)
+  }
+
+  const addSeatsBesideHost = (w: (typeof waitingForHost)[number]) => {
+    const next = insertSeatsAfter(tables, assignments, w.tableId, w.hostSeat, w.keys.length)
+    if (!next) return
+    const placed = { ...next.assignments }
+    w.keys.forEach((k, i) => { placed[k] = { tableId: w.tableId, seat: next.newSeats[i] } })
+    commit({ tables: next.tables, assignments: placed })
+    setJustMoved(w.keys)
+  }
+
+  const moveGroup = (w: (typeof waitingForHost)[number]) => {
+    const next = moveWholeParty(tables, w.party, assignments)
+    if (!next) return
+    commit({ assignments: next })
+    setJustMoved(w.party.keys)
   }
 
   const createTables = () => {
@@ -304,6 +381,9 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
     const clean = sanitizeAssignments(next, assignments, new Set(people.map(p => p.key)))
     commit({ tables: next, assignments: clean, pinned: pinned.filter(k => clean[k]) })
   }
+
+  // Warn before printing an unfinished plan: unseated people have no table or place card
+  const requestPdf = (kind: 'plan' | 'cards') => (unseated.length > 0 ? setConfirmPdf(kind) : exportPdf(kind))
 
   const exportPdf = async (kind: 'plan' | 'cards') => {
     if (!data) return
@@ -362,6 +442,17 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
             <span data-testid="seating-seated-count"><strong>{people.length - unseated.length}</strong> seated</span>
           </div>
           <div className="flex items-center gap-1.5 text-xs text-gray-500" data-testid="seating-save-state">{saveLabel}</div>
+          {loadedAt && (
+            <button
+              type="button"
+              onClick={reloadIfIdle}
+              className="ml-auto inline-flex items-center gap-1 min-h-[44px] px-2 text-xs font-medium text-blue-600"
+              data-testid="seating-refresh"
+              title="Reload bookings and the plan"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Bookings as of {loadedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
+            </button>
+          )}
         </div>
         {tables.length > 0 && totalSeats < people.length && (
           <p className="mt-2 flex items-center gap-1.5 text-sm text-amber-800"><AlertTriangle className="w-4 h-4" /> {people.length - totalSeats} more seat{people.length - totalSeats > 1 ? 's' : ''} needed. Add a table or more seats.</p>
@@ -412,10 +503,10 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
             <Button variant="outline" className="min-h-[44px]" onClick={() => setTablesOpen(true)} data-testid="seating-edit-tables">
               <LayoutGrid className="w-4 h-4 mr-1.5" /> Tables
             </Button>
-            <Button variant="outline" className="min-h-[44px]" disabled={!!pdfBusy} onClick={() => exportPdf('plan')} data-testid="seating-pdf-plan">
+            <Button variant="outline" className="min-h-[44px]" disabled={!!pdfBusy} onClick={() => requestPdf('plan')} data-testid="seating-pdf-plan">
               {pdfBusy === 'plan' ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <FileDown className="w-4 h-4 mr-1.5" />} Plan PDF
             </Button>
-            <Button variant="outline" className="min-h-[44px]" disabled={!!pdfBusy} onClick={() => exportPdf('cards')} data-testid="seating-pdf-cards">
+            <Button variant="outline" className="min-h-[44px]" disabled={!!pdfBusy} onClick={() => requestPdf('cards')} data-testid="seating-pdf-cards">
               {pdfBusy === 'cards' ? <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> : <Tags className="w-4 h-4 mr-1.5" />} Place cards
             </Button>
           </div>
@@ -427,6 +518,46 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
           >
             <RotateCcw className="w-4 h-4 mr-1.5" /> Reset plan and start again
           </Button>
+
+          {/* Guests who must join their host's table */}
+          {waitingForHost.map(w => {
+            const host = byKey.get(w.hostKey)
+            const names = w.keys.map(k => byKey.get(k)?.name).filter(Boolean).join(' and ')
+            const tName = tableName(w.tableId)
+            const fits = w.free >= w.keys.length
+            const table = tables.find(t => t.id === w.tableId)
+            const canAdd = !!table && table.seats + w.keys.length <= MAX_SEATS
+            const moveTo = moveWholeParty(tables, w.party, assignments)
+            const moveTable = moveTo ? tableName(moveTo[w.hostKey].tableId) : ''
+            return (
+              <div key={w.party.bookingId} className="rounded-xl border-2 border-red-300 bg-red-50 p-3 space-y-2" data-testid="seating-host-flag" role="alert">
+                <p className="flex items-start gap-2 text-sm text-red-900">
+                  <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                  <span>
+                    <strong>{names}</strong> {w.keys.length === 1 ? 'needs' : 'need'} to sit with <strong>{host?.name}</strong> at {tName}
+                    {fits ? '.' : `, but ${tName} is full.`}
+                  </span>
+                </p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {fits ? (
+                    <Button className="min-h-[44px] bg-green-600 hover:bg-green-700" onClick={() => seatBesideHost(w)} data-testid="seating-flag-seat">
+                      Seat them with {host?.name.split(' ')[0]}
+                    </Button>
+                  ) : (
+                    <Button className="min-h-[44px] bg-green-600 hover:bg-green-700" disabled={!canAdd} onClick={() => addSeatsBesideHost(w)} data-testid="seating-flag-add-seat">
+                      <Plus className="w-4 h-4 mr-1.5" /> Add {w.keys.length === 1 ? 'a seat' : `${w.keys.length} seats`} at {tName}
+                    </Button>
+                  )}
+                  {moveTo && (
+                    <Button variant="outline" className="min-h-[44px]" onClick={() => moveGroup(w)} data-testid="seating-flag-move">
+                      Move {host?.name.split(' ')[0]}&apos;s group to {moveTable}
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-red-800">Or tap {w.keys.length === 1 ? 'them' : 'one of them'} below, then tap someone at {tName} to swap places.</p>
+              </div>
+            )
+          })}
 
           {/* Unseated tray */}
           {unseated.length > 0 && (
@@ -624,6 +755,30 @@ export function SeatingPlanTab({ outingId }: { outingId: string }) {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Confirm printing with people unseated */}
+      <AlertDialog open={confirmPdf !== null} onOpenChange={open => !open && setConfirmPdf(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{unseated.length} {unseated.length === 1 ? "person isn't" : "people aren't"} seated yet</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmPdf === 'cards'
+                ? "They won't get a place card. Seat them first for a complete set."
+                : "They'll be listed under \"Not seated yet\" with their meals, but won't be on a table."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-[44px]">Seat them first</AlertDialogCancel>
+            <AlertDialogAction
+              className="min-h-[44px]"
+              onClick={() => { const kind = confirmPdf; setConfirmPdf(null); if (kind) exportPdf(kind) }}
+              data-testid="seating-pdf-anyway"
+            >
+              Create PDF anyway
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Confirm reset */}
       <AlertDialog open={confirmReset} onOpenChange={setConfirmReset}>

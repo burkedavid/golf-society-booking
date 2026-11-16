@@ -154,6 +154,7 @@ model Booking {
   status        String   @default("pending") // 'pending' | 'confirmed' | 'cancelled'
   paymentStatus String   @default("pending") // 'pending' | 'paid' | 'refunded'
   paymentReceivedAt DateTime? // When payment was marked as received
+  amountPaid    Float?   // What the member had paid when last marked paid; a later rise in the total shows as a balance due
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   user          User     @relation("UserBookings", fields: [userId], references: [id], onDelete: Cascade)

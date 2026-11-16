@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { z } from 'zod'
+import { syncSeatingAfterGuestChange } from '@/lib/seating-sync'
 
 const updateBookingSchema = z.object({
   memberHandicap: z.number().min(0).max(54).nullable(),
@@ -90,6 +91,13 @@ export async function PUT(
         // Changing away from paid - clear the timestamp
         updateData.paymentReceivedAt = null
       }
+      // Marked paid = paid in full at the current total; marked unpaid = nothing recorded
+      if (validatedData.paymentStatus === 'paid') {
+        const override = validatedData.costOverride !== undefined ? validatedData.costOverride : existingBooking.costOverride
+        updateData.amountPaid = override ?? existingBooking.totalCost
+      } else if (validatedData.paymentStatus === 'pending') {
+        updateData.amountPaid = null
+      }
     }
     if (validatedData.costOverride !== undefined) {
       updateData.costOverride = validatedData.costOverride
@@ -107,6 +115,14 @@ export async function PUT(
         outing: true
       }
     })
+
+    if (validatedData.guests !== undefined) {
+      const oldNames = (JSON.parse(existingBooking.guests || '[]') as { name?: string }[]).map(g => g.name || '')
+      const newNames = validatedData.guests.map(g => g.name)
+      if (oldNames.join('\u0000') !== newNames.join('\u0000')) {
+        await syncSeatingAfterGuestChange(existingBooking.outingId, id, oldNames, newNames)
+      }
+    }
 
     return NextResponse.json(updatedBooking)
   } catch (error) {

@@ -101,6 +101,7 @@ export async function POST(request: NextRequest) {
           dietaryRequirements: validatedData.dietaryRequirements,
           totalCost: validatedData.totalCost,
           paymentStatus: validatedData.paymentStatus,
+          amountPaid: validatedData.paymentStatus === 'paid' ? validatedData.totalCost : null,
           status: 'confirmed',
           bookedByAdminId: adminUser ? session.user.id : null,
           adminNotes: validatedData.adminNotes

@@ -44,6 +44,12 @@ export interface ArrangeResult {
   unseated: string[]
   /** Booking ids whose party had to be split across non-adjacent seats or tables */
   splitParties: string[]
+  /**
+   * People left unseated because someone in their party is already seated (or pinned)
+   * at a table with no room for them. A guest must sit with their host, so they are
+   * never sent to another table; the admin decides (add a seat, move the group, swap).
+   */
+  waitingForHost: { bookingId: string; tableId: string; keys: string[] }[]
 }
 
 export const MIN_SEATS = 2
@@ -141,6 +147,7 @@ export function autoArrange(tables: SeatingTable[], parties: Party[], fixed: Ass
   const assignments: Assignments = { ...fixed }
   const unseated: string[] = []
   const splitParties = new Set<string>()
+  const waitingForHost: ArrangeResult['waitingForHost'] = []
   const tableOrder = new Map(tables.map((t, i) => [t.id, i]))
 
   const filled = (tableId: string) => (occ.get(tableId) || []).filter(v => v !== null).length
@@ -178,6 +185,9 @@ export function autoArrange(tables: SeatingTable[], parties: Party[], fixed: Ass
           remaining.forEach((k, j) => place(k, anchor.tableId, chosen[j]))
           continue
         }
+        // No room at their table: they wait for the admin rather than sit elsewhere
+        waitingForHost.push({ bookingId: party.bookingId, tableId: anchor.tableId, keys: remaining })
+        continue
       }
     }
 
@@ -223,7 +233,7 @@ export function autoArrange(tables: SeatingTable[], parties: Party[], fixed: Ass
     unseated.push(...queue)
   }
 
-  return { assignments, unseated, splitParties: Array.from(splitParties) }
+  return { assignments, unseated, splitParties: Array.from(splitParties), waitingForHost }
 }
 
 /** Seat everyone currently unseated without moving anyone who already has a seat. */
@@ -278,4 +288,84 @@ export function surnameSortKey(name: string): string {
   if (parts.length < 2) return name.toLowerCase()
   const surname = parts[parts.length - 1]
   return `${surname} ${parts.slice(0, -1).join(' ')}`.toLowerCase()
+}
+
+/**
+ * Keep seats and pins with the right guest when a booking's guest list changes.
+ *
+ * Guest keys are positional (`${bookingId}:g${index}`), so removing guest 1 of 3
+ * would otherwise slide guest 3 into guest 2's key and inherit their seat and pin.
+ * Guests are matched old -> new by name (case-insensitive, first unused match);
+ * a removed guest's seat is freed, a new guest starts unseated.
+ */
+export function remapGuestKeys(
+  assignments: Assignments,
+  pinned: string[],
+  bookingId: string,
+  oldNames: string[],
+  newNames: string[]
+): { assignments: Assignments; pinned: string[]; changed: boolean } {
+  const norm = (n: string) => n.trim().toLowerCase()
+  const used = new Set<number>()
+  const oldToNew = new Map<number, number>()
+  newNames.forEach((name, j) => {
+    const i = oldNames.findIndex((o, idx) => !used.has(idx) && norm(o) === norm(name))
+    if (i >= 0) {
+      used.add(i)
+      oldToNew.set(i, j)
+    }
+  })
+
+  const translate = (key: string): string | null => {
+    if (bookingIdFromKey(key) !== bookingId || key === memberKey(bookingId)) return key
+    const index = Number(key.slice(key.lastIndexOf(':') + 2))
+    const to = oldToNew.get(index)
+    return to === undefined ? null : guestKey(bookingId, to)
+  }
+
+  const nextAssignments: Assignments = {}
+  let changed = false
+  for (const [key, ref] of Object.entries(assignments)) {
+    const to = translate(key)
+    if (to !== key) changed = true
+    if (to) nextAssignments[to] = ref
+  }
+  const nextPinned = pinned.map(translate).filter((k): k is string => k !== null)
+  if (nextPinned.length !== pinned.length || nextPinned.some((k, i) => k !== pinned[i])) changed = true
+  return { assignments: nextAssignments, pinned: nextPinned, changed }
+}
+
+/**
+ * Add `count` seats to a table directly after `afterSeat`, so new guests can sit right
+ * beside their host. Seats after the insertion point shift round by `count`; everyone
+ * keeps their neighbours. Returns null if the table would exceed MAX_SEATS.
+ */
+export function insertSeatsAfter(
+  tables: SeatingTable[],
+  assignments: Assignments,
+  tableId: string,
+  afterSeat: number,
+  count: number
+): { tables: SeatingTable[]; assignments: Assignments; newSeats: number[] } | null {
+  const table = tables.find(t => t.id === tableId)
+  if (!table || count < 1 || table.seats + count > MAX_SEATS) return null
+  const nextTables = tables.map(t => (t.id === tableId ? { ...t, seats: t.seats + count } : t))
+  const nextAssignments: Assignments = {}
+  for (const [key, ref] of Object.entries(assignments)) {
+    nextAssignments[key] = ref.tableId === tableId && ref.seat > afterSeat ? { tableId, seat: ref.seat + count } : ref
+  }
+  const newSeats = Array.from({ length: count }, (_, i) => afterSeat + 1 + i)
+  return { tables: nextTables, assignments: nextAssignments, newSeats }
+}
+
+/**
+ * Move a whole party (host and guests) to a table where they can all sit together,
+ * without moving anyone else. Returns null when no table has a long enough free run.
+ */
+export function moveWholeParty(tables: SeatingTable[], party: Party, assignments: Assignments): Assignments | null {
+  const others: Assignments = {}
+  for (const [k, ref] of Object.entries(assignments)) if (!party.keys.includes(k)) others[k] = ref
+  const result = autoArrange(tables, [party], others)
+  if (result.unseated.length || result.splitParties.length || result.waitingForHost.length) return null
+  return result.assignments
 }
