@@ -550,7 +550,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
 
             {/* Mobile-Optimized Outing Details */}
             <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-              <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-4 sm:p-6">
+              <CardHeader className="bg-gradient-to-r from-green-800 to-emerald-700 text-white rounded-t-lg p-4 sm:p-6">
                 <CardTitle className="text-lg sm:text-xl lg:text-2xl">{outing.name}</CardTitle>
                 <CardDescription className="text-green-100 text-sm sm:text-base">{outing.description}</CardDescription>
               </CardHeader>
@@ -559,38 +559,38 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                   <div className="flex items-center bg-green-50 rounded-lg p-2 sm:p-3">
                     <CalendarDays className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-green-600 flex-shrink-0" />
                     <div>
-                      <p className="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wide">Date</p>
-                      <p className="font-semibold text-xs sm:text-base">{formatDateUK(outing.date)}</p>
+                      <p className="text-xs font-medium text-gray-600">Date</p>
+                      <p className="font-semibold text-sm sm:text-base">{formatDateUK(outing.date)}</p>
                     </div>
                   </div>
                   <div className="flex items-center bg-blue-50 rounded-lg p-2 sm:p-3">
                     <Clock className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-blue-600 flex-shrink-0" />
                     <div>
-                      <p className="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wide">Time</p>
-                      <p className="font-semibold text-xs sm:text-base">{outing.time}</p>
+                      <p className="text-xs font-medium text-gray-600">Time</p>
+                      <p className="font-semibold text-sm sm:text-base">{outing.time}</p>
                     </div>
                   </div>
                   <div className="flex items-center bg-red-50 rounded-lg p-2 sm:p-3">
                     <MapPin className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-red-600 flex-shrink-0" />
                     <div className="min-w-0">
-                      <p className="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wide">Venue</p>
-                      <p className="font-semibold text-xs sm:text-base truncate">{outing.venue}</p>
+                      <p className="text-xs font-medium text-gray-600">Venue</p>
+                      <p className="break-words font-semibold text-sm sm:text-base">{outing.venue}</p>
                     </div>
                   </div>
                   {outing.dressCode && (
                     <div className="flex items-center bg-purple-50 rounded-lg p-2 sm:p-3" data-testid="book-dress-code">
                       <Shirt className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-purple-600 flex-shrink-0" />
                       <div className="min-w-0">
-                        <p className="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wide">Dress code</p>
-                        <p className="font-semibold text-xs sm:text-base truncate">{outing.dressCode}</p>
+                        <p className="text-xs font-medium text-gray-600">Dress code</p>
+                        <p className="break-words font-semibold text-sm sm:text-base">{outing.dressCode}</p>
                       </div>
                     </div>
                   )}
                   <div className="flex items-center bg-blue-50 rounded-lg p-2 sm:p-3">
                     <Users className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-blue-600 flex-shrink-0" />
                     <div>
-                      <p className="text-[10px] sm:text-xs text-gray-500 uppercase tracking-wide">Available</p>
-                      <p className="font-semibold text-xs sm:text-base">{availableSpaces} spaces</p>
+                      <p className="text-xs font-medium text-gray-600">Available</p>
+                      <p className="font-semibold text-sm sm:text-base">{availableSpaces} spaces</p>
                     </div>
                   </div>
                 </div>
@@ -862,7 +862,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                       type="submit"
                       disabled={submitting}
                       data-testid="complete-booking-button"
-                      className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3.5 px-6 text-base sm:text-lg h-auto rounded-lg touch-manipulation"
+                      className="w-full bg-green-700 hover:bg-green-800 text-white font-semibold py-3.5 px-6 text-base sm:text-lg h-auto rounded-lg touch-manipulation"
                     >
                       {submitting ? 'Processing...' : `Complete Booking - £${calculateTotal().toFixed(2)}`}
                     </Button>
@@ -875,7 +875,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
           {/* Mobile-Optimized Booking Summary */}
           <div className="lg:col-span-1 mt-4 sm:mt-0">
             <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm sticky top-6">
-              <CardHeader className="bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-t-lg p-4 sm:p-6">
+              <CardHeader className="bg-gradient-to-r from-emerald-700 to-green-800 text-white rounded-t-lg p-4 sm:p-6">
                 <CardTitle className="flex items-center text-lg sm:text-xl">
                   <PoundSterling className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
                   Booking Summary

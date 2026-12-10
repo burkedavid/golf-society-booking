@@ -131,7 +131,7 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
     <div ref={tabsRef} className="scroll-mt-2">
     <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
       <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b border-gray-200 rounded-t-lg overflow-hidden">
-        <TabsList className="grid w-full grid-cols-2 h-12 bg-gray-100 rounded-none p-1">
+        <TabsList className="grid w-full grid-cols-2 h-12 bg-gray-100 text-slate-600 rounded-none p-1">
           <TabsTrigger
             value="events"
             data-testid="tab-events"
@@ -216,65 +216,44 @@ export function DashboardTabsClient({ upcomingOutings, userBookings, pastUserBoo
                         <EventIcon className={`w-4 h-4 sm:w-6 sm:h-6 mr-1 sm:mr-3 ${eventConfig.colors.iconColor}`} />
                         <span className="min-w-0 break-words">{outing.name}</span>
                         {isComingSoon && (
-                          <span className="ml-2 inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap flex-shrink-0">
+                          <span className="ml-2 inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap flex-shrink-0">
                             <span className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse"></span>
                             Coming Soon
                           </span>
                         )}
                       </h3>
-                      <p className="text-gray-600 mb-3 sm:mb-6 text-xs sm:text-lg leading-relaxed">{outing.description}</p>
+                      {outing.description && (
+                        <p className="text-gray-600 mb-3 sm:mb-6 text-xs sm:text-lg leading-relaxed">{outing.description}</p>
+                      )}
 
-                      {/* Info Grid */}
-                      <div className={`grid ${isComingSoon ? 'grid-cols-2 md:grid-cols-3' : 'grid-cols-3 md:grid-cols-4'} sm:grid-cols-2 gap-1.5 sm:gap-4 lg:gap-6 mb-2 sm:mb-4`}>
-                        <div className="bg-blue-50 rounded-lg p-1.5 sm:p-4 border border-blue-100">
-                          <div className="flex items-center mb-0.5 sm:mb-2">
-                            <CalendarDays className="w-2.5 h-2.5 sm:w-4 sm:h-4 mr-0.5 sm:mr-2 text-blue-600" />
-                            <span className="font-semibold text-blue-800 text-[10px] sm:text-sm">Date</span>
-                          </div>
-                          <p className="text-gray-900 font-medium text-[10px] sm:text-base leading-tight">{formatDateUK(outing.date)}</p>
-                          <p className="text-gray-600 text-[9px] sm:text-sm mt-0 sm:mt-1">{outing.time || eventCountdown || 'Time TBC'}</p>
+                      <dl className={`mb-2 grid gap-1.5 text-xs leading-4 text-gray-900 sm:gap-3 sm:text-sm ${isComingSoon ? 'grid-cols-2' : 'grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1fr)]'}`}>
+                        <div className="rounded-lg border border-blue-100 bg-blue-50 px-1.5 py-1 sm:px-3">
+                          <dt className="flex items-center gap-1 font-medium text-blue-800"><CalendarDays size={12} aria-hidden />Date</dt>
+                          <dd className="font-semibold tabular-nums">{formatDateUK(outing.date)}</dd>
+                          <dd className="text-gray-700">{outing.time || eventCountdown || 'Time TBC'}</dd>
                         </div>
-
                         {!isComingSoon && (
-                        <div className="bg-yellow-50 rounded-lg p-1.5 sm:p-4 border border-yellow-100">
-                          <div className="flex items-center mb-0.5 sm:mb-2">
-                            <Clock className="w-2.5 h-2.5 sm:w-4 sm:h-4 mr-0.5 sm:mr-2 text-yellow-600" />
-                            <span className="font-semibold text-yellow-800 text-[10px] sm:text-sm">Deadline</span>
+                          <div className="rounded-lg border border-amber-100 bg-amber-50 px-1.5 py-1 sm:px-3">
+                            <dt className="flex items-center gap-1 font-medium text-amber-800"><Clock size={12} aria-hidden />Deadline</dt>
+                            <dd className="font-semibold">
+                              {daysUntilDeadline === null ? 'TBC' : daysUntilDeadline > 0 ? `${daysUntilDeadline} days` : 'Closed'}
+                            </dd>
                           </div>
-                          <p className="text-gray-900 font-medium text-[10px] sm:text-base leading-tight">
-                            {daysUntilDeadline === null ? 'TBC' :
-                             daysUntilDeadline > 0 ? `${daysUntilDeadline} days` : 'Closed'}
-                          </p>
-                        </div>
                         )}
-
-                        <div className="bg-green-50 rounded-lg p-1.5 sm:p-4 border border-green-100">
-                          <div className="flex items-center mb-0.5 sm:mb-2">
-                            <PoundSterling className="w-2.5 h-2.5 sm:w-4 sm:h-4 mr-0.5 sm:mr-2 text-green-600" />
-                            <span className="font-semibold text-green-800 text-[10px] sm:text-sm">Price</span>
-                          </div>
-                          <p className="text-gray-900 font-medium text-[10px] sm:text-base leading-tight">
-                            {outing.memberPrice != null ? `£${outing.memberPrice}` : 'To be confirmed'}
-                          </p>
-                          {outing.guestsEnabled ? (
-                            <p className="text-gray-600 text-[9px] sm:text-xs mt-0 sm:mt-1">
-                              {outing.guestPrice != null ? `Guest: £${outing.guestPrice}` : 'Guests welcome'}
-                            </p>
-                          ) : (
-                            <p className="text-purple-600 text-[9px] sm:text-xs mt-0 sm:mt-1 font-medium">
-                              Members only
-                            </p>
-                          )}
+                        <div className="rounded-lg border border-green-100 bg-green-50 px-1.5 py-1 sm:px-3">
+                          <dt className="flex items-center gap-1 font-medium text-green-800"><PoundSterling size={12} aria-hidden />Price</dt>
+                          <dd className="font-semibold">{outing.memberPrice != null ? `£${outing.memberPrice}` : 'To be confirmed'}</dd>
+                          <dd className="text-gray-700">
+                            {outing.guestsEnabled
+                              ? (outing.guestPrice != null ? `Guest: £${outing.guestPrice}` : 'Guests welcome')
+                              : 'Members only'}
+                          </dd>
                         </div>
-
-                        <div className={`bg-cyan-50 rounded-lg p-1.5 sm:p-4 border border-cyan-100 ${isComingSoon ? 'col-span-2' : 'col-span-3'} sm:col-span-1`}>
-                          <div className="flex items-center mb-0.5 sm:mb-2">
-                            <MapPin className="w-2.5 h-2.5 sm:w-4 sm:h-4 mr-0.5 sm:mr-2 text-cyan-600 flex-shrink-0" />
-                            <span className="font-semibold text-cyan-700 text-[10px] sm:text-sm">Venue</span>
-                          </div>
-                          <p className="text-gray-900 font-medium text-[10px] sm:text-base leading-snug break-words">{outing.venue}</p>
+                        <div className="col-span-full flex items-baseline gap-2 rounded-lg border border-cyan-100 bg-cyan-50 px-1.5 py-1 sm:px-3">
+                          <dt className="flex shrink-0 items-center gap-1 font-medium text-cyan-800"><MapPin size={12} aria-hidden />Venue</dt>
+                          <dd className="min-w-0 break-words font-semibold">{outing.venue}</dd>
                         </div>
-                      </div>
+                      </dl>
 
                       {/* Booking Status */}
                       {outing.status !== 'draft' && (

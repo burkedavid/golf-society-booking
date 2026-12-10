@@ -269,7 +269,7 @@ export default async function Dashboard() {
       />
 
       {/* Compact Hero Section */}
-      <div className="bg-gradient-to-r from-green-600 to-emerald-600 text-white py-3 sm:py-6">
+      <div className="bg-gradient-to-r from-green-800 to-emerald-700 text-white py-3 sm:py-6">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 data-testid="upcoming-events-header" className="text-xl sm:text-3xl font-bold mb-1 sm:mb-2">Irish Golf Society Scotland</h2>
           <p className="text-xs sm:text-base text-green-100 max-w-3xl mx-auto leading-tight">
@@ -282,7 +282,7 @@ export default async function Dashboard() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-6">
         {/* Active Outing Banner — shown on outing day */}
         {activeOuting && (
-          <div className="mb-4 sm:mb-6 rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 text-white p-4 shadow-lg">
+          <div className="mb-4 sm:mb-6 rounded-xl bg-gradient-to-r from-green-800 to-emerald-700 text-white p-4 shadow-lg">
             <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
                 <Flag className="w-5 h-5 text-white" />
@@ -322,7 +322,7 @@ export default async function Dashboard() {
                   <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-[10px] sm:text-xs font-medium text-green-700 leading-tight">Available</p>
+                  <p className="text-xs font-medium text-green-700 leading-tight">Available</p>
                   <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{availableOutings.length}</p>
                 </div>
               </div>
@@ -330,16 +330,16 @@ export default async function Dashboard() {
           </Card>
           </DashboardTabShortcut>
 
-          {/* Future - Purple (anticipation/upcoming) */}
+          {/* Future outings */}
           <DashboardTabShortcut tab="events" label="Show outings coming soon">
-          <Card className="bg-gradient-to-br from-purple-50 to-purple-100 border-purple-200 shadow-lg hover:shadow-xl transition-all duration-300">
+          <Card className="bg-white border-slate-200 shadow-sm hover:shadow-md transition-all duration-300">
             <CardContent className="p-1.5 sm:p-3 lg:p-6">
               <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
-                <div className="p-1 sm:p-2 lg:p-3 bg-purple-600 rounded-full">
+                <div className="p-1 sm:p-2 lg:p-3 bg-slate-600 rounded-full">
                   <Clock className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-[10px] sm:text-xs font-medium text-purple-700 leading-tight">Future</p>
+                  <p className="text-xs font-medium text-slate-700 leading-tight">Future</p>
                   <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{comingSoonOutings.length}</p>
                 </div>
               </div>
@@ -356,7 +356,7 @@ export default async function Dashboard() {
                   <Users className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
                 </div>
                 <div>
-                  <p className="text-[10px] sm:text-xs font-medium text-blue-700 leading-tight">Booked</p>
+                  <p className="text-xs font-medium text-blue-700 leading-tight">Booked</p>
                   <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{userBookings.length}</p>
                 </div>
               </div>
@@ -378,7 +378,7 @@ export default async function Dashboard() {
                   <Trophy className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
                 </div>
                 <div>
-                  <p className={`text-[10px] sm:text-xs font-medium leading-tight ${
+                  <p className={`text-xs font-medium leading-tight ${
                     freshHandicapCut > 0 ? 'text-amber-700' : 'text-yellow-700'
                   }`}>Handicap</p>
                   <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900 flex items-center justify-center gap-0.5">
@@ -387,7 +387,7 @@ export default async function Dashboard() {
                       : freshHandicap
                     }
                     {freshHandicapCut > 0 && (
-                      <span className="text-[10px] sm:text-xs text-amber-600 font-semibold">↓{freshHandicapCut}<span className="hidden sm:inline"> cut</span></span>
+                      <span className="text-xs text-amber-600 font-semibold">↓{freshHandicapCut}<span className="hidden sm:inline"> cut</span></span>
                     )}
                   </p>
                 </div>

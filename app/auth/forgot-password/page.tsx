@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Mail, ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react'
 import { z } from 'zod'
 
@@ -87,9 +87,9 @@ export default function ForgotPasswordPage() {
                 <div className="mx-auto w-12 h-12 bg-green-100 rounded-full flex items-center justify-center mb-4">
                   <CheckCircle className="w-6 h-6 text-green-600" />
                 </div>
-                <CardTitle className="text-xl font-bold text-gray-800">
+                <h2 className="text-xl font-bold text-gray-800">
                   Check Your Email
-                </CardTitle>
+                </h2>
                 <CardDescription className="text-gray-600">
                   We've sent password reset instructions to your email
                 </CardDescription>
@@ -135,7 +135,7 @@ export default function ForgotPasswordPage() {
                   </Button>
                   
                   <Link href="/auth/signin">
-                    <Button className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700">
+                    <Button className="w-full bg-gradient-to-r from-green-700 to-emerald-700 hover:from-green-800 hover:to-emerald-800">
                       <ArrowLeft className="w-4 h-4 mr-2" />
                       Back to Sign In
                     </Button>
@@ -179,9 +179,9 @@ export default function ForgotPasswordPage() {
           {/* Reset Form */}
           <Card className="bg-white/95 backdrop-blur-sm shadow-2xl border-0 rounded-2xl">
             <CardHeader className="text-center pb-4">
-              <CardTitle className="text-xl font-bold text-green-800">
+              <h2 className="text-xl font-bold text-green-800">
                 Reset Your Password
-              </CardTitle>
+              </h2>
               <CardDescription className="text-gray-600">
                 We'll send you a secure link to reset your password
               </CardDescription>
@@ -203,7 +203,7 @@ export default function ForgotPasswordPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
+                      className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base"
                       placeholder="Enter your registered email"
                     />
                   </div>
@@ -231,7 +231,7 @@ export default function ForgotPasswordPage() {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold py-3 px-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5"
+                  className="w-full bg-gradient-to-r from-green-700 to-emerald-700 hover:from-green-800 hover:to-emerald-800 text-white font-semibold py-3 px-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5"
                 >
                   {loading ? (
                     <div className="flex items-center justify-center">
@@ -249,7 +249,7 @@ export default function ForgotPasswordPage() {
                 <div className="text-center">
                   <Link 
                     href="/auth/signin" 
-                    className="text-sm text-green-600 hover:text-green-800 font-medium hover:underline transition-colors inline-flex items-center"
+                    className="text-sm text-green-700 hover:text-green-900 font-medium hover:underline transition-colors inline-flex items-center"
                   >
                     <ArrowLeft className="w-4 h-4 mr-1" />
                     Back to Sign In

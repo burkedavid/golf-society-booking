@@ -50,16 +50,17 @@
    * while mounted; the height matches the nav (h-16, md:h-18) and is zero on
    * mouse-driven desktops where the nav is hidden (see `desk` in tailwind.config). */
   :root {
-    --bottom-nav-height: 4rem;
+    --bottom-nav-height: calc(4rem + 1px);
   }
   @media (min-width: 768px) {
-    :root { --bottom-nav-height: 4.5rem; }
+    :root { --bottom-nav-height: calc(4.5rem + 1px); }
   }
   @media (min-width: 1024px) and (pointer: fine) {
     :root { --bottom-nav-height: 0px; }
   }
   html[data-bottom-nav] .pwa-scroll-container {
-    padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+    /* Keep focused fields and scrolled buttons inside the visible scrollport. */
+    height: calc(100% - var(--bottom-nav-height) - env(safe-area-inset-bottom, 0px));
   }
 
   /* iOS Safe Area Support for iPhone notch/Dynamic Island */

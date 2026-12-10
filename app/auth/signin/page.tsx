@@ -5,7 +5,7 @@ import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Trophy, Mail, Lock, Users, MapPin, UserPlus, Phone, Target, Building, Eye, EyeOff, Shield } from 'lucide-react'
 import { TurnstileWidget } from '@/components/turnstile-widget'
 
@@ -400,9 +400,9 @@ export default function SignInPage() {
           {/* Mobile-Optimized Auth Card */}
           <Card className="bg-white/95 backdrop-blur-sm shadow-2xl border-0 rounded-2xl overflow-hidden">
             <CardHeader className="text-center pb-4 px-4 sm:px-6">
-              <CardTitle className="text-xl sm:text-2xl font-bold text-green-800">
+              <p className="text-xl sm:text-2xl font-bold text-green-800">
                 Irish Golf Society Scotland
-              </CardTitle>
+              </p>
               <CardDescription className="text-gray-600 text-sm sm:text-base">
                 {activeTab === 'signin' ? 'Sign in to manage your golf outings' : 'Create your member account'}
               </CardDescription>
@@ -466,7 +466,7 @@ export default function SignInPage() {
                         value={signInEmail}
                         onChange={(e) => setSignInEmail(e.target.value)}
                         required
-                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
+                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base"
                         placeholder="Enter your email"
                       />
                     </div>
@@ -487,7 +487,7 @@ export default function SignInPage() {
                         value={signInPassword}
                         onChange={(e) => setSignInPassword(e.target.value)}
                         required
-                        className="w-full pl-10 pr-12 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
+                        className="w-full pl-10 pr-12 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base"
                         placeholder="Enter your password"
                       />
                       <button
@@ -508,7 +508,7 @@ export default function SignInPage() {
                   <div className="text-center">
                     <a
                       href="/auth/forgot-password"
-                      className="text-sm text-green-600 hover:text-green-800 font-medium hover:underline transition-colors"
+                      className="text-sm text-green-700 hover:text-green-900 font-medium hover:underline transition-colors"
                     >
                       Forgot your password?
                     </a>
@@ -563,7 +563,7 @@ export default function SignInPage() {
                     type="submit"
                     disabled={loading || (captchaRequired && !!turnstileSiteKey && !isRateLimited && !!captchaError)}
                     data-testid="signin-button"
-                    className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold py-3 px-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5 text-base"
+                    className="w-full bg-gradient-to-r from-green-700 to-emerald-700 hover:from-green-800 hover:to-emerald-800 text-white font-semibold py-3 px-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5 text-base"
                   >
                     {loading ? (
                       <div className="flex items-center justify-center">
@@ -613,7 +613,7 @@ export default function SignInPage() {
                         value={signUpEmail}
                         onChange={(e) => setSignUpEmail(e.target.value)}
                         required
-                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base ${
+                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base ${
                           fieldErrors.email ? 'border-red-500' : 'border-gray-200'
                         }`}
                         placeholder="Enter your email"
@@ -643,7 +643,7 @@ export default function SignInPage() {
                         onChange={(e) => setSignUpPassword(e.target.value)}
                         required
                         minLength={8}
-                        className={`w-full pl-10 pr-12 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base ${
+                        className={`w-full pl-10 pr-12 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base ${
                           fieldErrors.password ? 'border-red-500' : 'border-gray-200'
                         }`}
                         placeholder="Minimum 8 characters"
@@ -680,7 +680,7 @@ export default function SignInPage() {
                         value={signUpName}
                         onChange={(e) => setSignUpName(e.target.value)}
                         required
-                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base ${
+                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base ${
                           fieldErrors.name ? 'border-red-500' : 'border-gray-200'
                         }`}
                         placeholder="e.g. Seamus O'Connor"
@@ -765,7 +765,7 @@ export default function SignInPage() {
                           step="0.1"
                           value={signUpHandicap}
                           onChange={(e) => setSignUpHandicap(e.target.value === '' ? '' : Number(e.target.value))}
-                          className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base ${
+                          className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base ${
                             fieldErrors.handicap ? 'border-red-500' : 'border-gray-200'
                           }`}
                           placeholder="e.g. 18.5"
@@ -791,7 +791,7 @@ export default function SignInPage() {
                           value={signUpPhone}
                           onChange={(e) => setSignUpPhone(e.target.value)}
                           required
-                          className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base ${
+                          className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base ${
                             fieldErrors.phone ? 'border-red-500' : 'border-gray-200'
                           }`}
                           placeholder="07700 900000"
@@ -816,7 +816,7 @@ export default function SignInPage() {
                         type="text"
                         value={signUpPlaceOfBirth}
                         onChange={(e) => setSignUpPlaceOfBirth(e.target.value)}
-                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
+                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base"
                         placeholder="e.g. Dublin, Ireland"
                       />
                     </div>
@@ -835,7 +835,7 @@ export default function SignInPage() {
                         type="text"
                         value={signUpHomeGolfClub}
                         onChange={(e) => setSignUpHomeGolfClub(e.target.value)}
-                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
+                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base"
                         placeholder="e.g. Muirfield Golf Club"
                       />
                     </div>
@@ -854,7 +854,7 @@ export default function SignInPage() {
                         type="text"
                         value={signUpProposingMember}
                         onChange={(e) => setSignUpProposingMember(e.target.value)}
-                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 hover:bg-white text-base"
+                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base"
                         placeholder="e.g. Seamus O'Connor"
                       />
                     </div>
