@@ -195,9 +195,9 @@ export default async function Dashboard() {
   // Use the same availability for Home and Bookings. Keep announced dates
   // visible even when the secretary hasn't released any places yet.
   const diary = upcomingOutings.map((outing): HomeOuting => {
-    const { id, venue, name, date, time, memberPrice } = outing
+    const { id, venue, name, description, date, time, memberPrice } = outing
     const spaces = outing.capacity - outing._count.bookings - outing.guestCount
-    const details = { id, venue, name, date, time, memberPrice, spaces }
+    const details = { id, venue, name, description, date, time, memberPrice, spaces }
     if (outing.status === 'draft') return { ...details, draft: true }
     if (outing.status !== 'open') return { ...details, note: 'Booking closed' }
     if (outing.eventType === 'captains_pick') {

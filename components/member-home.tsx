@@ -8,6 +8,7 @@ import { DashboardLink } from './dashboard-link'
 type EventSummary = {
   id: string
   name: string
+  description: string | null
   venue: string | null
   date: Date
   time: string | null
@@ -77,6 +78,7 @@ export function MemberHome({ booking, openings, dates, scoring, otherBookings, l
   const first = !booking ? openings[0] : undefined
   const announced = !booking && !first ? dates.find(item => item.draft) ?? dates[0] : undefined
   const outing = booking?.outing ?? first ?? announced
+  const description = outing?.description?.trim()
   const guests = booking ? JSON.parse(booking.guests || '[]').length : 0
   const remaining = openings.slice(first ? 1 : 0)
   const drafts = dates.filter(item => item.draft && item !== announced)
@@ -108,6 +110,9 @@ export function MemberHome({ booking, openings, dates, scoring, otherBookings, l
             <p>{title}</p>
             <h2>{outing.venue || outing.name}</h2>
             {outing.venue && outing.venue !== outing.name && <span>{outing.name}</span>}
+            {description && description !== outing.name && description !== outing.venue && (
+              <p className="whitespace-pre-line text-sm leading-5 text-[#e3f2e9] sm:text-[15px] sm:leading-snug">{description}</p>
+            )}
           </div>
           <div className="px-5 pb-4 sm:px-7 sm:pb-5">
             <div className="outing-when">

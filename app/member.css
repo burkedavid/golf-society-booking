@@ -156,7 +156,7 @@
   background-blend-mode: normal, normal, hard-light, normal;
   pointer-events: none;
 }
-.outing-banner p {
+.outing-banner > p:first-child {
   font-size: clamp(10px, 2.9cqw, 12px);
   @apply font-bold uppercase tracking-[.135em] text-[#f0ce88];
 }
