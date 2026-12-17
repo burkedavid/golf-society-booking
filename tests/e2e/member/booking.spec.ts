@@ -10,12 +10,15 @@
  */
 
 import { test, expect, type BrowserContext } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
 import { expectDashboardReady } from '../helpers/wait-utils'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import {
   createTestOuting,
   createTestBooking,
+  createTestMember,
+  deleteTestMember,
   type TestBooking,
   type TestOuting,
   deleteTestOuting,
@@ -47,22 +50,33 @@ test.describe('Phase 2: Member Booking Flows', () => {
       await context.close()
     })
 
-    test('should display my bookings section', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
-
-      await page.goto('/dashboard')
-      await expectDashboardReady(page, 'member')
-
-      // Click My Bookings tab to reveal the content
-      await page.getByRole('link', { name: /^My bookings/i }).click()
-
-      // Verify My Event Bookings section is visible
-      await expect(page.locator('[data-testid="my-event-bookings"]')).toBeVisible({ timeout: 10000 })
-
-      await context.close()
+    test('Bookings takes a new member straight to available outings on a phone', async ({ browser, page }) => {
+      const admin = await browser.newContext({ storageState: path.join(authDir, 'admin.json') })
+      const password = randomUUID() + 'Aa1!'
+      const member = await createTestMember(admin, { name: uniqueName('E2E New Member'), password })
+      let outing: TestOuting | undefined
+      try {
+        outing = await createTestOuting(admin, { name: uniqueName('E2E Open Day') })
+        await page.setViewportSize({ width: 375, height: 667 })
+        await page.goto('/auth/signin')
+        await page.getByLabel('Email address', { exact: true }).fill(member.email)
+        await page.getByLabel('Password', { exact: true }).fill(password)
+        await page.getByTestId('signin-button').click()
+        await expectDashboardReady(page, 'member')
+        await expect(page.getByText(/My bookings \(0\)/i)).toHaveCount(0)
+        await page.getByRole('navigation', { name: 'Member navigation' }).getByRole('link', { name: 'Bookings' }).click()
+        await expect(page.getByRole('heading', { name: 'Find an outing' })).toBeVisible()
+        await expect(page.getByRole('tab', { name: /My bookings/i })).toHaveCount(0)
+        const card = page.getByTestId('outing-card').filter({ hasText: outing.name })
+        await expect(card.locator('time')).toHaveAttribute('datetime', new Date(outing.date).toISOString())
+        await card.getByTestId('book-now-button').click()
+        await expect(page).toHaveURL(`/book/${outing.id}`)
+        await expect(page.getByTestId('complete-booking-button')).toBeVisible()
+      } finally {
+        if (outing) await deleteTestOuting(admin, outing.id)
+        await deleteTestMember(admin, member.id)
+        await admin.close()
+      }
     })
 
     test('should show draft outings as Coming Soon to members', async ({ browser }) => {

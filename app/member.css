@@ -121,6 +121,7 @@
   @apply absolute -top-px h-[3px] w-9 rounded-b bg-club-green;
 }
 .member-home { @apply grid items-start text-[15px] md:grid-cols-2 md:gap-6; }
+.member-home-single { @apply mx-auto max-w-xl grid-cols-1 md:grid-cols-1; }
 .next-outing { @apply min-w-0 overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-club-line; }
 .next-outing { container-type: inline-size; }
 
@@ -166,9 +167,8 @@
   text-wrap: balance;
 }
 .outing-banner span { @apply text-sm font-medium text-[#e3f2e9]; }
-.outing-when { @apply flex flex-wrap items-center justify-between gap-2 border-b border-club-line py-4 font-semibold tabular-nums; }
-.outing-when span { @apply flex items-center gap-2; }
-.outing-when svg { @apply h-[18px] w-[18px] text-club-green; }
+.outing-when { @apply flex items-center gap-3 py-4 font-semibold tabular-nums; }
+.outing-when > div span { @apply block; }
 @media (max-width: 639px) {
   .next-outing .outing-banner {
     min-height: 116px;
@@ -179,10 +179,13 @@
 }
 .home-outings { @apply min-w-0 border-t border-club-line px-5 py-3 sm:mt-5 sm:rounded-2xl sm:border sm:bg-white sm:px-6 md:mt-0; }
 .home-outings:only-child { @apply col-span-full; }
+.outing-list-title { @apply flex items-center justify-between gap-2; }
+.outing-list-title h2 { @apply text-lg font-semibold tracking-tight; }
 .outing-row { @apply flex min-h-[86px] items-center gap-3 py-4 transition-colors hover:text-club-green; }
 .outing-row + .outing-row { @apply border-t border-club-line; }
-.outing-row time { @apply w-12 shrink-0 border-r border-club-line pr-3 text-center text-[11px] font-bold uppercase tracking-wider text-club-green; }
-.outing-row b { @apply block text-2xl font-semibold leading-tight tracking-tight; }
+.outing-date { @apply block w-12 shrink-0 border-r border-club-line pr-3 text-center text-xs font-bold uppercase tracking-wider text-club-green; }
+.outing-date b { @apply block text-2xl font-semibold leading-tight tracking-tight tabular-nums; }
+.outing-row:not(a):hover { color: inherit; }
 .member-shell button.smooth-transform:not(.h-8):not(.h-7):not(.h-6) { min-height: 44px; }
 .member-tabs { @apply bg-white sm:rounded-2xl sm:border sm:border-club-line; }
 

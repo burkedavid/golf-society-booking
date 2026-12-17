@@ -34,10 +34,10 @@ export function BottomNav() {
   }
 
   const bookings = pathname.startsWith('/manage-booking') || pathname.startsWith('/book/') ||
-    (pathname === '/dashboard' && (view === 'bookings' || view === 'events'))
+    (pathname === '/dashboard' && (view === 'outings' || view === 'bookings' || view === 'events'))
   const tabs = [
     { href: '/dashboard', icon: Home, label: 'Home', active: pathname === '/dashboard' && !bookings },
-    { href: '/dashboard?view=bookings', icon: CalendarCheck, label: 'Bookings', active: bookings },
+    { href: '/dashboard?view=outings', icon: CalendarCheck, label: 'Bookings', active: bookings },
     { href: '/matchplay', icon: Trophy, label: 'Compete', active: pathname.startsWith('/matchplay') },
     { href: '/casual-rounds', icon: Flag, label: 'Casual', active: pathname.startsWith('/casual-rounds') },
     { href: '/member/my-golf', icon: TrendingUp, label: 'My Golf', active: pathname.startsWith('/member/my-golf') || pathname.startsWith('/member/scorecard') || pathname.startsWith('/outings/') },

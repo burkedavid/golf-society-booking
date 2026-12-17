@@ -11,6 +11,7 @@ import { expectDashboardReady } from '../helpers/wait-utils'
 import { fileURLToPath } from 'url'
 import {
   createTestOuting,
+  createTestBooking,
   createTestCourse,
   createTestTee,
   setupOutingCourse,
@@ -105,27 +106,34 @@ test.describe('Outing Leaderboard & Scoring', () => {
       storageState: path.join(authDir, 'member.json'),
       viewport: { width: 390, height: 844 },
     })
+    const reserved = await createTestOuting(adminContext, { name: uniqueName('OD-Reserved') })
     try {
+      await createTestBooking(context, { outingId: reserved.id })
       const page = await context.newPage()
       const card = page.getByRole('heading', { name: 'Live Leaderboard', exact: true })
-      const nav = page.getByTestId('bottom-nav')
+      const nav = page.getByRole('navigation', { name: 'Member navigation' })
+      const findOuting = page.getByRole('tab', { name: 'Find an outing' })
+      const mine = page.getByRole('tab', { name: /My bookings/i })
       await page.goto('/dashboard')
       await expectDashboardReady(page, 'member')
       await expect(card).toBeVisible()
       await nav.getByRole('link', { name: 'Bookings' }).click()
-      await expect(page.getByTestId('tab-bookings')).toHaveAttribute('aria-selected', 'true')
+      await expect(findOuting).toHaveAttribute('aria-selected', 'true')
+      await expect(page.getByRole('tabpanel').getByRole('heading', { name: testOuting!.name })).toBeVisible()
       await expect(card).toHaveCount(0)
-      await page.getByTestId('tab-events').click()
-      await expect(page.getByTestId('tab-events')).toHaveAttribute('aria-selected', 'true')
+      await mine.click()
+      await expect(mine).toHaveAttribute('aria-selected', 'true')
+      await expect(page.getByRole('tabpanel').getByRole('heading', { name: reserved.name })).toBeVisible()
       await expect(card).toHaveCount(0)
       await page.goBack()
-      await expect(page.getByTestId('tab-bookings')).toHaveAttribute('aria-selected', 'true')
+      await expect(findOuting).toHaveAttribute('aria-selected', 'true')
       await expect(card).toHaveCount(0)
       await nav.getByRole('link', { name: 'Home' }).click()
       await expect(card).toBeVisible()
       await page.getByRole('link', { name: 'View Full' }).click()
       await expect(page).toHaveURL(/\/outings\/[^/]+\/leaderboard$/)
     } finally {
+      await deleteTestOuting(adminContext, reserved.id)
       await context.close()
     }
   })

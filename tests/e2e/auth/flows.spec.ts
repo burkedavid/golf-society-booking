@@ -285,7 +285,8 @@ test.describe('Phase 1: Authentication & Profile', () => {
           await trigger.click()
           await dialog.getByRole('button', { name: 'Cancel' }).click()
           await expect(dialog).toBeHidden()
-          await expect(page.getByRole('link', { name: 'All outings' })).toBeVisible()
+          await expectDashboardReady(page, 'member')
+          await expect(page.getByRole('main').getByRole('heading', { level: 2 }).first()).toBeVisible()
           await trigger.click()
           await dialog.getByRole('button', { name: 'Sign out', exact: true }).click()
         } else {

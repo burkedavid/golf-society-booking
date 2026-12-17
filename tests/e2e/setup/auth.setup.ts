@@ -36,7 +36,7 @@ setup('authenticate as member', async ({ page }) => {
   await page.waitForURL('/dashboard', { timeout: 30000 })
   // Wait for dashboard to render (avoid networkidle - polling keeps it busy)
   await expectDashboardReady(page, 'member')
-  await expect(page.getByRole('link', { name: 'All outings' })).toBeVisible()
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 }).first()).toBeVisible()
 
   await page.context().storageState({ path: path.join(authDir, 'member.json') })
 })

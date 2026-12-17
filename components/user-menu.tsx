@@ -179,7 +179,7 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
                       <DashboardLink href="/dashboard" onClick={() => setIsOpen(false)}>Home</DashboardLink>
                     </Button>
                     <Button asChild variant="outline" className="w-full text-club-green">
-                      <DashboardLink href="/dashboard?view=bookings" onClick={() => setIsOpen(false)}>My Bookings</DashboardLink>
+                      <DashboardLink href="/dashboard?view=outings" onClick={() => setIsOpen(false)}>Bookings</DashboardLink>
                     </Button>
                     <Button onClick={handleDirectory} variant="outline" size="sm" className="w-full mt-3 text-blue-600 border-blue-200 hover:bg-blue-50">
                       <Users className="w-4 h-4 mr-2" />

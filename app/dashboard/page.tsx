@@ -163,7 +163,10 @@ export default async function Dashboard() {
 
   // Filter user bookings to only show current events (today or future)
   // Past events are shown in Previous Events section - events move to "past" at midnight AFTER the event day
-  const userBookings = enrichedUserBookings.filter(booking => isEventDayCurrent(booking.outing.date))
+  const userBookings = enrichedUserBookings
+    .filter(b => isEventDayCurrent(b.outing.date) && b.outing.status !== 'cancelled' && b.status !== 'cancelled')
+    .sort((a, b) => a.outing.date.getTime() - b.outing.date.getTime() ||
+      (a.outing.time ?? '').localeCompare(b.outing.time ?? ''))
   const pastUserBookings = enrichedUserBookings.filter(booking => !isEventDayCurrent(booking.outing.date)).slice(0, 5) // Last 5 past bookings
 
   // Get IDs of outings the user has already booked (use all bookings, not just upcoming ones)
@@ -187,29 +190,31 @@ export default async function Dashboard() {
     .map(({ bookings, ...outing }) => ({ ...outing, ...memberAttendance(bookings) }))
     .reverse() // Show earliest upcoming first
 
-  const next = userBookings.find(b => b.id === activeOutingBooking?.id) ??
-    userBookings
-      .filter(b => b.outing.status !== 'cancelled' && b.status !== 'cancelled')
-      .sort((a, b) => a.outing.date.getTime() - b.outing.date.getTime() ||
-        (a.outing.time ?? '').localeCompare(b.outing.time ?? ''))[0]
+  const next = userBookings.find(b => b.id === activeOutingBooking?.id) ?? userBookings[0]
 
-  const openings: HomeOuting[] = []
-  for (const outing of upcomingOutings) {
-    if (outing.status !== 'open') continue
+  // Use the same availability for Home and Bookings. Keep announced dates
+  // visible even when the secretary hasn't released any places yet.
+  const diary = upcomingOutings.map((outing): HomeOuting => {
     const { id, venue, name, date, time, memberPrice } = outing
     const spaces = outing.capacity - outing._count.bookings - outing.guestCount
-    let action: HomeOuting['action'] = 'Book now'
+    const details = { id, venue, name, date, time, memberPrice, spaces }
+    if (outing.status === 'draft') return { ...details, note: 'Booking opens soon' }
+    if (outing.status !== 'open') return { ...details, note: 'Booking closed' }
     if (outing.eventType === 'captains_pick') {
       const phase = getCaptainsPickPhase(outing, now)
       const interest = myInterests.find(item => item.outingId === id)
-      if (phase === 'interest_open') action = interest ? 'View interest' : 'Register interest'
-      else if (phase === 'team_announced' && interest?.picked && spaces > 0) action = 'Complete booking'
-      else continue
-    } else if (!outing.registrationDeadline || outing.registrationDeadline < now || spaces < 1) {
-      continue
+      if (phase === 'interest_open') return { ...details, action: interest ? 'View interest' : 'Register interest' }
+      if (phase === 'team_announced' && interest?.picked && spaces > 0) return { ...details, action: 'Complete booking' }
+      return { ...details, note: phase === 'picking' ? 'Team selection in progress' : 'Team selected' }
     }
-    openings.push({ id, venue, name, date, time, memberPrice, spaces, action })
-  }
+    if (spaces < 1) return { ...details, note: 'Fully booked' }
+    if (!outing.registrationDeadline || outing.registrationDeadline < now) return { ...details, note: 'Booking closed' }
+    return { ...details, action: 'Book now' }
+  })
+  const openings = diary.filter(item => item.action)
+  const dates = diary.filter(item => !item.action)
+  const availableIds = new Set(openings.map(item => item.id))
+  const orderedOutings = [...upcomingOutings].sort((a, b) => Number(availableIds.has(b.id)) - Number(availableIds.has(a.id)))
 
   const hasGuests = activeOutingBooking && calculateCurrentCapacity([activeOutingBooking]) > 1
   const scoring = activeOutingBooking && {
@@ -247,7 +252,8 @@ export default async function Dashboard() {
       />
       <main className="mx-auto max-w-6xl sm:px-6 sm:py-6 lg:px-8">
         <DashboardTabsClient
-          upcomingOutings={JSON.parse(JSON.stringify(upcomingOutings))}
+          upcomingOutings={JSON.parse(JSON.stringify(orderedOutings))}
+          hasOpenings={openings.length > 0}
           userBookings={JSON.parse(JSON.stringify(userBookings))}
           pastUserBookings={JSON.parse(JSON.stringify(pastUserBookings))}
           session={{ user: { handicap: freshHandicap, handicapCut: freshHandicapCut } }}
@@ -260,8 +266,8 @@ export default async function Dashboard() {
             booking={next}
             openings={openings}
             scoring={scoring}
-            hasOtherEvents={upcomingOutings.length > openings.length}
-            bookingCount={userBookings.length}
+            dates={dates}
+            otherBookings={userBookings.filter(item => item.id !== next?.id)}
           />
         </DashboardTabsClient>
       </main>
