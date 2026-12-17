@@ -2,15 +2,14 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import Image from 'next/image'
-import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useToast } from '@/components/ui/use-toast'
-import { ClientUserMenu } from '@/components/client-user-menu'
-import { Home, Eye, EyeOff, Mail } from 'lucide-react'
+import Link from 'next/link'
+import { AdminHeader } from '@/components/admin-header'
+import { Eye, EyeOff, Mail } from 'lucide-react'
 
 export function AdminSettingsClient() {
   const router = useRouter()
@@ -223,44 +222,17 @@ export function AdminSettingsClient() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="app-header bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-3">
-              <Link href="/admin/dashboard">
-                <Button variant="ghost" size="icon" className="text-white hover:bg-green-700 w-9 h-9">
-                  <Home className="w-5 h-5" />
-                </Button>
-              </Link>
-              <div>
-                <h1 className="text-lg sm:text-2xl font-bold text-white">Settings</h1>
-                <p className="text-green-100 text-xs sm:text-sm hidden sm:block">System configuration and security</p>
-              </div>
-            </div>
-            <ClientUserMenu variant="header" />
-          </div>
-        </div>
-      </div>
-
+    <div className="admin-page">
+      <AdminHeader title="Settings" />
       {/* Main Content */}
       <div className="container mx-auto p-6 max-w-4xl">
-        <Link href="/admin/dashboard">
-          <Button
-            variant="outline"
-            size="icon"
-            className="mb-6 transition-all duration-150 active:scale-[0.98] w-9 h-9"
-          >
-            <Home className="w-5 h-5" />
-          </Button>
-        </Link>
+
 
         <div className="space-y-6">
         {/* Email Change Section */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center">
+            <CardTitle className="flex items-center text-lg sm:text-xl">
               <Mail className="w-5 h-5 mr-2" />
               Change Email Address
             </CardTitle>
@@ -431,6 +403,10 @@ export function AdminSettingsClient() {
             </div>
           </CardContent>
         </Card>
+        <nav aria-label="Admin resources" className="flex flex-wrap gap-4">
+          <Link href="/admin/menu-options" className="club-link">Menu options</Link>
+          <Link href="/admin/api-docs" className="club-link">API documentation</Link>
+        </nav>
         </div>
       </div>
     </div>

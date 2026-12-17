@@ -8,8 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { ClientUserMenu } from '@/components/client-user-menu'
-import { ArrowLeft, Trophy, Calendar, Users, Loader2 } from 'lucide-react'
+import { AdminHeader } from '@/components/admin-header'
+import { Trophy, Loader2 } from 'lucide-react'
 import { useToast } from '@/components/ui/use-toast'
 
 export function CreateCompetitionClient() {
@@ -82,40 +82,12 @@ export function CreateCompetitionClient() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
-      {/* Header */}
-      <div className="app-header bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4 sm:py-6">
-            <div className="flex items-center space-x-2 sm:space-x-4 min-w-0">
-              <Link href="/admin/competitions" className="flex-shrink-0">
-                <Button variant="ghost" size="icon" className="sm:hidden w-8 h-8 rounded-full text-white hover:bg-green-700">
-                  <ArrowLeft className="w-4 h-4" />
-                </Button>
-                <Button variant="ghost" size="sm" className="hidden sm:flex text-white hover:bg-green-700">
-                  <ArrowLeft className="w-4 h-4 mr-2" />
-                  Back to Competitions
-                </Button>
-              </Link>
-              <div className="min-w-0">
-                <h1 className="text-lg sm:text-3xl font-bold text-white flex items-center">
-                  <Trophy className="w-5 h-5 sm:w-8 sm:h-8 mr-1 sm:mr-3 text-yellow-400 flex-shrink-0" />
-                  <span className="truncate">Create Competition</span>
-                </h1>
-                <p className="text-green-100 text-xs sm:text-base truncate">
-                  Set up a new matchplay tournament
-                </p>
-              </div>
-            </div>
-            <ClientUserMenu variant="header" />
-          </div>
-        </div>
-      </div>
-
+    <div className="admin-page">
+      <AdminHeader title="Create Competition" backHref="/admin/competitions" backLabel="Competitions" />
       {/* Form */}
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
         <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-          <CardHeader className="bg-gradient-to-r from-emerald-600 to-green-600 text-white rounded-t-lg p-4 sm:p-6">
+          <CardHeader className="admin-panel-title">
             <CardTitle className="text-lg sm:text-2xl flex items-center">
               <Trophy className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3 text-yellow-400" />
               Competition Details
@@ -151,7 +123,7 @@ export function CreateCompetitionClient() {
               </div>
 
               {/* Dates */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="startMonth">Start Month *</Label>
                   <Input
@@ -176,7 +148,7 @@ export function CreateCompetitionClient() {
                   />
                   <p className="text-[11px] text-gray-500">Entries close.</p>
                 </div>
-                <div className="space-y-1.5 col-span-2 sm:col-span-1">
+                <div className="space-y-1.5">
                   <Label htmlFor="endDate">End Date</Label>
                   <Input
                     id="endDate"

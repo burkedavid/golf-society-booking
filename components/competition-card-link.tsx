@@ -54,12 +54,12 @@ export function CompetitionCardLink({
             <div className="flex items-center gap-3 text-xs sm:text-sm text-gray-600 mt-1">
               <span className="flex items-center whitespace-nowrap">
                 <Users className="w-3.5 h-3.5 mr-1 flex-shrink-0 text-gray-500" />
-                <span>{entriesCount} entries</span>
+                <span>{entriesCount} {entriesCount === 1 ? 'entry' : 'entries'}</span>
               </span>
               {matchesCount > 0 && (
                 <span className="flex items-center whitespace-nowrap">
                   <Swords className="w-3.5 h-3.5 mr-1 flex-shrink-0 text-gray-500" />
-                  <span>{matchesCount} matches</span>
+                  <span>{matchesCount} {matchesCount === 1 ? 'match' : 'matches'}</span>
                 </span>
               )}
             </div>

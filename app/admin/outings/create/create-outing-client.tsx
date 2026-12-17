@@ -8,10 +8,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Home, Calendar, MapPin, Users, PoundSterling, Utensils, Plus, X, Settings, Shirt } from 'lucide-react'
+import { MapPin, Users, PoundSterling, Utensils, Plus, X, Settings, Shirt } from 'lucide-react'
 import { DRESS_CODE_OPTIONS, DRESS_CODE_NONE } from '@/lib/dress-code'
-import Link from 'next/link'
-import { ClientUserMenu } from '@/components/client-user-menu'
+import { AdminHeader } from '@/components/admin-header'
 
 interface MenuItem {
   id: string
@@ -338,42 +337,18 @@ export function CreateOutingClient() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
-      {/* Header */}
-      <div className="app-header bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-3">
-              <Link href="/admin/dashboard">
-                <Button variant="ghost" size="icon" className="text-white hover:bg-green-700 w-9 h-9">
-                  <Home className="w-5 h-5" />
-                </Button>
-              </Link>
-              <div>
-                <h1 className="text-lg sm:text-2xl font-bold text-white">Create {getEventTypeConfig().title}</h1>
-                <p className="text-green-100 text-xs sm:text-sm hidden sm:block">{getEventTypeConfig().description}</p>
-              </div>
-            </div>
-            <ClientUserMenu variant="header" />
-          </div>
-        </div>
-      </div>
-
+    <div className="admin-page">
+      <AdminHeader title={`Create ${getEventTypeConfig().title}`} />
       {/* Main Content */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        <form onSubmit={handleSubmit} className="space-y-8">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+        <form onSubmit={handleSubmit} className="space-y-5">
           {/* Basic Outing Details */}
-          <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg">
-              <CardTitle>Event Details</CardTitle>
-              <CardDescription className="text-blue-100">
-                Fill in the details for the new {getEventTypeConfig().title.toLowerCase()}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-8">
-              <div className="space-y-6">
+          <Card className="admin-create border-club-line shadow-none">
+            <CardHeader className="admin-panel-title"><CardTitle>Event details</CardTitle></CardHeader>
+            <CardContent className="p-4 sm:p-6">
+              <div className="space-y-4 sm:space-y-6">
                 {/* Event Type and Status */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                   <div>
                     <Label htmlFor="eventType">Event Type *</Label>
                     <Select value={formData.eventType} onValueChange={(value) => handleSelectChange('eventType', value)}>
@@ -403,7 +378,7 @@ export function CreateOutingClient() {
                       </SelectContent>
                     </Select>
                     <p className="text-sm text-gray-500 mt-1">
-                      {formData.status === 'draft' && "Event visible but bookings disabled. Use for TBC events."}
+                      {formData.status === 'draft' && "Members can see the details but cannot book yet."}
                       {formData.status === 'open' && (formData.eventType === 'captains_pick' ? "Members can register their interest." : "Members can book this event.")}
                       {formData.status === 'closed' && "No new bookings allowed."}
                       {formData.status === 'cancelled' && "Event cancelled and hidden from members."}
@@ -412,7 +387,7 @@ export function CreateOutingClient() {
                 </div>
 
                 {/* Basic Information */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                   <div className="md:col-span-2">
                     <Label htmlFor="name">Event Name *</Label>
                     <Input
@@ -486,8 +461,8 @@ export function CreateOutingClient() {
                   </div>
                 </div>
 
-                {/* Date and Time */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <h2 className="admin-form-title">Date and time</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                   <div className="min-w-0 overflow-hidden">
                     <Label htmlFor="date">
                       {formData.eventType === 'agm' ? 'Meeting Date' : formData.eventType === 'christmas_dinner' ? 'Dinner Date' : 'Outing Date'} *
@@ -603,8 +578,9 @@ export function CreateOutingClient() {
                 </div>
                 )}
 
+                <h2 className="admin-form-title">Pricing and registration</h2>
                 {/* Pricing */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
                   <div>
                     <Label htmlFor="memberPrice">Member Price (£) {formData.status !== 'draft' && formData.eventType !== 'captains_pick' && '*'}</Label>
                     <div className="relative mt-1">
@@ -736,7 +712,7 @@ export function CreateOutingClient() {
           {/* Menu Management - Only when meal ordering is enabled */}
           {formData.mealOrderingEnabled && (
           <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg">
+            <CardHeader className="admin-panel-title">
               <div className="flex justify-between items-center">
                 <div>
                   <CardTitle className="flex items-center">
@@ -1039,7 +1015,7 @@ export function CreateOutingClient() {
             <Button
               type="submit"
               disabled={loading}
-              className="w-full sm:w-auto bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
+              className="w-full sm:w-auto bg-club-green hover:bg-emerald-900"
             >
               {loading ? 'Creating...' : `Create ${getEventTypeConfig().title}`}
             </Button>

@@ -229,7 +229,7 @@ export function CompetitionAnnounceButton({ competition }: CompetitionAnnounceBu
                 className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-8 px-2 sm:px-3"
               >
                 <Megaphone className="w-4 h-4 sm:mr-1" />
-                <span className="hidden sm:inline">Announce</span>
+                <span className="ml-1">Announce</span>
               </Button>
             </AlertDialogTrigger>
           </TooltipTrigger>

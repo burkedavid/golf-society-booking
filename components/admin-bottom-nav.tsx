@@ -32,7 +32,7 @@ export function AdminBottomNav() {
   }
 
   const navItems = [
-    { href: '/admin/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
+    { href: '/admin/dashboard', icon: LayoutDashboard, label: 'Home' },
     { href: '/admin/members', icon: Users, label: 'Members' },
     { href: '/admin/outings/create', icon: PlusCircle, label: 'Create' },
     { href: '/admin/competitions', icon: Trophy, label: 'Compete' },
@@ -51,7 +51,8 @@ export function AdminBottomNav() {
     <nav
       data-bottom-nav-bar
       data-testid="admin-bottom-nav"
-      className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-sm border-t border-gray-200 z-[100] desk:hidden pointer-events-auto"
+      aria-label="Admin navigation"
+      className="member-nav fixed inset-x-0 bottom-0 z-[100] border-t border-club-line bg-white desk:hidden"
       style={{
         touchAction: 'none',
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
@@ -60,9 +61,10 @@ export function AdminBottomNav() {
       }}
       onTouchMove={(e) => e.stopPropagation()}
     >
-      <div className="flex justify-around items-center h-16 md:h-[4.5rem] max-w-2xl mx-auto">
+      <div className="member-nav-inner">
         {navItems.map((item) => {
           const isActive = pathname === item.href ||
+            (item.href === '/admin/dashboard' && pathname.startsWith('/admin/bookings/')) ||
             (item.href !== '/admin/dashboard' && pathname.startsWith(item.href))
           const Icon = item.icon
           const isLoading = loadingHref === item.href
@@ -72,6 +74,8 @@ export function AdminBottomNav() {
               key={item.href}
               href={item.href}
               prefetch={true}
+              aria-current={isActive ? "page" : undefined}
+              aria-busy={isLoading}
               onClick={() => handleNavClick(item.href, isActive)}
               className={`flex flex-col items-center justify-center flex-1 h-full
                 touch-manipulation select-none cursor-pointer
@@ -88,7 +92,7 @@ export function AdminBottomNav() {
               ) : (
                 <Icon className={`w-6 h-6 md:w-7 md:h-7 ${isActive ? 'stroke-[2.5]' : ''}`} />
               )}
-              <span className={`text-[11px] md:text-xs mt-1 ${isActive || isLoading ? 'font-semibold' : ''}`}>
+              <span className="mt-0.5">
                 {item.label}
               </span>
             </Link>

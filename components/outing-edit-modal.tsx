@@ -177,7 +177,7 @@ export function OutingEditModal({ isOpen, onClose, outing, bookingCount = 0 }: O
               </SelectContent>
             </Select>
             <p className="text-xs text-gray-600 mt-1">
-              {formData.status === 'draft' && "Event visible but bookings disabled. Use for TBC events."}
+              {formData.status === 'draft' && "Members can see the details but cannot book yet."}
               {formData.status === 'open' && "Members can book this event."}
               {formData.status === 'closed' && "No new bookings allowed."}
               {formData.status === 'cancelled' && "Event cancelled and hidden from members."}

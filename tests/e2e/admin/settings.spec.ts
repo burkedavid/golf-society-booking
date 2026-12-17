@@ -507,7 +507,7 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       // Should show admin bottom nav with its items
       const bottomNav = page.locator('[data-testid="admin-bottom-nav"]')
       await expect(bottomNav).toBeVisible({ timeout: 10000 })
-      for (const label of ['Dashboard', 'Members', 'Create', 'Compete', 'Cuts', 'Courses']) {
+      for (const label of ['Home', 'Members', 'Create', 'Compete', 'Cuts', 'Courses']) {
         await expect(bottomNav.getByText(label, { exact: true })).toBeVisible()
       }
 

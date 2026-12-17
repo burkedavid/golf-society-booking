@@ -2,49 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import Image from 'next/image'
-import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { ClientUserMenu } from '@/components/client-user-menu'
-import {
-  HelpCircle,
-  Home,
-  Star,
-  UserCog,
-  Plus,
-  Users,
-  Calendar,
-  Trophy,
-  Utensils,
-  CreditCard,
-  Settings,
-  BookOpen,
-  ChevronDown,
-  ChevronRight,
-  CheckCircle,
-  Clock,
-  MapPin,
-  Mail,
-  Phone,
-  Camera,
-  Lock,
-  BarChart3,
-  GitBranch,
-  Award,
-  FileText,
-  Download,
-  Smartphone,
-  ClipboardCheck,
-  TrendingDown,
-  RotateCcw,
-  Activity,
-  Megaphone,
-  Eye,
-  UsersRound,
-  Pencil,
-  Swords
-} from 'lucide-react'
+import { AdminHeader } from '@/components/admin-header'
+import { Star, UserCog, Users, Calendar, Trophy, Utensils, CreditCard, Settings, BookOpen, ChevronDown, ChevronRight, CheckCircle, Clock, MapPin, Mail, Camera, Lock, BarChart3, GitBranch, Award, FileText, Download, Smartphone, TrendingDown, RotateCcw, Activity, Megaphone, Eye, UsersRound, Pencil, Swords } from 'lucide-react'
 
 interface HelpSection {
   id: string
@@ -193,14 +153,14 @@ export function AdminHelpClient() {
             <span className="px-2 py-1 bg-red-200 text-red-800 rounded">Cancelled</span>
           </div>
           <p className="text-sm text-gray-600">
-            <strong>Draft</strong>: Not visible to members. <strong>Open</strong>: Members can book. <strong>Closed</strong>: No new bookings.
+            <strong>Draft</strong>: Members can see the date and published details, but cannot book yet. <strong>Open</strong>: Members can book. <strong>Closed</strong>: No new bookings.
           </p>
 
           <h4 className="font-semibold mt-6">Managing Bookings</h4>
           <ul className="space-y-2 text-sm">
             <li className="flex items-start gap-2">
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
-              <span>Click on an event from the dashboard to view all bookings</span>
+              <span>Select Manage beside an outing to view its bookings</span>
             </li>
             <li className="flex items-start gap-2">
               <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600" />
@@ -349,7 +309,7 @@ export function AdminHelpClient() {
           <h4 className="font-semibold mt-6">Setting Up Event Menus</h4>
           <ol className="space-y-2 text-sm list-decimal list-inside">
             <li>When creating or editing an event, enable <strong>Meal Ordering</strong></li>
-            <li>Click <strong>Manage Menu</strong> on the booking management page</li>
+            <li>Open <strong>Outing tools</strong> and select <strong>Manage Menu</strong></li>
             <li>Select items from your menu options library or create custom items</li>
             <li>Add descriptions and allergen information for each item</li>
             <li>Set a meal ordering deadline (optional)</li>
@@ -365,7 +325,7 @@ export function AdminHelpClient() {
 
           <h4 className="font-semibold mt-6">Editing Meal Selections</h4>
           <p className="text-sm text-gray-600">
-            On the booking management page, each booking card has an <strong>Edit Meals</strong> button.
+            On a phone, tap a booking to show its actions, then select <strong>Meals</strong>.
             This allows quick updates to meal choices without opening the full booking editor.
           </p>
         </div>
@@ -2011,38 +1971,11 @@ export function AdminHelpClient() {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="app-header bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-3">
-              <Link href="/admin/dashboard">
-                <Button variant="ghost" size="icon" className="text-white hover:bg-green-700 w-9 h-9">
-                  <Home className="w-5 h-5" />
-                </Button>
-              </Link>
-              <div>
-                <h1 className="text-lg sm:text-2xl font-bold text-white">Help</h1>
-                <p className="text-green-100 text-xs sm:text-sm hidden sm:block">Guide to managing your society</p>
-              </div>
-            </div>
-            <ClientUserMenu variant="header" />
-          </div>
-        </div>
-      </div>
-
+    <div className="admin-page">
+      <AdminHeader title="Help" />
       {/* Main Content */}
       <div className="container mx-auto p-4 sm:p-6 max-w-4xl">
-        <Link href="/admin/dashboard">
-          <Button
-            variant="outline"
-            size="icon"
-            className="mb-6 transition-all duration-150 active:scale-[0.98] w-9 h-9"
-          >
-            <Home className="w-5 h-5" />
-          </Button>
-        </Link>
+
 
         {/* Quick Tips Card */}
         <Card className="mb-6 border-emerald-200 bg-gradient-to-r from-emerald-50 to-green-50">
@@ -2056,7 +1989,7 @@ export function AdminHelpClient() {
             <div className="grid sm:grid-cols-2 gap-3 text-sm">
               <div className="flex items-start gap-2">
                 <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600 flex-shrink-0" />
-                <span>Click on any event card to manage bookings and scores</span>
+                <span>Select Manage beside an outing for bookings and scores</span>
               </div>
               <div className="flex items-start gap-2">
                 <CheckCircle className="w-4 h-4 mt-0.5 text-emerald-600 flex-shrink-0" />

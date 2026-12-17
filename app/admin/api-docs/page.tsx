@@ -1,3 +1,4 @@
+import { AdminHeader } from '@/components/admin-header'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { redirect } from 'next/navigation'
@@ -1041,13 +1042,12 @@ export default async function ApiDocsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="bg-gray-900 text-white py-8">
+    <div className="admin-page">
+      <AdminHeader title="Golf Society API Documentation" />
+      <div className="bg-club-navy text-white pb-5">
         <div className="max-w-6xl mx-auto px-4">
-          <h1 className="text-3xl font-bold">Golf Society API Documentation</h1>
-          <p className="mt-2 text-gray-400">REST API reference for the Irish Golf Society booking system</p>
-          <div className="mt-4 flex gap-4 text-sm">
+          <p className="text-sm">REST API reference for the Irish Golf Society booking system</p>
+          <div className="mt-4 flex flex-wrap gap-2 text-sm">
             <span className="bg-gray-700 px-3 py-1 rounded">Base URL: <code>/api</code></span>
             <span className="bg-gray-700 px-3 py-1 rounded">Format: JSON</span>
             <span className="bg-gray-700 px-3 py-1 rounded">Auth: NextAuth Session</span>

@@ -125,13 +125,8 @@ test.describe('Phase 7: Admin Member Management', () => {
       await page.goto('/admin/members')
       await page.waitForLoadState('networkidle')
 
-      const searchInput = page.locator('[data-testid="member-search"], input[placeholder*="search" i]')
-      if (await searchInput.isVisible()) {
-        await searchInput.fill('IGS')
-
-        // Should show results with member numbers - this also serves as the wait
-        await expect(page.locator('text=/IGS\\d+/').first()).toBeVisible({ timeout: 5000 })
-      }
+      await page.getByPlaceholder('Search members...').fill('IGS')
+      await expect(page.getByRole('cell', { name: /#IGS\d+/ }).first()).toBeVisible()
 
       await context.close()
     })
@@ -271,7 +266,7 @@ test.describe('Phase 7: Admin Member Management', () => {
       await page.waitForLoadState('networkidle')
 
       // Member numbers should be visible in the list (IGS001, IGS002, etc.)
-      await expect(page.locator('text=/IGS\\d{3}/').first()).toBeVisible({ timeout: 10000 })
+      await expect(page.getByRole('cell', { name: /#IGS\d{3}/ }).first()).toBeVisible({ timeout: 10000 })
 
       await context.close()
     })
@@ -442,14 +437,12 @@ test.describe('Phase 7: Admin Member Management', () => {
       await page.goto('/admin/members')
       await page.waitForLoadState('networkidle')
 
-      // Look for subscription status indicators
-      const subscriptionStatus = page.locator('[data-testid="subscription-status"]').or(page.locator('text=/paid|pending|unpaid/i'))
-      await expect(subscriptionStatus.first()).toBeVisible({ timeout: 10000 })
+      await expect(page.getByTestId('subscription-status').first()).toBeVisible({ timeout: 10000 })
 
       await context.close()
     })
 
-    test('should toggle subscription payment status', async ({ browser }) => {
+    test('should name the subscription status and available action', async ({ browser }) => {
       const context = await browser.newContext({
         storageState: path.join(authDir, 'admin.json')
       })
@@ -458,11 +451,9 @@ test.describe('Phase 7: Admin Member Management', () => {
       await page.goto('/admin/members')
       await page.waitForLoadState('networkidle')
 
-      // Look for subscription toggle or button
-      const subscriptionToggle = page.locator('[data-testid="subscription-toggle"], button:has-text("Mark Paid"), button:has-text("Subscription")')
-      if (await subscriptionToggle.first().isVisible({ timeout: 5000 })) {
-        await expect(subscriptionToggle.first()).toBeVisible()
-      }
+      await expect(page.getByTestId('subscription-status').first()).toHaveAccessibleName(
+        /Subscription for .+: (paid\. Mark as unpaid|unpaid\. Mark as paid)/
+      )
 
       await context.close()
     })
@@ -495,6 +486,7 @@ test.describe('Phase 7: Admin Member Management', () => {
       await page.waitForLoadState('networkidle')
 
       // Look for reset all button (yearly reset) - "Start YYYY Renewals" button
+      await page.locator('summary').filter({ hasText: 'Subscriptions' }).click()
       const resetButton = page.locator('[data-testid="reset-subscriptions"]')
       await expect(resetButton).toBeVisible({ timeout: 5000 })
 

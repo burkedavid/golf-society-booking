@@ -22,16 +22,16 @@ export function ManageOutingButton({ outingId }: ManageOutingButtonProps) {
     <Button
       size="sm"
       data-testid="manage-outing-button"
-      className="bg-blue-600 hover:bg-blue-700 text-white h-8 px-3"
+      className="bg-white text-club-green border border-club-line hover:bg-emerald-50 h-11 px-2 sm:px-3"
       onClick={handleClick}
       disabled={loading}
     >
       {loading ? (
         <Loader2 className="w-3.5 h-3.5 animate-spin sm:mr-1" />
       ) : (
-        <Settings className="w-3.5 h-3.5 sm:mr-1" />
+        <Settings aria-hidden className="hidden sm:block w-4 h-4 sm:mr-1" />
       )}
-      <span className="hidden sm:inline">{loading ? 'Loading...' : 'Manage'}</span>
+      <span>{loading ? 'Loading...' : 'Manage'}</span>
     </Button>
   )
 }

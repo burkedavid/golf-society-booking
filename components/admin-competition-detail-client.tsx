@@ -1,31 +1,14 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMobileDialog } from '@/hooks/use-mobile-dialog'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { ClientUserMenu } from '@/components/client-user-menu'
+import { AdminHeader } from '@/components/admin-header'
 import { MemberSearchSelect } from '@/components/member-search-select'
-import {
-  Trophy,
-  Users,
-  Calendar,
-  Clock,
-  UserPlus,
-  Trash2,
-  Zap,
-  GitBranch,
-  Loader2,
-  Home,
-  Phone,
-  Mail,
-  Edit,
-  Pencil,
-  Link2
-} from 'lucide-react'
+import { Users, Calendar, Clock, UserPlus, Trash2, Zap, GitBranch, Loader2, Edit, Pencil, Link2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -456,57 +439,34 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
   const byesNeeded = bracketSize - entryCount
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
-      {/* Header - Single row on mobile */}
-      <div className="app-header bg-gradient-to-r from-emerald-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 sm:py-4">
-          <div className="flex items-center justify-between gap-2">
-            {/* Left: Back + Title + Status */}
-            <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
-              <Link href="/admin/competitions" className="flex-shrink-0">
-                <Button variant="ghost" size="icon" className="w-8 h-8 text-white hover:bg-green-700">
-                  <Home className="w-4 h-4" />
-                </Button>
-              </Link>
-              <Trophy className="w-4 h-4 sm:w-5 sm:h-5 text-yellow-400 flex-shrink-0 hidden sm:block" />
-              <h1 className="text-sm sm:text-xl font-bold text-white truncate">
-                {competition.name}
-              </h1>
-              <div className="flex-shrink-0 hidden sm:block">
-                {getStatusBadge(competition.status)}
-              </div>
-            </div>
-
-            {/* Right: Entry count (desktop) + Edit + Menu */}
-            <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
-              <p className="text-green-100 text-xs hidden sm:block">
-                {competition.entries.length} entries{competition.maxEntries && ` / ${competition.maxEntries}`}
-              </p>
-              {(competition.status === 'open' || competition.status === 'draw_made' || competition.status === 'in_progress') && (
-                <CompetitionAnnounceButton
-                  competition={{
-                    id: competition.id,
-                    name: competition.name,
-                    startDate: competition.startDate,
-                    entryDeadline: competition.entryDeadline,
-                    status: competition.status,
-                    drawGeneratedAt: competition.drawGeneratedAt
-                  }}
-                />
-              )}
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setEditOpen(true)}
-                className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-8 px-2 sm:px-3"
-              >
-                <Edit className="w-4 h-4 sm:mr-1" />
-                <span className="hidden sm:inline">Edit</span>
-              </Button>
-              <ClientUserMenu variant="header" />
-            </div>
-          </div>
-        </div>
+    <div className="admin-page">
+      <AdminHeader title={competition.name} backHref="/admin/competitions" backLabel="Competitions" />
+      <div className="admin-toolbar">
+        <div className="hidden sm:block">{getStatusBadge(competition.status)}</div>
+        <p className="mr-auto hidden text-sm sm:block">
+          {competition.entries.length} {competition.entries.length === 1 ? 'entry' : 'entries'}{competition.maxEntries && ` / ${competition.maxEntries}`}
+        </p>
+        {(competition.status === 'open' || competition.status === 'draw_made' || competition.status === 'in_progress') && (
+          <CompetitionAnnounceButton
+            competition={{
+              id: competition.id,
+              name: competition.name,
+              startDate: competition.startDate,
+              entryDeadline: competition.entryDeadline,
+              status: competition.status,
+              drawGeneratedAt: competition.drawGeneratedAt
+            }}
+          />
+        )}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setEditOpen(true)}
+          className="h-11 gap-2 text-club-green"
+        >
+          <Edit className="w-4 h-4 sm:mr-1" />
+          <span className="inline">Edit</span>
+        </Button>
       </div>
 
       {/* Stats Bar - Compact on mobile */}
@@ -576,7 +536,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
                     Entries
                   </CardTitle>
                   <CardDescription className="text-xs sm:text-sm">
-                    {competition.entries.length} members entered
+                    {entryCount} {entryCount === 1 ? 'member' : 'members'} entered
                     {canModifyEntries && ' - Add or remove members before generating the draw'}
                   </CardDescription>
                 </div>
@@ -588,7 +548,7 @@ export function AdminCompetitionDetailClient({ competition: initialCompetition }
                       className="bg-emerald-600 hover:bg-emerald-700"
                     >
                       <UserPlus className="w-4 h-4 sm:mr-2" />
-                      <span className="hidden sm:inline">Add Member</span>
+                      <span className="inline">Add Member</span>
                     </Button>
                   )}
                   {canGenerateDraw && (

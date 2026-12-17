@@ -217,7 +217,7 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
 
   // Admin menu view: Only shown when admin is on admin pages
   const buttonClasses = variant === 'header'
-    ? "flex items-center space-x-2 text-white hover:text-green-100 hover:bg-white/10 h-12 sm:h-10 px-3 sm:px-4"
+    ? "flex items-center gap-2 text-white hover:text-white hover:bg-white/10 h-11 w-11 -mr-2 p-0 sm:w-auto sm:px-3"
     : "flex items-center space-x-2 text-gray-700 hover:text-gray-900 h-12 sm:h-10 px-3 sm:px-4"
 
   const iconClasses = variant === 'header' ? "text-white" : ""
@@ -228,16 +228,18 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
         variant="ghost"
         onClick={() => setIsOpen(!isOpen)}
         className={buttonClasses}
+        aria-label="Menu"
+        aria-expanded={isOpen}
       >
-        <Menu className={`w-5 h-5 ${iconClasses}`} />
+        <Menu className={`h-6 w-6 ${iconClasses}`} />
         <span className="hidden sm:block">Menu</span>
-        <ChevronDown className={`w-4 h-4 ${iconClasses}`} />
+        <ChevronDown className={`hidden sm:block w-4 h-4 ${iconClasses}`} />
       </Button>
 
       {isOpen && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setIsOpen(false)} />
-          <Card className="absolute right-0 mt-2 w-80 z-50 shadow-xl border-2">
+          <Card className="absolute right-0 mt-2 max-h-[calc(100dvh-11rem)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto z-50 shadow-xl border-club-line">
             <CardContent className="p-4">
               <div className="flex items-center space-x-3 mb-4">
                 <ProfileAvatar

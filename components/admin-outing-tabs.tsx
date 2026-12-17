@@ -17,10 +17,11 @@ export function AdminOutingTabs({ upcomingCount, pastCount, upcomingContent, pas
     <div>
       <div className="flex gap-1 mb-3">
         <button
+          aria-pressed={tab === 'upcoming'}
           onClick={() => setTab('upcoming')}
           className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-semibold transition-colors min-h-[44px] ${
             tab === 'upcoming'
-              ? 'bg-blue-600 text-white'
+              ? 'bg-club-green text-white'
               : 'bg-gray-100 text-gray-600 active:bg-gray-200'
           }`}
         >
@@ -28,10 +29,11 @@ export function AdminOutingTabs({ upcomingCount, pastCount, upcomingContent, pas
           Upcoming ({upcomingCount})
         </button>
         <button
+          aria-pressed={tab === 'past'}
           onClick={() => setTab('past')}
           className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-semibold transition-colors min-h-[44px] ${
             tab === 'past'
-              ? 'bg-gray-700 text-white'
+              ? 'bg-club-green text-white'
               : 'bg-gray-100 text-gray-600 active:bg-gray-200'
           }`}
         >

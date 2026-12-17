@@ -281,6 +281,7 @@ test.describe('Phase 3: Admin Outing Management', () => {
       await page.waitForLoadState('networkidle')
 
       // Click edit button
+      await page.getByText('Outing tools', { exact: true }).click()
       const editButton = page.locator('[data-testid="edit-outing-button"]')
       await editButton.click()
 
@@ -299,6 +300,7 @@ test.describe('Phase 3: Admin Outing Management', () => {
       await page.goto(`/admin/bookings/${testOuting.id}`)
       await page.waitForLoadState('networkidle')
 
+      await page.getByText('Outing tools', { exact: true }).click()
       const editButton = page.locator('[data-testid="edit-outing-button"]')
       await editButton.click()
 
@@ -329,6 +331,7 @@ test.describe('Phase 3: Admin Outing Management', () => {
       await page.goto(`/admin/bookings/${testOuting.id}`)
       await page.waitForLoadState('networkidle')
 
+      await page.getByText('Outing tools', { exact: true }).click()
       const editButton = page.locator('[data-testid="edit-outing-button"]')
       await editButton.click()
 
@@ -368,6 +371,7 @@ test.describe('Phase 3: Admin Outing Management', () => {
       await page.waitForLoadState('networkidle')
 
       // Click delete button
+      await page.getByText('Outing tools', { exact: true }).click()
       const deleteButton = page.locator('[data-testid="delete-outing-button"]')
       await deleteButton.click()
 
@@ -396,6 +400,7 @@ test.describe('Phase 3: Admin Outing Management', () => {
       await page.goto(`/admin/bookings/${testOuting.id}`)
       await page.waitForLoadState('networkidle')
 
+      await page.getByText('Outing tools', { exact: true }).click()
       await page.click('[data-testid="delete-outing-button"]')
 
       // Wait for confirm dialog to appear
@@ -450,6 +455,7 @@ test.describe('Phase 3: Admin Outing Management', () => {
       await page.waitForLoadState('networkidle')
 
       // Click menu management button (specifically "Manage Menu", not nav "Menu")
+      await page.getByText('Outing tools', { exact: true }).click()
       const menuButton = page.locator('[data-testid="manage-menu-button"]')
       await menuButton.click()
 
@@ -469,6 +475,7 @@ test.describe('Phase 3: Admin Outing Management', () => {
       await page.goto(`/admin/bookings/${testOuting.id}`)
       await page.waitForLoadState('networkidle')
 
+      await page.getByText('Outing tools', { exact: true }).click()
       const menuButton = page.locator('[data-testid="manage-menu-button"]')
       await menuButton.click()
 

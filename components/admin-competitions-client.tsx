@@ -2,24 +2,10 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import {
-  Trophy,
-  Users,
-  Calendar,
-  Clock,
-  ChevronRight,
-  Trash2,
-  Edit,
-  Zap,
-  AlertCircle,
-  CheckCircle2,
-  XCircle,
-  Archive
-} from 'lucide-react'
-import { formatDateUK } from '@/lib/utils'
+import { Trophy, Users, Clock, ChevronRight, Trash2, Zap, CheckCircle2 } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -175,7 +161,7 @@ export function AdminCompetitionsClient({ competitions: initialCompetitions }: A
             variant={filter === status ? 'default' : 'outline'}
             size="sm"
             onClick={() => setFilter(status)}
-            className={`text-xs sm:text-sm whitespace-nowrap flex-shrink-0 ${filter === status ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}
+            className={`min-h-11 px-2 text-xs sm:px-3 sm:text-sm whitespace-nowrap flex-shrink-0 ${filter === status ? 'bg-emerald-600 hover:bg-emerald-700' : ''}`}
           >
             {status === 'all' ? 'All' :
              status === 'draw_made' ? 'Draw' :
@@ -216,20 +202,20 @@ export function AdminCompetitionsClient({ competitions: initialCompetitions }: A
                                     competition._count.entries >= 2
 
             return (
-              <Card key={competition.id} className="bg-white shadow-md hover:shadow-lg transition-shadow overflow-hidden border border-gray-100">
+              <Card key={competition.id} className="bg-white shadow-none border border-club-line">
                 {/* Mobile-optimized header */}
                 <CardHeader className="p-4 sm:p-6 pb-3 sm:pb-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex-1 min-w-0">
-                      <CardTitle className="text-base sm:text-lg truncate">{competition.name}</CardTitle>
+                      <CardTitle className="text-base sm:text-lg break-words">{competition.name}</CardTitle>
                       <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                         {getStatusBadge(competition.status)}
                         <span className="text-xs text-gray-500">{new Date(competition.startDate).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</span>
                       </div>
                     </div>
                     <Link href={`/admin/competitions/${competition.id}`} className="flex-shrink-0">
-                      <Button variant="outline" size="sm" className="h-9 px-3">
-                        <span className="hidden sm:inline mr-1">View</span>
+                      <Button variant="outline" size="sm" className="h-11 px-3">
+                        <span className="mr-1">View</span>
                         <ChevronRight className="w-4 h-4" />
                       </Button>
                     </Link>
@@ -259,22 +245,25 @@ export function AdminCompetitionsClient({ competitions: initialCompetitions }: A
                     <div className="flex gap-2 pt-2 border-t border-gray-100">
                       {canGenerateDraw && (
                         <Link href={`/admin/competitions/${competition.id}?tab=draw`}>
-                          <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 h-8 text-xs">
+                          <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 h-11 text-sm">
                             <Zap className="w-3.5 h-3.5 mr-1" />
                             Generate Draw
                           </Button>
                         </Link>
                       )}
                       {competition.status === 'open' && !competition.drawGeneratedAt && (
+                        <details className="ml-auto">
+                          <summary className="cursor-pointer py-2 text-sm font-semibold text-club-green">Options</summary>
                         <Button
                           variant="outline"
                           size="sm"
-                          className="text-red-600 hover:text-red-700 hover:bg-red-50 h-8 text-xs"
+                          className="text-red-600 hover:text-red-700 hover:bg-red-50 h-11 text-sm"
                           onClick={() => handleDeleteClick(competition)}
                         >
                           <Trash2 className="w-3.5 h-3.5 mr-1" />
                           Delete
                         </Button>
+                        </details>
                       )}
                     </div>
                   )}

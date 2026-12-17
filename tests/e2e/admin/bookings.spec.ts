@@ -102,9 +102,8 @@ test.describe('Phase 4: Admin Booking Management', () => {
       await page.goto(`/admin/bookings/${testOuting!.id}`)
       await page.waitForLoadState('networkidle')
 
-      // Look for booking count indicator - heading shows "Bookings (X) - Y Person"
-      const countElement = page.locator('h3:has-text("Bookings")')
-      await expect(countElement).toBeVisible({ timeout: 10000 })
+    const count = page.getByTestId('bookings-list').getByRole('heading', { level: 2 })
+    await expect(count).toHaveText('1 booking \u00b7 1 person')
 
       await context.close()
     })
@@ -441,15 +440,11 @@ test.describe('Phase 4: Admin Booking Management', () => {
       const bookingCard = page.locator('[data-testid="booking-card"]').first()
       await expect(bookingCard).toBeVisible({ timeout: 15000 })
 
-      // Look for reminder button
-      const reminderButton = bookingCard.locator('[data-testid="send-reminder-button"], button:has-text("Reminder"), button:has-text("Send")')
-
-      if (await reminderButton.isVisible()) {
-        await reminderButton.click()
-
-        // Should show confirmation or email form
-        await expect(page.locator('text=/send|email|reminder/i').first()).toBeVisible({ timeout: 5000 })
-      }
+      await bookingCard.getByTestId('send-reminder-button').click()
+      const prompt = page.getByRole('alertdialog', { name: 'Send Payment Reminder?' })
+      await expect(prompt).toBeVisible()
+      await prompt.getByRole('button', { name: 'Cancel' }).click()
+      await expect(prompt).toBeHidden()
 
       await context.close()
     })
@@ -468,15 +463,9 @@ test.describe('Phase 4: Admin Booking Management', () => {
       await page.goto(`/admin/bookings/${testOuting!.id}`)
       await page.waitForLoadState('networkidle')
 
-      // Look for export button
-      const exportButton = page.locator('[data-testid="export-button"], button:has-text("Export"), button:has-text("Download")')
-
-      if (await exportButton.isVisible()) {
-        await exportButton.click()
-
-        // Should show export options (PDF, Excel)
-        await expect(page.locator('text=/pdf|excel|csv/i').first()).toBeVisible({ timeout: 5000 })
-      }
+      await page.locator('summary').filter({ hasText: 'Meal summary' }).click()
+      await expect(page.getByRole('button', { name: /PDF/ })).toBeVisible()
+      await expect(page.getByRole('button', { name: /Excel/ })).toBeVisible()
 
       await context.close()
     })

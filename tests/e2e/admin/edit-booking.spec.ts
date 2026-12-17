@@ -184,11 +184,9 @@ test.describe('Admin Edit Booking — Handicap & Fields', () => {
 
     // Search for the test member
     const searchInput = page.locator('input[placeholder*="earch" i]').first()
-    await searchInput.fill(MEMBER_EMAIL.split('@')[0])
-    await page.waitForTimeout(1000)
-
-    // The member's handicap should show the new value
-    await expect(page.locator(`text=${NEW_HANDICAP}`).first()).toBeVisible({ timeout: 10000 })
+    await searchInput.fill(MEMBER_EMAIL)
+    const member = page.getByRole('row').filter({ hasText: MEMBER_EMAIL })
+    await expect(member.getByRole('cell', { name: `HC: ${NEW_HANDICAP}`, exact: true })).toBeVisible({ timeout: 10000 })
 
     await context.close()
   })

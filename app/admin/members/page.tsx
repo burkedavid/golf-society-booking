@@ -3,11 +3,7 @@ import { getServerSession } from 'next-auth'
 import Link from 'next/link'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { ClientUserMenu } from '@/components/client-user-menu'
-import { MemberEditModal } from '@/components/member-edit-modal'
-import { PasswordResetButton } from '@/components/password-reset-button'
+import { AdminHeader } from '@/components/admin-header'
 import { AddMemberModal } from '@/components/add-member-modal'
 import { AdminMembersClient } from '@/components/admin-members-client'
 import { SubscriptionResetButton } from '@/components/subscription-reset-button'
@@ -15,14 +11,7 @@ import { ResetCurrentYearButton } from '@/components/reset-current-year-button'
 import { BulkSubscriptionEmailButton } from '@/components/bulk-subscription-email-button'
 import { InviteMemberModal } from '@/components/invite-member-modal'
 import { MembersExcelExport } from '@/components/members-excel-export'
-import { Home, Edit, RotateCcw, Users, Mail, Phone, Trophy, UserPlus, CalendarDays, Star, PoundSterling, UserCog, Info, Send, ClipboardList } from 'lucide-react'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
-import { formatDateUK } from '@/lib/utils'
+import { ClipboardList } from 'lucide-react'
 
 interface Member {
   id: string
@@ -172,85 +161,25 @@ export default async function MembersPage({ searchParams }: PageProps) {
   })
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
+    <div className="admin-page">
       
-      {/* Header — title + menu up to desktop width (phones AND iPads), the full
-          inline button bar only from xl where all eight actions fit beside the title */}
-      <div className="app-header bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-3">
-              <Link href="/admin/dashboard">
-                <Button variant="ghost" size="icon" className="text-white hover:bg-green-700 w-9 h-9">
-                  <Home className="w-5 h-5" />
-                </Button>
-              </Link>
-              <div>
-                <h1 className="text-lg sm:text-2xl font-bold text-white">Members ({totalMembers})</h1>
-                <p className="text-green-100 text-xs sm:text-sm hidden sm:block">Manage profiles and subscriptions</p>
-              </div>
-            </div>
-            {/* Desktop: full button bar */}
-            <div className="hidden xl:flex items-center gap-2">
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/20 text-white border border-white/30 cursor-help">
-                      <CalendarDays className="w-3.5 h-3.5" />
-                      Year: {currentSubscriptionYear}
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom">
-                    <p>Current subscription year for all members</p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-              <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={resettableMemberCount} />
-              <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={resettableMemberCount} data-testid="reset-subscriptions" />
-              <BulkSubscriptionEmailButton unpaidCount={unpaidCount} />
-              <MembersExcelExport />
-              <Link href="/admin/invites">
-                <Button size="sm" variant="ghost" className="text-white hover:bg-green-700 h-9">
-                  <ClipboardList className="w-4 h-4 mr-1.5" />
-                  Manage Invites
-                </Button>
-              </Link>
-              <InviteMemberModal />
-              <AddMemberModal data-testid="add-member-button" />
-              <ClientUserMenu variant="header" />
-            </div>
-            {/* Phone / tablet: just user menu */}
-            <div className="xl:hidden">
-              <ClientUserMenu variant="header" />
-            </div>
+      <AdminHeader title={`Members (${totalMembers})`} />
+      <div className="admin-toolbar">
+        <AddMemberModal data-testid="add-member-button" />
+        <InviteMemberModal />
+        <Link href="/admin/invites" className="club-secondary"><ClipboardList size={17} aria-hidden />Invites</Link>
+        <MembersExcelExport />
+        <details className="admin-renewals">
+          <summary>Subscriptions · {currentSubscriptionYear}</summary>
+          <div className="flex flex-wrap items-center gap-2 py-2">
+            <BulkSubscriptionEmailButton unpaidCount={unpaidCount} />
+            <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={resettableMemberCount} data-testid="reset-subscriptions" />
+            <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={resettableMemberCount} />
           </div>
-        </div>
+        </details>
       </div>
-
-      {/* Phone / tablet action bar — labelled buttons in a scrollable row (wraps on tablets) */}
-      <div className="xl:hidden bg-green-50 border-b border-green-200 px-3 sm:px-6 py-2.5 overflow-x-auto">
-        <div className="flex items-center gap-2 min-w-max sm:min-w-0 sm:flex-wrap sm:max-w-[1600px] sm:mx-auto">
-          <AddMemberModal />
-          <InviteMemberModal />
-          <Link href="/admin/invites">
-            <Button size="sm" variant="outline" className="h-9 text-xs whitespace-nowrap">
-              <ClipboardList className="w-3.5 h-3.5 mr-1" />
-              Invites
-            </Button>
-          </Link>
-          <MembersExcelExport />
-          <BulkSubscriptionEmailButton unpaidCount={unpaidCount} />
-          <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-semibold bg-green-100 text-green-800 border border-green-200 whitespace-nowrap">
-            <CalendarDays className="w-3 h-3" />
-            {currentSubscriptionYear}
-          </span>
-          <ResetCurrentYearButton currentYear={currentSubscriptionYear} totalMembers={resettableMemberCount} />
-          <SubscriptionResetButton currentYear={currentSubscriptionYear} totalMembers={resettableMemberCount} />
-        </div>
-      </div>
-
       {/* Main Content */}
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
         {/* Members List with Pagination */}
         <AdminMembersClient
           members={members}

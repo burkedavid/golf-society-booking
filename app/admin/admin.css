@@ -1,0 +1,112 @@
+/* Admin routes use the same type, colour tokens and tap targets as the member area. */
+.admin-shell {
+  --primary: 166 100% 19%;
+  --ring: 166 100% 19%;
+  --border: 210 10% 89%;
+  --foreground: 239 46% 16%;
+  --card-foreground: var(--foreground);
+  @apply min-h-full bg-white text-club-ink sm:bg-club-paper;
+}
+.admin-page { @apply min-h-full; }
+.admin-header { @apply relative z-30; }
+.admin-header [data-testid=casual-usage-link] { @apply text-club-green; }
+.admin-wordmark { font: 23px/1 Georgia, serif; letter-spacing: .075em; }
+.admin-wordmark small { @apply mt-1 block font-sans text-[10px] font-bold uppercase tracking-[.23em] text-club-gold; }
+.admin-shell :where(button, a, summary):focus-visible { outline: 3px solid #c88c1d; outline-offset: 2px; }
+.admin-shell summary { cursor: pointer; }
+.admin-shell :is(.shadow-md, .shadow-lg, .shadow-xl):not(.absolute, .fixed) { @apply shadow-none; }
+.admin-shell .avatar-initials { @apply bg-none bg-club-navy text-club-gold; }
+.admin-shell :is(.bg-green-600, .bg-emerald-600, button.bg-blue-600) { @apply bg-club-green; }
+.admin-shell :is(.text-green-600, .text-emerald-600) { @apply text-club-green; }
+.admin-shell .bg-card { @apply border-club-line; }
+.admin-intro { @apply mx-auto max-w-5xl px-4 pt-4 text-sm text-club-muted sm:px-6 lg:px-8; }
+.admin-toolbar {
+  @apply mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 pt-4 text-sm sm:px-6 lg:px-8;
+}
+.admin-toolbar > :is(button,a), .admin-renewals summary {
+  @apply inline-flex min-h-11 items-center justify-center rounded-lg border border-club-line bg-white px-3 py-2 text-sm font-semibold text-club-green hover:bg-emerald-50;
+}
+.admin-toolbar > :first-child:is(button,a) { @apply border-club-green bg-club-green text-white hover:bg-emerald-900; }
+.admin-renewals summary { display: list-item; list-style-position: inside; }
+.admin-renewals[open] { @apply w-full; }
+.admin-renewals[open] summary { @apply w-fit; }
+.admin-renewals button { @apply min-h-11; }
+.admin-panel-title { @apply rounded-t-lg border-b border-club-line bg-white px-4 py-3 text-club-ink sm:px-6 sm:py-4; }
+.admin-panel-title h3 { @apply text-lg font-semibold leading-tight tracking-tight sm:text-xl; }
+.admin-panel-title :is(p,svg) { @apply text-club-muted; }
+.admin-panel-title button { @apply min-h-11 border-club-line bg-white text-club-green hover:bg-emerald-50; }
+.admin-create :is(input:not([type=checkbox]), [role=combobox]) { @apply min-h-11; }
+.admin-form-title { @apply border-t border-club-line pt-4 text-lg font-semibold tracking-tight; }
+
+/* The working list sits beside today's tasks on wide screens. */
+.admin-dashboard { @apply mx-auto grid max-w-7xl items-start text-[15px] sm:gap-5 sm:px-6 sm:py-5 lg:grid-cols-2 lg:px-8; }
+.admin-dashboard .next-outing { @apply border-b border-club-line; }
+.admin-section { @apply min-w-0 border-t-[5px] border-club-paper bg-white px-5 pb-2 sm:rounded-2xl sm:border sm:border-club-line sm:px-6 sm:pb-4; }
+.admin-dashboard .next-outing + .admin-section { @apply sm:mt-5; }
+.admin-section h2 { @apply flex min-h-[52px] items-center text-[19px] font-semibold tracking-tight; }
+.admin-diary { @apply lg:col-start-2 lg:row-span-2 lg:row-start-1; }
+.admin-task, .admin-subtask {
+  @apply flex min-h-[49px] w-full list-none items-center gap-3 border-t border-club-line py-2 text-left text-sm font-medium text-club-ink hover:text-club-green sm:text-[15px];
+}
+.admin-task::-webkit-details-marker, .outing-actions summary::-webkit-details-marker { display: none; }
+.admin-task svg, .admin-subtask svg { @apply h-5 w-5 shrink-0 text-club-green; }
+.admin-task svg:last-child, .admin-subtask svg { @apply ml-auto h-[18px] w-[18px] text-club-muted motion-safe:transition-transform; }
+.admin-shell details[open] > summary > svg:last-child { transform: rotate(180deg); }
+.admin-subtask { @apply min-h-11 pl-8 text-sm text-club-green; }
+.admin-stats { @apply grid grid-cols-2 gap-x-5 pb-2 sm:grid-cols-3; }
+.admin-stats div { @apply border-t border-club-line py-2 text-sm text-club-muted; }
+.admin-stats dd { @apply text-xl font-semibold text-club-ink; }
+.admin-progress { @apply mb-2 mt-1.5 block h-1 w-full appearance-none overflow-hidden rounded bg-club-line text-club-green; }
+.admin-progress::-webkit-progress-bar { @apply bg-club-line; }
+.admin-progress::-webkit-progress-value { @apply bg-club-green; }
+.admin-progress::-moz-progress-bar { @apply bg-club-green; }
+
+/* Outing workspace */
+.admin-bookings { @apply bg-white text-[15px] sm:my-5 sm:rounded-2xl sm:border sm:border-club-line; }
+.outing-actions { @apply relative flex w-full items-start gap-2 sm:w-auto; }
+.outing-actions > button { @apply min-h-11 flex-1 px-2 sm:px-4; }
+.outing-actions summary { @apply flex min-h-11 list-none items-center justify-center gap-1 rounded-lg border border-club-line bg-white px-3 text-sm font-semibold text-club-green hover:bg-emerald-50; }
+.outing-tools { @apply absolute right-0 z-20 mt-1 grid w-72 max-w-[calc(100vw-2rem)] grid-cols-2 gap-2 rounded-xl border border-club-line bg-white p-3 shadow-lg sm:w-96; }
+.outing-tools button:not([data-testid=delete-outing-button]) { @apply h-11 border-club-line bg-white px-1 text-club-green hover:bg-emerald-50; }
+.outing-tools [data-testid=delete-outing-button] { @apply col-span-full h-11 border border-red-200 bg-white text-red-700 hover:bg-red-50; }
+.admin-booking-tabs { @apply mb-3 flex flex-wrap border-b border-club-line; }
+.admin-booking-tabs button { @apply min-h-11 flex-1 rounded-none border-0 bg-white px-1 text-sm font-semibold text-club-muted shadow-none hover:bg-club-paper sm:flex-none sm:px-6; }
+.admin-booking-tabs [aria-pressed=true] { @apply text-club-green; box-shadow: inset 0 -3px #006049; }
+.admin-booking-tabs button > svg { @apply hidden sm:block; }
+.admin-booking-row { @apply min-w-0 border-t border-club-line; }
+.admin-booking-row button { @apply min-h-11; }
+.admin-booking-row :is([data-testid=payment-toggle-button],[data-testid=comp-toggle-button]) { @apply min-w-11; }
+.admin-bookings [data-testid=bookings-list] [role=combobox] span { @apply truncate; }
+.admin-meals { @apply mt-2; }
+
+/* A single member record and set of controls at all widths. */
+.admin-directory td { overflow-wrap: anywhere; }
+.admin-directory td .truncate { white-space: normal; overflow: visible; }
+.admin-directory th { @apply text-club-muted; }
+.admin-directory td button { @apply min-h-11 min-w-11; }
+@media (max-width: 1023px) {
+  .admin-directory table, .admin-directory tbody { display: block; }
+  .admin-directory thead { @apply sr-only; }
+  .admin-directory tr {
+    @apply grid items-center gap-x-2 gap-y-1 border-t border-club-line py-3;
+    grid-template-columns: minmax(0,1fr) 58px;
+  }
+  .admin-directory td { @apply min-w-0 p-0 text-sm; }
+  .admin-directory tr[data-expanded=false] td:not(:first-child,:last-child) { display: none; }
+  .admin-directory td:first-child { grid-area: 1 / 1; }
+  .admin-directory td:nth-child(2) { grid-area: 2 / 1 / auto / -1; }
+  .admin-directory td:nth-child(3) { grid-area: 3 / 1 / auto / -1; }
+  .admin-directory td:is(:nth-child(4),:nth-child(5)) { @apply flex gap-1; grid-column: 1 / -1; }
+  .admin-directory td:nth-child(4)::before { content: 'Club'; color: #555d70; }
+  .admin-directory td:nth-child(5)::before { content: 'Origin'; color: #555d70; }
+  .admin-directory td:nth-child(6) { grid-column: 1 / -1; }
+  .admin-directory td:last-child { grid-area: 1 / 2; }
+  .admin-directory td:last-child button { @apply flex-col; }
+}
+@media (max-width: 359px) {
+  .admin-header h1:not([data-testid]) { @apply text-base; }
+  .admin-header a[href="/dashboard"] svg, .admin-dashboard .club-secondary svg { display: none; }
+  .admin-toolbar > :is(button,a), .outing-actions summary { @apply px-2 text-[13px]; }
+  .outing-actions > button { @apply px-1 text-[13px]; }
+  .admin-bookings [role=combobox] { @apply text-[13px]; }
+}

@@ -8,9 +8,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
-import { Home, Plus, Edit, Trash2, Utensils, ChefHat, Save, X } from 'lucide-react'
-import Link from 'next/link'
-import { ClientUserMenu } from '@/components/client-user-menu'
+import { Plus, Edit, Trash2, Utensils, ChefHat, Save, X } from 'lucide-react'
+import { AdminHeader } from '@/components/admin-header'
 
 // Simple toast replacement
 const showToast = (message: string, type: 'success' | 'error' = 'success') => {
@@ -174,11 +173,11 @@ export function MenuOptionsClient() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 to-blue-50 p-4 sm:p-6 lg:p-8">
+      <div className="admin-page p-4 sm:p-6 lg:p-8">
         <div className="max-w-6xl mx-auto">
           <div className="text-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-            <p className="mt-4 text-gray-600">Loading menu options...</p>
+            <p className="mt-4 text-gray-600">Loading menu options…</p>
           </div>
         </div>
       </div>
@@ -186,33 +185,14 @@ export function MenuOptionsClient() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
-      {/* Header */}
-      <div className="app-header bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4">
-            <div className="flex items-center space-x-3">
-              <Link href="/admin/dashboard">
-                <Button variant="ghost" size="icon" className="text-white hover:bg-green-700 w-9 h-9">
-                  <Home className="w-5 h-5" />
-                </Button>
-              </Link>
-              <div>
-                <h1 className="text-lg sm:text-2xl font-bold text-white">Menu Options</h1>
-                <p className="text-green-100 text-xs sm:text-sm hidden sm:block">Common menu items for outings</p>
-              </div>
-            </div>
-            <ClientUserMenu variant="header" />
-          </div>
-        </div>
-      </div>
-
+    <div className="admin-page">
+      <AdminHeader title="Menu Options" />
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
         {/* Add/Edit Form */}
         {(showAddForm.type || editingItem.item) && (
           <Card className="mb-6 shadow-lg border-0 bg-white/90 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg">
+            <CardHeader className="admin-panel-title">
               <CardTitle className="flex items-center">
                 {editingItem.item ? <Edit className="w-5 h-5 mr-2" /> : <Plus className="w-5 h-5 mr-2" />}
                 {editingItem.item ? 'Edit' : 'Add New'} {
@@ -269,7 +249,7 @@ export function MenuOptionsClient() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Starters */}
           <Card className="shadow-lg border-0 bg-white/90 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-orange-600 to-red-600 text-white rounded-t-lg">
+            <CardHeader className="admin-panel-title">
               <div className="flex justify-between items-center">
                 <div>
                   <CardTitle className="flex items-center">
@@ -338,7 +318,7 @@ export function MenuOptionsClient() {
 
           {/* Main Courses */}
           <Card className="shadow-lg border-0 bg-white/90 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg">
+            <CardHeader className="admin-panel-title">
               <div className="flex justify-between items-center">
                 <div>
                   <CardTitle className="flex items-center">
@@ -407,7 +387,7 @@ export function MenuOptionsClient() {
 
           {/* Desserts */}
           <Card className="shadow-lg border-0 bg-white/90 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-t-lg">
+            <CardHeader className="admin-panel-title">
               <div className="flex justify-between items-center">
                 <div>
                   <CardTitle className="flex items-center">

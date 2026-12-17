@@ -6,7 +6,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
-import { ClientUserMenu } from '@/components/client-user-menu'
+import { AdminHeader } from '@/components/admin-header'
+import { OutingDate } from '@/components/outing-date'
 import { BookingEditModal } from '@/components/booking-edit-modal'
 import { MealEditModal } from '@/components/meal-edit-modal'
 import { AdminBookingClient } from '@/components/admin-booking-client'
@@ -16,9 +17,8 @@ import { ScoresTab } from '@/components/scores-tab'
 import { FourBallsTab } from '@/components/four-balls-tab'
 import { TeamPickTab } from '@/components/team-pick-tab'
 import { SeatingPlanTab, SEATING_UNSEATED_EVENT } from '@/components/seating-plan-tab'
-import { Home, Users, UsersRound, CalendarDays, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail, FileText, FileSpreadsheet, Star, Armchair, RefreshCw } from 'lucide-react'
-import Link from 'next/link'
-import { formatDateUK, formatDateShort } from '@/lib/utils'
+import { Users, UsersRound, Utensils, Filter, RotateCcw, ChevronDown, ChevronUp, CheckCircle, XCircle, Trophy, Mail, FileText, FileSpreadsheet, Star, Armchair, RefreshCw } from 'lucide-react'
+import { formatDateUK } from '@/lib/utils'
 import { calculatePlayingHandicap } from '@/lib/stableford'
 import { isGolfEvent, paymentBalance } from '@/lib/booking'
 import { useRouter } from 'next/navigation'
@@ -208,6 +208,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
   }, 0)
 
   const availableSpaces = outing.capacity - totalPeople
+  const totalExpectedGuests = outing.bookings.reduce((n, b) => n + (b.expectedGuests || 0), 0)
 
   // Calculate total actual guests across all bookings
   const totalGuests = useMemo(() => {
@@ -264,6 +265,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
   }
 
   // Expand/collapse all bookings
+  const allExpanded = filteredBookings.every(b => expandedBookings.has(b.id))
   const expandAll = () => {
     setExpandedBookings(new Set(filteredBookings.map(b => b.id)))
   }
@@ -369,39 +371,20 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
 
   return (
     <>
-      {/* Enhanced Header - Mobile Optimized */}
-      <div className="app-header bg-gradient-to-r from-green-800 via-green-700 to-emerald-800 shadow-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-start sm:items-center py-4 sm:py-6 gap-3">
-            <div className="flex items-center space-x-2 sm:space-x-4 flex-1 min-w-0">
-              <Link href="/admin/dashboard">
-                <Button variant="ghost" size="icon" className="text-white hover:bg-green-700 flex-shrink-0 w-9 h-9">
-                  <Home className="w-5 h-5" />
-                </Button>
-              </Link>
-              <div className="min-w-0">
-                <h1 className="text-lg sm:text-3xl font-bold text-white truncate">Manage Bookings</h1>
-                <p className="text-green-100 text-xs sm:text-base truncate">{outing.name}</p>
-              </div>
-            </div>
-            <div className="flex-shrink-0 flex items-center gap-2 sm:gap-3">
-              <ClientUserMenu variant="header" />
+      <AdminHeader title="Manage Bookings" />
+      <div className="admin-bookings mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <OutingDate date={outing.date} />
+            <div className="min-w-0 break-words">
+              <h2 className="text-lg font-semibold tracking-tight sm:text-xl">{outing.venue || outing.name}</h2>
+              <p className="text-sm text-club-muted">
+                {outing.venue && outing.venue !== outing.name && <span>{outing.name}</span>}
+                {outing.time && `${outing.venue && outing.venue !== outing.name ? ' · ' : ''}${outing.time}`}
+              </p>
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
-        {/* Outing Summary - Mobile Optimized */}
-        <Card className="mb-6 sm:mb-8 shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-          <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-4 sm:p-6">
-            <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-3 sm:space-y-0">
-              <CardTitle className="flex items-center text-lg sm:text-xl">
-                <CalendarDays className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-                Outing Details
-              </CardTitle>
-              <AdminBookingClient outing={{
+          <AdminBookingClient outing={{
                 id: outing.id,
                 name: outing.name,
                 description: outing.description || '',
@@ -420,74 +403,35 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                 applyHandicapCuts: outing.applyHandicapCuts,
                 dressCode: outing.dressCode
               }} bookingCount={outing.bookings.length} menu={outing.menu} />
-            </div>
-          </CardHeader>
-          <CardContent className="p-3 sm:p-6 space-y-2 sm:space-y-3">
-            <div className="bg-blue-50 rounded-lg p-2 sm:p-4">
-              <span className="font-semibold text-blue-800 text-xs sm:text-sm">Venue:</span>
-              <div className="text-sm sm:text-lg font-bold text-gray-900">{outing.venue}</div>
-            </div>
-            {(() => {
-              const totalExpectedGuests = outing.bookings.reduce((sum: number, b: any) => sum + (b.expectedGuests || 0), 0)
-              const showPotential = totalExpectedGuests > 0
-              const colCount = showPotential ? 'sm:grid-cols-5' : 'sm:grid-cols-4'
-              return (
-                <div className={`grid grid-cols-3 ${colCount} gap-1.5 sm:gap-3`}>
-                  <div className="bg-green-50 rounded-lg p-1.5 sm:p-4">
-                    <span className="font-semibold text-green-800 text-[10px] sm:text-sm">Date</span>
-                    <div className="text-xs sm:text-lg font-bold text-gray-900 whitespace-nowrap">
-                      <span className="sm:hidden">{formatDateShort(new Date(outing.date))}</span>
-                      <span className="hidden sm:inline">{formatDateUK(new Date(outing.date))}</span>
-                    </div>
-                  </div>
-                  <div className="bg-purple-50 rounded-lg p-1.5 sm:p-4">
-                    <span className="font-semibold text-purple-800 text-[10px] sm:text-sm">Capacity</span>
-                    <div className="text-xs sm:text-lg font-bold text-gray-900">{totalPeople}/{outing.capacity}</div>
-                  </div>
-                  <div className="bg-yellow-50 rounded-lg p-1.5 sm:p-4">
-                    <span className="font-semibold text-yellow-800 text-[10px] sm:text-sm">Available</span>
-                    <div className={`text-xs sm:text-lg font-bold ${availableSpaces > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                      {availableSpaces}
-                    </div>
-                  </div>
-                  <div className="bg-blue-50 rounded-lg p-1.5 sm:p-4">
-                    <span className="font-semibold text-blue-800 text-[10px] sm:text-sm">Guests</span>
-                    <div className="text-xs sm:text-lg font-bold text-gray-900">{totalGuests}</div>
-                  </div>
-                  {showPotential && (
-                    <div className="bg-amber-50 rounded-lg p-1.5 sm:p-4">
-                      <span className="font-semibold text-amber-800 text-[10px] sm:text-sm">Potential</span>
-                      <div className="text-xs sm:text-lg font-bold text-amber-700">~{totalExpectedGuests}</div>
-                    </div>
-                  )}
-                </div>
-              )
-            })()}
-          </CardContent>
-        </Card>
-
-        {/* Freshness: when this list was loaded, with a manual refresh (no pull-to-refresh in the installed app) */}
-        <div className="flex items-center justify-end gap-2 -mt-2 mb-3 text-xs text-gray-500" data-testid="bookings-updated-at">
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 border-t border-club-line text-sm text-club-muted">
+          <p className="py-1.5">
+            {totalPeople}/{outing.capacity} booked · {availableSpaces} available · {totalGuests} {totalGuests === 1 ? 'guest' : 'guests'}
+            {totalExpectedGuests > 0 && ` · ~${totalExpectedGuests} expected`}
+          </p>
+        <div className="flex items-center gap-1 text-xs text-club-muted" data-testid="bookings-updated-at">
           <span>Updated {loadedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</span>
           <button
             type="button"
             onClick={refreshBookings}
             disabled={refreshPending}
-            className="inline-flex items-center gap-1 min-h-[44px] px-2 font-medium text-blue-600 disabled:opacity-60"
+            className="inline-flex items-center gap-1 min-h-[44px] px-2 font-medium text-club-green disabled:opacity-60"
             data-testid="bookings-refresh"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshPending ? 'animate-spin' : ''}`} /> Refresh
           </button>
         </div>
 
+        </div>
+
         {/* Tab Navigation - Only show if scores/team/seating tabs are available */}
         {(showScoresTab || showTeamTab || showSeatingTab) && (
-          <div className="flex flex-wrap gap-2 mb-6">
+          <div className="admin-booking-tabs">
             {showTeamTab && (
               <Button
                 variant={activeTab === 'team' ? 'default' : 'outline'}
                 onClick={() => requestTab('team')}
-                className={activeTab === 'team' ? 'bg-amber-600 hover:bg-amber-700' : ''}
+                aria-pressed={activeTab === 'team'}
                 data-testid="team-tab"
               >
                 <Star className="w-4 h-4 mr-2" />
@@ -497,7 +441,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
             <Button
               variant={activeTab === 'bookings' ? 'default' : 'outline'}
               onClick={() => requestTab('bookings')}
-              className={activeTab === 'bookings' ? 'bg-blue-600 hover:bg-blue-700' : ''}
+              aria-pressed={activeTab === 'bookings'}
             >
               <Users className="w-4 h-4 mr-2" />
               Bookings
@@ -506,7 +450,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
               <Button
                 variant={activeTab === 'seating' ? 'default' : 'outline'}
                 onClick={() => requestTab('seating')}
-                className={activeTab === 'seating' ? 'bg-red-600 hover:bg-red-700' : ''}
+                aria-pressed={activeTab === 'seating'}
                 data-testid="seating-tab-button"
               >
                 <Armchair className="w-4 h-4 mr-2" />
@@ -522,7 +466,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
             <Button
               variant={activeTab === 'scores' ? 'default' : 'outline'}
               onClick={() => requestTab('scores')}
-              className={activeTab === 'scores' ? 'bg-green-600 hover:bg-green-700' : ''}
+              aria-pressed={activeTab === 'scores'}
               data-testid="scores-tab"
             >
               <Trophy className="w-4 h-4 mr-2" />
@@ -533,7 +477,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
             <Button
               variant={activeTab === 'groups' ? 'default' : 'outline'}
               onClick={() => requestTab('groups')}
-              className={activeTab === 'groups' ? 'bg-purple-600 hover:bg-purple-700' : ''}
+              aria-pressed={activeTab === 'groups'}
             >
               <UsersRound className="w-4 h-4 mr-2" />
               Groups
@@ -548,7 +492,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
         {/* Team Tab Content (Captain's Pick) */}
         {showTeamTab && activeTab === 'team' && (
           <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-amber-500 to-amber-700 text-white rounded-t-lg p-4 sm:p-6">
+            <CardHeader className="admin-panel-title">
               <CardTitle className="flex items-center text-lg sm:text-xl">
                 <Star className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
                 Team Selection
@@ -566,7 +510,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
         {/* Scores Tab Content */}
         {showScoresTab && activeTab === 'scores' && (
           <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-4 sm:p-6">
+            <CardHeader className="admin-panel-title">
               <CardTitle className="flex items-center text-lg sm:text-xl">
                 <Trophy className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
                 Scores & Leaderboard
@@ -590,7 +534,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
         {/* Groups Tab Content */}
         {showScoresTab && activeTab === 'groups' && (
           <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-t-lg p-4 sm:p-6">
+            <CardHeader className="admin-panel-title">
               <CardTitle className="flex items-center text-lg sm:text-xl">
                 <UsersRound className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
                 4-Ball Groups
@@ -614,378 +558,57 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
         {/* Bookings Tab Content - Show when bookings tab is active or when no tabs are available */}
         {(activeTab === 'bookings' || (!showScoresTab && !showTeamTab && !showSeatingTab)) && (
           <>
-        {/* Meal Summary for Catering - Mobile Optimized */}
-        {outing.bookings.length > 0 && (
-          <Card className="mb-6 sm:mb-8 shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-amber-600 to-yellow-600 text-white rounded-t-lg p-4 sm:p-6">
-              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-3 sm:space-y-0">
-                <div>
-                  <CardTitle className="flex items-center text-lg sm:text-xl">
-                    <Utensils className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-                    <span className="hidden sm:inline">Meal Summary for Golf Club Catering</span>
-                    <span className="sm:hidden">Meal Summary</span>
-                  </CardTitle>
-                  <CardDescription className="text-amber-100 text-sm">
-                    <span className="hidden sm:inline">Complete breakdown of all meal choices for kitchen preparation</span>
-                    <span className="sm:hidden">Meal breakdown for kitchen</span>
-                  </CardDescription>
-                </div>
-                <div className="flex gap-2">
-                  <PDFGenerator
-                    outing={{
-                      id: outing.id,
-                      name: outing.name,
-                      description: outing.description || '',
-                      date: new Date(outing.date),
-                      time: outing.time || '',
-                      venue: outing.venue || '',
-                      capacity: outing.capacity,
-                      memberPrice: outing.memberPrice,
-                      guestPrice: outing.guestPrice,
-                      registrationDeadline: outing.registrationDeadline ? new Date(outing.registrationDeadline) : null,
-                      courseSetup: outing.courseSetup,
-                    }}
-                    bookings={outing.bookings.map((booking: any) => ({
-                      id: booking.id,
-                      user: {
-                        name: booking.user.name,
-                        email: booking.user.email,
-                        phone: booking.user.phone,
-                        memberNumber: booking.user.memberNumber,
-                        handicap: booking.user.handicap,
-                        handicapCut: booking.user.handicapCut,
-                      },
-                      guests: booking.guests,
-                      memberMeals: booking.memberMeals,
-                      guestMeals: booking.guestMeals,
-                      memberHandicap: booking.memberHandicap,
-                      totalCost: booking.totalCost,
-                      paymentStatus: booking.paymentStatus,
-                      createdAt: new Date(booking.createdAt)
-                    }))}
-                  />
-                  <ExcelGenerator
-                    outing={{
-                      id: outing.id,
-                      name: outing.name,
-                      description: outing.description || '',
-                      date: new Date(outing.date),
-                      time: outing.time || '',
-                      venue: outing.venue || '',
-                      capacity: outing.capacity,
-                      memberPrice: outing.memberPrice,
-                      guestPrice: outing.guestPrice,
-                      registrationDeadline: outing.registrationDeadline ? new Date(outing.registrationDeadline) : null
-                    }}
-                    bookings={outing.bookings.map((booking: any) => ({
-                      id: booking.id,
-                      user: {
-                        name: booking.user.name,
-                        email: booking.user.email,
-                        phone: booking.user.phone,
-                        memberNumber: booking.user.memberNumber
-                      },
-                      guests: booking.guests,
-                      memberMeals: booking.memberMeals,
-                      guestMeals: booking.guestMeals,
-                      memberHandicap: booking.memberHandicap,
-                      totalCost: booking.totalCost,
-                      paymentStatus: booking.paymentStatus,
-                      createdAt: new Date(booking.createdAt)
-                    }))}
-                  />
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="p-4 sm:p-6">
-              {(() => {
-                // Calculate meal totals
-                const mealTotals = {
-                  starter: {} as Record<string, number>,
-                  mainCourse: {} as Record<string, number>,
-                  dessert: {} as Record<string, number>
-                }
-
-                // Count member meals
-                outing.bookings.forEach((booking: any) => {
-                  const memberMeals = JSON.parse(booking.memberMeals || '{}')
-                  if (memberMeals.starter) {
-                    mealTotals.starter[memberMeals.starter] = (mealTotals.starter[memberMeals.starter] || 0) + 1
-                  }
-                  if (memberMeals.mainCourse) {
-                    mealTotals.mainCourse[memberMeals.mainCourse] = (mealTotals.mainCourse[memberMeals.mainCourse] || 0) + 1
-                  }
-                  if (memberMeals.dessert) {
-                    mealTotals.dessert[memberMeals.dessert] = (mealTotals.dessert[memberMeals.dessert] || 0) + 1
-                  }
-
-                  // Count guest meals
-                  const guestMeals = JSON.parse(booking.guestMeals || '[]')
-                  guestMeals.forEach((guestMeal: any) => {
-                      if (guestMeal.starter) {
-                        mealTotals.starter[guestMeal.starter] = (mealTotals.starter[guestMeal.starter] || 0) + 1
-                      }
-                      if (guestMeal.mainCourse) {
-                        mealTotals.mainCourse[guestMeal.mainCourse] = (mealTotals.mainCourse[guestMeal.mainCourse] || 0) + 1
-                      }
-                      if (guestMeal.dessert) {
-                        mealTotals.dessert[guestMeal.dessert] = (mealTotals.dessert[guestMeal.dessert] || 0) + 1
-                      }
-                    })
-                })
-
-                const totalStarters = Object.values(mealTotals.starter).reduce((sum: number, count: number) => sum + count, 0)
-                const totalMainCourses = Object.values(mealTotals.mainCourse).reduce((sum: number, count: number) => sum + count, 0)
-                const totalDesserts = Object.values(mealTotals.dessert).reduce((sum: number, count: number) => sum + count, 0)
-
-                return (
-                  <div className="space-y-4">
-                    {/* Compact Meal Summary Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {/* Starters - Only show if there are starters */}
-                      {totalStarters > 0 && (
-                        <div className="bg-orange-50 rounded-lg p-4 border border-orange-200">
-                          <div className="flex items-center justify-between mb-3">
-                            <h4 className="font-bold text-orange-900 flex items-center text-sm">
-                              <Utensils className="w-4 h-4 mr-1" />
-                              Starters ({totalStarters})
-                            </h4>
-                          </div>
-                          <div className="space-y-2">
-                            {Object.entries(mealTotals.starter)
-                              .sort(([,a], [,b]) => (b as number) - (a as number))
-                              .map(([dish, count]) => (
-                              <div key={dish} className="flex justify-between items-center text-xs">
-                                <span className="text-gray-700 truncate pr-2">{dish}</span>
-                                <span className="bg-orange-600 text-white px-2 py-1 rounded text-xs font-bold">{count}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Main Courses */}
-                      <div className="bg-green-50 rounded-lg p-4 border border-green-200">
-                        <div className="flex items-center justify-between mb-3">
-                          <h4 className="font-bold text-green-900 flex items-center text-sm">
-                            <Utensils className="w-4 h-4 mr-1" />
-                            Main Courses ({totalMainCourses})
-                          </h4>
-                        </div>
-                        <div className="space-y-2">
-                          {Object.entries(mealTotals.mainCourse)
-                            .sort(([,a], [,b]) => (b as number) - (a as number))
-                            .map(([dish, count]) => (
-                            <div key={dish} className="flex justify-between items-center text-xs">
-                              <span className="text-gray-700 truncate pr-2">{dish}</span>
-                              <span className="bg-green-600 text-white px-2 py-1 rounded text-xs font-bold">{count}</span>
-                            </div>
-                          ))}
-                          {Object.keys(mealTotals.mainCourse).length === 0 && (
-                            <p className="text-green-700 italic text-xs">No selections yet</p>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Desserts */}
-                      <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-                        <div className="flex items-center justify-between mb-3">
-                          <h4 className="font-bold text-blue-900 flex items-center text-sm">
-                            <Utensils className="w-4 h-4 mr-1" />
-                            Desserts ({totalDesserts})
-                          </h4>
-                        </div>
-                        <div className="space-y-2">
-                          {Object.entries(mealTotals.dessert)
-                            .sort(([,a], [,b]) => (b as number) - (a as number))
-                            .map(([dish, count]) => (
-                            <div key={dish} className="flex justify-between items-center text-xs">
-                              <span className="text-gray-700 truncate pr-2">{dish}</span>
-                              <span className="bg-blue-600 text-white px-2 py-1 rounded text-xs font-bold">{count}</span>
-                            </div>
-                          ))}
-                          {Object.keys(mealTotals.dessert).length === 0 && (
-                            <p className="text-blue-700 italic text-xs">No selections yet</p>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )
-              })()}
-
-              {/* Special Dietary Requirements Summary */}
-              {(() => {
-                // Collect all dietary requirements with attribution
-                const allRequests: { request: string; memberName: string; type: 'member' | 'guest'; guestName?: string }[] = []
-                
-                outing.bookings.forEach((booking: any) => {
-                  const memberMeals = JSON.parse(booking.memberMeals || '{}')
-                  const guestMeals = JSON.parse(booking.guestMeals || '[]')
-                  const guests = JSON.parse(booking.guests || '[]')
-                  
-                  // Add member special requests
-                  if (memberMeals.specialRequests && memberMeals.specialRequests.trim()) {
-                    allRequests.push({
-                      request: memberMeals.specialRequests.trim(),
-                      memberName: booking.user.name,
-                      type: 'member'
-                    })
-                  }
-                  
-                  // Add guest special requests
-                  guestMeals.forEach((guestMeal: any, index: number) => {
-                    if (guestMeal.specialRequests && guestMeal.specialRequests.trim()) {
-                      const guestName = guests[index]?.name || `Guest ${index + 1}`
-                      allRequests.push({
-                        request: guestMeal.specialRequests.trim(),
-                        memberName: booking.user.name,
-                        type: 'guest',
-                        guestName: guestName
-                      })
-                    }
-                  })
-                })
-
-                if (allRequests.length > 0) {
-                  return (
-                    <div className="mt-4 bg-yellow-50 rounded-lg p-4 border border-yellow-200">
-                      <div className="flex items-center justify-between mb-3">
-                        <h4 className="font-bold text-yellow-900 text-sm">
-                          ⚠️ Dietary Requirements ({allRequests.length})
-                        </h4>
-                        <div className="flex gap-1 text-xs">
-                          {allRequests.filter(r => r.type === 'member').length > 0 && (
-                            <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs">
-                              {allRequests.filter(r => r.type === 'member').length}M
-                            </span>
-                          )}
-                          {allRequests.filter(r => r.type === 'guest').length > 0 && (
-                            <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs">
-                              {allRequests.filter(r => r.type === 'guest').length}G
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        {allRequests.map((item, index) => (
-                          <div key={index} className="flex items-center justify-between text-xs p-2 bg-white rounded border">
-                            <div className="flex items-center gap-2">
-                              <span className={`w-1 h-4 rounded ${item.type === 'member' ? 'bg-green-500' : 'bg-blue-500'}`}></span>
-                              <span className="font-medium text-gray-900">
-                                {item.type === 'member' 
-                                  ? item.memberName 
-                                  : `${item.guestName} (${item.memberName})`
-                                }
-                              </span>
-                            </div>
-                            <span className="text-red-700 font-medium">{item.request}</span>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )
-                }
-                return null
-              })()}
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Bookings List with Filters - Mobile Optimized */}
-        <Card data-testid="bookings-list" className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-          <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-4 sm:p-6">
-            <div className="flex flex-col space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div className="flex-1">
-                  <CardTitle className="flex items-center text-lg sm:text-xl mb-1">
-                    <Users className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-                    Bookings ({filteredBookings.length}{filteredBookings.length !== outing.bookings.length && ` of ${outing.bookings.length}`}) - {filteredTotalPeople} {filteredTotalPeople === 1 ? 'Person' : 'People'}
-                  </CardTitle>
-                  <CardDescription className="text-blue-100 text-sm">
-                    <span className="hidden sm:inline">Filter and manage member bookings, guest details, and meal choices</span>
-                    <span className="sm:hidden">Filter and manage bookings</span>
-                  </CardDescription>
-                </div>
-
-                {/* Compact Filter & Actions */}
-                <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-                  {/* Payment Filter - Compact */}
-                  <div className="min-w-0 sm:min-w-[140px]">
-                    <Select value={paymentFilter} onValueChange={setPaymentFilter}>
-                      <SelectTrigger className="bg-white/20 border-blue-400 text-white h-9 text-sm">
-                        <SelectValue placeholder="All payments" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All payments</SelectItem>
-                        <SelectItem value="pending">Pending</SelectItem>
-                        <SelectItem value="paid">Paid</SelectItem>
-                        <SelectItem value="comp">Comp</SelectItem>
-                        <SelectItem value="refunded">Refunded</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Guest Filter - Compact */}
-                  <div className="min-w-0 sm:min-w-[160px]">
-                    <Select value={guestFilter} onValueChange={setGuestFilter}>
-                      <SelectTrigger className="bg-white/20 border-blue-400 text-white h-9 text-sm">
-                        <SelectValue placeholder="All bookings" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All bookings</SelectItem>
-                        <SelectItem value="with-guests">Has guests</SelectItem>
-                        <SelectItem value="no-guests">No guests</SelectItem>
-                        <SelectItem value="pending-guests">Expected but not booked</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Action Buttons */}
-                  <div className="flex gap-1 sm:gap-2">
-                    {filteredBookings.length > 0 && (
-                      <>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={expandAll}
-                          className="text-white hover:bg-blue-700 text-xs h-9 px-2"
-                        >
-                          <ChevronDown className="w-3 h-3 sm:mr-1" />
-                          <span className="hidden sm:inline">Expand</span>
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={collapseAll}
-                          className="text-white hover:bg-blue-700 text-xs h-9 px-2"
-                        >
-                          <ChevronUp className="w-3 h-3 sm:mr-1" />
-                          <span className="hidden sm:inline">Collapse</span>
-                        </Button>
-                      </>
-                    )}
-                    {hasActiveFilters && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={clearFilters}
-                        className="text-white hover:bg-blue-700 text-xs h-9 px-2"
-                      >
-                        <RotateCcw className="w-3 h-3 sm:mr-1" />
-                        <span className="hidden sm:inline">Clear</span>
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </div>
+        <section data-testid="bookings-list" className="mt-3">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2">
+            <h2 className="text-lg font-semibold tracking-tight">
+              {filteredBookings.length}{filteredBookings.length !== outing.bookings.length && ` of ${outing.bookings.length}`} {outing.bookings.length === 1 ? 'booking' : 'bookings'} · {filteredTotalPeople} {filteredTotalPeople === 1 ? 'person' : 'people'}
+            </h2>
+            <div className="flex items-center gap-2">
+              {filteredBookings.length > 0 && (
+                <button type="button" className="club-link text-sm" onClick={allExpanded ? collapseAll : expandAll}>
+                  {allExpanded ? 'Collapse all' : 'Expand all'}
+                </button>
+              )}
+              {hasActiveFilters && <button type="button" className="club-link text-sm" onClick={clearFilters}>Clear</button>}
             </div>
-          </CardHeader>
-          <CardContent className="p-4 sm:p-6">
+          </div>
+          <div className="mb-3 grid grid-cols-2 gap-2 sm:max-w-lg">
+            <div className="min-w-0 sm:min-w-[140px]">
+              <Select value={paymentFilter} onValueChange={setPaymentFilter}>
+                <SelectTrigger className="border-club-line bg-white text-club-ink h-11 text-sm min-w-0 px-2">
+                  <SelectValue placeholder="All payments" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All payments</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="paid">Paid</SelectItem>
+                  <SelectItem value="comp">Comp</SelectItem>
+                  <SelectItem value="refunded">Refunded</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Guest Filter - Compact */}
+            <div className="min-w-0 sm:min-w-[160px]">
+              <Select value={guestFilter} onValueChange={setGuestFilter}>
+                <SelectTrigger className="border-club-line bg-white text-club-ink h-11 text-sm min-w-0 px-2">
+                  <SelectValue placeholder="All bookings" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All bookings</SelectItem>
+                  <SelectItem value="with-guests">Has guests</SelectItem>
+                  <SelectItem value="no-guests">No guests</SelectItem>
+                  <SelectItem value="pending-guests">Expected but not booked</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+          </div>
+          <div>
             {filteredBookings.length === 0 ? (
               <div className="text-center py-12 sm:py-16">
                 <div className="bg-gradient-to-br from-gray-100 to-gray-200 rounded-full w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center mx-auto mb-4 sm:mb-6">
-                  {hasActiveFilters ? (
+                  {hasActiveFilters? (
                     <Filter className="h-10 w-10 sm:h-12 sm:w-12 text-gray-400" />
                   ) : (
                     <Users className="h-10 w-10 sm:h-12 sm:w-12 text-gray-400" />
@@ -995,7 +618,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                   {hasActiveFilters ? 'No bookings match filters' : 'No bookings yet'}
                 </h3>
                 <p className="text-gray-600 text-sm sm:text-base">
-                  {hasActiveFilters 
+                  {hasActiveFilters
                     ? 'Try adjusting your filters to see more results.'
                     : 'Bookings will appear here once members start registering.'
                   }
@@ -1018,16 +641,34 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                   const memberMeals = JSON.parse(booking.memberMeals || '{}')
                   const guestMeals = JSON.parse(booking.guestMeals || '[]')
                   const isExpanded = expandedBookings.has(booking.id)
-                  const hasDetails = (guests.length > 0 || memberMeals.mainCourse || memberMeals.dessert)
-
+                  const hasDetails = Boolean(guests.length || memberMeals.starter || memberMeals.mainCourse || memberMeals.dessert)
+                  const balance = paymentBalance(booking.amountPaid, booking.costOverride ?? booking.totalCost)
                   return (
-                    <div key={booking.id} data-testid="booking-card" className={`border border-gray-200 rounded-lg hover:shadow-md transition-all duration-200 bg-white ${
-                      isExpanded ? 'p-3 sm:p-4' : 'p-2 sm:p-3'
-                    }`}>
-                      {/* Mobile-First Layout */}
-                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-3 sm:space-y-0">
+                    <div key={booking.id} data-testid="booking-card" className="admin-booking-row">
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-2 py-3 text-left lg:hidden"
+                        onClick={() => toggleBooking(booking.id)}
+                        aria-expanded={isExpanded}
+                      >
+                        <span className="min-w-0 flex-1 break-words">
+                          <strong className="block font-semibold">{booking.user.name}</strong>
+                          <span className="text-sm text-club-muted">Member{guests.length > 0 && ` + ${guests.length} guest${guests.length === 1 ? '' : 's'}`}</span>
+                        </span>
+                        <span className="text-right">
+                          <strong className="block font-semibold">£{(booking.costOverride ?? booking.totalCost).toFixed(2)}</strong>
+                          <span className={`block text-sm font-medium capitalize ${booking.paymentStatus === 'pending' ? 'text-amber-800' : 'text-club-green'}`}>
+                            {booking.paymentStatus}
+                          </span>
+                          {balance !== 0 && !['comp', 'refunded'].includes(booking.paymentStatus) && (
+                            <span className="text-xs text-amber-800">£{Math.abs(balance).toFixed(2)} {balance > 0 ? 'due' : 'overpaid'}</span>
+                          )}
+                        </span>
+                        <ChevronDown aria-hidden size={18} className={isExpanded ? 'rotate-180' : ''} />
+                      </button>
+                      <div className={`${isExpanded ? 'flex' : 'hidden'} flex-col gap-3 pb-3 lg:flex lg:flex-row lg:items-center lg:justify-between lg:py-4`}>
                         {/* Member Info */}
-                        <div className="flex items-center space-x-3 sm:space-x-4 flex-1">
+                        <div className="flex min-w-0 items-center gap-3 flex-1">
                           <ProfileAvatar
                             user={{ name: booking.user.name, profileImageUrl: booking.user.profileImageUrl }}
                             size={isExpanded ? 'md' : 'sm'}
@@ -1072,7 +713,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                               </div>
                             </div>
                             <div className="flex flex-col space-y-1 text-xs sm:text-sm text-gray-600 mt-1">
-                              <div className="flex items-center space-x-3">
+                              <div className="flex flex-wrap items-center gap-1.5">
                                 {guests.length > 0 && (
                                   <>
                                     <span className="flex items-center">
@@ -1105,7 +746,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                               {booking.paymentReference && (
                                 <div className="flex items-center space-x-2">
                                   <span className="text-gray-500 font-medium">Ref:</span>
-                                  <span className="font-mono text-blue-600 bg-blue-50 px-2 py-0.5 rounded text-xs">
+                                  <span className="break-all font-mono text-club-green bg-emerald-50 px-2 py-0.5 rounded text-xs">
                                     {booking.paymentReference}
                                   </span>
                                 </div>
@@ -1115,9 +756,9 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                         </div>
 
                         {/* Status & Actions - Mobile Optimized */}
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3">
+                        <div className="flex flex-col flex-wrap items-start gap-2 sm:flex-row sm:items-center sm:gap-3 lg:max-w-[65%]">
                           {/* Payment Status & Cost Row */}
-                          <div className="flex items-center gap-2 w-full sm:w-auto">
+                          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                             {/* Payment Status Badge */}
                             <span className={`text-xs px-2 py-1 rounded-full font-medium flex-shrink-0 capitalize ${
                               booking.paymentStatus === 'paid' ? 'bg-green-100 text-green-800' :
@@ -1215,7 +856,6 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
 
                             {/* Part paid: a guest was added after paying (or removed, leaving credit) */}
                             {(() => {
-                              const balance = paymentBalance(booking.amountPaid, booking.costOverride ?? booking.totalCost)
                               if (balance === 0 || booking.paymentStatus === 'comp' || booking.paymentStatus === 'refunded') return null
                               return balance > 0 ? (
                                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold whitespace-nowrap" data-testid="balance-due">
@@ -1234,7 +874,9 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => toggleBooking(booking.id)}
-                                className="h-8 w-8 p-0 ml-auto sm:ml-0"
+                                aria-expanded={isExpanded}
+                                aria-label={isExpanded ? "Collapse booking" : "Expand booking"}
+                                className="hidden h-11 w-11 p-0 lg:flex"
                               >
                                 {isExpanded ? (
                                   <ChevronUp className="w-4 h-4 text-gray-600" />
@@ -1246,7 +888,7 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                           </div>
 
                           {/* Action Buttons Row */}
-                          <div className="flex gap-1 sm:gap-2 w-full sm:w-auto">
+                          <div className="flex flex-wrap gap-1 sm:gap-2 w-full sm:w-auto">
                             <MealEditModal booking={booking} outing={outing} />
                             <BookingEditModal booking={booking} outing={outing} />
                             {booking.paymentStatus === 'pending' && (
@@ -1355,8 +997,274 @@ export function AdminBookingPageClient({ outing }: AdminBookingPageClientProps) 
                 })}
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
+        {outing.bookings.length > 0 && (
+          <details className="admin-meals">
+            <summary className="admin-task">
+              <Utensils /> Meal summary · {totalPeople} {totalPeople === 1 ? 'person' : 'people'} <ChevronDown />
+            </summary>
+            <Card className="border-club-line shadow-none">
+              <div className="flex flex-wrap gap-2 p-4">
+                <PDFGenerator
+                  outing={{
+                    id: outing.id,
+                    name: outing.name,
+                    description: outing.description || '',
+                    date: new Date(outing.date),
+                    time: outing.time || '',
+                    venue: outing.venue || '',
+                    capacity: outing.capacity,
+                    memberPrice: outing.memberPrice,
+                    guestPrice: outing.guestPrice,
+                    registrationDeadline: outing.registrationDeadline ? new Date(outing.registrationDeadline) : null,
+                    courseSetup: outing.courseSetup,
+                  }}
+                  bookings={outing.bookings.map((booking: any) => ({
+                    id: booking.id,
+                    user: {
+                      name: booking.user.name,
+                      email: booking.user.email,
+                      phone: booking.user.phone,
+                      memberNumber: booking.user.memberNumber,
+                      handicap: booking.user.handicap,
+                      handicapCut: booking.user.handicapCut,
+                    },
+                    guests: booking.guests,
+                    memberMeals: booking.memberMeals,
+                    guestMeals: booking.guestMeals,
+                    memberHandicap: booking.memberHandicap,
+                    totalCost: booking.totalCost,
+                    paymentStatus: booking.paymentStatus,
+                    createdAt: new Date(booking.createdAt)
+                  }))}
+                />
+                <ExcelGenerator
+                  outing={{
+                    id: outing.id,
+                    name: outing.name,
+                    description: outing.description || '',
+                    date: new Date(outing.date),
+                    time: outing.time || '',
+                    venue: outing.venue || '',
+                    capacity: outing.capacity,
+                    memberPrice: outing.memberPrice,
+                    guestPrice: outing.guestPrice,
+                    registrationDeadline: outing.registrationDeadline ? new Date(outing.registrationDeadline) : null
+                  }}
+                  bookings={outing.bookings.map((booking: any) => ({
+                    id: booking.id,
+                    user: {
+                      name: booking.user.name,
+                      email: booking.user.email,
+                      phone: booking.user.phone,
+                      memberNumber: booking.user.memberNumber
+                    },
+                    guests: booking.guests,
+                    memberMeals: booking.memberMeals,
+                    guestMeals: booking.guestMeals,
+                    memberHandicap: booking.memberHandicap,
+                    totalCost: booking.totalCost,
+                    paymentStatus: booking.paymentStatus,
+                    createdAt: new Date(booking.createdAt)
+                  }))}
+                />
+              </div>
+              <CardContent className="p-4 sm:p-6">
+                {(() => {
+                  // Calculate meal totals
+                  const mealTotals = {
+                    starter: {} as Record<string, number>,
+                    mainCourse: {} as Record<string, number>,
+                    dessert: {} as Record<string, number>
+                  }
+
+                  // Count member meals
+                  outing.bookings.forEach((booking: any) => {
+                    const memberMeals = JSON.parse(booking.memberMeals || '{}')
+                    if (memberMeals.starter) {
+                      mealTotals.starter[memberMeals.starter] = (mealTotals.starter[memberMeals.starter] || 0) + 1
+                    }
+                    if (memberMeals.mainCourse) {
+                      mealTotals.mainCourse[memberMeals.mainCourse] = (mealTotals.mainCourse[memberMeals.mainCourse] || 0) + 1
+                    }
+                    if (memberMeals.dessert) {
+                      mealTotals.dessert[memberMeals.dessert] = (mealTotals.dessert[memberMeals.dessert] || 0) + 1
+                    }
+
+                    // Count guest meals
+                    const guestMeals = JSON.parse(booking.guestMeals || '[]')
+                    guestMeals.forEach((guestMeal: any) => {
+                        if (guestMeal.starter) {
+                          mealTotals.starter[guestMeal.starter] = (mealTotals.starter[guestMeal.starter] || 0) + 1
+                        }
+                        if (guestMeal.mainCourse) {
+                          mealTotals.mainCourse[guestMeal.mainCourse] = (mealTotals.mainCourse[guestMeal.mainCourse] || 0) + 1
+                        }
+                        if (guestMeal.dessert) {
+                          mealTotals.dessert[guestMeal.dessert] = (mealTotals.dessert[guestMeal.dessert] || 0) + 1
+                        }
+                      })
+                  })
+
+                  const totalStarters = Object.values(mealTotals.starter).reduce((sum: number, count: number) => sum + count, 0)
+                  const totalMainCourses = Object.values(mealTotals.mainCourse).reduce((sum: number, count: number) => sum + count, 0)
+                  const totalDesserts = Object.values(mealTotals.dessert).reduce((sum: number, count: number) => sum + count, 0)
+
+                  return (
+                    <div className="space-y-4">
+                      {/* Compact Meal Summary Grid */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {/* Starters - Only show if there are starters */}
+                        {totalStarters > 0 && (
+                          <div className="bg-orange-50 rounded-lg p-4 border border-orange-200">
+                            <div className="flex items-center justify-between mb-3">
+                              <h4 className="font-bold text-orange-900 flex items-center text-sm">
+                                <Utensils className="w-4 h-4 mr-1" />
+                                Starters ({totalStarters})
+                              </h4>
+                            </div>
+                            <div className="space-y-2">
+                              {Object.entries(mealTotals.starter)
+                                .sort(([,a], [,b]) => (b as number) - (a as number))
+                                .map(([dish, count]) => (
+                                <div key={dish} className="flex justify-between items-center text-xs">
+                                  <span className="text-gray-700 truncate pr-2">{dish}</span>
+                                  <span className="bg-orange-600 text-white px-2 py-1 rounded text-xs font-bold">{count}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Main Courses */}
+                        <div className="bg-green-50 rounded-lg p-4 border border-green-200">
+                          <div className="flex items-center justify-between mb-3">
+                            <h4 className="font-bold text-green-900 flex items-center text-sm">
+                              <Utensils className="w-4 h-4 mr-1" />
+                              Main Courses ({totalMainCourses})
+                            </h4>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(mealTotals.mainCourse)
+                              .sort(([,a], [,b]) => (b as number) - (a as number))
+                              .map(([dish, count]) => (
+                              <div key={dish} className="flex justify-between items-center text-xs">
+                                <span className="text-gray-700 truncate pr-2">{dish}</span>
+                                <span className="bg-green-600 text-white px-2 py-1 rounded text-xs font-bold">{count}</span>
+                              </div>
+                            ))}
+                            {Object.keys(mealTotals.mainCourse).length === 0 && (
+                              <p className="text-green-700 italic text-xs">No selections yet</p>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Desserts */}
+                        <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
+                          <div className="flex items-center justify-between mb-3">
+                            <h4 className="font-bold text-blue-900 flex items-center text-sm">
+                              <Utensils className="w-4 h-4 mr-1" />
+                              Desserts ({totalDesserts})
+                            </h4>
+                          </div>
+                          <div className="space-y-2">
+                            {Object.entries(mealTotals.dessert)
+                              .sort(([,a], [,b]) => (b as number) - (a as number))
+                              .map(([dish, count]) => (
+                              <div key={dish} className="flex justify-between items-center text-xs">
+                                <span className="text-gray-700 truncate pr-2">{dish}</span>
+                                <span className="bg-blue-600 text-white px-2 py-1 rounded text-xs font-bold">{count}</span>
+                              </div>
+                            ))}
+                            {Object.keys(mealTotals.dessert).length === 0 && (
+                              <p className="text-blue-700 italic text-xs">No selections yet</p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })()}
+
+                {/* Special Dietary Requirements Summary */}
+                {(() => {
+                  // Collect all dietary requirements with attribution
+                  const allRequests: { request: string; memberName: string; type: 'member' | 'guest'; guestName?: string }[] = []
+
+                  outing.bookings.forEach((booking: any) => {
+                    const memberMeals = JSON.parse(booking.memberMeals || '{}')
+                    const guestMeals = JSON.parse(booking.guestMeals || '[]')
+                    const guests = JSON.parse(booking.guests || '[]')
+
+                    // Add member special requests
+                    if (memberMeals.specialRequests && memberMeals.specialRequests.trim()) {
+                      allRequests.push({
+                        request: memberMeals.specialRequests.trim(),
+                        memberName: booking.user.name,
+                        type: 'member'
+                      })
+                    }
+
+                    // Add guest special requests
+                    guestMeals.forEach((guestMeal: any, index: number) => {
+                      if (guestMeal.specialRequests && guestMeal.specialRequests.trim()) {
+                        const guestName = guests[index]?.name || `Guest ${index + 1}`
+                        allRequests.push({
+                          request: guestMeal.specialRequests.trim(),
+                          memberName: booking.user.name,
+                          type: 'guest',
+                          guestName: guestName
+                        })
+                      }
+                    })
+                  })
+
+                  if (allRequests.length > 0) {
+                    return (
+                      <div className="mt-4 bg-yellow-50 rounded-lg p-4 border border-yellow-200">
+                        <div className="flex items-center justify-between mb-3">
+                          <h4 className="font-bold text-yellow-900 text-sm">
+                            ⚠️ Dietary Requirements ({allRequests.length})
+                          </h4>
+                          <div className="flex gap-1 text-xs">
+                            {allRequests.filter(r => r.type === 'member').length > 0 && (
+                              <span className="bg-green-100 text-green-700 px-2 py-1 rounded text-xs">
+                                {allRequests.filter(r => r.type === 'member').length}M
+                              </span>
+                            )}
+                            {allRequests.filter(r => r.type === 'guest').length > 0 && (
+                              <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs">
+                                {allRequests.filter(r => r.type === 'guest').length}G
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          {allRequests.map((item, index) => (
+                            <div key={index} className="flex items-center justify-between text-xs p-2 bg-white rounded border">
+                              <div className="flex items-center gap-2">
+                                <span className={`w-1 h-4 rounded ${item.type === 'member' ? 'bg-green-500' : 'bg-blue-500'}`}></span>
+                                <span className="font-medium text-gray-900">
+                                  {item.type === 'member'
+                                    ? item.memberName
+                                    : `${item.guestName} (${item.memberName})`
+                                  }
+                                </span>
+                              </div>
+                              <span className="text-red-700 font-medium">{item.request}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )
+                  }
+                  return null
+                })()}
+              </CardContent>
+            </Card>
+          </details>
+        )}
           </>
         )}
       </div>

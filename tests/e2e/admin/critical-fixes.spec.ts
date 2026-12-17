@@ -43,6 +43,7 @@ test.describe('Critical fixes: admin flows', () => {
       await expect(page.getByTestId('admin-bottom-nav')).toBeAttached()
       await expect(page.getByRole('heading', { name: /^Members \(0\)$/ })).toBeVisible({ timeout: 15000 })
 
+      await page.locator('summary').filter({ hasText: 'Subscriptions' }).click()
       await page.getByTestId('reset-subscriptions').filter({ visible: true }).click()
       const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog')).first()
       await expect(dialog).toBeVisible()
@@ -194,6 +195,7 @@ test.describe('Critical fixes: admin flows', () => {
     try {
       await page.goto(`/admin/bookings/${outing.id}`)
       await expect(page.getByTestId('admin-bottom-nav')).toBeAttached()
+      await page.getByText('Outing tools', { exact: true }).click()
       await page.getByTestId('edit-outing-button').filter({ visible: true }).click()
       const dialog = page.getByRole('dialog')
       await expect(dialog).toBeVisible({ timeout: 15000 })

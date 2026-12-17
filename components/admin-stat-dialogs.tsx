@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ChevronRight } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { PoundSterling, CreditCard, AlertTriangle, ChevronDown, CheckCircle, Download, Loader2 } from 'lucide-react'
+import { formatGBP } from '@/lib/utils'
 import { sharePdf } from '@/lib/share-pdf'
 
 export interface OwedBookingRow {
@@ -34,13 +35,6 @@ export interface SubsMemberRow {
   upcoming: string[]
 }
 
-const tileCard =
-  'shadow-lg border-0 bg-white/80 backdrop-blur-sm hover:shadow-xl transition-all duration-300 cursor-pointer'
-const tileHeader = 'text-white rounded-t-lg p-1.5 sm:p-3 lg:p-4'
-const tileTitle = 'text-[10px] sm:text-sm font-medium flex items-center justify-center'
-const tileContent = 'p-1.5 sm:p-4 lg:p-6 text-center'
-const tileValue = 'text-sm sm:text-2xl lg:text-3xl font-bold text-gray-900'
-const tileLabel = 'text-[9px] sm:text-sm text-gray-600 truncate'
 
 /** "Owed" stat tile - opens a per-outing breakdown of unpaid booking money. */
 export function OwedStatCard({ bookings }: { bookings: OwedBookingRow[] }) {
@@ -119,23 +113,9 @@ export function OwedStatCard({ bookings }: { bookings: OwedBookingRow[] }) {
 
   return (
     <>
-      <Card
-        className={tileCard}
-        title="Unpaid booking money across all outings — tap for the breakdown"
-        onClick={() => setOpen(true)}
-        data-testid="owed-stat"
-      >
-        <CardHeader className={`bg-gradient-to-r from-red-600 to-rose-600 ${tileHeader}`}>
-          <CardTitle className={tileTitle}>
-            <PoundSterling className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
-            <span className="hidden sm:inline">Owed</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className={tileContent}>
-          <div className={tileValue}>£{total.toFixed(0)}</div>
-          <p className={tileLabel}>Owed</p>
-        </CardContent>
-      </Card>
+      <button type="button" className="admin-task" onClick={() => setOpen(true)} data-testid="owed-stat">
+        <PoundSterling aria-hidden />{formatGBP(total)} in outstanding bookings <ChevronRight aria-hidden />
+      </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
@@ -225,26 +205,9 @@ export function SubsStatCard({
 
   return (
     <>
-      <Card
-        className={tileCard}
-        title="Members who've paid this year's subs — tap for the breakdown, including unpaid members with upcoming bookings"
-        onClick={() => setOpen(true)}
-        data-testid="subs-stat"
-      >
-        <CardHeader className={`bg-gradient-to-r from-teal-600 to-cyan-600 ${tileHeader}`}>
-          <CardTitle className={tileTitle}>
-            <CreditCard className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-2" />
-            <span className="hidden sm:inline">Subs Paid</span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className={tileContent}>
-          <div className={tileValue}>
-            {paid.length}
-            <span className="text-[10px] sm:text-base text-gray-500">/{totalMembers}</span>
-          </div>
-          <p className={tileLabel}>Subs</p>
-        </CardContent>
-      </Card>
+      <button type="button" className="admin-task" onClick={() => setOpen(true)} data-testid="subs-stat">
+        <CreditCard aria-hidden />Subscriptions paid · {paid.length}/{totalMembers}<ChevronRight aria-hidden />
+      </button>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">

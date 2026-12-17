@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Scissors, Clock, AlertTriangle, CheckCircle, XCircle, User, Calendar, Trophy, RefreshCw, Search, Plus, Trash2, Pencil } from 'lucide-react'
+import { Scissors, Clock, AlertTriangle, CheckCircle, XCircle, Calendar, Trophy, RefreshCw, Search, Plus, Trash2, Pencil } from 'lucide-react'
 import { MemberSearchSelect } from '@/components/member-search-select'
 import { formatDateUK } from '@/lib/utils'
 
@@ -336,7 +336,7 @@ export function AdminCutsClient() {
               variant={filter === btn.value ? 'default' : 'outline'}
               size="sm"
               onClick={() => setFilter(btn.value)}
-              className={`h-8 px-2.5 ${filter === btn.value ? btn.color + ' hover:opacity-90' : ''}`}
+              className={`h-11 px-2.5 ${filter === btn.value ? btn.color + ' hover:opacity-90' : ''}`}
             >
               {btn.label}
               <span className={`ml-1 text-xs ${filter === btn.value ? 'opacity-80' : 'text-gray-500'}`}>
@@ -352,7 +352,7 @@ export function AdminCutsClient() {
               placeholder="Search member..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-8 pl-8 text-sm"
+              className="h-11 pl-8 text-sm"
               style={{ fontSize: '16px' }}
             />
           </div>
@@ -361,17 +361,17 @@ export function AdminCutsClient() {
             size="sm"
             onClick={fetchCuts}
             disabled={loading}
-            className="h-8 px-2"
+            aria-label="Refresh cuts" className="h-11 w-11 px-2"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           </Button>
           <Button
             size="sm"
             onClick={openAddModal}
-            className="h-8 px-2 sm:px-3 bg-green-600 hover:bg-green-700"
+            aria-label="Add cut" className="h-11 min-w-11 px-2 sm:px-3 bg-green-600 hover:bg-green-700"
           >
             <Plus className="w-4 h-4" />
-            <span className="hidden sm:inline ml-1">Add Cut</span>
+            <span className="ml-1">Add Cut</span>
           </Button>
         </div>
       </div>
@@ -421,7 +421,7 @@ export function AdminCutsClient() {
                       >
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
+                            <div className="w-8 h-8 bg-club-navy rounded-full flex items-center justify-center flex-shrink-0">
                               <span className="text-white font-bold text-xs">
                                 {cut.user.name.split(' ').map(n => n[0]).join('')}
                               </span>
@@ -524,7 +524,7 @@ export function AdminCutsClient() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <div className="w-9 h-9 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
+                        <div className="w-9 h-9 bg-club-navy rounded-full flex items-center justify-center flex-shrink-0">
                           <span className="text-white font-bold text-xs">
                             {cut.user.name.split(' ').map(n => n[0]).join('')}
                           </span>
@@ -754,7 +754,7 @@ export function AdminCutsClient() {
           {editingCut && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
-                <div className="w-9 h-9 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center flex-shrink-0">
+                <div className="w-9 h-9 bg-club-navy rounded-full flex items-center justify-center flex-shrink-0">
                   <span className="text-white font-bold text-xs">
                     {editingCut.user.name.split(' ').map(n => n[0]).join('')}
                   </span>

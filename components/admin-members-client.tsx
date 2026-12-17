@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useMemo, useEffect } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -11,7 +11,7 @@ import { PasswordResetButton } from '@/components/password-reset-button'
 import { SubscriptionEmailButton } from '@/components/subscription-email-button'
 import { ProfileAvatar } from '@/components/profile-avatar'
 import { ProfilePhotoDialog } from '@/components/profile-photo-dialog'
-import { Users, Mail, Phone, Trophy, Search, X, CreditCard, CheckCircle, XCircle, ChevronLeft, ChevronRight, List, Filter, RotateCcw, Shield } from 'lucide-react'
+import { ChevronDown, Users, Trophy, Search, X, CheckCircle, XCircle, ChevronLeft, ChevronRight, Filter, RotateCcw, Shield } from 'lucide-react'
 import { PromoteAdminButton } from '@/components/promote-admin-button'
 import { DemoteAdminButton } from '@/components/demote-admin-button'
 import { formatDateUK } from '@/lib/utils'
@@ -59,6 +59,7 @@ interface AdminMembersClientProps {
 export function AdminMembersClient({ members: initialMembers, totalMembers, currentPage, totalPages, pageSize, searchTerm: initialSearchTerm, subscriptionFilter, membershipFilter, handicapMin, handicapMax, sortBy }: AdminMembersClientProps) {
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm)
   const [members, setMembers] = useState(initialMembers)
+  const [openMember, setOpenMember] = useState<string | null>(null)
   const [showFilters, setShowFilters] = useState(false)
   const [previewMember, setPreviewMember] = useState<Member | null>(null)
   const router = useRouter()
@@ -189,23 +190,8 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
   }
 
   return (
-    <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-      <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-4 sm:p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <CardTitle className="flex items-center text-lg sm:text-2xl">
-              <Users className="w-4 h-4 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
-              <span className="hidden sm:inline">All Members ({totalMembers})</span>
-              <span className="sm:hidden">Members ({totalMembers})</span>
-            </CardTitle>
-            <CardDescription className="text-blue-100 text-sm sm:text-base">
-              <span className="hidden sm:inline">Manage member profiles, handicaps, contact information, and account settings</span>
-              <span className="sm:hidden">Manage member profiles and settings</span>
-            </CardDescription>
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="p-4 sm:p-8">
+    <Card className="border-club-line shadow-none">
+      <CardContent className="p-4 sm:p-6">
         {/* Search Filter - Mobile Optimized */}
         <div className="mb-4 sm:mb-6">
           <div className="relative w-full sm:max-w-md">
@@ -214,7 +200,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
             </div>
             <Input
               type="text"
-              placeholder="Search members..."
+              aria-label="Search members" placeholder="Search members..."
               value={searchTerm}
               onChange={(e) => handleSearch(e.target.value)}
               className="pl-9 sm:pl-10 pr-9 sm:pr-10 py-2 sm:py-3 w-full border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent text-sm sm:text-base"
@@ -380,7 +366,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
             )}
           </div>
         ) : (
-          <div className="overflow-x-auto -mx-4 sm:mx-0">
+          <div className="admin-directory">
             <table className="w-full border-collapse bg-white sm:rounded-lg overflow-hidden shadow-sm">
               <thead className="bg-gray-50">
                 <tr>
@@ -395,7 +381,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
                 {filteredMembers.map((member: Member) => (
-                    <tr key={member.id} className="hover:bg-gray-50">
+                    <tr key={member.id} data-expanded={openMember === member.id} className="hover:bg-gray-50">
                       <td className="px-3 py-3">
                         <div className="flex items-center min-w-0">
                           <ProfileAvatar
@@ -403,8 +389,25 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                             size="sm"
                             onClick={member.profileImageUrl ? () => setPreviewMember(member) : undefined}
                           />
-                          <div className="ml-2 min-w-0 flex-1">
-                            <div className="text-sm font-medium text-gray-900 truncate flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            className="ml-2 flex min-w-0 flex-1 items-center gap-1 text-left lg:hidden"
+                            aria-expanded={openMember === member.id}
+                            aria-label={`Details for ${member.name}`}
+                            onClick={() => setOpenMember(openMember === member.id ? null : member.id)}
+                          >
+                            <span className="min-w-0 flex-1">
+                              <strong className="block text-[15px] font-semibold">{member.name}</strong>
+                              <span className="text-xs text-club-muted">
+                                #{member.memberNumber} · HC {member.handicap}
+                                {member.role === 'admin' && ' · Admin'}
+                                {member.membershipType === 'associate' && ' · Associate'}
+                              </span>
+                            </span>
+                            <ChevronDown size={18} aria-hidden className={openMember === member.id ? 'rotate-180' : ''} />
+                          </button>
+                          <div className="ml-2 hidden min-w-0 flex-1 lg:block">
+                            <div className="text-[15px] font-semibold text-club-ink flex flex-wrap items-center gap-1.5">
                               {member.name}
                               {member.role === 'admin' && (
                                 <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-medium bg-purple-100 text-purple-700 border border-purple-200">
@@ -424,6 +427,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                       </td>
                       <td className="px-3 py-3">
                         <div className="min-w-0">
+                          <span className="text-xs text-club-muted lg:hidden">Joined {formatDateUK(member.createdAt)}</span>
                           <div className="text-sm text-gray-900 truncate">{member.email}</div>
                           {member.phone && <div className="text-xs text-gray-500 truncate">{member.phone}</div>}
                         </div>
@@ -457,7 +461,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                         </div>
                       </td>
                       <td className="px-3 py-3 whitespace-nowrap text-right">
-                        <div className="flex items-center justify-end space-x-1">
+                        <div className="flex items-center justify-start gap-1 lg:justify-end">
                           <MemberEditModal member={member} onCutChange={handleCutChange} onMemberUpdate={handleMemberUpdate} />
                           {member.role !== 'admin' ? (
                             <>
@@ -476,8 +480,10 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                       </td>
                       <td className="px-3 py-3 text-center">
                         <button
+                          data-testid="subscription-status"
+                          aria-label={`Subscription for ${member.name}: ${member.subscriptionPaid ? "paid" : "unpaid"}. Mark as ${member.subscriptionPaid ? "unpaid" : "paid"}`}
                           onClick={() => toggleSubscription(member.id, member.subscriptionPaid, member.subscriptionYear)}
-                          className="w-8 h-8 rounded-full flex items-center justify-center transition-all hover:scale-110 cursor-pointer active:scale-95"
+                          className="mx-auto flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg hover:bg-club-paper"
                           title={member.subscriptionPaid ? 'Click to mark as unpaid' : 'Click to mark as paid'}
                         >
                           {member.subscriptionPaid ? (
@@ -485,6 +491,7 @@ export function AdminMembersClient({ members: initialMembers, totalMembers, curr
                           ) : (
                             <XCircle className="w-6 h-6 text-red-400" />
                           )}
+                          <span className="text-xs font-semibold lg:hidden">{member.subscriptionPaid ? 'Paid' : 'Unpaid'}</span>
                         </button>
                       </td>
                     </tr>

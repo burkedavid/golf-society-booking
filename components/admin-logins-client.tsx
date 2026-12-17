@@ -262,11 +262,11 @@ export function AdminLoginsClient() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 sm:flex sm:gap-4">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-4">
               <div className="sm:w-28">
                 <label className="text-xs sm:text-sm font-medium mb-1 block">Status</label>
                 <Select value={successFilter || 'all'} onValueChange={(v) => { setSuccessFilter(v === 'all' ? '' : v); setPage(1) }}>
-                  <SelectTrigger className="h-9 sm:h-10">
+                  <SelectTrigger className="h-11">
                     <SelectValue placeholder="All" />
                   </SelectTrigger>
                   <SelectContent>
@@ -280,7 +280,7 @@ export function AdminLoginsClient() {
               <div className="sm:w-28">
                 <label className="text-xs sm:text-sm font-medium mb-1 block">Device</label>
                 <Select value={deviceFilter || 'all'} onValueChange={(v) => { setDeviceFilter(v === 'all' ? '' : v); setPage(1) }}>
-                  <SelectTrigger className="h-9 sm:h-10">
+                  <SelectTrigger className="h-11">
                     <SelectValue placeholder="All" />
                   </SelectTrigger>
                   <SelectContent>
@@ -292,10 +292,10 @@ export function AdminLoginsClient() {
                 </Select>
               </div>
 
-              <div className="sm:w-32">
+              <div className="col-span-2 sm:w-32">
                 <label className="text-xs sm:text-sm font-medium mb-1 block">Range</label>
                 <Select value={days} onValueChange={(v) => { setDays(v); setPage(1) }}>
-                  <SelectTrigger className="h-9 sm:h-10">
+                  <SelectTrigger className="h-11">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -309,19 +309,19 @@ export function AdminLoginsClient() {
             </div>
 
             <div className="flex gap-2 pt-1 sm:pt-0">
-              <Button type="submit" variant="secondary" size="sm" className="flex-1 sm:flex-none h-9 sm:h-10">
+              <Button type="submit" variant="secondary" size="sm" className="flex-1 sm:flex-none h-11 gap-1">
                 <RefreshCw className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">Refresh</span>
+                <span className="inline">Refresh</span>
               </Button>
               <Button
                 type="button"
-                variant="destructive"
+                variant="outline"
                 size="sm"
-                className="flex-1 sm:flex-none h-9 sm:h-10"
+                className="flex-1 sm:flex-none h-11 gap-1 text-red-700 border-red-200"
                 onClick={() => setShowPurgeDialog(true)}
               >
                 <Trash2 className="w-4 h-4 sm:mr-2" />
-                <span className="hidden sm:inline">Purge Old</span>
+                <span className="inline">Purge Old</span>
               </Button>
             </div>
           </form>

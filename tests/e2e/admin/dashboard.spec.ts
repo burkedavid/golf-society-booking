@@ -3,7 +3,7 @@
  *
  * Tests cover:
  * - Dashboard header visibility
- * - Stats cards display
+ * - Statistics and financial actions
  * - Quick action buttons / navigation links
  * - Navigation to members page
  * - Navigation to create outing page
@@ -19,6 +19,45 @@ const __dirname = path.dirname(__filename)
 const authDir = path.join(__dirname, '../../.auth')
 
 test.describe('Admin Dashboard', () => {
+  for (const width of [320, 375, 1024, 1366]) {
+    test(`can switch between Admin and Member from the directory at ${width}px`, async ({ browser }) => {
+      const context = await browser.newContext({
+        storageState: path.join(authDir, 'admin.json'),
+        viewport: { width, height: 812 },
+      })
+      try {
+        const page = await context.newPage()
+        await page.goto('/admin/dashboard')
+        await expectDashboardReady(page, 'admin')
+        const header = page.locator('.app-header:visible')
+        const nav = width < 1024 ? page.getByTestId('admin-bottom-nav') : header
+        if (width < 1024) {
+          const links = nav.getByRole('link')
+          await expect(links).toHaveCount(6)
+          const rows = await links.evaluateAll(items => items.map(item => item.getBoundingClientRect().top))
+          expect(new Set(rows).size).toBe(1)
+        }
+        await nav.getByRole('link', { name: 'Members', exact: true }).click()
+        await expect(page).toHaveURL(/\/admin\/members$/)
+        if (width < 1024) {
+          const details = page.getByRole('button', { name: /^Details for / }).first()
+          await expect(details).toHaveAttribute('aria-expanded', 'false')
+          await details.click()
+          await expect(details).toHaveAttribute('aria-expanded', 'true')
+          await expect(page.getByTestId('edit-member-button').first()).toBeVisible()
+        }
+        const member = header.getByRole('link', { name: 'Member', exact: true })
+        await expect(member).toBeInViewport({ ratio: 1 })
+        await member.click()
+        await expectDashboardReady(page, 'member')
+        await header.getByRole('link', { name: 'Admin', exact: true }).click()
+        await expectDashboardReady(page, 'admin')
+      } finally {
+        await context.close()
+      }
+    })
+  }
+
   test('should display admin dashboard header', async ({ browser }) => {
     const context = await browser.newContext({
       storageState: path.join(authDir, 'admin.json')
@@ -32,7 +71,7 @@ test.describe('Admin Dashboard', () => {
     await context.close()
   })
 
-  test('should display stats cards', async ({ browser }) => {
+  test('shows financial actions and expandable statistics', async ({ browser }) => {
     const context = await browser.newContext({
       storageState: path.join(authDir, 'admin.json')
     })
@@ -41,10 +80,21 @@ test.describe('Admin Dashboard', () => {
     await page.goto('/admin/dashboard')
     await expectDashboardReady(page, 'admin')
 
-    // Stats cards show labels like Open, Draft, Members, Matches, Owed, Subs, Approval, Scores
-    await expect(page.locator('text=/Members/i').first()).toBeVisible()
-    await expect(page.locator('text=/Open/i').first()).toBeVisible()
-    await expect(page.locator('text=/Matches/i').first()).toBeVisible()
+    const main = page.getByRole('main')
+    await main.getByRole('button', { name: /in outstanding bookings/ }).click()
+    await expect(page.getByRole('dialog', { name: /Money owed/ })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+
+    await main.getByRole('button', { name: /Subscriptions paid/ }).click()
+    await expect(page.getByRole('dialog', { name: /Subscriptions/ })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toBeHidden()
+
+    await main.getByText('All statistics', { exact: true }).click()
+    for (const label of ['Members', 'Open outings', 'Pending matches', 'Draft outings', 'Approvals', 'Missing scores']) {
+      await expect(page.getByRole('term').filter({ hasText: label })).toBeVisible()
+    }
 
     await context.close()
   })

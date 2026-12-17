@@ -209,7 +209,7 @@ export function CasualUsageClient() {
               <div className="divide-y divide-gray-100" data-testid="usage-members">
                 {data.perMember.map(m => (
                   <div key={m.userId} className="flex items-center gap-2 py-2">
-                    <div className="w-7 h-7 rounded-full bg-gradient-to-br from-green-400 to-blue-500 flex items-center justify-center flex-shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-club-navy flex items-center justify-center flex-shrink-0">
                       <span className="text-white font-bold text-[10px]">
                         {m.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
                       </span>
