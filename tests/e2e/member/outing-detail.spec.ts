@@ -84,6 +84,8 @@ test.describe('Outing Leaderboard & Scoring', () => {
       const outing = page.getByRole('region', { name: 'Featured outing' })
       const banner = outing.locator('.outing-banner')
       await expect(outing.getByRole('heading')).toBeInViewport({ ratio: 1 })
+      await expect(outing.getByRole('heading')).toHaveCSS('font-family', /Inter/)
+      await expect(outing.getByRole('heading')).toHaveCSS('font-weight', '600')
       // The minimum height controls the empty space. Long venue names can wrap.
       await expect(banner).toHaveCSS('min-height', '116px')
       for (const width of [375, 1366]) {

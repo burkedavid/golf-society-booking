@@ -26,27 +26,39 @@ export type HomeOuting = EventSummary & {
   spaces: number
   memberPrice: number | null
 } & (
-  | { action: 'Book now' | 'Complete booking' | 'Register interest' | 'View interest'; note?: never }
-  | { action?: never; note: string }
+  | { action: 'Book now' | 'Complete booking' | 'Register interest' | 'View interest'; note?: never; draft?: never }
+  | { action?: never; note: string; draft?: never }
+  | { action?: never; note?: never; draft: true }
 )
 
 const calendar = (date: Date, options: Intl.DateTimeFormatOptions) =>
   date.toLocaleDateString('en-GB', { ...options, timeZone: 'Europe/London' })
 
 function OutingRow({ outing }: { outing: HomeOuting }) {
+  const bookNow = outing.action === 'Book now'
   const places = `${outing.spaces} ${outing.spaces === 1 ? 'place' : 'places'} left`
   const content = (
     <>
       <OutingDate date={outing.date} />
-      <div className="min-w-0 flex-1">
-        <strong className="block break-words font-semibold">{outing.venue || outing.name}</strong>
+      <div className="min-w-0 flex-1 break-words">
+        <strong className="block font-semibold">{outing.venue || outing.name}</strong>
         {outing.venue && outing.venue !== outing.name && <span className="block text-sm">{outing.name}</span>}
-        <span className="block text-sm text-club-muted">
-          {outing.action === 'Book now' ? places : outing.action ?? outing.note}
-          {outing.action && outing.memberPrice != null && ` · Member £${outing.memberPrice}`}
-        </span>
+        {!outing.draft && (
+          <span className="block text-sm text-club-muted">
+            {bookNow ? places : outing.action ?? outing.note}
+            {!bookNow && outing.action && outing.memberPrice != null && ` · Member £${outing.memberPrice}`}
+          </span>
+        )}
       </div>
-      {outing.action && <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-club-muted" />}
+      {outing.action && (
+        <span className="shrink-0 text-right text-sm">
+          <span className="flex items-center justify-end font-semibold text-club-green">
+            {bookNow && outing.action}
+            <ChevronRight aria-hidden className="h-4 w-4" />
+          </span>
+          {bookNow && outing.memberPrice != null && <span className="text-club-muted">Member £{outing.memberPrice}</span>}
+        </span>
+      )}
     </>
   )
   return outing.action
@@ -63,22 +75,28 @@ export function MemberHome({ booking, openings, dates, scoring, otherBookings, l
   otherBookings: Reservation[]
 }) {
   const first = !booking ? openings[0] : undefined
-  const announced = !booking && !first ? dates.find(item => item.note === 'Booking opens soon') ?? dates[0] : undefined
+  const announced = !booking && !first ? dates.find(item => item.draft) ?? dates[0] : undefined
   const outing = booking?.outing ?? first ?? announced
   const guests = booking ? JSON.parse(booking.guests || '[]').length : 0
   const remaining = openings.slice(first ? 1 : 0)
-  const later = dates.filter(item => item !== announced)
+  const drafts = dates.filter(item => item.draft && item !== announced)
+  const otherDates = dates.filter(item => !item.draft && item !== announced)
   const allOutings = (
     <DashboardLink href="/dashboard?view=events" className="club-link" data-testid="tab-events">
       All outings <ChevronRight aria-hidden className="h-4 w-4" />
     </DashboardLink>
   )
-  const hasList = remaining.length > 0 || later.length > 0
+  const hasList = remaining.length > 0 || drafts.length > 0 || otherDates.length > 0
+  const draftHeading = announced?.draft ? 'More dates' : 'Save the date'
+  const listHeading = remaining.length
+    ? remaining.every(o => o.action === 'Book now') ? 'Open for booking' : 'Upcoming outings'
+    : drafts.length ? draftHeading : 'Society dates'
   const showSidebar = hasList || otherBookings.length > 0 || leaderboard || !outing
   const title = scoring ? 'Playing today' : booking ? 'Your next outing'
     : first?.action === 'Book now' ? 'Next available outing' : first ? 'Captain’s Pick'
-    : announced?.note === 'Booking opens soon' ? 'Save the date' : 'Society outing'
+    : announced?.draft ? 'Save the date' : 'Society outing'
   const detail = booking ? (guests ? `You and ${guests} guest${guests === 1 ? '' : 's'}` : 'Just you')
+    : announced?.draft ? calendar(announced.date, { month: 'long', year: 'numeric' })
     : announced ? announced.note : first?.action === 'Book now'
       ? `${first.spaces} ${first.spaces === 1 ? 'place' : 'places'} left` : first ? calendar(first.date, { month: 'long', year: 'numeric' }) : null
   const price = booking ? booking.costOverride ?? booking.totalCost : first?.memberPrice
@@ -143,13 +161,17 @@ export function MemberHome({ booking, openings, dates, scoring, otherBookings, l
         {leaderboard && <DashboardLeaderboardCard {...leaderboard} />}
         {hasList && (
           <div className="outing-list-title">
-            <h2>{remaining.length && remaining.every(o => o.action === 'Book now') ? 'Open for booking' : 'Society dates'}</h2>
+            <h2>{listHeading}</h2>
             {allOutings}
           </div>
         )}
         {remaining.map(item => <OutingRow key={item.id} outing={item} />)}
-        {remaining.length > 0 && (otherBookings.length > 0 || later.length > 0) && (
-          <div className="outing-list-title border-t border-club-line pt-4"><h2>Other society dates</h2></div>
+        {remaining.length > 0 && drafts.length > 0 && (
+          <div className="outing-list-title border-t border-club-line pt-4"><h2>{draftHeading}</h2></div>
+        )}
+        {drafts.map(item => <OutingRow key={item.id} outing={item} />)}
+        {(remaining.length > 0 || drafts.length > 0) && (otherBookings.length > 0 || otherDates.length > 0) && (
+          <div className="outing-list-title border-t border-club-line pt-4"><h2>Other dates</h2></div>
         )}
         {!hasList && otherBookings.length > 0 && <div className="outing-list-title pt-2"><h2>Also booked</h2></div>}
         {otherBookings.map(item => (
@@ -162,7 +184,7 @@ export function MemberHome({ booking, openings, dates, scoring, otherBookings, l
             <ChevronRight aria-hidden className="h-5 w-5 shrink-0 text-club-muted" />
           </Link>
         ))}
-        {later.map(item => <OutingRow key={item.id} outing={item} />)}
+        {otherDates.map(item => <OutingRow key={item.id} outing={item} />)}
         {!outing && (
           <>
             <Link className="outing-row" href="/casual-rounds"><Flag aria-hidden />Casual rounds<ChevronRight className="ml-auto" aria-hidden /></Link>

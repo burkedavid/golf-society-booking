@@ -92,6 +92,11 @@ test.describe('Phase 2: Member Booking Flows', () => {
         status: 'draft'
       })
 
+      const laterOuting = await createTestOuting(adminContext, {
+        name: uniqueName('Later Outing'),
+        status: 'draft'
+      })
+
       const openOuting = await createTestOuting(adminContext, {
         name: uniqueName('Open Outing'),
         status: 'open'
@@ -106,6 +111,14 @@ test.describe('Phase 2: Member Booking Flows', () => {
 
         await page.goto('/dashboard')
         await expectDashboardReady(page, 'member')
+        const home = page.getByRole('main')
+        await expect(home.getByRole('heading', { name: 'Save the date', exact: true })).toHaveCount(1)
+        await expect(home.getByText(/booking opens soon/i)).toHaveCount(0)
+        for (const draft of [draftOuting, laterOuting]) {
+          await expect(home.getByText(draft.name, { exact: true })).toBeVisible()
+          await expect(home.locator(`a[href="/book/${draft.id}"]`)).toHaveCount(0)
+        }
+        await expect(home.locator(`a[href="/book/${openOuting.id}"]`).filter({ visible: true })).toContainText('Book now')
         await page.getByRole('link', { name: 'All outings', exact: true }).click()
         await page.waitForLoadState('networkidle')
 
@@ -125,6 +138,7 @@ test.describe('Phase 2: Member Booking Flows', () => {
       } finally {
         // Cleanup
         await deleteTestOuting(adminContext, draftOuting.id)
+        await deleteTestOuting(adminContext, laterOuting.id)
         await deleteTestOuting(adminContext, openOuting.id)
         await adminContext.close()
       }

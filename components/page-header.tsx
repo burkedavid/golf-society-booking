@@ -89,7 +89,7 @@ export function PageHeader({
             <div className="min-w-0">
               <h1
                 className={`text-white flex items-center min-w-0 ${
-                  size === 'compact' ? 'text-lg font-semibold sm:text-xl' : 'font-serif text-[22px] leading-tight tracking-tight sm:text-3xl'
+                  size === 'compact' ? 'text-lg font-semibold sm:text-xl' : 'text-xl font-semibold leading-tight tracking-tight sm:text-[28px]'
                 }`}
               >
                 {icon}

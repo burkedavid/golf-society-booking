@@ -107,7 +107,7 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
       <>
         {session.user.role === 'admin' && (
           <Link href="/admin/dashboard"
-            className="flex h-11 items-center gap-1 rounded-lg bg-white px-2.5 text-sm font-semibold text-club-navy active:bg-club-paper desk:hidden">
+            className="flex h-11 items-center gap-1 rounded-lg bg-white px-2.5 text-sm font-semibold text-club-navy hover:bg-club-paper active:bg-club-paper">
             <Shield aria-hidden className="hidden h-4 w-4 xs:block" />Admin
           </Link>
         )}
@@ -121,7 +121,7 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
           <AlertDialogTrigger
             aria-label="Sign out"
             title="Sign out"
-            className={`-mr-3 grid h-11 w-11 place-items-center rounded-lg desk:hidden ${variant === 'header' ? 'text-white active:bg-white/10' : 'text-club-navy active:bg-club-paper'}`}
+            className={`member-signout -mr-3 grid h-11 w-11 place-items-center rounded-lg desk:hidden ${variant === 'header' ? 'text-white active:bg-white/10' : 'text-club-navy active:bg-club-paper'}`}
           >
             <LogOut aria-hidden className="h-5 w-5" />
           </AlertDialogTrigger>

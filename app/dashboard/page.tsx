@@ -12,7 +12,7 @@ import { isGolfEvent, calculateCurrentCapacity } from '@/lib/booking'
 import { ViewModeMarker } from '@/components/view-mode-marker'
 import { DashboardTabsClient } from '@/components/dashboard-tabs-client'
 import { DashboardLink } from '@/components/dashboard-link'
-import { Shield, User } from 'lucide-react'
+import { User } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 
 // Force dynamic rendering — booking state is per-user and changes frequently
@@ -198,7 +198,7 @@ export default async function Dashboard() {
     const { id, venue, name, date, time, memberPrice } = outing
     const spaces = outing.capacity - outing._count.bookings - outing.guestCount
     const details = { id, venue, name, date, time, memberPrice, spaces }
-    if (outing.status === 'draft') return { ...details, note: 'Booking opens soon' }
+    if (outing.status === 'draft') return { ...details, draft: true }
     if (outing.status !== 'open') return { ...details, note: 'Booking closed' }
     if (outing.eventType === 'captains_pick') {
       const phase = getCaptainsPickPhase(outing, now)
@@ -233,21 +233,14 @@ export default async function Dashboard() {
         maxWidth="max-w-6xl"
         title={<DashboardLink href="/dashboard" data-testid="upcoming-events-header"><SocietyBrand compact={session.user.role === 'admin'} /></DashboardLink>}
         actions={
-          <>
-            <Link href="/profile" className="member-identity" title="Profile">
-              <span>{session.user.name}</span>
-              <small>Handicap <b>{(freshHandicap - freshHandicapCut).toFixed(1)}</b></small>
-              {freshHandicapCut > 0 && <small>{freshHandicapCut} cut</small>}
-              <span className="flex items-center justify-end gap-1 text-xs text-club-gold desk:hidden">
-                <User aria-hidden className="h-3.5 w-3.5" />Profile
-              </span>
-            </Link>
-            {session.user.role === 'admin' && (
-              <Link href="/admin/dashboard" aria-label="Admin" className="hidden h-11 items-center gap-1 px-1 text-club-gold desk:flex">
-                <Shield className="h-5 w-5" /><span className="hidden sm:inline">Admin</span>
-              </Link>
-            )}
-          </>
+          <Link href="/profile" className="member-identity" title="Profile">
+            <span className="hidden desk:block [overflow-wrap:anywhere]">{session.user.name}</span>
+            <span className="flex items-center gap-1 text-xs text-club-gold desk:hidden">
+              <User aria-hidden className="h-4 w-4" />Profile
+            </span>
+            <small>Handicap <b>{(freshHandicap - freshHandicapCut).toFixed(1)}</b></small>
+            {freshHandicapCut > 0 && <small>{freshHandicapCut} cut</small>}
+          </Link>
         }
       />
       <main className="mx-auto max-w-6xl sm:px-6 sm:py-6 lg:px-8">

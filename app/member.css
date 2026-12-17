@@ -28,8 +28,6 @@
 }
 .club-header { @apply border-b-2 border-club-gold bg-club-navy text-white; }
 .club-header h1 > svg { @apply text-club-gold; }
-.club-header h1 { font-weight: 400; font-family: Georgia, 'Times New Roman', serif; }
-.club-header h1.text-lg { font-family: inherit; font-weight: 600; }
 .member-shell .avatar-initials { @apply bg-none bg-club-navy text-club-gold; }
 .member-shell .club-section h3, .member-tabs h3, .member-tabs h4 { line-height: 1.25; }
 .society-brand { @apply inline-flex items-center gap-3 align-middle text-white; font: 21px/1.05 Georgia, serif; letter-spacing: -.6px; }
@@ -56,7 +54,7 @@
 .access-brand .society-brand img { width: clamp(45px, 13vw, 54px); height: auto; }
 .access-brand .society-brand small { font-size: 11px; letter-spacing: .38em; margin-top: 9px; }
 .access-content { @apply mx-auto w-full max-w-[460px] px-6 pb-7 pt-8; }
-.access-content h1 { font: 400 30px/1.2 Georgia, serif; letter-spacing: -.035em; text-align: center; }
+.access-content h1 { font-size: clamp(24px, 7vw, 28px); font-weight: 600; line-height: 1.2; letter-spacing: -.035em; text-align: center; }
 .access-form { @apply grid gap-5; }
 .access-form label, .access-form legend { @apply block text-sm font-semibold text-club-ink; }
 .access-form input:not([type=radio]) {
@@ -82,17 +80,18 @@
   .access-content { @apply px-10 pb-8 pt-9; }
   .access-footer { @apply mt-6 pb-0; }
 }
-.member-identity { @apply flex min-h-11 max-w-[26vw] flex-col justify-center text-right text-[13px] font-semibold sm:text-base; }
-.member-identity span { @apply truncate; }
-.member-identity small { @apply text-xs font-normal text-white/85 sm:text-sm; }
-.member-identity b { @apply font-semibold text-club-gold; }
-@media (max-width: 639px) {
-  .member-identity { line-height: 1.25; }
+.member-identity {
+  @apply flex min-h-11 flex-col items-center justify-center gap-[3px] text-sm font-semibold leading-[1.2] desk:max-w-[32ch] desk:items-end desk:gap-0 desk:text-right desk:text-base;
 }
+.member-identity small { @apply whitespace-nowrap text-[13px] font-normal text-white/85 sm:text-sm; }
+.member-identity b { @apply font-semibold text-club-gold; }
+.club-header .member-signout { @apply relative ml-2 min-w-11; }
+.club-header .member-signout::before { content: ''; @apply absolute inset-y-1.5 left-0 w-px bg-white/25; }
 @media (max-width: 359px) {
   .society-brand { font-size: 18px; gap: 7px; }
   .society-brand img { width: 30px; height: auto; }
-  .member-identity small { font-size: 11px; }
+  .member-identity small { font-size: 12px; }
+  .club-header .member-signout { margin-left: 4px; }
 }
 @media (max-width: 389px) {
   .club-header .society-brand { font-size: clamp(16px, 5vw, 20px); gap: 6px; }
@@ -162,7 +161,9 @@
   @apply font-bold uppercase tracking-[.135em] text-[#f0ce88];
 }
 .outing-banner h2 {
-  font: 400 clamp(25px, 8cqw, 40px)/1.07 Georgia, serif;
+  font-size: clamp(22px, 7cqw, 36px);
+  font-weight: 600;
+  line-height: 1.15;
   letter-spacing: -.035em;
   text-wrap: balance;
 }
