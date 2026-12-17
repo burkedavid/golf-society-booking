@@ -13,9 +13,10 @@
  */
 
 import { test, expect, BrowserContext } from '@playwright/test'
+import { expectDashboardReady } from '../helpers/wait-utils'
 import path from 'path'
 import { fileURLToPath } from 'url'
-import { createTestMember, deleteTestMember, TestMember } from '../helpers/api'
+import { createTestMember, deleteTestMember, TestMember, createTestOuting, deleteTestOuting, uniqueName } from '../helpers/api'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -322,7 +323,7 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
 
       // Navigate to multiple pages
       await page.goto('/dashboard')
-      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
+      await expectDashboardReady(page, 'member')
 
       await page.goto('/profile')
       await expect(page.locator('text=/profile|my.*account/i').first()).toBeVisible({ timeout: 10000 })
@@ -332,7 +333,7 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
 
       // Back to dashboard
       await page.goto('/dashboard')
-      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 10000 })
+      await expectDashboardReady(page, 'member')
 
       await context.close()
     })
@@ -344,13 +345,13 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       const page = await context.newPage()
 
       await page.goto('/dashboard')
-      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
+      await expectDashboardReady(page, 'member')
 
       // Refresh
       await page.reload()
 
       // Should still be logged in
-      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 10000 })
+      await expectDashboardReady(page, 'member')
 
       await context.close()
     })
@@ -370,18 +371,11 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       await page.goto('/dashboard')
 
       // Should show mobile layout
-      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
+      await expectDashboardReady(page, 'member')
 
-      // Bottom nav should be visible on mobile - it renders after session loads
-      // Look for nav with link items (Home, Compete, etc.)
-      await page.waitForLoadState('networkidle')
-      const bottomNav = page.locator('nav:has(a[href="/matchplay"])')
-        .or(page.locator('nav:has(a:has-text("Home"))'))
-
-      // Bottom nav may take time to render after session loads
-      if (await bottomNav.first().isVisible({ timeout: 5000 }).catch(() => false)) {
-        await expect(bottomNav.first()).toBeVisible()
-      }
+      const nav = page.getByTestId('bottom-nav')
+      await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page')
+      await expect(nav.getByRole('link', { name: 'Bookings' })).toBeVisible()
 
       await context.close()
     })
@@ -396,7 +390,7 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       await page.goto('/admin/dashboard')
 
       // Should show admin dashboard
-      await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 15000 })
+      await expectDashboardReady(page, 'admin')
 
       await context.close()
     })
@@ -408,21 +402,20 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       })
       const page = await context.newPage()
 
-      await page.goto('/dashboard')
-      // Open the full list of events from Home
-      await page.getByTestId('tab-events').click()
-      await page.waitForLoadState('networkidle')
-
-      // Click on first outing if available
-      const outingCard = page.locator('[data-testid="outing-card"], [data-testid="event-card"]').first()
-      if (await outingCard.isVisible({ timeout: 5000 }).catch(() => false)) {
-        await outingCard.click()
-
-        // Should load booking page in mobile view
-        await page.waitForLoadState('networkidle')
+      const outing = await createTestOuting(adminContext, { name: uniqueName('E2E Mobile booking') })
+      try {
+        await page.goto('/dashboard')
+        await expectDashboardReady(page, 'member')
+        await page.getByRole('link', { name: 'All outings' }).click()
+        const card = page.getByTestId('outing-card').filter({ hasText: outing.name })
+        await card.getByTestId('book-now-button').click()
+        await expect(page).toHaveURL(`/book/${outing.id}`)
+        await expect(page.getByTestId('complete-booking-button')).toBeVisible()
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+      } finally {
+        await context.close()
+        await deleteTestOuting(adminContext, outing.id)
       }
-
-      await context.close()
     })
 
     test('profile page renders correctly on mobile', async ({ browser }) => {
@@ -531,11 +524,16 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       await page.goto('/dashboard')
       await page.waitForLoadState('networkidle')
 
-      // The home/dashboard nav item should have active styling
-      const activeNavItem = page.locator('[data-testid="nav-home"].active, [data-testid="nav-home"][aria-current="page"]')
-      if (await activeNavItem.isVisible({ timeout: 3000 }).catch(() => false)) {
-        await expect(activeNavItem).toBeVisible()
-      }
+      const nav = page.getByTestId('bottom-nav')
+      const home = nav.getByRole('link', { name: 'Home' })
+      const bookings = nav.getByRole('link', { name: 'Bookings' })
+      await expect(home).toHaveAttribute('aria-current', 'page')
+      await bookings.click()
+      await expect(bookings).toHaveAttribute('aria-current', 'page')
+      await expect(home).not.toHaveAttribute('aria-current', 'page')
+      await page.goBack()
+      await expect(home).toHaveAttribute('aria-current', 'page')
+      await expect(bookings).not.toHaveAttribute('aria-current', 'page')
 
       await context.close()
     })

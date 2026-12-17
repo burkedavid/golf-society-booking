@@ -92,7 +92,7 @@ test.describe('Manage Booking', () => {
     await context.close()
   })
 
-  test('should show payment reference', async ({ browser }) => {
+  test('members see the booking transfer reference without a payment status', async ({ browser }) => {
     const context = await browser.newContext({
       storageState: path.join(authDir, 'member.json'),
     })
@@ -103,8 +103,12 @@ test.describe('Manage Booking', () => {
     // Wait for page to load
     await expect(page.locator(`text=${testOuting!.name}`)).toBeVisible({ timeout: 15000 })
 
-    // Payment reference is visible on the page
-    await expect(page.locator('text=Payment Reference').first()).toBeVisible({ timeout: 10000 })
+    const reference = testBooking!.paymentReference
+    expect(reference).toBeTruthy()
+    const copy = page.getByRole('button', { name: `Copy transfer reference ${reference}`, exact: true })
+    await expect(copy).toContainText('Transfer reference')
+    await expect(copy).toContainText(reference)
+    await expect(page.getByText(/payment status|^paid$|^pending$|balance due/i)).toHaveCount(0)
 
     await context.close()
   })

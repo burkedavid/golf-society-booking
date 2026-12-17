@@ -10,6 +10,7 @@
  */
 
 import { test, expect } from '@playwright/test'
+import { expectDashboardReady } from '../helpers/wait-utils'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import {
@@ -49,10 +50,10 @@ test.describe('Phase 3: Admin Outing Management', () => {
       const page = await context.newPage()
 
       await page.goto('/admin/dashboard')
-      await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 15000 })
+      await expectDashboardReady(page, 'admin')
 
       // Click create outing link
-      await page.locator('[data-testid="create-outing-link"]').click()
+      await page.getByTestId('create-outing-link').filter({ visible: true }).click()
 
       // Wait for URL to change (Next.js client-side navigation)
       await expect(page).toHaveURL(/\/admin\/outings\/create/, { timeout: 15000 })
@@ -67,6 +68,8 @@ test.describe('Phase 3: Admin Outing Management', () => {
       const page = await context.newPage()
 
       await page.goto('/admin/outings/create')
+      await expect(page.getByTestId('admin-bottom-nav')).toBeAttached()
+      await expect(page.locator('input#name')).toHaveCount(1)
 
       // Verify form fields
       await expect(page.locator('input#name')).toBeVisible({ timeout: 15000 })
@@ -126,7 +129,7 @@ test.describe('Phase 3: Admin Outing Management', () => {
       await page.waitForURL(/\/admin\/dashboard/, { timeout: 30000 })
 
       // Verify outing appears on dashboard
-      await expect(page.locator(`text=${outingName}`)).toBeVisible({ timeout: 15000 })
+      await expect(page.getByRole('heading', { name: outingName, exact: true })).toBeVisible({ timeout: 15000 })
 
       // Get the outing ID for cleanup
       const response = await page.request.get('/api/admin/outings')
@@ -262,7 +265,7 @@ test.describe('Phase 3: Admin Outing Management', () => {
       await page.goto(`/admin/bookings/${testOuting.id}`)
 
       // Verify management page loads
-      await expect(page.locator(`text=${testOuting.name}`)).toBeVisible({ timeout: 15000 })
+      await expect(page.getByText(testOuting.name, { exact: true }).filter({ visible: true })).toBeVisible({ timeout: 15000 })
       await expect(page.locator('text=/manage.*bookings/i').first()).toBeVisible()
 
       await context.close()

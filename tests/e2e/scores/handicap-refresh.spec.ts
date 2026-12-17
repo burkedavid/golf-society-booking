@@ -8,16 +8,21 @@
  */
 
 import { test, expect, type BrowserContext } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+import { expectDashboardReady } from '../helpers/wait-utils'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import {
   createTestOuting,
   deleteTestOuting,
   createTestBooking,
+  createTestMember,
+  deleteTestMember,
   createTestCourse,
   deleteTestCourse,
   createTestTee,
   setupOutingCourse,
+  confirmHandicap,
   submitScorecard,
   getScorecard,
   uniqueName,
@@ -28,6 +33,9 @@ const __dirname = path.dirname(__filename)
 const authDir = path.join(__dirname, '../../.auth')
 
 test.describe('Handicap change refreshes today\'s scorecard', () => {
+  // Both edits use this fixture's in-progress card.
+  test.describe.configure({ mode: 'default' })
+  let memberId: string
   let adminContext: BrowserContext
   let memberContext: BrowserContext
   let courseId: string
@@ -37,7 +45,21 @@ test.describe('Handicap change refreshes today\'s scorecard', () => {
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(90000)
     adminContext = await browser.newContext({ storageState: path.join(authDir, 'admin.json') })
-    memberContext = await browser.newContext({ storageState: path.join(authDir, 'member.json') })
+    // A handicap edit refreshes ALL of this member's active scorecards.
+    // Using the shared test member changes scores in concurrent rounds.
+    const password = randomUUID() + 'Aa1!'
+    const member = await createTestMember(adminContext, {
+      name: uniqueName('E2E Handicap Refresh'), password, handicap: 18,
+    })
+    memberId = member.id
+    memberContext = await browser.newContext()
+    const login = await memberContext.newPage()
+    await login.goto('/auth/signin')
+    await login.getByLabel('Email address', { exact: true }).fill(member.email)
+    await login.getByLabel('Password', { exact: true }).fill(password)
+    await login.getByTestId('signin-button').click()
+    await expectDashboardReady(login, 'member')
+    await login.close()
     const course = await createTestCourse(adminContext, { name: uniqueName('E2E HC Refresh') })
     courseId = course.id
     const tee = await createTestTee(adminContext, course.id, { name: 'White', par: 72, courseRating: 72, slopeRating: 125 })
@@ -50,26 +72,27 @@ test.describe('Handicap change refreshes today\'s scorecard', () => {
     outingId = outing.id
     await setupOutingCourse(adminContext, outing.id, tee.id)
     await createTestBooking(memberContext, { outingId: outing.id })
+    // Save a real in-progress card. The API expects a slot for every hole.
+    await confirmHandicap(memberContext, outing.id)
+    await submitScorecard(memberContext, {
+      outingId: outing.id,
+      holes: Array.from({ length: 18 }, (_, i) => ({ holeNumber: i + 1, grossScore: i === 0 ? 5 : null })),
+      isComplete: false,
+    })
     const me = (await (await memberContext.request.get('/api/profile')).json()).user
     originalProfile = { email: me.email, phone: me.phone, handicap: me.handicap, homeGolfClub: me.homeGolfClub }
   })
 
   test.afterAll(async () => {
-    // Put the shared E2E member's handicap back so other specs are unaffected
-    if (originalProfile) {
-      await memberContext.request.put('/api/profile', {
-        data: { email: originalProfile.email, phone: originalProfile.phone ?? undefined, handicap: originalProfile.handicap, homeGolfClub: originalProfile.homeGolfClub ?? undefined },
-      })
-    }
     if (outingId) await deleteTestOuting(adminContext, outingId)
     if (courseId) await deleteTestCourse(adminContext, courseId)
-    await memberContext.close()
+    if (memberId) await deleteTestMember(adminContext, memberId)
+    await memberContext?.close()
     await adminContext.close()
   })
 
   test('raising the handicap on the profile updates the in-progress scorecard and booking', async () => {
     // Start a card today: hole 1 entered, not submitted
-    await submitScorecard(memberContext, { outingId, holes: [{ holeNumber: 1, grossScore: 5 }] })
     const before = await getScorecard(memberContext, outingId)
     const phBefore = before.score.playingHandicap
     expect(phBefore).not.toBeNull()
@@ -97,7 +120,7 @@ test.describe('Handicap change refreshes today\'s scorecard', () => {
     const me = (await (await memberContext.request.get('/api/profile')).json()).user
 
     const lower = Math.max(0, me.handicap - 6)
-    const res = await adminContext.request.put(`/api/admin/members/${me.id}`, {
+    const res = await adminContext.request.patch(`/api/admin/members/${me.id}`, {
       data: { name: me.name, email: me.email, phone: me.phone, handicap: lower, homeGolfClub: me.homeGolfClub, placeOfBirth: me.placeOfBirth, membershipType: me.membershipType },
     })
     expect(res.ok(), await res.text()).toBeTruthy()

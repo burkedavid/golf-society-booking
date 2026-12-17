@@ -72,7 +72,7 @@ test.describe.serial('Christmas Dinner seating plan', () => {
 
   test('the Seating tab only exists for Christmas Dinners', async () => {
     await page.goto(`/admin/bookings/${golfOutingId}`)
-    await expect(page.getByTestId('scores-tab')).toBeVisible({ timeout: 20000 })
+    await expect(page.getByTestId('scores-tab').filter({ visible: true })).toBeVisible({ timeout: 20000 })
     await expect(page.getByTestId('seating-tab-button')).toHaveCount(0)
   })
 

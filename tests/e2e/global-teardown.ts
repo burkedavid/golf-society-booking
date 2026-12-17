@@ -11,7 +11,7 @@ import { fileURLToPath } from 'url'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
-const authDir = path.join(__dirname, '.auth')
+const authDir = path.join(__dirname, '../.auth')
 
 // Patterns that identify test data
 const TEST_COMPETITION_PATTERNS = [
@@ -39,6 +39,15 @@ const TEST_COURSE_PATTERNS = [
 ]
 
 async function globalTeardown() {
+  // This fallback uses name patterns. Only run it against local test data.
+  // Individual specs remove the exact records they created on other targets.
+  const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000'
+  const localHosts = new Set(['localhost', '127.0.0.1', '[::1]'])
+  const database = process.env.DATABASE_URL
+  if (!localHosts.has(new URL(baseURL).hostname) || !database || !localHosts.has(new URL(database).hostname)) {
+    console.log('Skipping local orphan cleanup for a non-local or unknown database or server.')
+    return
+  }
   console.log('\n🧹 Running global teardown cleanup...\n')
 
   const browser = await chromium.launch()
@@ -53,7 +62,8 @@ async function globalTeardown() {
       const fs = await import('fs')
       if (fs.existsSync(adminAuthPath)) {
         context = await browser.newContext({
-          storageState: adminAuthPath
+          storageState: adminAuthPath,
+          baseURL
         })
       } else {
         console.log('  ℹ️  No auth state found, skipping cleanup')
@@ -71,12 +81,12 @@ async function globalTeardown() {
 
     // Clean up test competitions
     try {
-      const compResponse = await api.get('http://localhost:3000/api/admin/competitions')
+      const compResponse = await api.get('/api/admin/competitions')
       if (compResponse.ok()) {
         const competitions = await compResponse.json()
         for (const comp of competitions) {
           if (TEST_COMPETITION_PATTERNS.some(p => p.test(comp.name))) {
-            const deleteRes = await api.delete(`http://localhost:3000/api/admin/competitions/${comp.id}`)
+            const deleteRes = await api.delete(`/api/admin/competitions/${comp.id}`)
             if (deleteRes.ok()) {
               console.log(`  🗑️  Deleted competition: ${comp.name}`)
               totalCleaned++
@@ -90,12 +100,12 @@ async function globalTeardown() {
 
     // Clean up test outings
     try {
-      const outingResponse = await api.get('http://localhost:3000/api/admin/outings')
+      const outingResponse = await api.get('/api/admin/outings')
       if (outingResponse.ok()) {
         const outings = await outingResponse.json()
         for (const outing of outings) {
           if (TEST_OUTING_PATTERNS.some(p => p.test(outing.name))) {
-            const deleteRes = await api.delete(`http://localhost:3000/api/admin/outings/${outing.id}`)
+            const deleteRes = await api.delete(`/api/admin/outings/${outing.id}`)
             if (deleteRes.ok()) {
               console.log(`  🗑️  Deleted outing: ${outing.name}`)
               totalCleaned++
@@ -109,13 +119,13 @@ async function globalTeardown() {
 
     // Clean up test courses
     try {
-      const courseResponse = await api.get('http://localhost:3000/api/admin/courses')
+      const courseResponse = await api.get('/api/admin/courses')
       if (courseResponse.ok()) {
         const result = await courseResponse.json()
         const courses = result.courses || result
         for (const course of courses) {
           if (TEST_COURSE_PATTERNS.some(p => p.test(course.name))) {
-            const deleteRes = await api.delete(`http://localhost:3000/api/admin/courses/${course.id}`)
+            const deleteRes = await api.delete(`/api/admin/courses/${course.id}`)
             if (deleteRes.ok()) {
               console.log(`  🗑️  Deleted course: ${course.name}`)
               totalCleaned++

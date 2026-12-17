@@ -102,10 +102,16 @@ async function scoreParForPositions(positions: number[]) {
 
 test.describe.serial('Casual Rounds', () => {
   test.setTimeout(180000)
+  test.use({ storageState: adminAuthFile })
+
+  // Share the course and rounds, but give each journey a fresh browser context.
+  // The previous round's navigation and pending saves must not affect the next wizard.
+  test.beforeEach(async ({ page: currentPage }) => {
+    page = currentPage
+  })
 
   test.beforeAll(async ({ browser }: { browser: Browser }) => {
     adminContext = await browser.newContext({ storageState: adminAuthFile })
-    page = await adminContext.newPage()
 
     course = await createTestCourse(adminContext, { name: COURSE_NAME })
     tee = await createTestTee(adminContext, course.id, {
@@ -454,10 +460,15 @@ test.describe.serial('Casual Rounds', () => {
     // No strokes preview in stableford mode (no reduction to lowest)
     await expect(page.getByTestId('strokes-preview')).toHaveCount(0)
 
+    const created = page.waitForResponse(response =>
+      response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/casual-rounds'
+    )
     await page.getByRole('button', { name: 'Start Round' }).click()
-    await page.waitForURL(/\/casual-rounds\/[a-z0-9]+/, { timeout: 20000 })
-    const roundId = page.url().split('/').pop()!
+    const response = await created
+    expect(response.status()).toBe(201)
+    const roundId = (await response.json()).round.id
     createdRoundIds.push(roundId)
+    await expect(page).toHaveURL(`/casual-rounds/${roundId}`, { timeout: 20000 })
 
     // Hole 1 (par 4, SI 1): my PH 19 gives 2 strokes → gross 4 = 4 pts; partners 2 pts
     await expect(page.getByTestId('hole-title')).toHaveText('Hole 1', { timeout: 15000 })

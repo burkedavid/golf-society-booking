@@ -10,6 +10,7 @@
  */
 
 import { test, expect, BrowserContext } from '@playwright/test'
+import { expectDashboardReady } from '../helpers/wait-utils'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import {
@@ -202,13 +203,14 @@ test.describe('Admin Edit Booking — Handicap & Fields', () => {
     const page = await context.newPage()
 
     await page.goto('/dashboard')
-    await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
+    await expectDashboardReady(page, 'member')
 
-    // The handicap stat card (yellow box) should show the new value — now reads fresh from DB
-    await expect(page.locator(`text=${NEW_HANDICAP}`).first()).toBeVisible({ timeout: 10000 })
+    const profile = page.locator('.app-header').getByRole('link', { name: /Handicap/ })
+    await expect(profile).toHaveAttribute('href', '/profile')
+    await expect(profile).toContainText(`Handicap ${NEW_HANDICAP}`)
 
     // Click My Bookings tab to verify the booking card HI
-    await page.getByTestId('tab-bookings').click()
+    await page.getByTestId('tab-bookings').filter({ visible: true }).click()
     await expect(page.locator('[data-testid="my-event-bookings"]')).toBeVisible({ timeout: 10000 })
     await expect(page.locator(`text=${testOuting!.name}`).first()).toBeVisible({ timeout: 10000 })
 

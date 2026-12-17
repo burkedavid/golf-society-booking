@@ -10,6 +10,7 @@
  */
 
 import { test, expect, BrowserContext } from '@playwright/test'
+import { expectDashboardReady } from '../helpers/wait-utils'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { setRegistrationEnabled, deleteTestMember } from '../helpers/api'
@@ -44,6 +45,8 @@ test.describe('Phase 1: Authentication & Profile', () => {
   // MEMBER REGISTRATION
   // ============================================
   test.describe('Member Registration', () => {
+    // These tests toggle the same society-wide registration setting.
+    test.describe.configure({ mode: 'default' })
     let adminContext: BrowserContext
 
     test.beforeAll(async ({ browser }) => {
@@ -216,7 +219,7 @@ test.describe('Phase 1: Authentication & Profile', () => {
 
       // Should redirect to member dashboard
       await page.waitForURL('/dashboard', { timeout: 30000 })
-      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 10000 })
+      await expectDashboardReady(page, 'member')
 
       await context.close()
     })
@@ -237,12 +240,11 @@ test.describe('Phase 1: Authentication & Profile', () => {
 
       // Admins now land on member dashboard first (UX improvement)
       await page.waitForURL('/dashboard', { timeout: 30000 })
-      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 10000 })
+      await expectDashboardReady(page, 'member')
 
-      // Admin can then navigate to admin dashboard via Admin button
-      await page.goto('/admin/dashboard')
-      await page.waitForLoadState('networkidle')
-      await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 10000 })
+      await page.getByRole('link', { name: 'Admin', exact: true }).click()
+      await expect(page).toHaveURL('/admin/dashboard')
+      await expectDashboardReady(page, 'admin')
     })
 
     test('should persist session across page refresh', async ({ browser }) => {
@@ -253,13 +255,13 @@ test.describe('Phase 1: Authentication & Profile', () => {
       const page = await context.newPage()
 
       await page.goto('/dashboard')
-      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
+      await expectDashboardReady(page, 'member')
 
       // Refresh the page
       await page.reload()
 
       // Should still be logged in
-      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 10000 })
+      await expectDashboardReady(page, 'member')
 
       await context.close()
     })
@@ -269,27 +271,34 @@ test.describe('Phase 1: Authentication & Profile', () => {
   // LOGOUT
   // ============================================
   test.describe('Logout', () => {
-    test('should logout member and redirect to signin', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
+    test.use({ storageState: path.join(authDir, 'member.json') })
+
+    for (const mobile of [false, true]) {
+      test(`member can sign out on ${mobile ? 'mobile' : 'desktop'}`, async ({ page }) => {
+        if (mobile) await page.setViewportSize({ width: 375, height: 667 })
+        await page.goto('/dashboard')
+        await expectDashboardReady(page, 'member')
+
+        if (mobile) {
+          const trigger = page.getByRole('button', { name: 'Sign out', exact: true })
+          const dialog = page.getByRole('alertdialog', { name: 'Sign out?' })
+          await trigger.click()
+          await dialog.getByRole('button', { name: 'Cancel' }).click()
+          await expect(dialog).toBeHidden()
+          await expect(page.getByRole('link', { name: 'All outings' })).toBeVisible()
+          await trigger.click()
+          await dialog.getByRole('button', { name: 'Sign out', exact: true }).click()
+        } else {
+          await page.getByRole('button', { name: 'Menu', exact: true }).click()
+          await page.getByRole('button', { name: 'Sign Out', exact: true }).click()
+        }
+
+        await expect(page).toHaveURL(/\/auth\/signin/)
+        await expect(page.getByTestId('signin-button')).toBeVisible()
+        await page.goto('/dashboard')
+        await expect(page).toHaveURL(/\/auth\/signin/)
       })
-      const page = await context.newPage()
-
-      await page.goto('/dashboard')
-      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
-
-      // Click user menu and logout
-      const userMenu = page.locator('[data-testid="user-menu-button"]')
-      if (await userMenu.isVisible()) {
-        await userMenu.click()
-        await page.click('text=Sign Out')
-
-        // Should redirect to signin
-        await expect(page).toHaveURL(/signin/, { timeout: 15000 })
-      }
-
-      await context.close()
-    })
+    }
   })
 
   // ============================================
@@ -333,7 +342,7 @@ test.describe('Phase 1: Authentication & Profile', () => {
       await page.goto('/admin/dashboard')
 
       // Should stay on admin dashboard
-      await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 15000 })
+      await expectDashboardReady(page, 'admin')
 
       await context.close()
     })

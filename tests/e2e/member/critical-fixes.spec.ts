@@ -66,7 +66,8 @@ test.describe('Critical fixes: member flows', () => {
     const page = await context.newPage()
     try {
       await page.goto('/profile')
-      const handicap = page.locator('#handicap')
+      await expect(page.getByTestId('bottom-nav')).toBeAttached()
+      const handicap = page.locator('#handicap').filter({ visible: true })
       await expect(handicap).toBeVisible({ timeout: 15000 })
       const original = await handicap.inputValue()
       const saveButton = page.locator('form button[type="submit"]').first()

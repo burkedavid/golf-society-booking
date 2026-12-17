@@ -1,4 +1,5 @@
 import { test as setup, expect } from '@playwright/test'
+import { expectDashboardReady } from '../helpers/wait-utils'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -34,7 +35,8 @@ setup('authenticate as member', async ({ page }) => {
 
   await page.waitForURL('/dashboard', { timeout: 30000 })
   // Wait for dashboard to render (avoid networkidle - polling keeps it busy)
-  await expect(page.locator('h1:has-text("Member Dashboard")')).toBeVisible({ timeout: 30000 })
+  await expectDashboardReady(page, 'member')
+  await expect(page.getByRole('link', { name: 'All outings' })).toBeVisible()
 
   await page.context().storageState({ path: path.join(authDir, 'member.json') })
 })
@@ -65,7 +67,7 @@ setup('authenticate as admin', async ({ page }) => {
   // Navigate to admin dashboard to verify admin access works
   await page.goto('/admin/dashboard')
   // Wait for dashboard to render (avoid networkidle - polling keeps it busy)
-  await expect(page.locator('p:has-text("Admin Dashboard")')).toBeVisible({ timeout: 30000 })
+  await expectDashboardReady(page, 'admin')
 
   await page.context().storageState({ path: path.join(authDir, 'admin.json') })
 })

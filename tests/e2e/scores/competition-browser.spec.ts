@@ -9,6 +9,7 @@
  */
 
 import { test, expect, Page, BrowserContext, Browser } from '@playwright/test'
+import { expectDashboardReady } from '../helpers/wait-utils'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { ScoringApiClient } from '../helpers/scoring-api-client'
@@ -21,7 +22,7 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const authDir = path.join(__dirname, '../../.auth')
 
-const BASE = 'http://localhost:3000'
+const BASE = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000'
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || 'admin@irishgolfsocietyscotland.com'
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || 'xaxvac-xAdwym-nowze3'
 const MEMBER_PASSWORD = process.env.E2E_TEST_PASSWORD || 'TestPassword123'
@@ -91,7 +92,7 @@ async function loginAsMember(page: Page, memberIdx: number) {
   await page.click('[data-testid="signin-button"]')
   await authPromise
   await page.waitForURL('**/dashboard', { timeout: 15000 })
-  await expect(page.locator('h1:has-text("Member Dashboard")')).toBeVisible({ timeout: 15000 })
+  await expectDashboardReady(page, 'member')
 }
 
 // Helper: login as admin via browser UI
@@ -132,11 +133,6 @@ test.describe('Browser E2E: 10-Member Competition', () => {
     // Use API client for setup (faster than browser for data creation)
     admin = await ScoringApiClient.loginAsAdmin()
 
-    // Clear handicap cuts for deterministic results (don't clean outings — parallel tests may share PW- prefix)
-    const { cleanupHandicapCuts } = await import('../helpers/db-cleanup')
-    cleanupHandicapCuts()
-    console.log('✅ Cleared handicap cuts for deterministic results')
-
     // Create course + tee
     const courseRes = await admin.createCourse(`PW-${Date.now()} Championship`, 'Test Venue')
     courseId = courseRes.course.id
@@ -166,11 +162,16 @@ test.describe('Browser E2E: 10-Member Competition', () => {
     await admin.updateOuting(outingId, {
       allowMemberScoreEntry: true,
       showLiveLeaderboard: true,
+      applyHandicapCuts: false,
     })
 
     // Create bookings for all 10 players
     for (const p of PLAYERS) {
       const memberClient = await ScoringApiClient.loginAsMember(p.idx)
+      // Compute expected scores from the player's index at sign-in. Seeded
+      // handicaps can differ across databases. Never read back the score to predict it.
+      expect(memberClient.session.user.handicap).toEqual(expect.any(Number))
+      p.hi = memberClient.session.user.handicap
       const guests = p.guestName ? [{ name: p.guestName, handicap: p.guestHI || 18 }] : []
       const meals = getMealChoices(p.idx)
       await admin.createBookingForMember({
@@ -205,7 +206,7 @@ test.describe('Browser E2E: 10-Member Competition', () => {
 
   // ===== PHASE 1: Members enter scores via browser =====
 
-  test('Member 1 (HI 2) logs in, enters scorecard, and submits', async ({ browser }) => {
+  test('Member 1 can find the competition scorecard in My Golf', async ({ browser }) => {
     const context = await browser.newContext()
     const page = await context.newPage()
 
@@ -213,15 +214,13 @@ test.describe('Browser E2E: 10-Member Competition', () => {
 
     // Navigate to My Golf
     await page.goto(`${BASE}/member/my-golf`)
-    await expect(page.locator('text=Your Scorecards')).toBeVisible({ timeout: 10000 })
-
-    // Should see the outing in pending scorecards
-    await expect(page.locator(`text=Browser Test`)).toBeVisible({ timeout: 10000 })
+    await expect(page.getByRole('heading', { name: 'Your Scorecards' })).toBeVisible({ timeout: 10000 })
+    await expect(page.locator(`a[href="/member/scorecard/${outingId}"]`).filter({ visible: true })).toHaveText('Enter Scorecard')
 
     await context.close()
   })
 
-  test('Member 10 (HI 7) submits full card via API, checks leaderboard in browser', async ({ browser }) => {
+  test('Member 10 submits full card via API, checks leaderboard in browser', async ({ browser }) => {
     // Submit via API (faster)
     const memberClient = await ScoringApiClient.loginAsMember(10)
     const confirmRes = await memberClient.confirmHandicap(outingId)
@@ -297,15 +296,11 @@ test.describe('Browser E2E: 10-Member Competition', () => {
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(2000)
 
-    // Click Enter/Edit Scorecard
-    const enterBtn = page.locator('text=Enter Scorecard').first()
-    const editBtn = page.locator('text=Edit Scorecard').first()
-    if (await enterBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await enterBtn.click()
-    } else {
-      await editBtn.click({ timeout: 5000 })
-    }
-    await page.waitForTimeout(2000)
+    // Another competition may be visible for this player during a parallel run.
+    const card = page.locator(`a[href="/member/scorecard/${outingId}"]`)
+    await expect(card).toHaveText(/(Enter|Edit) Scorecard/)
+    await card.click()
+    await expect(page).toHaveURL(`/member/scorecard/${outingId}`)
 
     // Confirm handicap - the dialog blocks the card until dismissed.
     // NOTE: isVisible({timeout}) does NOT wait, so a late-rendering dialog gets
@@ -339,7 +334,7 @@ test.describe('Browser E2E: 10-Member Competition', () => {
     await page.locator('[data-testid="tab-front-9"]').click()
     await page.waitForTimeout(500)
 
-    const expected = calculateExpected(7, gross) // HI 7
+    const expected = calculateExpected(PLAYERS.find(p => p.idx === 9)!.hi, gross)
     for (let hole = 1; hole <= 9; hole++) {
       const holeRow = page.locator(`[data-testid="hole-row-${hole}"]`)
       const actualPoints = await holeRow.getAttribute('data-points')

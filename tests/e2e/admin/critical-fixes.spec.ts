@@ -40,9 +40,10 @@ test.describe('Critical fixes: admin flows', () => {
     const page = await context.newPage()
     try {
       await page.goto('/admin/members?search=zzz-no-such-member-zzz')
+      await expect(page.getByTestId('admin-bottom-nav')).toBeAttached()
       await expect(page.getByRole('heading', { name: /^Members \(0\)$/ })).toBeVisible({ timeout: 15000 })
 
-      await page.getByTestId('reset-subscriptions').click()
+      await page.getByTestId('reset-subscriptions').filter({ visible: true }).click()
       const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog')).first()
       await expect(dialog).toBeVisible()
       await expect(dialog.getByText('Members affected:')).toBeVisible()
@@ -75,7 +76,7 @@ test.describe('Critical fixes: admin flows', () => {
       const page = await adminContext.newPage()
       try {
         await page.goto(`/admin/members?search=${encodeURIComponent(member.name)}`)
-        const row = page.locator('tr').filter({ hasText: member.name })
+        const row = page.getByRole('row').filter({ hasText: member.name })
         await expect(row).toBeVisible({ timeout: 15000 })
 
         // Start an edit, then abandon it
@@ -100,7 +101,7 @@ test.describe('Critical fixes: admin flows', () => {
       const page = await adminContext.newPage()
       try {
         await page.goto(`/admin/members?search=${encodeURIComponent(member.name)}`)
-        const row = page.locator('tr').filter({ hasText: member.name })
+        const row = page.getByRole('row').filter({ hasText: member.name })
         await expect(row).toBeVisible({ timeout: 15000 })
 
         await row.getByTestId('reset-password-button').click()
@@ -134,7 +135,7 @@ test.describe('Critical fixes: admin flows', () => {
       const page = await adminContext.newPage()
       try {
         await page.goto(`/admin/members?search=${encodeURIComponent(member.name)}`)
-        const row = page.locator('tr').filter({ hasText: member.name })
+        const row = page.getByRole('row').filter({ hasText: member.name })
         await expect(row).toBeVisible({ timeout: 15000 })
 
         await row.getByTestId('promote-admin-button').click()
@@ -170,7 +171,7 @@ test.describe('Critical fixes: admin flows', () => {
       const page = await adminContext.newPage()
       try {
         await page.goto(`/admin/members?search=${encodeURIComponent(member.name)}`)
-        const row = page.locator('tr').filter({ hasText: member.name })
+        const row = page.getByRole('row').filter({ hasText: member.name })
         await expect(row.getByTestId('demote-admin-button')).toBeVisible({ timeout: 15000 })
         await expect(row.getByTestId('promote-admin-button')).toHaveCount(0)
       } finally {
@@ -192,7 +193,8 @@ test.describe('Critical fixes: admin flows', () => {
     const page = await adminContext.newPage()
     try {
       await page.goto(`/admin/bookings/${outing.id}`)
-      await page.getByTestId('edit-outing-button').click()
+      await expect(page.getByTestId('admin-bottom-nav')).toBeAttached()
+      await page.getByTestId('edit-outing-button').filter({ visible: true }).click()
       const dialog = page.getByRole('dialog')
       await expect(dialog).toBeVisible({ timeout: 15000 })
 
@@ -269,7 +271,7 @@ test.describe('Critical fixes: admin flows', () => {
       const page = await adminContext.newPage()
       try {
         await page.goto(`/admin/bookings/${outingId}`)
-        await page.getByTestId('scores-tab').click()
+        await page.getByTestId('scores-tab').filter({ visible: true }).click()
         const card = page.locator('[data-testid^="player-score-card-"]').first()
         await expect(card).toBeVisible({ timeout: 20000 })
         const input = card.locator('input[type="number"]').first()
@@ -294,7 +296,7 @@ test.describe('Critical fixes: admin flows', () => {
       const page = await adminContext.newPage()
       try {
         await page.goto(`/admin/bookings/${outingId}`)
-        await page.getByTestId('scores-tab').click()
+        await page.getByTestId('scores-tab').filter({ visible: true }).click()
         await page.getByRole('button', { name: /^Prizes$/ }).click()
 
         const firstPlaceLabel = page.locator('label').filter({ hasText: '1st Place' }).first()

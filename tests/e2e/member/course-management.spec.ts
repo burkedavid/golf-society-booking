@@ -469,9 +469,9 @@ test.describe.serial('Member course management', () => {
   test('admin activity page renders the trail with role badges', async ({ browser }) => {
     const adminPageContext = await browser.newContext({ storageState: adminAuthFile })
     const adminPage = await adminPageContext.newPage()
-    await adminPage.goto('/admin/courses/activity')
+    await adminPage.goto('/admin/courses/activity', { waitUntil: 'networkidle' })
     await expect(adminPage.getByTestId('activity-list')).toBeVisible({ timeout: 20000 })
-    await adminPage.getByPlaceholder('Search by person, course or tee…').fill(COURSE_NAME)
+    await adminPage.getByPlaceholder('Search by person, course or tee…').filter({ visible: true }).fill(COURSE_NAME)
     await expect(adminPage.getByText('Tee updated').first()).toBeVisible({ timeout: 15000 })
     await expect(adminPage.getByText('MEMBER').first()).toBeVisible()
     await adminPageContext.close()

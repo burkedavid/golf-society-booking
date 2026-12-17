@@ -91,10 +91,10 @@ async function main() {
       email: 'seamus@email.com',
       passwordHash: memberPassword,
       name: seamusName,
-      memberNumber: 'IGS031',
+      memberNumber: 'IGS061',
       handicap: 12,
       phone: '07700 900123',
-      subscriptionReference: generateSubscriptionReference(seamusName, 'IGS031')
+      subscriptionReference: generateSubscriptionReference(seamusName, 'IGS061')
     }
   })
   console.log('✅ Demo member created (seamus@email.com / member123)')

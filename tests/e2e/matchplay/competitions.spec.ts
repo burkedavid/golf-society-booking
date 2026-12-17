@@ -9,13 +9,12 @@
  * - Member competition flow
  */
 
-import { test, expect, BrowserContext } from '@playwright/test'
+import { test, expect, BrowserContext, type Page } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import {
   createTestCompetition,
   deleteTestCompetition,
-  cleanupOrphanedTestCompetitions,
   TestCompetition,
   uniqueName
 } from '../helpers/api'
@@ -26,7 +25,6 @@ const authDir = path.join(__dirname, '../../.auth')
 
 test.describe('Phase 6: Matchplay Competitions', () => {
   let adminContext: BrowserContext
-  let memberContext: BrowserContext
   let testCompetition: TestCompetition | null = null
 
   test.beforeAll(async ({ browser }) => {
@@ -34,16 +32,11 @@ test.describe('Phase 6: Matchplay Competitions', () => {
     adminContext = await browser.newContext({
       storageState: path.join(authDir, 'admin.json')
     })
+  })
 
-    // Create member context
-    memberContext = await browser.newContext({
-      storageState: path.join(authDir, 'member.json')
-    })
-
-    // Note: Do NOT run cleanup here in beforeAll as it can delete data from parallel test workers.
-    // Cleanup is handled by afterAll (for this test's data) and global teardown (for orphaned data).
-
-    // Create a test competition
+  // Each entry, withdrawal or draw changes the actions available on the card.
+  // Reusing a competition makes the next test depend on worker scheduling.
+  test.beforeEach(async () => {
     // Entry deadline must be BEFORE start date
     const entryDeadline = new Date()
     entryDeadline.setDate(entryDeadline.getDate() + 7) // 7 days from now
@@ -62,13 +55,15 @@ test.describe('Phase 6: Matchplay Competitions', () => {
     })
   })
 
-  test.afterAll(async () => {
-    // Clean up test data
+  test.afterEach(async () => {
     if (testCompetition) {
       await deleteTestCompetition(adminContext, testCompetition.id)
+      testCompetition = null
     }
+  })
+
+  test.afterAll(async () => {
     await adminContext.close()
-    await memberContext.close()
   })
 
   // ============================================
@@ -451,6 +446,7 @@ test.describe('Phase 6: Matchplay Competitions', () => {
   // MEMBER - COMPETITION LIST
   // ============================================
   test.describe('Member - Competition List', () => {
+    test.use({ storageState: path.join(authDir, 'member.json') })
     test('should display competitions page', async ({ browser }) => {
       const context = await browser.newContext({
         storageState: path.join(authDir, 'member.json')
@@ -480,66 +476,35 @@ test.describe('Phase 6: Matchplay Competitions', () => {
       await context.close()
     })
 
-    test('should show enter button for open competition', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
-
-      await page.goto('/matchplay')
-      await page.waitForLoadState('networkidle')
-
-      // Look for enter button
-      const enterButton = page.locator('[data-testid="enter-competition"], button:has-text("Enter"), button:has-text("Join")')
-      await expect(enterButton.first()).toBeVisible({ timeout: 10000 })
-
-      await context.close()
+    test('should show enter button for open competition', async ({ page }) => {
+      const card = await competitionCard(page)
+      await expect(card.getByRole('button', { name: 'Enter Competition' })).toBeEnabled()
     })
   })
 
-  // ============================================
-  // MEMBER - ENTER COMPETITION
-  // ============================================
+  async function competitionCard(page: Page) {
+    await page.goto('/matchplay')
+    const heading = page.getByRole('heading', { name: testCompetition!.name, exact: true })
+    return page.locator('.club-panel').filter({ has: heading })
+  }
+
   test.describe('Member - Enter Competition', () => {
-    test('should enter competition', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
+    test.use({ storageState: path.join(authDir, 'member.json') })
 
-      await page.goto('/matchplay')
-      // Wait for the competition list to load
-      await expect(page.getByRole('heading', { name: 'Competitions' })).toBeVisible({ timeout: 10000 })
-
-      // Find a competition with an Enter button
-      const enterButton = page.locator('button:has-text("Enter")').first()
-      if (await enterButton.isVisible()) {
-        await enterButton.click()
-        // Wait for button to become disabled (loading state), then re-enabled (done)
-        // OR wait for toast to appear (either success or error)
-        const toast = page.locator('[data-sonner-toast], [role="alert"], [data-state="open"]').first()
-        await expect(toast).toBeVisible({ timeout: 10000 })
-      }
-
-      await context.close()
+    test('should enter the selected competition', async ({ page }) => {
+      const card = await competitionCard(page)
+      await card.getByRole('button', { name: 'Enter Competition' }).click()
+      await expect(page.getByText('Entry confirmed!', { exact: false })).toBeVisible()
+      await expect(card.getByRole('button', { name: 'Withdraw' })).toBeVisible()
     })
 
-    test('should show withdraw option after entering', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
-
-      await page.goto('/matchplay')
-      await page.waitForLoadState('networkidle')
-
-      // If already entered, should show withdraw button
-      const withdrawButton = page.locator('[data-testid="withdraw-competition"], button:has-text("Withdraw")')
-      if (await withdrawButton.isVisible({ timeout: 5000 })) {
-        await expect(withdrawButton.first()).toBeVisible()
-      }
-
-      await context.close()
+    test('should show the withdraw option after reopening the list', async ({ page }) => {
+      const card = await competitionCard(page)
+      await card.getByRole('button', { name: 'Enter Competition' }).click()
+      await expect(card.getByRole('button', { name: 'Withdraw' })).toBeVisible()
+      await page.reload()
+      await expect(card.getByRole('button', { name: 'Withdraw' })).toBeEnabled()
+      await expect(card.getByRole('button', { name: 'Enter Competition' })).toHaveCount(0)
     })
   })
 

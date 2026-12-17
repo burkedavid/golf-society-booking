@@ -9,7 +9,7 @@
  *   await member.confirmHandicap(outingId)
  */
 
-const BASE = process.env.E2E_BASE_URL || 'http://localhost:3000'
+const BASE = process.env.PLAYWRIGHT_BASE_URL || process.env.E2E_BASE_URL || 'http://localhost:3000'
 const ADMIN_EMAIL = process.env.E2E_ADMIN_EMAIL || 'admin@irishgolfsocietyscotland.com'
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || 'xaxvac-xAdwym-nowze3'
 const MEMBER_PASSWORD = process.env.E2E_TEST_PASSWORD || 'TestPassword123'

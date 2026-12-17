@@ -231,9 +231,12 @@ test('mobile wizard: 375px format step with the 3-button allowance toggle', asyn
     expect(box!.height, 'touch target at least 44px').toBeGreaterThanOrEqual(44)
   }
   // Selecting 85% marks that button (and only that button) as chosen
+  const selected = page.getByTestId('allowance-100')
+  const colour = await selected.evaluate(button => getComputedStyle(button).backgroundColor)
   await page.getByTestId('allowance-85').click()
-  await expect(page.getByTestId('allowance-85')).toHaveClass(/bg-green-600/)
-  await expect(page.getByTestId('allowance-100')).not.toHaveClass(/bg-green-600/)
+  await expect(page.getByTestId('allowance-85')).toHaveCSS('background-color', colour)
+  await expect(selected).not.toHaveCSS('background-color', colour)
+  await expect(page.getByTestId('allowance-95')).not.toHaveCSS('background-color', colour)
   await expect(page.getByText('Tighter allowance')).toBeVisible()
 
   const overflow = await page.evaluate(() => ({

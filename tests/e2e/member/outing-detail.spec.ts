@@ -7,6 +7,7 @@
 
 import { test, expect, BrowserContext } from '@playwright/test'
 import path from 'path'
+import { expectDashboardReady } from '../helpers/wait-utils'
 import { fileURLToPath } from 'url'
 import {
   createTestOuting,
@@ -58,15 +59,45 @@ test.describe('Outing Leaderboard & Scoring', () => {
     await setupOutingCourse(adminContext, testOuting.id, tee.id)
 
     // Enable live leaderboard
-    await adminContext.request.put(`/api/admin/outings/${testOuting.id}`, {
+    const response = await adminContext.request.put(`/api/admin/outings/${testOuting.id}`, {
       data: { showLiveLeaderboard: true }
     })
+    expect(response.ok()).toBe(true)
   })
 
   test.afterAll(async () => {
     if (testOuting) await deleteTestOuting(adminContext, testOuting.id)
     if (testCourse) await deleteTestCourse(adminContext, testCourse.id)
     await adminContext.close()
+  })
+
+  test('the featured outing keeps its tartan edge and uses less space on a phone', async ({ browser }) => {
+    const context = await browser.newContext({
+      storageState: path.join(authDir, 'member.json'),
+      viewport: { width: 375, height: 667 },
+    })
+    try {
+      const page = await context.newPage()
+      await page.goto('/dashboard')
+      await expectDashboardReady(page, 'member')
+      const outing = page.getByRole('region', { name: 'Featured outing' })
+      const banner = outing.locator('.outing-banner')
+      await expect(outing.getByRole('heading')).toBeInViewport({ ratio: 1 })
+      // The minimum height controls the empty space. Long venue names can wrap.
+      await expect(banner).toHaveCSS('min-height', '116px')
+      for (const width of [375, 1366]) {
+        await page.setViewportSize({ width, height: 768 })
+        const edge = await banner.evaluate(el => {
+          const style = getComputedStyle(el, '::after')
+          return { width: parseFloat(style.width), pattern: style.backgroundImage }
+        })
+        expect(edge.width).toBeGreaterThan(0)
+        expect(edge.pattern).toContain('repeating-linear-gradient')
+      }
+      expect(await banner.evaluate(el => parseFloat(getComputedStyle(el).minHeight))).toBeGreaterThanOrEqual(166)
+    } finally {
+      await context.close()
+    }
   })
 
   test('the event-day live leaderboard only appears on Home', async ({ browser }) => {
@@ -79,12 +110,16 @@ test.describe('Outing Leaderboard & Scoring', () => {
       const card = page.getByRole('heading', { name: 'Live Leaderboard', exact: true })
       const nav = page.getByTestId('bottom-nav')
       await page.goto('/dashboard')
+      await expectDashboardReady(page, 'member')
       await expect(card).toBeVisible()
       await nav.getByRole('link', { name: 'Bookings' }).click()
       await expect(page.getByTestId('tab-bookings')).toHaveAttribute('aria-selected', 'true')
       await expect(card).toHaveCount(0)
       await page.getByTestId('tab-events').click()
       await expect(page.getByTestId('tab-events')).toHaveAttribute('aria-selected', 'true')
+      await expect(card).toHaveCount(0)
+      await page.goBack()
+      await expect(page.getByTestId('tab-bookings')).toHaveAttribute('aria-selected', 'true')
       await expect(card).toHaveCount(0)
       await nav.getByRole('link', { name: 'Home' }).click()
       await expect(card).toBeVisible()

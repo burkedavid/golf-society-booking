@@ -48,7 +48,7 @@ test.describe('Admin view-mode persistence', () => {
     expect(await lastViewCookie(context)).toBe('member')
 
     // Press the Admin button -> admin mode sticks again
-    await page.getByRole('link', { name: 'Admin' }).click()
+    await page.getByRole('link', { name: 'Admin', exact: true }).click()
     await expect(page).toHaveURL(/\/admin\/dashboard/)
     await expect.poll(() => lastViewCookie(context)).toBe('admin')
     await page.goto('/')

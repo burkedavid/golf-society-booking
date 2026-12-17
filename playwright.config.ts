@@ -9,6 +9,7 @@ const __dirname = path.dirname(__filename)
 // Load environment variables (.env.local has DATABASE_URL, .env has shared config)
 dotenv.config({ path: path.resolve(__dirname, '.env.local') })
 dotenv.config({ path: path.resolve(__dirname, '.env') })
+const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000'
 
 /**
  * Playwright configuration for Golf Society Booking App
@@ -47,7 +48,7 @@ export default defineConfig({
   /* Shared settings for all the projects below */
   use: {
     /* Base URL to use in actions like `await page.goto('/')` */
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000',
+    baseURL,
 
     /* Collect trace when retrying the failed test */
     trace: 'on-first-retry',
@@ -102,7 +103,7 @@ export default defineConfig({
 
   /* Run your local dev server before starting the tests */
   /* Webserver inherits env vars from process.env (loaded via dotenv above) */
-  webServer: {
+  webServer: process.env.PLAYWRIGHT_BASE_URL ? undefined : {
     command: 'npm run dev',
     url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,

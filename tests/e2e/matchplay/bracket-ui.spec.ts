@@ -124,7 +124,8 @@ async function deleteCompetition(api: BrowserContext['request'], competitionId: 
 async function goToBracket(page: any, competitionId: string) {
   await page.goto(`/admin/competitions/${competitionId}#bracket`)
   // Wait for the page to load by checking for bracket tab
-  const bracketTab = page.locator('button:has-text("Bracket")')
+  const bracketTab = page.locator('button:has-text("Bracket")').filter({ visible: true })
+  await expect(page.getByTestId('admin-bottom-nav')).toBeAttached()
   await expect(bracketTab).toBeVisible({ timeout: 10000 })
   await bracketTab.click()
   // Wait for bracket content to load

@@ -23,6 +23,7 @@
  */
 
 import { test, expect, type Browser, type BrowserContext, type Page } from '@playwright/test'
+import { expectDashboardReady } from '../helpers/wait-utils'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import {
@@ -125,10 +126,14 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
   })
 
   test('admin creates the outing (API) with meals menu and TBC price', async () => {
+    // The admin subscriptions dialog counts only events in this calendar year.
     const deadline = new Date()
     deadline.setDate(deadline.getDate() + 7)
+    const yearEnd = Date.UTC(new Date().getUTCFullYear(), 11, 31)
+    const date = new Date(Math.min(deadline.getTime() + 7 * 86400000, yearEnd))
     outing = await createTestOuting(adminContext, {
       name: OUTING_NAME,
+      date,
       eventType: 'captains_pick',
       capacity: 3,
       memberPriceOverride: null, // price not known during the interest phase
@@ -152,7 +157,8 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
   test('member registers, withdraws, and re-registers interest via UI', async () => {
     const { page } = alice
     await page.goto('/dashboard')
-    await page.getByTestId('tab-events').click()
+    await expectDashboardReady(page, 'member')
+    await page.getByRole('link', { name: 'All outings' }).click()
 
     // Dashboard card: Interest Open state with amber CTA
     const card = outingCard(page)
@@ -178,7 +184,8 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
 
     // Dashboard now shows Interested state + Who's Interested list
     await page.goto('/dashboard')
-    await page.getByTestId('tab-events').click()
+    await expectDashboardReady(page, 'member')
+    await page.getByRole('link', { name: 'All outings' }).click()
     await expect(outingCard(page).getByTestId('captains-pick-interested-link')).toBeVisible()
     await expect(outingCard(page).getByText("Who's Interested")).toBeVisible()
   })
@@ -195,6 +202,7 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
 
   test("admin dashboard shows who's interested (parity with the member view)", async () => {
     await adminPage.goto('/admin/dashboard')
+    await expectDashboardReady(adminPage, 'admin')
     const card = adminPage.getByTestId('admin-outing-card').filter({ hasText: OUTING_NAME }).first()
     await expect(card).toBeVisible({ timeout: 20000 })
 
@@ -213,6 +221,7 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
 
   test('subs breakdown flags unpaid members who registered CP interest', async () => {
     await adminPage.goto('/admin/dashboard')
+    await expectDashboardReady(adminPage, 'admin')
     await adminPage.getByTestId('subs-stat').click()
 
     // All three interested members have unpaid subs -> they're in the chase list
@@ -258,7 +267,7 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
   })
 
   test('admin picks the team on the Team tab', async () => {
-    await adminPage.goto(`/admin/bookings/${outing.id}`)
+    await adminPage.goto(`/admin/bookings/${outing.id}`, { waitUntil: 'networkidle' })
 
     // Lands on Team tab by default; golf tabs present (Scores + Groups)
     await expect(adminPage.getByTestId('team-tab')).toBeVisible({ timeout: 30000 })
@@ -329,11 +338,13 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
 
     // Member without interest sees the "picking" screen
     await dave.page.goto(`/book/${outing.id}`)
-    await expect(dave.page.getByText(/captain is picking the team/i)).toBeVisible({ timeout: 30000 })
+    await expect(dave.page.getByRole('heading', { name: 'Team Being Selected' })).toBeVisible({ timeout: 30000 })
+    await expect(dave.page.getByText(/registration has closed/i)).toBeVisible()
 
     // Dashboard shows the picking state
     await dave.page.goto('/dashboard')
-    await dave.page.getByTestId('tab-events').click()
+    await expectDashboardReady(dave.page, 'member')
+    await dave.page.getByRole('link', { name: 'All outings' }).click()
     await expect(outingCard(dave.page).getByText('Team Being Selected')).toBeVisible()
   })
 
@@ -364,8 +375,8 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
     })
   })
 
-  test('admin announces the team (real send to Resend test inbox)', async () => {
-    await adminPage.goto(`/admin/bookings/${outing.id}#team`)
+  test('admin announces the team and can share the picked players', async () => {
+    await adminPage.goto(`/admin/bookings/${outing.id}#team`, { waitUntil: 'networkidle' })
     await adminPage.getByTestId('announce-team-button').click()
 
     // Preview: 2 picked, 1 reserve (note: UI renders curly quotes)
@@ -385,14 +396,19 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
 
     // Once announced, the captain can post the picked team to WhatsApp. The message
     // names every pick and no reserve.
-    await adminPage.goto(`/admin/bookings/${outing.id}#team`)
+    await adminPage.goto(`/admin/bookings/${outing.id}#team`, { waitUntil: 'networkidle' })
     const whatsapp = adminPage.getByTestId('share-team-whatsapp')
     await expect(whatsapp).toBeVisible({ timeout: 20000 })
+    // Inspect the browser's handoff without sending any team details to WhatsApp.
+    await adminContext.route('https://wa.me/**', route => route.fulfill({
+      status: 200, contentType: 'text/html', body: '<title>Test share target</title>',
+    }), { times: 1 })
     const [popup] = await Promise.all([
       adminPage.waitForEvent('popup', { timeout: 15000 }),
       whatsapp.click(),
     ])
-    const shared = decodeURIComponent(new URL(popup.url()).searchParams.get('text') || '')
+    await expect(popup).toHaveURL(/^https:\/\/wa\.me\/\?text=/)
+    const shared = new URL(popup.url()).searchParams.get('text') || ''
     await popup.close()
     for (const m of teamData.team) expect(shared).toContain(m.user.name)
     for (const r of teamData.reserves) expect(shared).not.toContain(r.user.name)
@@ -442,17 +458,20 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
 
     // Dashboard states: Carol → Reserve List chip; Dave → Team Selected disabled
     await carol.page.goto('/dashboard')
-    await carol.page.getByTestId('tab-events').click()
+    await expectDashboardReady(carol.page, 'member')
+    await carol.page.getByRole('link', { name: 'All outings' }).click()
     await expect(outingCard(carol.page).getByRole('button', { name: 'Reserve List' })).toBeVisible()
     await dave.page.goto('/dashboard')
-    await dave.page.getByTestId('tab-events').click()
+    await expectDashboardReady(dave.page, 'member')
+    await dave.page.getByRole('link', { name: 'All outings' }).click()
     await expect(outingCard(dave.page).getByRole('button', { name: 'Team Selected' })).toBeDisabled()
   })
 
   test('picked member books via UI with meals and gets a -CP- reference', async () => {
     const { page } = alice
     await page.goto('/dashboard')
-    await page.getByTestId('tab-events').click()
+    await expectDashboardReady(page, 'member')
+    await page.getByRole('link', { name: 'All outings' }).click()
 
     // The money button
     await outingCard(page).getByTestId('complete-booking-link').click()
@@ -475,6 +494,7 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
 
   test("owed breakdown lists Alice's pending CP booking", async () => {
     await adminPage.goto('/admin/dashboard')
+    await expectDashboardReady(adminPage, 'admin')
     await adminPage.getByTestId('owed-stat').click()
 
     const breakdown = adminPage.getByTestId('owed-breakdown')
@@ -508,7 +528,7 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
   test('admin sees booking status chips on the Team tab', async () => {
     // goto to the same URL with a hash is a hash-change (no remount), so
     // force a reload to make the Team tab refetch
-    await adminPage.goto(`/admin/bookings/${outing.id}#team`)
+    await adminPage.goto(`/admin/bookings/${outing.id}#team`, { waitUntil: 'networkidle' })
     await adminPage.reload()
     const aliceCard = adminPage.getByTestId('team-member-card').filter({ hasText: alice.member.name })
     await expect(aliceCard.getByText('Booked')).toBeVisible({ timeout: 30000 })

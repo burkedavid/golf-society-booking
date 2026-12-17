@@ -9,11 +9,15 @@
  * - Booking validations
  */
 
-import { test, expect } from '@playwright/test'
+import { test, expect, type BrowserContext } from '@playwright/test'
+import { expectDashboardReady } from '../helpers/wait-utils'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import {
   createTestOuting,
+  createTestBooking,
+  type TestBooking,
+  type TestOuting,
   deleteTestOuting,
   updateOutingMenu,
   uniqueName
@@ -38,7 +42,7 @@ test.describe('Phase 2: Member Booking Flows', () => {
       await page.goto('/dashboard')
 
       // Verify dashboard sections
-      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
+      await expectDashboardReady(page, 'member')
 
       await context.close()
     })
@@ -50,10 +54,10 @@ test.describe('Phase 2: Member Booking Flows', () => {
       const page = await context.newPage()
 
       await page.goto('/dashboard')
-      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
+      await expectDashboardReady(page, 'member')
 
       // Click My Bookings tab to reveal the content
-      await page.getByTestId('tab-bookings').click()
+      await page.getByRole('link', { name: /^My bookings/i }).click()
 
       // Verify My Event Bookings section is visible
       await expect(page.locator('[data-testid="my-event-bookings"]')).toBeVisible({ timeout: 10000 })
@@ -87,8 +91,8 @@ test.describe('Phase 2: Member Booking Flows', () => {
         const page = await memberContext.newPage()
 
         await page.goto('/dashboard')
-        // Open the full list of events from Home
-        await page.getByTestId('tab-events').click()
+        await expectDashboardReady(page, 'member')
+        await page.getByRole('link', { name: 'All outings', exact: true }).click()
         await page.waitForLoadState('networkidle')
 
         // Open outing should be visible with Book Now button
@@ -150,17 +154,13 @@ test.describe('Phase 2: Member Booking Flows', () => {
       const page = await context.newPage()
 
       await page.goto('/dashboard')
-      // Open the full list of events from Home
-      await page.getByTestId('tab-events').click()
+      await expectDashboardReady(page, 'member')
+      await page.getByRole('link', { name: 'All outings', exact: true }).click()
 
-      // Find and click Book Now for our test outing
-      const outingCard = page.locator(`text=${testOuting.name}`).locator('..')
-      const bookButton = outingCard.locator('[data-testid="book-now-button"]')
-
-      if (await bookButton.isVisible()) {
-        await bookButton.click()
-        await expect(page).toHaveURL(new RegExp(`/book/${testOuting.id}`))
-      }
+      const outingCard = page.getByTestId('outing-card').filter({ hasText: testOuting.name })
+      await outingCard.getByTestId('book-now-button').click()
+      await expect(page).toHaveURL(`/book/${testOuting.id}`)
+      await expect(page.getByTestId('complete-booking-button')).toBeVisible()
 
       await context.close()
     })
@@ -419,6 +419,7 @@ test.describe('Phase 2: Member Booking Flows', () => {
         name: uniqueName('E2E AGM Test'),
         eventType: 'agm',
         status: 'open',
+        guestsEnabled: false,
         mealOrderingEnabled: false,
         memberPrice: 0,
         guestPrice: 0,
@@ -562,38 +563,42 @@ test.describe('Phase 2: Member Booking Flows', () => {
   // MANAGE EXISTING BOOKING
   // ============================================
   test.describe('Manage Existing Booking', () => {
-    test('should show existing booking on dashboard', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
+    test.use({ storageState: path.join(authDir, 'member.json') })
 
-      await page.goto('/dashboard')
-      await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
+    let admin: BrowserContext
+    let outing: TestOuting
+    let booking: TestBooking
 
-      // Click My Bookings tab
-      await page.getByTestId('tab-bookings').click()
-
-      // My Event Bookings should show any existing bookings
-      const bookingsSection = page.locator('[data-testid="my-event-bookings"]')
-      await expect(bookingsSection).toBeVisible({ timeout: 10000 })
-
-      await context.close()
+    test.beforeEach(async ({ browser, context }) => {
+      admin = await browser.newContext({ storageState: path.join(authDir, 'admin.json') })
+      outing = await createTestOuting(admin, { name: uniqueName('E2E Existing booking') })
+      booking = await createTestBooking(context, { outingId: outing.id })
     })
 
-    test('should prevent duplicate booking for same outing', async ({ browser }) => {
-      // This test requires an outing the member is already booked on
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
+    test.afterEach(async () => {
+      try {
+        if (outing) await deleteTestOuting(admin, outing.id)
+      } finally {
+        await admin.close()
+      }
+    })
 
+    test('should show the existing booking and open its management page', async ({ page }) => {
       await page.goto('/dashboard')
+      await expectDashboardReady(page, 'member')
+      await page.getByRole('link', { name: /^My bookings/i }).click()
+      const bookings = page.getByTestId('my-event-bookings')
+      await expect(bookings.getByText(outing.name, { exact: true })).toBeVisible()
+      await bookings.locator(`a[href="/manage-booking/${booking.id}"]`).click()
+      await expect(page).toHaveURL(`/manage-booking/${booking.id}`)
+      await expect(page.getByText(booking.paymentReference, { exact: true })).toBeVisible()
+    })
 
-      // If member has a booking, trying to book again should show message
-      // Implementation depends on app behavior
-
-      await context.close()
+    test('should prevent duplicate booking for the same outing', async ({ page }) => {
+      await page.goto(`/book/${outing.id}`)
+      await expect(page.getByText(/already booked!/i)).toBeVisible()
+      await expect(page.getByTestId('complete-booking-button')).toHaveCount(0)
+      await expect(page.getByRole('link', { name: 'Manage Booking' })).toHaveAttribute('href', `/manage-booking/${booking.id}`)
     })
   })
 

@@ -9,14 +9,13 @@
  * - Admin scorecard verification
  */
 
-import { test, expect, BrowserContext } from '@playwright/test'
+import { test, expect, BrowserContext, Page } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import {
   createTestOuting,
   deleteTestOuting,
   createTestBooking,
-  createTestScore,
   createTestCourse,
   createTestTee,
   setupOutingCourse,
@@ -271,63 +270,42 @@ test.describe('Phase 5: Scores & Leaderboard', () => {
   // LEADERBOARD
   // ============================================
   test.describe('Leaderboard', () => {
-    test('should display leaderboard view', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'admin.json')
-      })
-      const page = await context.newPage()
+    test.use({ storageState: path.join(authDir, 'admin.json') })
 
+    async function openLeaderboard(page: Page) {
       await page.goto(`/admin/bookings/${testOuting!.id}`)
-      await page.waitForLoadState('networkidle')
+      await page.getByTestId('scores-tab').filter({ visible: true }).click()
+      await page.getByRole('button', { name: 'Leaderboard', exact: true }).click()
+      const table = page.getByRole('table').filter({
+        has: page.getByRole('columnheader', { name: 'Pos', exact: true }),
+      })
+      await expect(table).toBeVisible()
+      return table
+    }
 
-      const scoresTab = page.locator('[data-testid="scores-tab"], button:has-text("Scores")')
-      if (await scoresTab.isVisible()) {
-        await scoresTab.click()
-
-        // Wait for scores tab content to load
-        await expect(page.locator('text=/Scores.*Leaderboard|score.*entry/i').first()).toBeVisible({ timeout: 10000 })
-
-        // Look for Leaderboard view toggle
-        const leaderboardButton = page.locator('[data-testid="leaderboard-view"], button:has-text("Leaderboard")')
-        if (await leaderboardButton.isVisible()) {
-          await leaderboardButton.click()
-
-          // Should show leaderboard with positions
-          await expect(page.locator('text=/1st|position|rank/i').first()).toBeVisible({ timeout: 5000 })
-        }
-      }
-
-      await context.close()
+    test('should display leaderboard view', async ({ page }) => {
+      const table = await openLeaderboard(page)
+      await expect(table.getByRole('columnheader')).toHaveText(['Pos', 'Player', 'Pts', 'Countback', 'Prizes'])
+      await expect(table.getByRole('cell', { name: /No scores entered yet/ })).toBeVisible()
     })
 
-    test('should show positions correctly ordered', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'admin.json')
+    test('should show positions correctly ordered', async ({ page }) => {
+      const { id: bookingId, userId: playerId } = testBooking!
+      const saved = await adminContext.request.post(`/api/admin/outings/${testOuting!.id}/scores`, {
+        data: {
+          scores: [
+            { bookingId, playerId, isGuest: false, totalPoints: 31 },
+            { bookingId, guestName: 'Test Guest', isGuest: true, totalPoints: 36 },
+          ],
+        },
       })
-      const page = await context.newPage()
-
-      await page.goto(`/admin/bookings/${testOuting!.id}`)
-      await page.waitForLoadState('networkidle')
-
-      const scoresTab = page.locator('[data-testid="scores-tab"], button:has-text("Scores")')
-      if (await scoresTab.isVisible()) {
-        await scoresTab.click()
-
-        const leaderboardButton = page.locator('[data-testid="leaderboard-view"], button:has-text("Leaderboard")')
-        if (await leaderboardButton.isVisible()) {
-          await leaderboardButton.click()
-
-          // Wait for leaderboard content to appear
-          await page.waitForLoadState('networkidle')
-
-          // Verify leaderboard rows exist
-          const leaderboardRows = page.locator('[data-testid="leaderboard-row"], tr, .leaderboard-entry')
-          const count = await leaderboardRows.count()
-          expect(count).toBeGreaterThan(0)
-        }
-      }
-
-      await context.close()
+      await expect(saved).toBeOK()
+      const table = await openLeaderboard(page)
+      const rows = table.locator('tbody tr')
+      await expect(rows).toHaveCount(2)
+      await expect(rows.first().getByRole('cell').nth(1)).toContainText('Test Guest')
+      await expect(rows.locator('td:first-child')).toHaveText(['1st', '2nd'])
+      await expect(rows.locator('td:nth-child(3)')).toHaveText(['36', '31'])
     })
   })
 
@@ -577,41 +555,27 @@ test.describe('Phase 5: Scores & Leaderboard', () => {
   // PENDING SCORECARDS
   // ============================================
   test.describe('Pending Scorecards', () => {
-    test('should show pending scorecards on dashboard', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
+    test.use({ storageState: path.join(authDir, 'member.json') })
 
+    test('a past round is reached through My Golf from the mobile dashboard', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 })
       await page.goto('/dashboard')
-      await page.waitForLoadState('networkidle')
-
-      // Look for pending scorecards section
-      const pendingSection = page.locator('[data-testid="pending-scorecards"]').or(page.locator('text=/pending.*scorecard/i'))
-      // This may or may not be visible depending on state
-      if (await pendingSection.isVisible({ timeout: 3000 })) {
-        await expect(pendingSection.first()).toBeVisible()
-      }
-
-      await context.close()
+      const nav = page.getByTestId('bottom-nav')
+      await expect(nav).toBeVisible()
+      await expect(page.locator(`a[href="/outings/${testOuting!.id}/scoring-group"]`)).toHaveCount(0)
+      await nav.getByRole('link', { name: 'My Golf' }).click()
+      await expect(page).toHaveURL('/member/my-golf')
+      await expect(page.getByRole('heading', { name: 'Your Scorecards' })).toBeVisible()
+      await expect(page.locator(`a[href="/outings/${testOuting!.id}/scoring-group"]`)).toContainText('Score Group')
     })
 
-    test('should show pending scorecards on my-golf page', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
-
+    test('My Golf lists separate cards for the member and guest', async ({ page }) => {
       await page.goto('/member/my-golf')
-      await page.waitForLoadState('networkidle')
-
-      // Look for pending scorecards section (use .first() to avoid strict mode violations)
-      const pendingSection = page.locator('[data-testid="pending-scorecards"]').or(page.locator('text=/pending|awaiting/i')).first()
-      if (await pendingSection.isVisible({ timeout: 3000 })) {
-        await expect(pendingSection).toBeVisible()
-      }
-
-      await context.close()
+      await expect(page.getByTestId('bottom-nav')).toBeAttached()
+      const cards = page.locator('#scorecards').filter({ visible: true })
+      const memberPath = `/member/scorecard/${testOuting!.id}`
+      await expect(cards.locator(`a[href="${memberPath}"]`)).toHaveText('Enter Scorecard')
+      await expect(cards.locator(`a[href^="${memberPath}?"]`)).toHaveText('Enter Scorecard')
     })
   })
 

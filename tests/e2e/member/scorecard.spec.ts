@@ -10,7 +10,7 @@
  * They do NOT rely on seeded/existing data.
  */
 
-import { test, expect, BrowserContext } from '@playwright/test'
+import { test, expect, type BrowserContext, type Page } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import {
@@ -21,8 +21,6 @@ import {
   createTestTee,
   setupOutingCourse,
   deleteTestCourse,
-  cleanupOrphanedTestOutings,
-  cleanupOrphanedTestCourses,
   TestOuting,
   TestCourse
 } from '../helpers/api'
@@ -107,190 +105,74 @@ test.describe('Scorecard Entry', () => {
     await adminContext.close()
   })
 
-  test.describe('Handicap Confirmation', () => {
-    test('should show handicap confirmation modal on first access', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
+  test.use({ storageState: path.join(authDir, 'member.json'), viewport: { width: 390, height: 844 } })
 
-      await page.goto('/dashboard')
-      await page.waitForLoadState('networkidle')
+  // This outing was yesterday. Unfinished cards are under My Golf, while
+  // the Home scoring shortcut is reserved for today's round.
+  async function openScorecard(page: Page) {
+    await page.goto('/dashboard')
+    await page.getByTestId('bottom-nav').getByRole('link', { name: 'My Golf' }).click()
+    await expect(page.getByRole('heading', { name: 'Your Scorecards' })).toBeVisible()
+    const href = `/member/scorecard/${testOuting!.id}`
+    const card = page.locator(`a[href="${href}"]`)
+    await expect(card).toHaveText(/(Enter|Edit) Scorecard/)
+    await card.click()
+    await expect(page).toHaveURL(href)
+  }
 
-      // Look for Enter Scorecard link or pending scorecards section
-      const scorecardLink = page.locator('a:has-text("Enter Scorecard"), a:has-text("scorecard")')
-      if (await scorecardLink.first().isVisible({ timeout: 5000 }).catch(() => false)) {
-        await scorecardLink.first().click()
-
-        // Should show handicap confirmation modal (if not already confirmed)
-        const confirmModal = page.getByText(/confirm your handicap/i)
-        if (await confirmModal.isVisible({ timeout: 5000 }).catch(() => false)) {
-          await expect(confirmModal).toBeVisible()
-        }
-      }
-
-      await context.close()
-    })
-
-    test('should allow confirming handicap', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
-
-      await page.goto('/dashboard')
-      await page.waitForLoadState('networkidle')
-
-      const scorecardLink = page.locator('a:has-text("Enter Scorecard"), a:has-text("scorecard")')
-      if (await scorecardLink.first().isVisible({ timeout: 5000 }).catch(() => false)) {
-        await scorecardLink.first().click()
-
-        // Click Yes, Continue if modal appears
-        const confirmButton = page.locator('button:has-text("Yes, Continue")')
-        if (await confirmButton.isVisible({ timeout: 3000 }).catch(() => false)) {
-          await confirmButton.click()
-
-          // Modal should close and scorecard should be visible
-          await expect(page.getByText(/hole|par|score/i).first()).toBeVisible({ timeout: 5000 })
-        }
-      }
-
-      await context.close()
-    })
-
-    test('should allow updating handicap', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
-
-      await page.goto('/dashboard')
-      await page.waitForLoadState('networkidle')
-
-      const scorecardLink = page.locator('a:has-text("Enter Scorecard"), a:has-text("scorecard")')
-      if (await scorecardLink.first().isVisible({ timeout: 5000 }).catch(() => false)) {
-        await scorecardLink.first().click()
-
-        // Click No, it's changed if modal appears
-        const updateButton = page.locator('button:has-text("changed")')
-        if (await updateButton.isVisible({ timeout: 3000 }).catch(() => false)) {
-          await updateButton.click()
-
-          // Should show handicap input
-          await expect(page.getByText(/update your handicap|new.*handicap/i)).toBeVisible({ timeout: 5000 })
-        }
-      }
-
-      await context.close()
-    })
+  test('first visit asks the member to check their handicap', async ({ page }) => {
+    await openScorecard(page)
+    await expect(page.getByRole('dialog', { name: 'Is This Your Handicap?' })).toBeVisible()
   })
 
-  test.describe('Score Entry', () => {
-    test('should display scorecard page', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
-
-      // Navigate directly to scorecard if we know the outing
-      if (testOuting) {
-        await page.goto(`/member/scorecard/${testOuting.id}`)
-        await page.waitForLoadState('networkidle')
-
-        // Handle handicap confirmation if it appears
-        const confirmButton = page.locator('button:has-text("Yes, Continue")')
-        if (await confirmButton.isVisible({ timeout: 3000 }).catch(() => false)) {
-          await confirmButton.click()
-        }
-
-        // Should show scorecard or hole information
-        await expect(page.getByText(/hole|scorecard|score/i).first()).toBeVisible({ timeout: 10000 })
-      }
-
-      await context.close()
-    })
-
-    test('should show hole information on scorecard', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
-
-      if (testOuting) {
-        await page.goto(`/member/scorecard/${testOuting.id}`)
-        await page.waitForLoadState('networkidle')
-
-        // Handle handicap confirmation
-        const confirmButton = page.locator('button:has-text("Yes, Continue")')
-        if (await confirmButton.isVisible({ timeout: 3000 }).catch(() => false)) {
-          await confirmButton.click()
-        }
-
-        // Should show hole numbers or par information
-        await expect(page.getByText(/hole|par/i).first()).toBeVisible({ timeout: 10000 })
-      }
-
-      await context.close()
-    })
-
-    test('should allow entering scores', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
-
-      if (testOuting) {
-        await page.goto(`/member/scorecard/${testOuting.id}`)
-        await page.waitForLoadState('networkidle')
-
-        // Handle handicap confirmation and wait for modal to close
-        const confirmButton = page.locator('button:has-text("Yes, Continue")')
-        if (await confirmButton.isVisible({ timeout: 3000 }).catch(() => false)) {
-          await confirmButton.click()
-          // Wait for modal to close
-          await expect(page.locator('[role="dialog"]')).toBeHidden({ timeout: 10000 })
-        }
-
-        // Wait for scorecard to load (look for Par text which indicates holes are displayed)
-        await expect(page.getByText(/Par \d/i).first()).toBeVisible({ timeout: 10000 })
-
-        // Look for score input field
-        const scoreInput = page.locator('input[inputmode="numeric"]').first()
-        await expect(scoreInput).toBeVisible({ timeout: 5000 })
-        await scoreInput.click()
-        await scoreInput.pressSequentially('4')
-        await expect(scoreInput).toHaveValue('4')
-      }
-
-      await context.close()
-    })
+  test('member can open the handicap correction form', async ({ page }) => {
+    await openScorecard(page)
+    await page.getByRole('button', { name: 'My Handicap Has Changed' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Update Your Handicap' })
+    await expect(dialog.getByRole('textbox')).toBeEditable()
+    await expect(dialog.getByText('New Official Handicap Index')).toBeVisible()
   })
 
-  test.describe('Scorecard Submission', () => {
-    test('should show save/submit button on scorecard page', async ({ browser }) => {
-      const context = await browser.newContext({
-        storageState: path.join(authDir, 'member.json')
-      })
-      const page = await context.newPage()
+  test('confirming the handicap opens the first hole', async ({ page }) => {
+    await openScorecard(page)
+    const dialog = page.getByRole('dialog', { name: 'Is This Your Handicap?' })
+    await dialog.getByRole('button', { name: 'Yes, Continue' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByTestId('hole-row-1')).toBeVisible()
+  })
 
-      if (testOuting) {
-        await page.goto(`/member/scorecard/${testOuting.id}`)
-        await page.waitForLoadState('networkidle')
+  test('returning to the card keeps the confirmed handicap', async ({ page }) => {
+    await openScorecard(page)
+    await expect(page.getByTestId('hole-1-score-4')).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
 
-        // Handle handicap confirmation
-        const confirmButton = page.locator('button:has-text("Yes, Continue")')
-        if (await confirmButton.isVisible({ timeout: 3000 }).catch(() => false)) {
-          await confirmButton.click()
-        }
+  test('front and back nine show the correct holes', async ({ page }) => {
+    await openScorecard(page)
+    await expect(page.getByTestId('hole-row-1')).toContainText(/Par \d/i)
+    await expect(page.getByTestId('hole-row-9')).toBeVisible()
+    await page.getByTestId('tab-back-9').click()
+    await expect(page.getByTestId('hole-row-10')).toBeVisible()
+    await expect(page.getByTestId('hole-row-18')).toBeVisible()
+    await expect(page.getByTestId('hole-row-1')).toHaveCount(0)
+  })
 
-        // Look for Save or Submit button
-        const saveButton = page.locator('button:has-text("Save"), button:has-text("Submit")')
-        if (await saveButton.first().isVisible({ timeout: 5000 }).catch(() => false)) {
-          await expect(saveButton.first()).toBeVisible()
-        }
-      }
+  test('member can type a score for a hole', async ({ page }) => {
+    await openScorecard(page)
+    const input = page.getByTestId('hole-row-1').locator('input[inputmode="numeric"]')
+    await input.click()
+    await input.pressSequentially('4')
+    await expect(input).toHaveValue('4')
+  })
 
-      await context.close()
-    })
+  test('submit is available only after completing both nines', async ({ page }) => {
+    await openScorecard(page)
+    const submit = page.getByRole('button', { name: 'Submit Scorecard' })
+    for (let hole = 1; hole <= 18; hole++) {
+      if (hole === 10) await page.getByTestId('tab-back-9').click()
+      if (hole === 18) await expect(submit).toBeHidden()
+      await page.getByTestId(`hole-${hole}-score-4`).click()
+    }
+    await expect(submit).toBeEnabled()
   })
 })

@@ -7,6 +7,15 @@
 
 import { Page, Locator, expect } from '@playwright/test'
 
+// Next can briefly stream a hidden second copy of a page. The navigation
+// mounts after the session resolves, even on desktop where CSS hides it.
+export async function expectDashboardReady(page: Page, view: 'member' | 'admin') {
+  const admin = view === 'admin'
+  await expect(page.getByTestId(admin ? 'admin-bottom-nav' : 'bottom-nav')).not.toHaveCount(0, { timeout: 15000 })
+  const header = page.getByTestId(admin ? 'admin-dashboard-header' : 'upcoming-events-header')
+  await expect(header.filter({ visible: true })).toHaveCount(1, { timeout: 15000 })
+}
+
 /**
  * Wait for a tab to become active after clicking
  * Uses polling to check for the active state

@@ -28,7 +28,7 @@ test.describe('Admin Login Activity', () => {
 
     // The page heading is "Login Activity"
     await expect(
-      page.locator('h1').filter({ hasText: /login.*activity/i })
+      page.getByRole('heading', { name: 'Login Activity', exact: true })
     ).toBeVisible({ timeout: 15000 })
 
     await context.close()

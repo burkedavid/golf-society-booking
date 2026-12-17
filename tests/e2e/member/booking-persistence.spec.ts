@@ -10,6 +10,7 @@
  */
 
 import { test, expect, BrowserContext, Page } from '@playwright/test'
+import { expectDashboardReady } from '../helpers/wait-utils'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import {
@@ -134,9 +135,9 @@ test.describe('Booking Persistence and Score Entry', () => {
     try {
       // Navigate to dashboard
       await page.goto('/dashboard', { waitUntil: 'networkidle' })
-      await expect(page.getByTestId('upcoming-events-header')).toBeVisible({ timeout: 15000 })
+      await expectDashboardReady(page, 'member')
 
-      await page.getByTestId('tab-events').click()
+      await page.getByRole('link', { name: 'All outings', exact: true }).click()
       const outingText = page.locator(`text=${testOuting!.name}`)
       await expect(outingText).toBeVisible({ timeout: 10000 })
 
@@ -165,7 +166,7 @@ test.describe('Booking Persistence and Score Entry', () => {
       await page.waitForLoadState('networkidle')
 
       // Click My Bookings tab to reveal content
-      await page.getByTestId('tab-bookings').click()
+      await page.getByRole('link', { name: /^My bookings/i }).click()
 
       // Verify booking appears in My Event Bookings section
       const myBookingsSection = page.locator('[data-testid="my-event-bookings"]')
@@ -192,10 +193,10 @@ test.describe('Booking Persistence and Score Entry', () => {
     try {
       // Navigate to dashboard
       await page.goto('/dashboard', { waitUntil: 'networkidle' })
-      await expect(page.getByTestId('upcoming-events-header')).toBeVisible({ timeout: 15000 })
+      await expectDashboardReady(page, 'member')
 
       // Click My Bookings tab and verify booking still appears
-      await page.getByTestId('tab-bookings').click()
+      await page.getByRole('link', { name: /^My bookings/i }).click()
       const myBookingsSection = page.locator('[data-testid="my-event-bookings"]')
       await expect(myBookingsSection).toBeVisible({ timeout: 10000 })
       await expect(myBookingsSection.getByText(testOuting!.name)).toBeVisible({ timeout: 10000 })

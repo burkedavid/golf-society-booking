@@ -8,16 +8,22 @@
  * Run: npx playwright test tests/e2e/member/stray-zeros.spec.ts --project=chromium --headed
  */
 
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { ScoringApiClient } from '../helpers/scoring-api-client'
-import { cleanupTestData } from '../helpers/db-cleanup'
+import { expectDashboardReady } from '../helpers/wait-utils'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 const authDir = path.join(__dirname, '../../.auth')
-const BASE = 'http://localhost:3000'
+
+async function openBookings(page: Page) {
+  await page.goto('/dashboard')
+  await expectDashboardReady(page, 'member')
+  await page.getByRole('link', { name: /^My bookings/i }).click()
+  await expect(page.getByTestId('my-event-bookings')).toBeVisible()
+}
 
 test.describe('Stray zeros regression', () => {
   let admin: ScoringApiClient
@@ -25,8 +31,6 @@ test.describe('Stray zeros regression', () => {
   let memberId: string
 
   test.beforeAll(async () => {
-    cleanupTestData('SZ-%')
-
     admin = await ScoringApiClient.loginAsAdmin()
 
     // Create outing with meals enabled
@@ -63,7 +67,7 @@ test.describe('Stray zeros regression', () => {
   })
 
   test.afterAll(async () => {
-    cleanupTestData('SZ-%')
+    if (outingId) await admin.delete(`/api/admin/outings/${outingId}`)
   })
 
   test('no stray "0" text on dashboard booking card', async ({ browser }) => {
@@ -72,16 +76,7 @@ test.describe('Stray zeros regression', () => {
     })
     const page = await context.newPage()
 
-    await page.goto(`${BASE}/dashboard`)
-    await page.waitForLoadState('networkidle')
-    await page.waitForTimeout(2000)
-
-    // Click My Bookings tab
-    const bookingsTab = page.getByTestId('tab-bookings')
-    if (await bookingsTab.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await bookingsTab.click()
-      await page.waitForTimeout(1000)
-    }
+    await openBookings(page)
 
     // Find the booking card — it's inside the My Bookings tab content
     const bookingsContent = page.locator('[data-testid="my-event-bookings"]')
@@ -114,15 +109,7 @@ test.describe('Stray zeros regression', () => {
     })
     const page = await context.newPage()
 
-    await page.goto(`${BASE}/dashboard`)
-    await page.waitForLoadState('networkidle')
-    await page.waitForTimeout(2000)
-
-    const bookingsTab = page.getByTestId('tab-bookings')
-    if (await bookingsTab.isVisible({ timeout: 5000 }).catch(() => false)) {
-      await bookingsTab.click()
-      await page.waitForTimeout(1000)
-    }
+    await openBookings(page)
 
     const html = await page.content()
 

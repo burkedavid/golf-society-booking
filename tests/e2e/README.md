@@ -24,42 +24,25 @@ npx playwright test --reporter=list
 npx playwright show-report
 ```
 
-## Database Configuration
+## Test server and database
 
-Tests use the `DATABASE_URL` from `.env.test.local`. The webserver runs normally with `npm run dev`.
+Use a disposable test database. The suite creates and removes bookings, changes member profiles and society settings, and exercises email announcements. Keep real member data and live delivery credentials out of test runs.
 
-### Setup
+- By default Playwright starts or reuses the app on `http://localhost:3000`. Check the database of any server already running on that port. The runner reads `.env.local` and then `.env`. Existing environment variables take precedence.
+- To use an already running isolated server, set `PLAYWRIGHT_BASE_URL` to its origin before starting Playwright. This disables the automatic dev server. Configure that server with its own test database, matching `NEXTAUTH_URL`, and a test email transport. The browser, scoring helpers and cleanup requests use the same origin.
+- The setup project signs in through the UI and writes fresh session files under `tests/.auth`. Run it again whenever you change the test database.
+- Each spec should remove its own records by ID. The fallback cleanup uses name patterns and only runs when both the app and database use loopback addresses.
 
-1. **Playwright loads** `.env.test.local` at startup
-2. **Webserver starts** with those environment variables
-3. **Tests run** against whichever database is configured
-
-### Switching Between Docker and Neon
-
-Edit `.env.test.local` to point to the database you want:
-
-```env
-# For Docker (local development)
-DATABASE_URL="postgresql://postgres:postgres@localhost:5434/golf_society_test"
-
-# For Neon (cloud)
-DATABASE_URL="postgresql://user:pass@host.neon.tech/dbname"
-```
-
-**Important:** All env files must use the **same NEXTAUTH_SECRET** for auth state to work:
-```
-NEXTAUTH_SECRET="REDACTED"
-```
-
-### After Switching Databases
+## Member UI checks
 
 ```bash
-# Clear auth state (different databases have different users)
-rm -rf tests/.auth/*.json
-
-# Run tests
-npx playwright test
+npx playwright test member-ui.spec.ts auth/flows.spec.ts member/booking.spec.ts member/scorecard.spec.ts member/outing-detail.spec.ts --project=chromium
+npx playwright test ipad-shell.spec.ts --project=iphone --project=ipad --project=ipad-landscape --project=chromium
 ```
+
+The phone and tablet projects emulate touch devices in Chromium. The layout checks run across platforms. Two pixel comparisons use Windows Chromium baselines for the sign-in masthead and the single row of mobile links. They exclude names, prices and changing event data.
+
+For an intentional visual change, inspect the expected, actual and diff images in `test-results`. On Windows, update just these baselines with `npx playwright test member-ui.spec.ts --project=chromium --update-snapshots`, review the two PNGs in `member/member-ui.spec.ts-snapshots`, then rerun without the update flag.
 
 ## Folder Structure
 
@@ -102,6 +85,9 @@ tests/
 | Area | File | Description |
 |------|------|-------------|
 | **Authentication** | `auth/flows.spec.ts` | Login, registration, profile management |
+| **Member layout** | `member/member-ui.spec.ts` | Sign-in, small screens, Profile, navigation and visual comparisons |
+| **Event day** | `member/outing-detail.spec.ts` | Live leaderboard on Home, dashboard tabs and browser Back |
+| **Transfer reference** | `member/manage-booking.spec.ts`, `member/guest-add-refresh.spec.ts` | Member reference visibility and private organiser payment status |
 | **Member Booking** | `member/booking.spec.ts` | Dashboard, booking flows, meal selection |
 | **Member Scorecard** | `member/scorecard.spec.ts` | Handicap confirmation, score entry |
 | **Scorecard Flow** | `scores/scorecard-flow.spec.ts` | **Comprehensive test with exact Stableford point verification** |
@@ -116,25 +102,9 @@ tests/
 | **Tournaments** | `matchplay/tournaments.spec.ts` | Full tournament flows (2-16 players) |
 | **Bracket UI** | `matchplay/bracket-ui.spec.ts` | Bracket display and navigation |
 
-## Environment Setup
+## Test accounts
 
-Create `.env.test.local` in project root:
-
-```env
-E2E_MEMBER_EMAIL=<member-test-email>
-E2E_MEMBER_PASSWORD=<member-test-password>
-E2E_ADMIN_EMAIL=<admin-test-email>
-E2E_ADMIN_PASSWORD=<admin-test-password>
-E2E_TEST_PASSWORD=<password-for-test-members>
-```
-
-**Note:** `E2E_TEST_PASSWORD` is used by `reset-test-passwords.cjs` and for dynamically created test members. If not set, falls back to `E2E_MEMBER_PASSWORD`.
-
-### Reset Test Passwords
-
-```bash
-node scripts/reset-test-passwords.cjs
-```
+Set `E2E_ADMIN_EMAIL`, `E2E_ADMIN_PASSWORD`, `E2E_MEMBER_EMAIL`, `E2E_MEMBER_PASSWORD` and `E2E_TEST_PASSWORD` for the isolated database. The scoring scenarios use the numbered accounts from `prisma/seed-test.cjs`. Use the first numbered member for the shared member session and match its password to the numbered accounts. Keep these settings out of version control.
 
 ## Writing Tests
 

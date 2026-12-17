@@ -10,6 +10,7 @@
  */
 
 import { test, expect } from '@playwright/test'
+import { expectDashboardReady } from '../helpers/wait-utils'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -26,7 +27,7 @@ test.describe('Admin Dashboard', () => {
 
     await page.goto('/admin/dashboard')
 
-    await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 15000 })
+    await expectDashboardReady(page, 'admin')
 
     await context.close()
   })
@@ -38,7 +39,7 @@ test.describe('Admin Dashboard', () => {
     const page = await context.newPage()
 
     await page.goto('/admin/dashboard')
-    await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 15000 })
+    await expectDashboardReady(page, 'admin')
 
     // Stats cards show labels like Open, Draft, Members, Matches, Owed, Subs, Approval, Scores
     await expect(page.locator('text=/Members/i').first()).toBeVisible()
@@ -56,10 +57,10 @@ test.describe('Admin Dashboard', () => {
     const page = await context.newPage()
 
     await page.goto('/admin/dashboard')
-    await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 15000 })
+    await expectDashboardReady(page, 'admin')
 
     // Header navigation links (visible on desktop)
-    await expect(page.locator('[data-testid="create-outing-link"]')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'New Outing' })).toBeVisible()
     await expect(page.locator('a[href="/admin/members"]').first()).toBeVisible()
     await expect(page.locator('a[href="/admin/competitions"]').first()).toBeVisible()
     await expect(page.locator('a[href="/admin/courses"]').first()).toBeVisible()
@@ -75,7 +76,7 @@ test.describe('Admin Dashboard', () => {
     const page = await context.newPage()
 
     await page.goto('/admin/dashboard')
-    await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 15000 })
+    await expectDashboardReady(page, 'admin')
 
     // Click Members link in header
     await page.locator('a[href="/admin/members"]').first().click()
@@ -100,10 +101,10 @@ test.describe('Admin Dashboard', () => {
     const page = await context.newPage()
 
     await page.goto('/admin/dashboard')
-    await expect(page.locator('[data-testid="admin-dashboard-header"]')).toBeVisible({ timeout: 15000 })
+    await expectDashboardReady(page, 'admin')
 
     // Click Create Outing / New Outing link
-    await page.locator('[data-testid="create-outing-link"]').click()
+    await page.getByTestId('create-outing-link').filter({ visible: true }).click()
 
     await page.waitForURL(/\/admin\/outings\/create/, { timeout: 15000 })
 
