@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <defs>
+    <!-- Mirror the twill across the centre of each emerald stripe. -->
+    <pattern id="twill" width="2.45" height="9" patternUnits="userSpaceOnUse" patternTransform="skewX(45)">
+      <rect width="2.45" height="9" fill="#006b4c"/>
+      <path d="M.6 0v9" stroke="#041f20" stroke-opacity=".65" stroke-width="1.2"/>
+      <path d="M1.8 0v9" stroke="#83deb0" stroke-opacity=".42"/>
+    </pattern>
+    <pattern id="stripe" width="49" height="49" patternUnits="userSpaceOnUse" patternTransform="rotate(-45) translate(0 -24.5)">
+      <rect y="15.5" width="49" height="9" fill="url(#twill)"/>
+      <rect y="15.5" width="49" height="9" fill="url(#twill)" transform="translate(0 49) scale(1 -1)"/>
+      <g stroke="#e1b76d">
+        <path d="M0 14.85h49M0 34.15h49" stroke-width="1.1"/>
+        <path d="M0 13.25h49M0 35.75h49" stroke-width=".6"/>
+      </g>
+    </pattern>
+  </defs>
+  <!-- Keep the centre stripe aligned as the banner grows with its text. -->
+  <rect x="-50%" y="-50%" width="100%" height="100%" fill="url(#stripe)" style="transform:translate(50%,50%)"/>
+</svg>

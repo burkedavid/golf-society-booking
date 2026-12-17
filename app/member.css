@@ -137,23 +137,15 @@
   padding: 24px 31.25% 24px 5.33%;
 }
 .outing-banner::after {
-  --thread: #09133eb3 0 18px, #0b233b99 18px 21px, transparent 21px 23px,
-    #0c1639da 23px 27px, transparent 27px 39px, #f7d588e8 39px 40.5px,
-    transparent 40.5px 53px, #0c1639da 53px 57px, transparent 57px 59px,
-    #0b233b99 59px 62px, #09133eb3 62px 80px, #041637de 80px 87px,
-    #ddeedd99 87px 88px, #041637de 88px 95px;
   content: '';
   position: absolute;
   inset: 0 0 0 auto;
   width: 25%;
   border-left: 2px solid #d9ad5a;
-  background-color: #217161;
-  background-image:
-    repeating-linear-gradient(90deg, transparent 0 1px, #00000018 1px 2px),
-    repeating-linear-gradient(0deg, transparent 0 1px, #ffffff13 1px 2px),
-    repeating-linear-gradient(45deg, var(--thread)),
-    repeating-linear-gradient(-45deg, var(--thread));
-  background-blend-mode: normal, normal, hard-light, normal;
+  background:
+    linear-gradient(115deg, transparent 2%, #ffffff09 32%, #00000014 60%, #ffffff06),
+    repeating-linear-gradient(45deg, #0000000d 0 1px, #ffffff05 1px 2px),
+    #101320 url('./society-tie.svg') center / 100% 100% no-repeat;
   pointer-events: none;
 }
 .outing-banner > p:first-child {
