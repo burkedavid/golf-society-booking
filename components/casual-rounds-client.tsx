@@ -1,5 +1,6 @@
 'use client'
 
+import { SectionLoading } from '@/components/full-page-loading'
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -15,7 +16,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { CasualRoundWizard } from '@/components/casual-round-wizard'
-import { Plus, Swords, Target, Trash2, ChevronRight, Loader2, UsersRound, ClipboardList } from 'lucide-react'
+import { Plus, Swords, Target, Trash2, ChevronRight, UsersRound, ClipboardList } from 'lucide-react'
 import { formatLabel } from '@/lib/casual-scoring'
 
 interface CasualRoundSummary {
@@ -84,7 +85,7 @@ export function CasualRoundsClient() {
         </div>
         <Button
           onClick={() => setShowWizard(true)}
-          className="bg-green-600 hover:bg-green-700 h-11"
+          className="bg-club-green hover:bg-emerald-900 h-11"
         >
           <Plus className="w-5 h-5 mr-1" />
           New Round
@@ -92,9 +93,7 @@ export function CasualRoundsClient() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="w-8 h-8 animate-spin text-green-600" />
-        </div>
+        <SectionLoading label="Getting your rounds" />
       ) : rounds.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center">

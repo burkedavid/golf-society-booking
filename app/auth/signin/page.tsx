@@ -2,12 +2,19 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { signIn } from 'next-auth/react'
-import { useRouter } from 'next/navigation'
-import Image from 'next/image'
+import { SocietyBrand } from '@/components/society-brand'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
-import { Trophy, Mail, Lock, Users, MapPin, UserPlus, Phone, Target, Building, Eye, EyeOff, Shield } from 'lucide-react'
+import { Lock, Eye, EyeOff, Shield } from 'lucide-react'
 import { TurnstileWidget } from '@/components/turnstile-widget'
+
+function PasswordToggle({ visible, onToggle }: { visible: boolean; onToggle: () => void }) {
+  const Icon = visible ? EyeOff : Eye
+  return (
+    <button type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={onToggle}>
+      <Icon aria-hidden className="h-5 w-5" />
+    </button>
+  )
+}
 
 export default function SignInPage() {
   const [activeTab, setActiveTab] = useState<'signin' | 'signup'>('signin')
@@ -16,7 +23,6 @@ export default function SignInPage() {
   const [success, setSuccess] = useState('')
   const [registrationEnabled, setRegistrationEnabled] = useState(false) // Default to disabled for safety
   const [isLoadingSettings, setIsLoadingSettings] = useState(true)
-  const router = useRouter()
 
   // Load system settings on component mount
   useEffect(() => {
@@ -354,8 +360,7 @@ export default function SignInPage() {
         setShowSignUpCaptcha(false)
         // Switch to sign in tab after successful registration
         setTimeout(() => {
-          setActiveTab('signin')
-          setSuccess('')
+          switchForm('signin')
         }, 2000)
       }
     } catch (error) {
@@ -365,599 +370,423 @@ export default function SignInPage() {
     }
   }
 
+  const changingForm = useRef(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  function switchForm(next: 'signin' | 'signup') {
+    changingForm.current = true
+    setActiveTab(next)
+    setShowSignInPassword(false)
+    setShowSignUpPassword(false)
+    setError('')
+    setSuccess('')
+  }
+
+  useEffect(() => {
+    if (!changingForm.current) return
+    changingForm.current = false
+    heading.current?.focus({ preventScroll: true })
+    heading.current?.closest('.pwa-scroll-container')?.scrollTo({ top: 0 })
+  }, [activeTab])
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-800 relative overflow-hidden">
-      
-      {/* Background Pattern */}
-      <div className="absolute inset-0 bg-gradient-to-br from-green-900/20 to-emerald-900/20"></div>
-      <div className="absolute inset-0" style={{
-        backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
-      }}></div>
-
-      <div className="relative min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8 py-8">
-        <div className="w-full max-w-md sm:max-w-lg lg:max-w-xl space-y-6 sm:space-y-8">
-          {/* Mobile-Optimized Logo and Header */}
-          <div className="text-center">
-            <div className="flex justify-center mb-4 sm:mb-6">
-              <Image
-                src="/image-640x886.png"
-                alt="Irish Golf Society Scotland Logo"
-                width={90}
-                height={125}
-                priority
-                className="w-auto h-[100px] sm:h-[130px] rounded-lg shadow-2xl object-contain"
-              />
+    <main className="access-page">
+      <div className="access-panel">
+        <header className="access-brand"><SocietyBrand /></header>
+        <div className="access-content">
+          <h1 ref={heading} tabIndex={-1}>{activeTab === 'signin' ? 'Member sign in' : 'Join the society'}</h1>
+          {activeTab === 'signup' && (
+            <div className="access-switch mb-5 mt-1">
+              Already a member?
+              <button type="button" className="access-link" onClick={() => switchForm('signin')}>Sign in</button>
             </div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-white mb-2 flex items-center justify-center">
-              <Trophy className="w-6 h-6 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-yellow-400" />
-              {activeTab === 'signin' ? 'Member Sign In' : 'Join Our Society'}
-            </h1>
-            <p className="text-green-100 text-base sm:text-lg">
-              {activeTab === 'signin' ? 'Access your member account' : 'Become a member and start booking'}
-            </p>
-          </div>
+          )}
 
-          {/* Mobile-Optimized Auth Card */}
-          <Card className="bg-white/95 backdrop-blur-sm shadow-2xl border-0 rounded-2xl overflow-hidden">
-            <CardHeader className="text-center pb-4 px-4 sm:px-6">
-              <p className="text-xl sm:text-2xl font-bold text-green-800">
-                Irish Golf Society Scotland
-              </p>
-              <CardDescription className="text-gray-600 text-sm sm:text-base">
-                {activeTab === 'signin' ? 'Sign in to manage your golf outings' : 'Create your member account'}
-              </CardDescription>
-              
-              {/* Tab Buttons */}
-              {!isLoadingSettings && (
-                <div className={`${registrationEnabled ? 'flex' : 'block'} bg-gray-100 rounded-lg p-1 mt-4`}>
-                  <button
-                    onClick={() => {
-                      setActiveTab('signin')
-                      setError('')
-                      setSuccess('')
-                    }}
-                    className={`${registrationEnabled ? 'flex-1' : 'w-full'} py-2 px-4 rounded-md text-sm font-medium transition-all ${
-                      activeTab === 'signin'
-                        ? 'bg-white text-green-700 shadow-sm'
-                        : 'text-gray-600 hover:text-gray-800'
-                    }`}
-                  >
-                    <Lock className="w-4 h-4 inline mr-2" />
-                    Sign In
-                  </button>
-                  {registrationEnabled && (
-                    <button
-                      onClick={() => {
-                        setActiveTab('signup')
-                        setError('')
-                        setSuccess('')
-                      }}
-                      data-testid="signup-tab-button"
-                      className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-all ${
-                        activeTab === 'signup'
-                          ? 'bg-white text-green-700 shadow-sm'
-                          : 'text-gray-600 hover:text-gray-800'
-                      }`}
-                    >
-                      <UserPlus className="w-4 h-4 inline mr-2" />
-                      Sign Up
-                    </button>
+          {activeTab === 'signin' && (
+            <form onSubmit={handleSignIn} className="access-form mt-7">
+              <div>
+                <label htmlFor="signin-email" className="mb-2">Email address</label>
+                <input
+                  id="signin-email"
+                  type="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  value={signInEmail}
+                  onChange={(e) => setSignInEmail(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-2">
+                  <label htmlFor="signin-password">Password</label>
+                  <a href="/auth/forgot-password" className="access-link">Forgot password?</a>
+                </div>
+                <div className="access-password">
+                  <input
+                    id="signin-password"
+                    type={showSignInPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    value={signInPassword}
+                    onChange={(e) => setSignInPassword(e.target.value)}
+                    required
+                  />
+                  <PasswordToggle visible={showSignInPassword} onToggle={() => setShowSignInPassword(!showSignInPassword)} />
+                </div>
+              </div>
+
+              {/* CAPTCHA - Shows after 2 failed attempts, hidden when rate limited */}
+              {captchaRequired && turnstileSiteKey && !isRateLimited && (
+                <div className="space-y-2">
+                  {captchaToken ? (
+                    // Only show success banner when verified - no widget
+                    <div className="flex items-center justify-center gap-2 text-sm text-green-700 bg-green-50 py-2 px-3 rounded-lg border border-green-200">
+                      <Shield className="w-4 h-4" />
+                      <span>Security check complete</span>
+                    </div>
+                  ) : captchaError ? (
+                    // Widget failed to load/render - explain and offer a retry
+                    <div className="rounded-lg border border-red-200 bg-red-50 p-3 space-y-2" role="alert">
+                      <div className="flex items-start gap-2 text-sm text-red-800">
+                        <Shield className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                        <span>Security check couldn&apos;t load. Refresh the page or try a different network, then try again.</span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={retryCaptcha}
+                        className="w-full min-h-[44px] border-red-300 text-red-800 hover:bg-red-100"
+                      >
+                        Retry
+                      </Button>
+                    </div>
+                  ) : (
+                    // Show widget only when not yet verified
+                    <>
+                      <div className="flex items-center justify-center gap-2 text-sm text-amber-700 bg-amber-50 py-2 px-3 rounded-lg border border-amber-200">
+                        <Shield className="w-4 h-4" />
+                        <span>Automatic security check...</span>
+                      </div>
+                      <TurnstileWidget
+                        key={captchaKey}
+                        siteKey={turnstileSiteKey}
+                        onVerify={handleCaptchaVerify}
+                        onExpire={handleCaptchaExpire}
+                        onError={handleCaptchaError}
+                        theme="light"
+                      />
+                    </>
                   )}
                 </div>
               )}
-            </CardHeader>
-            
-            <CardContent className="px-4 sm:px-6 lg:px-8 pb-6 sm:pb-8">
-              {/* Sign In Form */}
-              {activeTab === 'signin' && (
-                <form onSubmit={handleSignIn} className="space-y-4 sm:space-y-6">
-                  <div>
-                    <label htmlFor="signin-email" className="block text-sm font-semibold text-gray-700 mb-2">
-                      Email Address
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Mail className="h-5 w-5 text-gray-400" />
-                      </div>
-                      <input
-                        id="signin-email"
-                        type="email"
-                        autoComplete="email"
-                        value={signInEmail}
-                        onChange={(e) => setSignInEmail(e.target.value)}
-                        required
-                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base"
-                        placeholder="Enter your email"
-                      />
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <label htmlFor="signin-password" className="block text-sm font-semibold text-gray-700 mb-2">
-                      Password
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Lock className="h-5 w-5 text-gray-400" />
-                      </div>
-                      <input
-                        id="signin-password"
-                        type={showSignInPassword ? "text" : "password"}
-                        autoComplete="current-password"
-                        value={signInPassword}
-                        onChange={(e) => setSignInPassword(e.target.value)}
-                        required
-                        className="w-full pl-10 pr-12 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base"
-                        placeholder="Enter your password"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowSignInPassword(!showSignInPassword)}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
-                      >
-                        {showSignInPassword ? (
-                          <EyeOff className="h-5 w-5" />
-                        ) : (
-                          <Eye className="h-5 w-5" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
 
-                  {/* Forgot Password Link */}
-                  <div className="text-center">
-                    <a
-                      href="/auth/forgot-password"
-                      className="text-sm text-green-700 hover:text-green-900 font-medium hover:underline transition-colors"
-                    >
-                      Forgot your password?
-                    </a>
+              <Button
+                type="submit"
+                disabled={loading || (captchaRequired && !!turnstileSiteKey && !isRateLimited && !!captchaError)}
+                data-testid="signin-button"
+                className="mt-1 h-[50px] w-full rounded-lg bg-club-green text-base font-semibold text-white hover:bg-emerald-900"
+              >
+                {loading ? (
+                  <div className="flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                    Signing in...
                   </div>
+                ) : (
+                  'Sign in'
+                )}
+              </Button>
+            </form>
+          )}
 
-                  {/* CAPTCHA - Shows after 2 failed attempts, hidden when rate limited */}
-                  {captchaRequired && turnstileSiteKey && !isRateLimited && (
-                    <div className="space-y-2">
-                      {captchaToken ? (
-                        // Only show success banner when verified - no widget
-                        <div className="flex items-center justify-center gap-2 text-sm text-green-700 bg-green-50 py-2 px-3 rounded-lg border border-green-200">
-                          <Shield className="w-4 h-4" />
-                          <span>Security check complete</span>
-                        </div>
-                      ) : captchaError ? (
-                        // Widget failed to load/render - explain and offer a retry
-                        <div className="rounded-lg border border-red-200 bg-red-50 p-3 space-y-2" role="alert">
-                          <div className="flex items-start gap-2 text-sm text-red-800">
-                            <Shield className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                            <span>Security check couldn&apos;t load. Refresh the page or try a different network, then try again.</span>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            onClick={retryCaptcha}
-                            className="w-full min-h-[44px] border-red-300 text-red-800 hover:bg-red-100"
-                          >
-                            Retry
-                          </Button>
-                        </div>
-                      ) : (
-                        // Show widget only when not yet verified
-                        <>
-                          <div className="flex items-center justify-center gap-2 text-sm text-amber-700 bg-amber-50 py-2 px-3 rounded-lg border border-amber-200">
-                            <Shield className="w-4 h-4" />
-                            <span>Automatic security check...</span>
-                          </div>
-                          <TurnstileWidget
-                            key={captchaKey}
-                            siteKey={turnstileSiteKey}
-                            onVerify={handleCaptchaVerify}
-                            onExpire={handleCaptchaExpire}
-                            onError={handleCaptchaError}
-                            theme="light"
-                          />
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  <Button
-                    type="submit"
-                    disabled={loading || (captchaRequired && !!turnstileSiteKey && !isRateLimited && !!captchaError)}
-                    data-testid="signin-button"
-                    className="w-full bg-gradient-to-r from-green-700 to-emerald-700 hover:from-green-800 hover:to-emerald-800 text-white font-semibold py-3 px-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5 text-base"
-                  >
-                    {loading ? (
-                      <div className="flex items-center justify-center">
-                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                        Signing in...
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-center">
-                        <Trophy className="w-5 h-5 mr-2" />
-                        Sign In
-                      </div>
-                    )}
-                  </Button>
-                </form>
-              )}
-
-              {/* Registration Disabled Notice */}
-              {activeTab === 'signup' && !registrationEnabled && (
-                <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-md">
-                  <div className="flex items-center">
-                    <Lock className="w-5 h-5 text-yellow-400 mr-3 flex-shrink-0" />
-                    <div>
-                      <h3 className="text-sm font-medium text-yellow-800">Registration Currently Unavailable</h3>
-                      <p className="mt-2 text-sm text-yellow-700">
-                        New member registration is currently disabled. Please contact the administrator if you would like to join the Irish Golf Society Scotland.
-                      </p>
-                    </div>
-                  </div>
+          {/* Registration Disabled Notice */}
+          {activeTab === 'signup' && !registrationEnabled && (
+            <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-md">
+              <div className="flex items-center">
+                <Lock className="w-5 h-5 text-yellow-400 mr-3 flex-shrink-0" />
+                <div>
+                  <h3 className="text-sm font-medium text-yellow-800">Registration Currently Unavailable</h3>
+                  <p className="mt-2 text-sm text-yellow-700">
+                    New member registration is currently disabled. Please contact the administrator if you would like to join the Irish Golf Society Scotland.
+                  </p>
                 </div>
-              )}
+              </div>
+            </div>
+          )}
 
-              {/* Sign Up Form */}
-              {activeTab === 'signup' && registrationEnabled && (
-                <form ref={signUpFormRef} onSubmit={handleSignUp} className="space-y-4">
-                  <div>
-                    <label htmlFor="signup-email" className="block text-sm font-semibold text-gray-700 mb-2">
-                      Email Address *
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Mail className="h-5 w-5 text-gray-400" />
-                      </div>
-                      <input
-                        id="signup-email"
-                        type="email"
-                        autoComplete="email"
-                        value={signUpEmail}
-                        onChange={(e) => setSignUpEmail(e.target.value)}
-                        required
-                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base ${
-                          fieldErrors.email ? 'border-red-500' : 'border-gray-200'
-                        }`}
-                        placeholder="Enter your email"
-                      />
-                    </div>
-                    {fieldErrors.email && (
-                      <p className="mt-1 text-sm text-red-600">{fieldErrors.email}</p>
-                    )}
-                  </div>
-                  
-                  <div>
-                    <div className="flex items-baseline justify-between mb-2">
-                      <label htmlFor="signup-password" className="text-sm font-semibold text-gray-700">
-                        Password *
-                      </label>
-                      <span className="text-xs text-gray-500">Must be at least 8 characters</span>
-                    </div>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Lock className="h-5 w-5 text-gray-400" />
-                      </div>
-                      <input
-                        id="signup-password"
-                        type={showSignUpPassword ? "text" : "password"}
-                        autoComplete="new-password"
-                        value={signUpPassword}
-                        onChange={(e) => setSignUpPassword(e.target.value)}
-                        required
-                        minLength={8}
-                        className={`w-full pl-10 pr-12 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base ${
-                          fieldErrors.password ? 'border-red-500' : 'border-gray-200'
-                        }`}
-                        placeholder="Minimum 8 characters"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowSignUpPassword(!showSignUpPassword)}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
-                      >
-                        {showSignUpPassword ? (
-                          <EyeOff className="h-5 w-5" />
-                        ) : (
-                          <Eye className="h-5 w-5" />
-                        )}
-                      </button>
-                    </div>
-                    {fieldErrors.password && (
-                      <p className="mt-1 text-sm text-red-600">{fieldErrors.password}</p>
-                    )}
-                  </div>
+          {/* Sign Up Form */}
+          {activeTab === 'signup' && registrationEnabled && (
+            <form ref={signUpFormRef} onSubmit={handleSignUp} className="access-form">
+              <div>
+                <label htmlFor="signup-email" className="mb-2">
+                  Email address *
+                </label>
+                <input
+                  id="signup-email"
+                  type="email"
+                  autoComplete="email"
+                  value={signUpEmail}
+                  onChange={(e) => setSignUpEmail(e.target.value)}
+                  required
+                  aria-invalid={!!fieldErrors.email}
+                  placeholder="Enter your email"
+                />
+                {fieldErrors.email && (
+                  <p className="mt-1 text-sm text-red-600">{fieldErrors.email}</p>
+                )}
+              </div>
 
-                  <div>
-                    <label htmlFor="signup-name" className="block text-sm font-semibold text-gray-700 mb-2">
-                      Full Name *
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Users className="h-5 w-5 text-gray-400" />
-                      </div>
-                      <input
-                        id="signup-name"
-                        type="text"
-                        autoComplete="name"
-                        value={signUpName}
-                        onChange={(e) => setSignUpName(e.target.value)}
-                        required
-                        className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base ${
-                          fieldErrors.name ? 'border-red-500' : 'border-gray-200'
-                        }`}
-                        placeholder="e.g. Seamus O'Connor"
-                      />
-                    </div>
-                    {fieldErrors.name && (
-                      <p className="mt-1 text-sm text-red-600">{fieldErrors.name}</p>
-                    )}
-                  </div>
+              <div>
+                <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-2">
+                  <label htmlFor="signup-password" className="text-sm font-semibold text-gray-700">
+                    Password *
+                  </label>
+                  <span className="text-xs text-club-muted">At least 8 characters</span>
+                </div>
+                <div className="access-password">
+                  <input
+                    id="signup-password"
+                    type={showSignUpPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    value={signUpPassword}
+                    onChange={(e) => setSignUpPassword(e.target.value)}
+                    required
+                    minLength={8}
+                    aria-invalid={!!fieldErrors.password}
+                    placeholder="Minimum 8 characters"
+                  />
+                  <PasswordToggle visible={showSignUpPassword} onToggle={() => setShowSignUpPassword(!showSignUpPassword)} />
+                </div>
+                {fieldErrors.password && (
+                  <p className="mt-1 text-sm text-red-600">{fieldErrors.password}</p>
+                )}
+              </div>
 
-                  {/* Membership Type Selection - Required */}
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Where were you born? *
+              <div>
+                <label htmlFor="signup-name" className="mb-2">
+                  Full name *
+                </label>
+                <input
+                  id="signup-name"
+                  type="text"
+                  autoComplete="name"
+                  value={signUpName}
+                  onChange={(e) => setSignUpName(e.target.value)}
+                  required
+                  aria-invalid={!!fieldErrors.name}
+                  placeholder="e.g. Seamus O'Connor"
+                />
+                {fieldErrors.name && (
+                  <p className="mt-1 text-sm text-red-600">{fieldErrors.name}</p>
+                )}
+              </div>
+
+              <fieldset>
+                <legend className="mb-2">Where were you born? *</legend>
+                <div className="grid gap-2">
+                  {[
+                    { ireland: true, place: 'Ireland', membership: 'Full Member', detail: 'Born on the island of Ireland' },
+                    { ireland: false, place: 'Outside Ireland', membership: 'Associate Member', detail: 'Born outside the island of Ireland' },
+                  ].map(({ ireland, place, membership, detail }) => (
+                    <label key={place} className={`cursor-pointer rounded-lg border p-3 ${signUpBornInIreland === ireland
+                      ? 'border-club-green bg-emerald-50'
+                      : fieldErrors.bornInIreland ? 'border-red-600' : 'border-club-line'}`}>
+                      <span className="flex items-start gap-3">
+                        <input
+                          type="radio"
+                          name="bornInIreland"
+                          checked={signUpBornInIreland === ireland}
+                          onChange={() => setSignUpBornInIreland(ireland)}
+                          className="mt-0.5 h-4 w-4 shrink-0 accent-club-green"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-baseline justify-between gap-x-2">
+                            {place}
+                            <span className="text-xs font-medium text-club-green">{membership}</span>
+                          </span>
+                          <span className="mt-1 block text-xs font-normal text-club-muted">{detail}</span>
+                        </span>
+                      </span>
                     </label>
-                    <div className={`space-y-2 p-3 rounded-lg border-2 ${
-                      fieldErrors.bornInIreland ? 'border-red-500 bg-red-50' : 'border-gray-200 bg-gray-50'
+                  ))}
+                </div>
+                {fieldErrors.bornInIreland && (
+                  <p className="mt-1 text-sm text-red-600">{fieldErrors.bornInIreland}</p>
+                )}
+              </fieldset>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="signup-handicap" className="mb-2">
+                    Handicap *
+                  </label>
+                  <input
+                    id="signup-handicap"
+                    type="number"
+                    min="0"
+                    max="54"
+                    step="0.1"
+                    value={signUpHandicap}
+                    onChange={(e) => setSignUpHandicap(e.target.value === '' ? '' : Number(e.target.value))}
+                    aria-invalid={!!fieldErrors.handicap}
+                    placeholder="e.g. 18.5"
+                  />
+                  {fieldErrors.handicap && (
+                    <p className="mt-1 text-sm text-red-600">{fieldErrors.handicap}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="signup-phone" className="mb-2">
+                    Phone *
+                  </label>
+                  <input
+                    id="signup-phone"
+                    type="tel"
+                    autoComplete="tel"
+                    value={signUpPhone}
+                    onChange={(e) => setSignUpPhone(e.target.value)}
+                    required
+                    aria-invalid={!!fieldErrors.phone}
+                    placeholder="07700 900000"
+                  />
+                  {fieldErrors.phone && (
+                    <p className="mt-1 text-sm text-red-600">{fieldErrors.phone}</p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label htmlFor="signup-place-of-birth" className="mb-2">
+                  Place of birth (optional)
+                </label>
+                <input
+                  id="signup-place-of-birth"
+                  type="text"
+                  value={signUpPlaceOfBirth}
+                  onChange={(e) => setSignUpPlaceOfBirth(e.target.value)}
+                  placeholder="e.g. Dublin, Ireland"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="signup-home-golf-club" className="mb-2">
+                  Home golf club (optional)
+                </label>
+                <input
+                  id="signup-home-golf-club"
+                  type="text"
+                  value={signUpHomeGolfClub}
+                  onChange={(e) => setSignUpHomeGolfClub(e.target.value)}
+                  placeholder="e.g. Muirfield Golf Club"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="signup-proposing-member" className="mb-2">
+                  Member referral (optional)
+                </label>
+                <input
+                  id="signup-proposing-member"
+                  type="text"
+                  value={signUpProposingMember}
+                  onChange={(e) => setSignUpProposingMember(e.target.value)}
+                  placeholder="e.g. Seamus O'Connor"
+                />
+              </div>
+
+              <p className="text-sm text-club-muted">You can add a profile photo after joining so other members can recognise you at outings.</p>
+
+              {/* CAPTCHA - Shown after user tries to submit, auto-submits when verified */}
+              {turnstileSiteKey && showSignUpCaptcha && (
+                signUpCaptchaError ? (
+                  <div className="rounded-lg border border-red-200 bg-red-50 p-4 space-y-3" role="alert">
+                    <div className="flex items-start gap-2 text-sm text-red-800">
+                      <Shield className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                      <span>Security check couldn&apos;t load. Refresh the page or try a different network, then try again.</span>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={retrySignUpCaptcha}
+                      className="w-full min-h-[44px] border-red-300 text-red-800 hover:bg-red-100"
+                    >
+                      Retry
+                    </Button>
+                  </div>
+                ) : (
+                  <div className={`flex flex-col items-center rounded-lg p-4 border ${
+                    signUpCaptchaToken
+                      ? 'bg-green-50 border-green-200'
+                      : 'bg-amber-50 border-amber-200'
+                  }`}>
+                    <div className={`flex items-center gap-2 mb-2 text-sm font-medium ${
+                      signUpCaptchaToken ? 'text-green-700' : 'text-amber-800'
                     }`}>
-                      {/* Ireland Option */}
-                      <label className={`flex items-start p-3 rounded-lg cursor-pointer transition-all ${
-                        signUpBornInIreland === true
-                          ? 'bg-green-100 border-2 border-green-500'
-                          : 'bg-white border-2 border-gray-200 hover:border-green-300'
-                      }`}>
-                        <input
-                          type="radio"
-                          name="bornInIreland"
-                          checked={signUpBornInIreland === true}
-                          onChange={() => setSignUpBornInIreland(true)}
-                          className="mt-0.5 h-4 w-4 text-green-600 focus:ring-green-500"
-                        />
-                        <div className="ml-3">
-                          <span className="font-medium text-gray-900">Ireland</span>
-                          <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-green-100 text-green-800 border border-green-200">
-                            Full Member
-                          </span>
-                          <p className="text-xs text-gray-500 mt-0.5">Born on the island of Ireland</p>
-                        </div>
-                      </label>
-
-                      {/* Outside Ireland Option */}
-                      <label className={`flex items-start p-3 rounded-lg cursor-pointer transition-all ${
-                        signUpBornInIreland === false
-                          ? 'bg-amber-100 border-2 border-amber-500'
-                          : 'bg-white border-2 border-gray-200 hover:border-amber-300'
-                      }`}>
-                        <input
-                          type="radio"
-                          name="bornInIreland"
-                          checked={signUpBornInIreland === false}
-                          onChange={() => setSignUpBornInIreland(false)}
-                          className="mt-0.5 h-4 w-4 text-amber-600 focus:ring-amber-500"
-                        />
-                        <div className="ml-3">
-                          <span className="font-medium text-gray-900">Outside Ireland</span>
-                          <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-700 border border-amber-200">
-                            Associate Member
-                          </span>
-                          <p className="text-xs text-gray-500 mt-0.5">Born outside the island of Ireland</p>
-                        </div>
-                      </label>
+                      <Shield className="w-4 h-4" />
+                      <span>{signUpCaptchaToken ? 'Security check complete' : 'Security check in progress...'}</span>
                     </div>
-                    {fieldErrors.bornInIreland && (
-                      <p className="mt-1 text-sm text-red-600">{fieldErrors.bornInIreland}</p>
-                    )}
+                    <TurnstileWidget
+                      key={signUpCaptchaKey}
+                      siteKey={turnstileSiteKey}
+                      onVerify={setSignUpCaptchaToken}
+                      onExpire={() => setSignUpCaptchaToken(null)}
+                      onError={handleSignUpCaptchaError}
+                    />
                   </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="signup-handicap" className="block text-sm font-semibold text-gray-700 mb-2">
-                        Handicap *
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                          <Target className="h-5 w-5 text-gray-400" />
-                        </div>
-                        <input
-                          id="signup-handicap"
-                          type="number"
-                          min="0"
-                          max="54"
-                          step="0.1"
-                          value={signUpHandicap}
-                          onChange={(e) => setSignUpHandicap(e.target.value === '' ? '' : Number(e.target.value))}
-                          className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base ${
-                            fieldErrors.handicap ? 'border-red-500' : 'border-gray-200'
-                          }`}
-                          placeholder="e.g. 18.5"
-                        />
-                      </div>
-                      {fieldErrors.handicap && (
-                        <p className="mt-1 text-sm text-red-600">{fieldErrors.handicap}</p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label htmlFor="signup-phone" className="block text-sm font-semibold text-gray-700 mb-2">
-                        Phone *
-                      </label>
-                      <div className="relative">
-                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                          <Phone className="h-5 w-5 text-gray-400" />
-                        </div>
-                        <input
-                          id="signup-phone"
-                          type="tel"
-                          autoComplete="tel"
-                          value={signUpPhone}
-                          onChange={(e) => setSignUpPhone(e.target.value)}
-                          required
-                          className={`w-full pl-10 pr-4 py-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base ${
-                            fieldErrors.phone ? 'border-red-500' : 'border-gray-200'
-                          }`}
-                          placeholder="07700 900000"
-                        />
-                      </div>
-                      {fieldErrors.phone && (
-                        <p className="mt-1 text-sm text-red-600">{fieldErrors.phone}</p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="signup-place-of-birth" className="block text-sm font-semibold text-gray-700 mb-2">
-                      Place of Birth (Optional)
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <MapPin className="h-5 w-5 text-gray-400" />
-                      </div>
-                      <input
-                        id="signup-place-of-birth"
-                        type="text"
-                        value={signUpPlaceOfBirth}
-                        onChange={(e) => setSignUpPlaceOfBirth(e.target.value)}
-                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base"
-                        placeholder="e.g. Dublin, Ireland"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="signup-home-golf-club" className="block text-sm font-semibold text-gray-700 mb-2">
-                      Home Golf Club (Optional)
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Building className="h-5 w-5 text-gray-400" />
-                      </div>
-                      <input
-                        id="signup-home-golf-club"
-                        type="text"
-                        value={signUpHomeGolfClub}
-                        onChange={(e) => setSignUpHomeGolfClub(e.target.value)}
-                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base"
-                        placeholder="e.g. Muirfield Golf Club"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="signup-proposing-member" className="block text-sm font-semibold text-gray-700 mb-2">
-                      Member Referral (Optional)
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                        <Users className="h-5 w-5 text-gray-400" />
-                      </div>
-                      <input
-                        id="signup-proposing-member"
-                        type="text"
-                        value={signUpProposingMember}
-                        onChange={(e) => setSignUpProposingMember(e.target.value)}
-                        className="w-full pl-10 pr-4 py-3 border-2 border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all duration-200 bg-gray-50 placeholder:text-gray-600 hover:bg-white text-base"
-                        placeholder="e.g. Seamus O'Connor"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                    <p className="text-xs text-blue-700">
-                      After signing up, visit your profile to upload a photo so other members can recognise you at outings!
-                    </p>
-                  </div>
-
-                  {/* CAPTCHA - Shown after user tries to submit, auto-submits when verified */}
-                  {turnstileSiteKey && showSignUpCaptcha && (
-                    signUpCaptchaError ? (
-                      <div className="rounded-lg border border-red-200 bg-red-50 p-4 space-y-3" role="alert">
-                        <div className="flex items-start gap-2 text-sm text-red-800">
-                          <Shield className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                          <span>Security check couldn&apos;t load. Refresh the page or try a different network, then try again.</span>
-                        </div>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={retrySignUpCaptcha}
-                          className="w-full min-h-[44px] border-red-300 text-red-800 hover:bg-red-100"
-                        >
-                          Retry
-                        </Button>
-                      </div>
-                    ) : (
-                      <div className={`flex flex-col items-center rounded-lg p-4 border ${
-                        signUpCaptchaToken
-                          ? 'bg-green-50 border-green-200'
-                          : 'bg-amber-50 border-amber-200'
-                      }`}>
-                        <div className={`flex items-center gap-2 mb-2 text-sm font-medium ${
-                          signUpCaptchaToken ? 'text-green-700' : 'text-amber-800'
-                        }`}>
-                          <Shield className="w-4 h-4" />
-                          <span>{signUpCaptchaToken ? 'Security check complete' : 'Security check in progress...'}</span>
-                        </div>
-                        <TurnstileWidget
-                          key={signUpCaptchaKey}
-                          siteKey={turnstileSiteKey}
-                          onVerify={setSignUpCaptchaToken}
-                          onExpire={() => setSignUpCaptchaToken(null)}
-                          onError={handleSignUpCaptchaError}
-                        />
-                      </div>
-                    )
-                  )}
-
-                  <Button
-                    type="submit"
-                    disabled={loading || (showSignUpCaptcha && !signUpCaptchaToken)}
-                    data-testid="create-account-button"
-                    className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold py-3 px-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5 text-base"
-                  >
-                    {loading ? (
-                      <div className="flex items-center justify-center">
-                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                        Creating account...
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-center">
-                        <UserPlus className="w-5 h-5 mr-2" />
-                        Create Account
-                      </div>
-                    )}
-                  </Button>
-                </form>
+                )
               )}
 
-              {/* Error and Success Messages */}
-              {error && (
-                <div data-testid="auth-error" className="mt-4 bg-red-50 border-l-4 border-red-400 p-3 sm:p-4 rounded-md">
-                  <div className="text-red-700 text-sm font-medium">
-                    {error}
+              <Button
+                type="submit"
+                disabled={loading || (showSignUpCaptcha && !signUpCaptchaToken)}
+                data-testid="create-account-button"
+                className="mt-1 h-[50px] w-full rounded-lg bg-club-green text-base font-semibold text-white hover:bg-emerald-900"
+              >
+                {loading ? (
+                  <div className="flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                    Creating account...
                   </div>
-                </div>
-              )}
+                ) : (
+                  'Create account'
+                )}
+              </Button>
+            </form>
+          )}
 
-              {success && (
-                <div className="mt-4 bg-green-50 border-l-4 border-green-400 p-3 sm:p-4 rounded-md">
-                  <div className="text-green-700 text-sm font-medium">
-                    {success}
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Mobile-Optimized Footer */}
-          <div className="text-center text-green-100">
-            <div className="flex items-center justify-center mb-2">
-              <MapPin className="w-4 h-4 mr-2 flex-shrink-0" />
-              <span className="text-xs sm:text-sm">{new Date().getFullYear()} Golf Society Outings Across Scotland</span>
+          {/* Error and Success Messages */}
+          {error && (
+            <div role="alert" data-testid="auth-error" className="mt-4 bg-red-50 border-l-4 border-red-400 p-3 sm:p-4 rounded-md">
+              <div className="text-red-700 text-sm font-medium">
+                {error}
+              </div>
             </div>
-            <p className="text-xs text-green-200">
-              © {new Date().getFullYear()} Irish Golf Society Scotland. All rights reserved.
-            </p>
-          </div>
+          )}
+
+          {success && (
+            <div role="status" className="mt-4 bg-green-50 border-l-4 border-green-400 p-3 sm:p-4 rounded-md">
+              <div className="text-green-700 text-sm font-medium">
+                {success}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'signin' && !isLoadingSettings && registrationEnabled && (
+            <div className="access-switch mt-6 border-t border-club-line pt-4">
+              New to the society?
+              <button
+                type="button"
+                data-testid="signup-tab-button"
+                className="access-link"
+                onClick={() => switchForm('signup')}
+              >
+                Sign up
+              </button>
+            </div>
+          )}
         </div>
       </div>
-    </div>
+      <footer className="access-footer">© {new Date().getFullYear()} Irish Golf Society Scotland</footer>
+    </main>
   )
-} 
+}

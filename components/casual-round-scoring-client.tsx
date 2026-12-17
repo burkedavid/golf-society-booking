@@ -1,5 +1,6 @@
 'use client'
 
+import { FullPageLoading } from '@/components/full-page-loading'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -478,17 +479,11 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-green-600" />
-      </div>
-    )
-  }
+  if (loading) return <FullPageLoading label="Opening your scorecard" />
 
   if (loadError || !round) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex flex-col items-center justify-center gap-4 px-4">
+      <div className="club-page flex flex-col items-center justify-center gap-4 px-4">
         <p className="text-gray-700">{loadError || 'Round not found'}</p>
         <Button onClick={() => router.push('/casual-rounds')} variant="outline">
           Back to Casual Rounds
@@ -521,13 +516,12 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
   const team2Label = isFourball ? teamLabel(players, 2, 'initials') : ''
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 pb-64">
+    <div className="club-page pb-64">
 
       {/* Header */}
       <PageHeader
         size="compact"
         maxWidth="max-w-3xl"
-        gradient={isMatchplay ? 'from-purple-800 via-purple-700 to-indigo-800' : 'from-green-800 via-green-700 to-emerald-800'}
         backHref="/casual-rounds"
         backLabel="Casual"
         showMenu={false}
@@ -1120,7 +1114,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
               canFinish
                 ? isMatchplay
                   ? 'bg-purple-600 hover:bg-purple-700'
-                  : 'bg-green-600 hover:bg-green-700'
+                  : 'bg-club-green hover:bg-emerald-900'
                 : 'bg-gray-100 text-gray-500 border border-gray-200 disabled:opacity-100'
             }`}
             disabled={!canFinish || finishing}
@@ -1155,7 +1149,7 @@ export function CasualRoundScoringClient({ roundId }: { roundId: string }) {
             <AlertDialogAction
               onClick={handleFinish}
               disabled={finishing}
-              className={isMatchplay ? 'bg-purple-600 hover:bg-purple-700' : 'bg-green-600 hover:bg-green-700'}
+              className={isMatchplay ? 'bg-purple-600 hover:bg-purple-700' : 'bg-club-green hover:bg-emerald-900'}
               data-testid="confirm-finish"
             >
               {finishing ? 'Finishing…' : 'Finish Round'}

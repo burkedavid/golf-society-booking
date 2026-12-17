@@ -1,11 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
-// Mock prisma before importing the module
+const { findBookings, findCuts } = vi.hoisted(() => ({ findBookings: vi.fn(), findCuts: vi.fn() }))
 vi.mock('@/lib/db', () => ({
   prisma: {
-    booking: {
-      updateMany: vi.fn()
-    }
+    booking: { findMany: findBookings, update: vi.fn() },
+    handicapCut: { findMany: findCuts }
   }
 }))
 
@@ -107,62 +106,52 @@ describe('handicap.ts', () => {
   })
 
   describe('updateFutureBookingHandicaps', () => {
+    // A change to the member's index updates each future booking using
+    // that outing's cut policy. Past bookings are excluded by the query.
     beforeEach(() => {
       vi.useFakeTimers()
       vi.setSystemTime(new Date('2025-06-15T12:00:00.000Z'))
-      vi.mocked(prisma.booking.updateMany).mockReset()
+      vi.clearAllMocks()
+      findBookings.mockResolvedValue([
+        { id: 'a', outing: { id: 'first', applyHandicapCuts: true } },
+        { id: 'b', outing: { id: 'second', applyHandicapCuts: false } },
+        { id: 'c', outing: { id: 'third', applyHandicapCuts: true } },
+      ])
+      findCuts.mockResolvedValue([])
     })
 
     afterEach(() => {
       vi.useRealTimers()
     })
 
-    it('should call prisma.booking.updateMany with correct filters', async () => {
-      vi.mocked(prisma.booking.updateMany).mockResolvedValue({ count: 3 })
-
+    it('updates each future booking for the specified member', async () => {
       const result = await updateFutureBookingHandicaps('user-123', 16.5)
-
-      expect(prisma.booking.updateMany).toHaveBeenCalledWith({
-        where: {
-          userId: 'user-123',
-          outing: {
-            date: { gte: expect.any(Date) }
-          }
-        },
-        data: {
-          memberHandicap: 16.5
-        }
-      })
+      expect(findBookings).toHaveBeenCalledWith(expect.objectContaining({
+        where: { userId: 'user-123', outing: { date: { gte: expect.any(Date) } } },
+      }))
+      expect(prisma.booking.update).toHaveBeenCalledTimes(3)
       expect(result).toBe(3)
     })
 
-    it('should use start of today as the date filter', async () => {
-      vi.mocked(prisma.booking.updateMany).mockResolvedValue({ count: 0 })
-
+    it('uses the start of today as the date filter', async () => {
       await updateFutureBookingHandicaps('user-123', 20)
-
-      const call = vi.mocked(prisma.booking.updateMany).mock.calls[0][0]
-      const dateFilter = (call as any).where.outing.date.gte as Date
-      expect(dateFilter.getHours()).toBe(0)
-      expect(dateFilter.getMinutes()).toBe(0)
-      expect(dateFilter.getSeconds()).toBe(0)
-      expect(dateFilter.getMilliseconds()).toBe(0)
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
+      expect(findBookings.mock.calls[0][0].where.outing.date.gte).toEqual(today)
     })
 
-    it('should return 0 when no bookings updated', async () => {
-      vi.mocked(prisma.booking.updateMany).mockResolvedValue({ count: 0 })
-
-      const result = await updateFutureBookingHandicaps('user-456', 10)
-      expect(result).toBe(0)
+    it('returns zero when there are no future bookings', async () => {
+      findBookings.mockResolvedValue([])
+      expect(await updateFutureBookingHandicaps('user-456', 10)).toBe(0)
+      expect(prisma.booking.update).not.toHaveBeenCalled()
     })
 
-    it('should pass the new handicap value to the update', async () => {
-      vi.mocked(prisma.booking.updateMany).mockResolvedValue({ count: 1 })
-
+    it('applies eligible cuts and keeps the official index for outings without cuts', async () => {
+      findCuts.mockResolvedValue([{ amount: 2, outingId: 'first' }, { amount: 1, outingId: 'previous' }])
       await updateFutureBookingHandicaps('user-789', 25.3)
-
-      const call = vi.mocked(prisma.booking.updateMany).mock.calls[0][0]
-      expect((call as any).data.memberHandicap).toBe(25.3)
+      expect(prisma.booking.update).toHaveBeenCalledWith({ where: { id: 'a' }, data: { memberHandicap: 24.3 } })
+      expect(prisma.booking.update).toHaveBeenCalledWith({ where: { id: 'b' }, data: { memberHandicap: 25.3 } })
+      expect(prisma.booking.update).toHaveBeenCalledWith({ where: { id: 'c' }, data: { memberHandicap: 22.3 } })
     })
   })
 })

@@ -1,6 +1,9 @@
+import { Suspense } from 'react'
+import { AppScrollContainer } from '@/components/app-scroll-container'
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
+import './member.css'
 import { AuthProvider } from '@/components/auth-provider'
 import { Toaster } from '@/components/ui/toaster'
 import { BottomNav } from '@/components/bottom-nav'
@@ -42,21 +45,21 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en">
+    <html lang="en-GB" data-scroll-behavior="smooth">
       <head>
         {/* Enhanced Mobile Viewport with Safe Area Support */}
-        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 
         {/* iOS PWA meta tags (capable / status bar / title) come from metadata.appleWebApp above */}
 
         {/* Android PWA Configuration */}
         <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="theme-color" content="#059669" />
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#059669" />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#047857" />
+        <meta name="theme-color" content="#140d4c" />
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#140d4c" />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#140d4c" />
 
         {/* Microsoft Tiles */}
-        <meta name="msapplication-TileColor" content="#059669" />
+        <meta name="msapplication-TileColor" content="#140d4c" />
         <meta name="msapplication-tap-highlight" content="no" />
 
         {/* Performance and Security */}
@@ -73,42 +76,24 @@ export default function RootLayout({
         <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
         <link rel="manifest" href="/manifest.json" />
 
-        {/* Critical CSS - Prevents white flash on PWA launch */}
+        {/* The launch screen sits behind the app, so it never blocks a rendered page. */}
         <style dangerouslySetInnerHTML={{ __html: `
-          html, body { background-color: #065f46; }
-          body::before {
-            content: '';
-            position: fixed;
-            inset: 0;
-            background: linear-gradient(135deg, #065f46 0%, #059669 100%);
-            z-index: 9999;
-            transition: opacity 0.3s ease-out;
+          html { background-color: #140d4c; }
+          body, .club-loading-screen::before {
+            background: #140d4c url('/image-640x886.png') center / auto min(28vmin, 136px) no-repeat;
           }
-          body.loaded::before {
-            opacity: 0;
-            pointer-events: none;
-          }
+          .club-loading-screen::before { content: ''; }
         `}} />
       </head>
       <body className={inter.className} suppressHydrationWarning>
         <AuthProvider>
           {/* PWA scroll container - fixed shell approach for iOS */}
-          <div className="pwa-scroll-container">
-            {children}
-          </div>
-          <BottomNav />
+          <AppScrollContainer>{children}</AppScrollContainer>
+          <Suspense fallback={null}><BottomNav /></Suspense>
           <AdminBottomNav />
           <Toaster />
         </AuthProvider>
-        {/* Remove loading overlay once app is ready - use requestAnimationFrame to wait for hydration */}
-        <script dangerouslySetInnerHTML={{ __html: `
-          requestAnimationFrame(function() {
-            requestAnimationFrame(function() {
-              document.body.classList.add('loaded');
-            });
-          });
-        `}} />
       </body>
     </html>
   )
-} 
+}

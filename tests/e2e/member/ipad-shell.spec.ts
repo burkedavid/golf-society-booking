@@ -58,9 +58,12 @@ test.describe('App shell', () => {
         const box = await nav.boundingBox()
         expect(box!.height, `${url}: tab bar height`).toBeGreaterThanOrEqual(56)
         await expect(desktopMenu, `${url}: no desktop menu`).toHaveCount(0)
-        // Content is not hidden behind the fixed bar
-        const padding = await page.locator('.pwa-scroll-container').evaluate(el => parseFloat(getComputedStyle(el).paddingBottom))
-        expect(padding, `${url}: scroll container clears the nav`).toBeGreaterThanOrEqual(box!.height - 1)
+        // The scroll container ends above the single row of links.
+        const scroll = await page.locator('.pwa-scroll-container').boundingBox()
+        expect(Math.abs(scroll!.y + scroll!.height - box!.y), `${url}: scroll container clears the nav`).toBeLessThanOrEqual(1)
+        await expect(nav.getByRole('link')).toHaveCount(6)
+        await expect(page.locator('.app-header').getByRole('link', { name: /Profile/ })).toBeVisible()
+        await expect(page.locator('.app-header, .member-nav').locator('[aria-current="page"]')).toHaveCount(1)
       } else {
         // Rendered but display:none via `desk:hidden`
         await expect(nav, `${url}: no bottom nav on desktop`).toBeHidden()

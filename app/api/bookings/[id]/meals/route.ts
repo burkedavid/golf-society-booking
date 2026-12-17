@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
+import { memberBooking } from '@/lib/member-booking'
 import { z } from 'zod'
 
 const mealChoiceSchema = z.object({
@@ -109,7 +110,7 @@ export async function PUT(
 
     return NextResponse.json({
       message: 'Meal choices updated successfully',
-      booking: updatedBooking
+      booking: memberBooking(updatedBooking)
     })
 
   } catch (error) {

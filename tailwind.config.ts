@@ -32,6 +32,7 @@ const config: Config = {
     },
     extend: {
       colors: {
+        club: { navy: '#140d4c', ink: '#16173c', green: '#006049', gold: '#edc46a', paper: '#f6f7f5', line: '#dfe3e5', muted: '#555d70' },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

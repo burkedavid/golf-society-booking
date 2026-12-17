@@ -1,5 +1,6 @@
 'use client'
 
+import { SectionLoading } from '@/components/full-page-loading'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
@@ -348,7 +349,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
             data-testid={`allowance-${a}`}
             className={`flex-1 h-11 rounded-lg text-sm font-medium border transition-colors whitespace-nowrap ${
               allowance === a
-                ? 'bg-green-600 text-white border-green-600'
+                ? 'bg-club-green text-white border-green-600'
                 : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
             }`}
           >
@@ -414,9 +415,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
       {/* Step 1: Course */}
       {step === 'course' && (
         loading ? (
-          <div className="flex justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-green-600" />
-          </div>
+          <SectionLoading label="Finding courses" />
         ) : (
           <div className="space-y-3">
             {/* Compact search - only worth the space once the library grows */}
@@ -477,7 +476,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
                       Cancel
                     </Button>
                     <Button
-                      className="flex-1 h-11 bg-green-600 hover:bg-green-700"
+                      className="flex-1 h-11 bg-club-green hover:bg-emerald-900"
                       disabled={!newCourseName.trim() || savingNewCourse}
                       onClick={handleAddCourse}
                       data-testid="save-new-course"
@@ -856,7 +855,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
 
           <Button
             onClick={() => setStep('players')}
-            className="w-full h-12 bg-green-600 hover:bg-green-700 text-base font-semibold"
+            className="w-full h-12 bg-club-green hover:bg-emerald-900 text-base font-semibold"
           >
             Continue
           </Button>
@@ -1006,7 +1005,7 @@ export function CasualRoundWizard({ onCancel }: { onCancel: () => void }) {
           <Button
             onClick={handleCreate}
             disabled={!playersValid || creating}
-            className="w-full h-12 bg-green-600 hover:bg-green-700 text-base font-semibold"
+            className="w-full h-12 bg-club-green hover:bg-emerald-900 text-base font-semibold"
           >
             {creating ? (
               <>

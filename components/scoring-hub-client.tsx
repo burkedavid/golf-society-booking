@@ -1,12 +1,13 @@
 'use client'
 
+import { FullPageLoading } from '@/components/full-page-loading'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   ArrowLeft,
-  Loader2,
   AlertCircle,
   CheckCircle,
   Clock,
@@ -146,20 +147,11 @@ export function ScoringHubClient({ outingId }: ScoringHubClientProps) {
     }
   }, [players, switchPlayer])
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-gray-50">
-        <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin text-green-600 mx-auto" />
-          <p className="text-gray-500 mt-2 text-sm">Loading scoring group...</p>
-        </div>
-      </div>
-    )
-  }
+  if (loading) return <FullPageLoading label="Opening your scoring group" />
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-gray-50 p-4">
+      <div className="club-page p-4">
         <div className="max-w-lg mx-auto">
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-2">
             <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
@@ -184,23 +176,9 @@ export function ScoringHubClient({ outingId }: ScoringHubClientProps) {
   // Completion screen
   if (allSubmitted) {
     return (
-      <div className="min-h-screen bg-gray-50">
-        <div className="bg-gradient-to-r from-green-700 to-green-600 px-4 py-4">
-          <div className="max-w-lg mx-auto flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-white hover:bg-green-700"
-              onClick={() => router.push('/member/my-golf')}
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <div>
-              <h1 className="text-lg font-bold text-white">{data.outingName}</h1>
-              <p className="text-sm text-green-100">All Scorecards Complete</p>
-            </div>
-          </div>
-        </div>
+      <div className="club-page">
+        <PageHeader size="compact" maxWidth="max-w-lg" showMenu={false}
+          title={data.outingName} subtitle="All Scorecards Complete" backHref="/member/my-golf" backLabel="My Golf" />
 
         <div className="max-w-lg mx-auto p-4 space-y-4">
           <Card className="border-green-200 bg-green-50">
@@ -234,7 +212,7 @@ export function ScoringHubClient({ outingId }: ScoringHubClientProps) {
           </div>
 
           <Button
-            className="w-full bg-green-600 hover:bg-green-700"
+            className="w-full bg-club-green hover:bg-emerald-900"
             onClick={() => router.push('/member/my-golf')}
           >
             Back to Dashboard
@@ -245,27 +223,11 @@ export function ScoringHubClient({ outingId }: ScoringHubClientProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="club-page">
       {/* Header */}
-      <div className="bg-gradient-to-r from-green-700 to-green-600 px-4 py-3">
-        <div className="max-w-lg mx-auto flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-white hover:bg-green-700"
-            onClick={goBack}
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div className="flex-1 min-w-0">
-            <h1 className="text-lg font-bold text-white truncate">{data.outingName}</h1>
-            <div className="flex items-center gap-1.5 text-sm text-green-100">
-              <Users className="w-3.5 h-3.5" />
-              <span>Group Scoring ({players.filter(p => p.isSubmitted).length}/{players.length} done)</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <PageHeader size="compact" maxWidth="max-w-lg" showMenu={false}
+        onBack={goBack} backLabel="My Golf" title={data.outingName}
+        subtitle={<>Group Scoring ({players.filter(p => p.isSubmitted).length}/{players.length} done)</>} />
 
       {/* Player pill row — sticky so it's always accessible */}
       <div className="sticky top-0 z-20 bg-white shadow-sm">
@@ -279,7 +241,7 @@ export function ScoringHubClient({ outingId }: ScoringHubClientProps) {
                   onClick={() => switchPlayer(index)}
                   className={`flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-all flex-shrink-0 ${
                     isActive
-                      ? 'bg-green-600 text-white shadow-md'
+                      ? 'bg-club-green text-white'
                       : player.isSubmitted
                         ? 'bg-green-50 text-green-700 border border-green-200'
                         : player.totalPoints !== null

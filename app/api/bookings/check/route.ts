@@ -57,9 +57,9 @@ export async function GET(request: NextRequest) {
         hasBooking: true,
         booking: {
           id: existingBooking.id,
-          totalCost: existingBooking.totalCost,
+          totalCost: existingBooking.costOverride ?? existingBooking.totalCost,
           status: existingBooking.status,
-          paymentStatus: existingBooking.paymentStatus,
+          paymentReference: existingBooking.paymentReference,
           createdAt: existingBooking.createdAt,
           guests: safeJsonParse(existingBooking.guests, []),
           memberMeals: safeJsonParse(existingBooking.memberMeals, {}),
@@ -77,4 +77,4 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     )
   }
-} 
+}

@@ -23,7 +23,7 @@ export default async function ScorecardEntryPage({ params, searchParams }: PageP
   const guestName = name ? decodeURIComponent(name) : undefined
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
+    <div className="club-page">
       <ScorecardEntryClient
         outingId={outingId}
         scoreId={scoreId}

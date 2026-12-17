@@ -283,9 +283,9 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
           const canEnterResult = hasMatch && pendingMatch && pendingMatch.player1 && pendingMatch.player2
 
           return (
-            <Card key={competition.id} className="bg-white/90 hover:shadow-lg transition-shadow overflow-hidden">
+            <Card key={competition.id} className="club-panel overflow-hidden">
               {/* Compact Header with Trophy accent */}
-              <div className="bg-gradient-to-r from-emerald-600 to-green-600 px-4 py-3">
+              <div className="bg-club-navy px-4 py-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 min-w-0">
                     <Trophy className="w-5 h-5 text-yellow-400 flex-shrink-0" />
@@ -412,14 +412,14 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                                     <>
                                       <a
                                         href={`tel:${opponent.phone}`}
-                                        className="inline-flex items-center text-xs text-white bg-green-600 hover:bg-green-700 active:bg-green-800 px-2.5 py-1.5 rounded-md transition-colors min-h-[36px]"
+                                        className="inline-flex items-center text-xs text-white bg-club-green hover:bg-emerald-900 active:bg-green-800 px-2.5 py-1.5 rounded-md transition-colors min-h-11"
                                       >
                                         <Phone className="w-3.5 h-3.5 mr-1" />
                                         Call
                                       </a>
                                       <a
                                         href={`sms:${opponent.phone}`}
-                                        className="inline-flex items-center text-xs text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 px-2.5 py-1.5 rounded-md transition-colors min-h-[36px]"
+                                        className="inline-flex items-center text-xs text-white bg-blue-600 hover:bg-blue-700 active:bg-blue-800 px-2.5 py-1.5 rounded-md transition-colors min-h-11"
                                       >
                                         <MessageCircle className="w-3.5 h-3.5 mr-1" />
                                         Text
@@ -429,7 +429,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                                   {opponent.email && (
                                     <a
                                       href={`mailto:${opponent.email}`}
-                                      className="inline-flex items-center text-xs text-white bg-purple-600 hover:bg-purple-700 active:bg-purple-800 px-2.5 py-1.5 rounded-md transition-colors min-h-[36px]"
+                                      className="inline-flex items-center text-xs text-white bg-club-green hover:bg-emerald-900 active:bg-purple-800 px-2.5 py-1.5 rounded-md transition-colors min-h-11"
                                     >
                                       <Mail className="w-3.5 h-3.5 mr-1" />
                                       Email
@@ -450,7 +450,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                   {canEnterResult && (
                     <Button
                       size="sm"
-                      className="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700"
+                      className="h-11 flex-1 sm:flex-none bg-club-green hover:bg-emerald-900"
                       onClick={() => handleNavigate(competition.id)}
                       disabled={navigatingId === competition.id}
                     >
@@ -470,7 +470,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                   <Button
                     variant="outline"
                     size="sm"
-                    className="flex-1 sm:flex-none"
+                    className="h-11 flex-1 sm:flex-none"
                     onClick={() => handleNavigate(competition.id)}
                     disabled={navigatingId === competition.id}
                   >
@@ -495,7 +495,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                   {canEnter && (
                     <Button
                       size="sm"
-                      className="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700"
+                      className="h-11 flex-1 sm:flex-none bg-club-green hover:bg-emerald-900"
                       onClick={() => handleEnter(competition.id)}
                       disabled={loadingId === competition.id}
                     >
@@ -514,7 +514,7 @@ export function MatchplayListClient({ competitions: initialCompetitions, userId 
                     <Button
                       variant="outline"
                       size="sm"
-                      className="flex-1 sm:flex-none text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
+                      className="h-11 flex-1 sm:flex-none text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200"
                       onClick={() => handleWithdrawClick(competition)}
                       disabled={loadingId === competition.id}
                     >

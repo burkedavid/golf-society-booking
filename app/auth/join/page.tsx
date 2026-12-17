@@ -1,11 +1,12 @@
 'use client'
 
+import { FullPageLoading } from '@/components/full-page-loading'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Trophy, Mail, Lock, Users, MapPin, UserPlus, Phone, Target, Building, Eye, EyeOff, Shield, AlertCircle, Loader2 } from 'lucide-react'
+import { Trophy, Mail, Lock, Users, MapPin, UserPlus, Phone, Target, Building, Eye, EyeOff, Shield, AlertCircle } from 'lucide-react'
 import { TurnstileWidget } from '@/components/turnstile-widget'
 
 export default function JoinPage() {
@@ -177,22 +178,12 @@ export default function JoinPage() {
   }
 
   // Loading state
-  if (validating) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-800 flex items-center justify-center">
-        <div className="text-center text-white">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4" />
-          <p>Validating your invitation...</p>
-        </div>
-      </div>
-    )
-  }
+  if (validating) return <FullPageLoading label="Checking your invitation" />
 
   // Invalid token
   if (!tokenValid) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-800 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-green-900/20 to-emerald-900/20"></div>
+      <div className="min-h-full bg-club-navy relative overflow-hidden">
         <div className="relative min-h-screen flex items-center justify-center px-4 py-8">
           <div className="w-full max-w-md space-y-6">
             <div className="text-center">
@@ -207,7 +198,7 @@ export default function JoinPage() {
                 />
               </div>
             </div>
-            <Card className="bg-white/95 backdrop-blur-sm shadow-2xl border-0 rounded-2xl">
+            <Card className="bg-white shadow-none border-0 rounded-2xl">
               <CardContent className="pt-6 px-6 pb-6">
                 <div className="text-center">
                   <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-4">
@@ -238,8 +229,7 @@ export default function JoinPage() {
 
   // Valid token - show registration form
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-800 via-green-700 to-emerald-800 relative overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-br from-green-900/20 to-emerald-900/20"></div>
+    <div className="min-h-full bg-club-navy relative overflow-hidden">
       <div className="absolute inset-0" style={{
         backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
       }}></div>
@@ -262,12 +252,12 @@ export default function JoinPage() {
               <Trophy className="w-6 h-6 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-yellow-400" />
               Accept Your Invitation
             </h1>
-            <p className="text-green-100 text-base sm:text-lg">
+            <p className="text-white/90 text-base sm:text-lg">
               Complete your registration to join the society
             </p>
           </div>
 
-          <Card className="bg-white/95 backdrop-blur-sm shadow-2xl border-0 rounded-2xl overflow-hidden">
+          <Card className="bg-white shadow-none border-0 rounded-2xl overflow-hidden">
             <CardHeader className="text-center pb-4 px-4 sm:px-6">
               <CardTitle className="text-xl sm:text-2xl font-bold text-green-800">
                 Irish Golf Society Scotland
@@ -577,7 +567,7 @@ export default function JoinPage() {
                 <Button
                   type="submit"
                   disabled={loading || (showCaptcha && !captchaToken)}
-                  className="w-full bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white font-semibold py-3 px-4 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-0.5 text-base"
+                  className="w-full bg-club-green hover:bg-emerald-900 text-white font-semibold py-3 px-4 rounded-lg transition-colors text-base"
                 >
                   {loading ? (
                     <div className="flex items-center justify-center">
@@ -607,8 +597,8 @@ export default function JoinPage() {
             </CardContent>
           </Card>
 
-          <div className="text-center text-green-100">
-            <p className="text-xs text-green-200">
+          <div className="text-center text-white/90">
+            <p className="text-xs text-white/80">
               Already have an account?{' '}
               <a href="/auth/signin" className="underline hover:text-white">Sign in here</a>
             </p>

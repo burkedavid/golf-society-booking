@@ -36,7 +36,7 @@ interface ProfilePageClientProps {
 
 export function ProfilePageClient({ user, initialCuts, initialTotalCut }: ProfilePageClientProps) {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
+    <div className="club-page">
 
       {/* Header - Mobile Optimized */}
       <PageHeader
@@ -51,15 +51,12 @@ export function ProfilePageClient({ user, initialCuts, initialTotalCut }: Profil
 
       {/* Main Content - Mobile Optimized */}
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-12">
-        <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm">
-          <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg p-4 sm:p-6">
+        <Card className="club-panel">
+          <CardHeader className="club-section rounded-t-xl p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-2xl flex items-center">
               <Settings className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
               Profile Settings
             </CardTitle>
-            <CardDescription className="text-green-100 text-sm sm:text-base">
-              Keep your information up to date for the best experience
-            </CardDescription>
           </CardHeader>
           <CardContent className="p-4 sm:p-8">
             <ProfileClient user={user} initialCuts={initialCuts} initialTotalCut={initialTotalCut} />

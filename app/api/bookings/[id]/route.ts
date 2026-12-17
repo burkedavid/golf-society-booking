@@ -5,6 +5,7 @@ import { prisma } from '@/lib/db'
 import { z } from 'zod'
 import { calculateBookingTotal, calculateCurrentCapacity, isRegistrationOpen, reconcilePaymentStatus } from '@/lib/booking'
 import { syncSeatingAfterGuestChange } from '@/lib/seating-sync'
+import { memberBooking } from '@/lib/member-booking'
 
 // GET /api/bookings/[id] - Get booking details
 export async function GET(
@@ -57,7 +58,7 @@ export async function GET(
 
     // Parse JSON fields
     const responseData = {
-      ...booking,
+      ...memberBooking(booking),
       guests: JSON.parse(booking.guests || '[]'),
       memberMeals: JSON.parse(booking.memberMeals || '{}'),
       guestMeals: JSON.parse(booking.guestMeals || '[]'),
@@ -238,7 +239,7 @@ export async function PUT(
 
     return NextResponse.json({
       message: 'Booking updated successfully',
-      booking: updatedBooking
+      booking: memberBooking(updatedBooking)
     })
   } catch (error) {
     if (error instanceof z.ZodError) {

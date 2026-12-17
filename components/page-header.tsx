@@ -8,8 +8,7 @@ import { ClientUserMenu } from '@/components/client-user-menu'
  * The one member-facing page header.
  *
  * Navigation rule (iOS-style):
- * - Top-level tab screens (Dashboard, Compete, Casual, My Golf, Members, Profile)
- *   pass NO back control - they are one tap away on the bottom tab bar.
+ * - Top-level screens use the bottom bar or the profile link in the header.
  * - Drill-down screens pass `backHref` (or `onBack`) pointing at their PARENT,
  *   not the dashboard, plus `backLabel` naming that parent. Phones and iPads get
  *   a bare chevron; mouse-driven desktops (`desk:`) also see the label.
@@ -38,8 +37,6 @@ export interface PageHeaderProps {
   /** Tailwind max-width class. MUST match the page content width. Default max-w-4xl. */
   maxWidth?: string
   sticky?: boolean
-  /** Tailwind gradient classes for non-green variants (matchplay purple, guest blue). */
-  gradient?: string
   /** Compact = tighter vertical padding for scoring / leaderboard screens. */
   size?: 'default' | 'compact'
   'data-testid'?: string
@@ -61,7 +58,6 @@ export function PageHeader({
   showMenu = true,
   maxWidth = 'max-w-4xl',
   sticky = false,
-  gradient = 'from-green-800 via-green-700 to-emerald-800',
   size = 'default',
   'data-testid': testId,
 }: PageHeaderProps) {
@@ -75,35 +71,35 @@ export function PageHeader({
   return (
     <div
       data-testid={testId}
-      className={`app-header ${sticky ? 'sticky top-0 z-20' : ''} bg-gradient-to-r ${gradient} shadow-xl`}
+      className={`app-header ${sticky ? 'sticky top-0 z-20' : ''} club-header`}
     >
       <div className={`${maxWidth} mx-auto px-4 sm:px-6 lg:px-8`}>
-        <div className={`flex justify-between items-center gap-2 ${size === 'compact' ? 'py-3 sm:py-4' : 'py-4 sm:py-6'}`}>
+        <div className={`flex justify-between items-center gap-2 ${size === 'compact' ? 'py-2.5 sm:py-3' : 'py-3 sm:py-4'}`}>
           <div className="flex items-center gap-2 sm:gap-4 min-w-0 flex-1">
             {backHref ? (
-              <Link href={backHref} aria-label={`Back to ${backLabel}`} className={BACK_CLASSES}>
+              <Link href={backHref} aria-label={backLabel === 'Back' ? backLabel : `Back to ${backLabel}`} className={BACK_CLASSES}>
                 {backContent}
               </Link>
             ) : onBack ? (
-              <button type="button" onClick={onBack} aria-label={`Back to ${backLabel}`} className={BACK_CLASSES}>
+              <button type="button" onClick={onBack} aria-label={backLabel === 'Back' ? backLabel : `Back to ${backLabel}`} className={BACK_CLASSES}>
                 {backContent}
               </button>
             ) : null}
             {leading}
             <div className="min-w-0">
               <h1
-                className={`font-bold text-white flex items-center min-w-0 ${
-                  size === 'compact' ? 'text-lg sm:text-xl' : 'text-lg sm:text-2xl lg:text-3xl'
+                className={`text-white flex items-center min-w-0 ${
+                  size === 'compact' ? 'text-lg font-semibold sm:text-xl' : 'font-serif text-[22px] leading-tight tracking-tight sm:text-3xl'
                 }`}
               >
                 {icon}
                 {shortTitle ? (
                   <>
-                    <span className="hidden sm:inline truncate">{title}</span>
-                    <span className="sm:hidden truncate">{shortTitle}</span>
+                    <span className="hidden sm:inline min-w-0 [overflow-wrap:anywhere]">{title}</span>
+                    <span className="sm:hidden min-w-0 [overflow-wrap:anywhere]">{shortTitle}</span>
                   </>
                 ) : (
-                  <span className="truncate">{title}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{title}</span>
                 )}
               </h1>
               {subtitle && (
@@ -113,7 +109,7 @@ export function PageHeader({
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
+          <div className="flex items-center gap-1 sm:gap-4 flex-shrink-0">
             {actions}
             {showMenu && <ClientUserMenu variant="header" />}
           </div>

@@ -208,7 +208,7 @@ test.describe('Admin Edit Booking — Handicap & Fields', () => {
     await expect(page.locator(`text=${NEW_HANDICAP}`).first()).toBeVisible({ timeout: 10000 })
 
     // Click My Bookings tab to verify the booking card HI
-    await page.locator('button:has-text("My Bookings")').click()
+    await page.getByTestId('tab-bookings').click()
     await expect(page.locator('[data-testid="my-event-bookings"]')).toBeVisible({ timeout: 10000 })
     await expect(page.locator(`text=${testOuting!.name}`).first()).toBeVisible({ timeout: 10000 })
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { SectionLoading } from '@/components/full-page-loading'
 import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -14,7 +15,6 @@ import {
   Users,
   Search,
   X,
-  Loader2,
   Trophy,
   MapPin
 } from 'lucide-react'
@@ -74,7 +74,7 @@ export function MemberDirectoryClient() {
   const clearSearch = () => setSearchTerm('')
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
+    <div className="club-page">
       {/* Header */}
       <PageHeader
         sticky
@@ -87,7 +87,7 @@ export function MemberDirectoryClient() {
 
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-        <Card className="shadow-lg border-0 bg-white/90 backdrop-blur-sm">
+        <Card className="club-panel">
           <CardHeader className="pb-4">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
@@ -96,7 +96,7 @@ export function MemberDirectoryClient() {
                   Society Members
                 </CardTitle>
                 <CardDescription>
-                  {isLoading ? 'Loading...' : `${filteredMembers.length} member${filteredMembers.length !== 1 ? 's' : ''}`}
+                  {!isLoading && `${filteredMembers.length} member${filteredMembers.length !== 1 ? 's' : ''}`}
                 </CardDescription>
               </div>
 
@@ -108,6 +108,7 @@ export function MemberDirectoryClient() {
                 <Input
                   ref={searchInputRef}
                   type="text"
+                  aria-label="Search members"
                   placeholder="Search members..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -117,6 +118,7 @@ export function MemberDirectoryClient() {
                 />
                 {searchTerm && (
                   <button
+                    aria-label="Clear search"
                     onClick={clearSearch}
                     className="absolute inset-y-0 right-0 pr-3 flex items-center"
                   >
@@ -129,10 +131,7 @@ export function MemberDirectoryClient() {
 
           <CardContent>
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-emerald-600 mb-4" />
-                <p className="text-gray-500">Loading members...</p>
-              </div>
+              <SectionLoading label="Finding members" />
             ) : error ? (
               <div className="text-center py-12">
                 <Users className="w-12 h-12 mx-auto mb-4 text-gray-300" />
@@ -157,23 +156,23 @@ export function MemberDirectoryClient() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+              <div className="grid grid-cols-1 divide-y divide-club-line sm:grid-cols-2 sm:divide-y-0 sm:gap-3 lg:grid-cols-3">
                 {filteredMembers.map((member) => (
                   <div
                     key={member.id}
-                    className="flex flex-col items-center p-4 rounded-lg bg-gray-50 hover:bg-emerald-50 transition-colors"
+                    className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-4 py-4 sm:rounded-xl sm:bg-club-paper sm:px-4"
                   >
                     {/* Profile Photo - Clickable */}
-                    <div className="mb-3">
+                    <div className="row-span-3">
                       <ProfileAvatar
                         user={{ name: member.name, profileImageUrl: member.profileImageUrl }}
-                        size="lg"
+                        size="md"
                         onClick={member.profileImageUrl ? () => setPreviewMember(member) : undefined}
                       />
                     </div>
 
                     {/* Name */}
-                    <p className="text-sm font-medium text-gray-900 text-center truncate w-full">
+                    <p className="text-sm font-medium text-gray-900 text-left truncate w-full">
                       {member.name}
                     </p>
 
@@ -187,7 +186,7 @@ export function MemberDirectoryClient() {
 
                     {/* Home Golf Club */}
                     {member.homeGolfClub && (
-                      <p className="text-[10px] text-gray-400 flex items-center mt-1 text-center">
+                      <p className="col-start-2 min-w-0 text-xs text-club-muted flex items-center gap-1 mt-1">
                         <MapPin className="w-2.5 h-2.5 mr-0.5 flex-shrink-0" />
                         <span className="truncate">{member.homeGolfClub}</span>
                       </p>

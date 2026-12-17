@@ -409,7 +409,7 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       const page = await context.newPage()
 
       await page.goto('/dashboard')
-      // Members with a booking land on My Bookings; outing cards live on Events
+      // Open the full list of events from Home
       await page.getByTestId('tab-events').click()
       await page.waitForLoadState('networkidle')
 
@@ -479,9 +479,24 @@ test.describe('Phase 9: System Settings & Edge Cases', () => {
       // has other matching text, e.g. the hidden desktop menu)
       const bottomNav = page.locator('[data-testid="bottom-nav"]')
       await expect(bottomNav).toBeVisible({ timeout: 10000 })
-      for (const label of ['Home', 'Compete', 'Casual', 'My Golf', 'Members', 'Profile']) {
-        await expect(bottomNav.getByText(label, { exact: true })).toBeVisible()
+      const row = await bottomNav.boundingBox()
+      for (const name of ['Home', 'Bookings', 'Compete', 'Casual', 'My Golf', 'Members']) {
+        const link = bottomNav.getByRole('link', { name, exact: true })
+        await expect(link).toBeInViewport({ ratio: 1 })
+        const bounds = await link.boundingBox()
+        expect(bounds!.y).toBeCloseTo(row!.y + 1)
+        expect(bounds!.height).toBeGreaterThanOrEqual(44)
+        expect(bounds!.width).toBeGreaterThanOrEqual(44)
       }
+      await expect(bottomNav.getByRole('link')).toHaveCount(6)
+      await expect(bottomNav.getByRole('button')).toHaveCount(0)
+      await expect(page.locator('.app-header').getByRole('link', { name: /Profile/ })).toBeVisible()
+      await expect(page.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0)
+      await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+      const confirm = page.getByRole('alertdialog')
+      await confirm.getByRole('button', { name: 'Cancel' }).click()
+      await expect(confirm).toBeHidden()
+      await expect(bottomNav).toBeVisible()
 
       await context.close()
     })

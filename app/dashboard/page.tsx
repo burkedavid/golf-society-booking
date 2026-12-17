@@ -1,19 +1,18 @@
 import { redirect } from 'next/navigation'
 import { getServerSession } from 'next-auth'
 import Link from 'next/link'
-import Image from 'next/image'
+import { SocietyBrand } from '@/components/society-brand'
 import { authOptions } from '@/lib/auth'
 import { prisma, withRetry } from '@/lib/db'
 import { getEffectiveCut } from '@/lib/handicap-cuts'
-import { DashboardTabShortcut } from '@/components/dashboard-tab-shortcut'
-import { isGolfEvent } from '@/lib/booking'
-import { Card, CardContent } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { ClientUserMenu } from '@/components/client-user-menu'
-import { ScrollToTop } from '@/components/scroll-to-top'
+import { MemberHome, type HomeOuting } from '@/components/member-home'
+import { memberAttendance, memberBooking } from '@/lib/member-booking'
+import { getCaptainsPickPhase } from '@/lib/captains-pick'
+import { isGolfEvent, calculateCurrentCapacity } from '@/lib/booking'
 import { ViewModeMarker } from '@/components/view-mode-marker'
 import { DashboardTabsClient } from '@/components/dashboard-tabs-client'
-import { CalendarDays, Users, Clock, Trophy, Star, Shield, Flag, ClipboardList } from 'lucide-react'
+import { DashboardLink } from '@/components/dashboard-link'
+import { Shield, User } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 
 // Force dynamic rendering — booking state is per-user and changes frequently
@@ -50,6 +49,7 @@ export default async function Dashboard() {
         eventType: true,
         capacity: true,
         venue: true,
+        description: true,
         memberPrice: true,
         guestPrice: true,
         guestsEnabled: true,
@@ -124,7 +124,7 @@ export default async function Dashboard() {
 
   // Attach attendees to each user booking
   const enrichedUserBookings = allUserBookings.map(b => ({
-    ...b,
+    ...memberBooking(b),
     outing: {
       ...b.outing,
       attendees: attendeesByOuting.get(b.outingId)?.names || [],
@@ -132,20 +132,14 @@ export default async function Dashboard() {
     }
   }))
 
-  // Find today's most recent outing with live leaderboard enabled
-  const todayLeaderboardOutings = allOutings.filter(o => {
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const tomorrow = new Date(today)
-    tomorrow.setDate(tomorrow.getDate() + 1)
-    const d = new Date(o.date)
-    d.setHours(0, 0, 0, 0)
-    return o.showLiveLeaderboard && d >= today && d < tomorrow
-  })
-  // CUIDs are time-sortable — largest ID = most recently created
-  const liveLeaderboardOuting = todayLeaderboardOutings.length > 0
-    ? todayLeaderboardOutings.sort((a, b) => b.id.localeCompare(a.id))[0]
-    : undefined
+  // Use the society's local day even when the server runs in UTC.
+  const now = new Date()
+  const localDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London' })
+  const today = localDate.format(now)
+  const liveLeaderboardOuting = allOutings
+    .filter(o => o.showLiveLeaderboard && o.status !== 'cancelled'
+      && isGolfEvent(o.eventType) && localDate.format(o.date) === today)
+    .sort((a, b) => b.id.localeCompare(a.id))[0]
 
   // Detect today's active outing where member has a booking and can enter scores
   const activeTodayStart = new Date()
@@ -157,6 +151,7 @@ export default async function Dashboard() {
     const d = new Date(booking.outing.date)
     d.setHours(0, 0, 0, 0)
     return d >= activeTodayStart && d < activeTodayEnd
+      && booking.outing.status !== 'cancelled' && booking.status !== 'cancelled'
       && isGolfEvent(booking.outing.eventType)
       && booking.outing.allowMemberScoreEntry
       && booking.outing.courseSetup
@@ -166,32 +161,8 @@ export default async function Dashboard() {
     ? todayActiveBookings.sort((a, b) => b.outing.id.localeCompare(a.outing.id))[0]
     : undefined
 
-  let activeOuting: {
-    id: string
-    name: string
-    venue: string | null
-    hasGuests: boolean
-    showLiveLeaderboard: boolean
-  } | null = null
-
-  if (activeOutingBooking) {
-    let hasGuests = false
-    try {
-      const guests = JSON.parse(activeOutingBooking.guests as string || '[]')
-      hasGuests = Array.isArray(guests) && guests.length > 0
-    } catch {}
-    activeOuting = {
-      id: activeOutingBooking.outing.id,
-      name: activeOutingBooking.outing.name,
-      venue: activeOutingBooking.outing.venue,
-      hasGuests,
-      showLiveLeaderboard: !!activeOutingBooking.outing.showLiveLeaderboard,
-    }
-  }
-
   // Filter user bookings to only show current events (today or future)
   // Past events are shown in Previous Events section - events move to "past" at midnight AFTER the event day
-  const now = new Date()
   const userBookings = enrichedUserBookings.filter(booking => isEventDayCurrent(booking.outing.date))
   const pastUserBookings = enrichedUserBookings.filter(booking => !isEventDayCurrent(booking.outing.date)).slice(0, 5) // Last 5 past bookings
 
@@ -213,202 +184,87 @@ export default async function Dashboard() {
       const notCancelled = outing.status !== 'cancelled'
       return isUpcoming && notBooked && notCancelled
     })
+    .map(({ bookings, ...outing }) => ({ ...outing, ...memberAttendance(bookings) }))
     .reverse() // Show earliest upcoming first
 
-  // Split into available (open) and coming soon (draft)
-  const availableOutings = upcomingOutings.filter(outing => outing.status === 'open')
-  const comingSoonOutings = upcomingOutings.filter(outing => outing.status === 'draft')
+  const next = userBookings.find(b => b.id === activeOutingBooking?.id) ??
+    userBookings
+      .filter(b => b.outing.status !== 'cancelled' && b.status !== 'cancelled')
+      .sort((a, b) => a.outing.date.getTime() - b.outing.date.getTime() ||
+        (a.outing.time ?? '').localeCompare(b.outing.time ?? ''))[0]
 
-  // Past outings are ones before today (date comparison only)
-  const pastOutings = allOutings.filter(outing => {
-    const outingDate = new Date(outing.date)
-    outingDate.setHours(0, 0, 0, 0)
-    return outingDate < todayStart
-  }).slice(0, 5) // Limit to last 5 past events
+  const openings: HomeOuting[] = []
+  for (const outing of upcomingOutings) {
+    if (outing.status !== 'open') continue
+    const { id, venue, name, date, time, memberPrice } = outing
+    const spaces = outing.capacity - outing._count.bookings - outing.guestCount
+    let action: HomeOuting['action'] = 'Book now'
+    if (outing.eventType === 'captains_pick') {
+      const phase = getCaptainsPickPhase(outing, now)
+      const interest = myInterests.find(item => item.outingId === id)
+      if (phase === 'interest_open') action = interest ? 'View interest' : 'Register interest'
+      else if (phase === 'team_announced' && interest?.picked && spaces > 0) action = 'Complete booking'
+      else continue
+    } else if (!outing.registrationDeadline || outing.registrationDeadline < now || spaces < 1) {
+      continue
+    }
+    openings.push({ id, venue, name, date, time, memberPrice, spaces, action })
+  }
+
+  const hasGuests = activeOutingBooking && calculateCurrentCapacity([activeOutingBooking]) > 1
+  const scoring = activeOutingBooking && {
+    href: hasGuests
+      ? '/outings/' + activeOutingBooking.outingId + '/scoring-group'
+      : '/member/scorecard/' + activeOutingBooking.outingId,
+    label: hasGuests ? 'Score Group' : 'Enter Scores',
+    leaderboard: activeOutingBooking.outing.showLiveLeaderboard,
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
-      <ScrollToTop />
+    <div className="club-page">
       <ViewModeMarker mode="member" />
-      {/* Header with Golf Theme - sticky so user always knows where they are */}
       <PageHeader
         sticky
-        maxWidth="max-w-7xl"
-        leading={
-          <Image
-            src="/image-640x886.png"
-            alt="Irish Golf Society Scotland Logo"
-            width={50}
-            height={69}
-            priority
-            className="flex-shrink-0 sm:w-[60px] sm:h-[83px] rounded-lg shadow-md"
-          />
-        }
-        icon={<Trophy className="w-5 h-5 sm:w-8 sm:h-8 mr-2 sm:mr-3 text-yellow-400 flex-shrink-0" />}
-        title="Member Dashboard"
-        shortTitle="Dashboard"
-        subtitle={<>Welcome, {session.user.name?.split(' ')[0]} {session.user.name?.split(' ')[1]?.[0] ? `${session.user.name.split(' ')[1][0]}.` : ''}</>}
+        maxWidth="max-w-6xl"
+        title={<DashboardLink href="/dashboard" data-testid="upcoming-events-header"><SocietyBrand compact={session.user.role === 'admin'} /></DashboardLink>}
         actions={
           <>
-            <div className="hidden sm:block text-right text-xs text-green-100 bg-green-900/30 rounded-lg p-2 backdrop-blur-sm">
-              <div className="flex items-center">
-                <Star className="w-3 h-3 mr-1 text-yellow-400" />
-                <span>Member #{session.user.memberNumber} • HC: {freshHandicap}</span>
-              </div>
-            </div>
+            <Link href="/profile" className="member-identity" title="Profile">
+              <span>{session.user.name}</span>
+              <small>Handicap <b>{(freshHandicap - freshHandicapCut).toFixed(1)}</b></small>
+              {freshHandicapCut > 0 && <small>{freshHandicapCut} cut</small>}
+              <span className="flex items-center justify-end gap-1 text-xs text-club-gold desk:hidden">
+                <User aria-hidden className="h-3.5 w-3.5" />Profile
+              </span>
+            </Link>
             {session.user.role === 'admin' && (
-              <Link href="/admin/dashboard">
-                <Button className="bg-white text-green-800 hover:bg-green-50 border-2 border-white shadow-lg h-9 px-2 sm:px-3 font-semibold">
-                  <Shield className="w-4 h-4 mr-1" />
-                  <span className="text-xs sm:text-sm">Admin</span>
-                </Button>
+              <Link href="/admin/dashboard" aria-label="Admin" className="hidden h-11 items-center gap-1 px-1 text-club-gold desk:flex">
+                <Shield className="h-5 w-5" /><span className="hidden sm:inline">Admin</span>
               </Link>
             )}
           </>
         }
       />
-
-      {/* Compact Hero Section */}
-      <div className="bg-gradient-to-r from-green-800 to-emerald-700 text-white py-3 sm:py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 data-testid="upcoming-events-header" className="text-xl sm:text-3xl font-bold mb-1 sm:mb-2">Irish Golf Society Scotland</h2>
-          <p className="text-xs sm:text-base text-green-100 max-w-3xl mx-auto leading-tight">
-            Join us celebrating golf and Irish connections in Scotland through our events.
-          </p>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 sm:py-6">
-        {/* Active Outing Banner — shown on outing day */}
-        {activeOuting && (
-          <div className="mb-4 sm:mb-6 rounded-xl bg-gradient-to-r from-green-800 to-emerald-700 text-white p-4 shadow-lg">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
-                <Flag className="w-5 h-5 text-white" />
-              </div>
-              <div className="min-w-0">
-                <h3 className="font-bold text-lg truncate">{activeOuting.name}</h3>
-                <p className="text-green-100 text-sm">You&apos;re playing today{activeOuting.venue ? ` at ${activeOuting.venue}` : ''}</p>
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <Link href={activeOuting.hasGuests ? `/outings/${activeOuting.id}/scoring-group` : `/member/scorecard/${activeOuting.id}`} className="flex-1">
-                <Button className="w-full bg-white text-green-700 hover:bg-green-50 font-semibold h-11">
-                  <ClipboardList className="w-4 h-4 mr-2" />
-                  {activeOuting.hasGuests ? 'Score Group' : 'Enter Scores'}
-                </Button>
-              </Link>
-              {activeOuting.showLiveLeaderboard && (
-                <Link href={`/outings/${activeOuting.id}/leaderboard`} className="flex-1">
-                  <Button className="w-full bg-white/20 hover:bg-white/30 text-white font-semibold h-11 border border-white/30">
-                    <Trophy className="w-4 h-4 mr-2" />
-                    Leaderboard
-                  </Button>
-                </Link>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Ultra-Compact Stats Cards for Mobile - 4 columns on mobile */}
-        <div className="grid grid-cols-4 gap-1.5 sm:gap-3 lg:gap-6 mb-4 sm:mb-8 lg:mb-12">
-          {/* Available - Green (action/go) */}
-          <DashboardTabShortcut tab="events" label="Show outings available to book">
-          <Card className="bg-gradient-to-br from-green-50 to-green-100 border-green-200 shadow-lg hover:shadow-xl transition-all duration-300">
-            <CardContent className="p-1.5 sm:p-3 lg:p-6">
-              <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
-                <div className="p-1 sm:p-2 lg:p-3 bg-green-600 rounded-full">
-                  <CalendarDays className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-xs font-medium text-green-700 leading-tight">Available</p>
-                  <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{availableOutings.length}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          </DashboardTabShortcut>
-
-          {/* Future outings */}
-          <DashboardTabShortcut tab="events" label="Show outings coming soon">
-          <Card className="bg-white border-slate-200 shadow-sm hover:shadow-md transition-all duration-300">
-            <CardContent className="p-1.5 sm:p-3 lg:p-6">
-              <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
-                <div className="p-1 sm:p-2 lg:p-3 bg-slate-600 rounded-full">
-                  <Clock className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-xs font-medium text-slate-700 leading-tight">Future</p>
-                  <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{comingSoonOutings.length}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          </DashboardTabShortcut>
-
-          {/* Booked - Blue (confirmed/trust) */}
-          <DashboardTabShortcut tab="bookings" label="Show my bookings">
-          <Card className="bg-gradient-to-br from-blue-50 to-blue-100 border-blue-200 shadow-lg hover:shadow-xl transition-all duration-300">
-            <CardContent className="p-1.5 sm:p-3 lg:p-6">
-              <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
-                <div className="p-1 sm:p-2 lg:p-3 bg-blue-600 rounded-full">
-                  <Users className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
-                </div>
-                <div>
-                  <p className="text-xs font-medium text-blue-700 leading-tight">Booked</p>
-                  <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900">{userBookings.length}</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-          </DashboardTabShortcut>
-
-          {/* Handicap - Yellow/Gold (achievement/trophy) - Shows cut if applicable */}
-          <Card className={`shadow-lg hover:shadow-xl transition-all duration-300 ${
-            freshHandicapCut > 0
-              ? 'bg-gradient-to-br from-amber-50 to-yellow-100 border-amber-300 ring-2 ring-amber-200'
-              : 'bg-gradient-to-br from-yellow-50 to-yellow-100 border-yellow-200'
-          }`}>
-            <CardContent className="p-1.5 sm:p-3 lg:p-6">
-              <div className="flex flex-col items-center text-center space-y-0.5 sm:space-y-1">
-                <div className={`p-1 sm:p-2 lg:p-3 rounded-full ${
-                  freshHandicapCut > 0 ? 'bg-amber-500' : 'bg-yellow-600'
-                }`}>
-                  <Trophy className="w-3 h-3 sm:w-4 sm:h-4 lg:w-6 lg:h-6 text-white" />
-                </div>
-                <div>
-                  <p className={`text-xs font-medium leading-tight ${
-                    freshHandicapCut > 0 ? 'text-amber-700' : 'text-yellow-700'
-                  }`}>Handicap</p>
-                  <p className="text-base sm:text-lg lg:text-2xl font-bold text-gray-900 flex items-center justify-center gap-0.5">
-                    {freshHandicapCut > 0
-                      ? (freshHandicap - freshHandicapCut).toFixed(1)
-                      : freshHandicap
-                    }
-                    {freshHandicapCut > 0 && (
-                      <span className="text-xs text-amber-600 font-semibold">↓{freshHandicapCut}<span className="hidden sm:inline"> cut</span></span>
-                    )}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Tabbed Content - Events & Bookings */}
-        <Card data-testid="dashboard-tabs" className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-          <DashboardTabsClient
-            upcomingOutings={JSON.parse(JSON.stringify(upcomingOutings))}
-            userBookings={JSON.parse(JSON.stringify(userBookings))}
-            pastUserBookings={JSON.parse(JSON.stringify(pastUserBookings))}
-            session={{ user: { handicap: freshHandicap, handicapCut: freshHandicapCut } }}
-            liveLeaderboardOutingId={liveLeaderboardOuting?.id}
-            currentUserId={session.user.id}
-            myInterests={JSON.parse(JSON.stringify(myInterests))}
+      <main className="mx-auto max-w-6xl sm:px-6 sm:py-6 lg:px-8">
+        <DashboardTabsClient
+          upcomingOutings={JSON.parse(JSON.stringify(upcomingOutings))}
+          userBookings={JSON.parse(JSON.stringify(userBookings))}
+          pastUserBookings={JSON.parse(JSON.stringify(pastUserBookings))}
+          session={{ user: { handicap: freshHandicap, handicapCut: freshHandicapCut } }}
+          myInterests={myInterests}
+        >
+          <MemberHome
+            leaderboard={liveLeaderboardOuting && {
+              outingId: liveLeaderboardOuting.id, outingName: liveLeaderboardOuting.name, currentUserId: session.user.id,
+            }}
+            booking={next}
+            openings={openings}
+            scoring={scoring}
+            hasOtherEvents={upcomingOutings.length > openings.length}
+            bookingCount={userBookings.length}
           />
-        </Card>
-      </div>
+        </DashboardTabsClient>
+      </main>
     </div>
   )
-} 
+}

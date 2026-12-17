@@ -1,5 +1,6 @@
 'use client'
 
+import { SectionLoading } from '@/components/full-page-loading'
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useLeaderboardPolling, LeaderboardEntry, NotableScore, HoleScoreData } from '@/hooks/use-leaderboard-polling'
 import { ProfileAvatar } from '@/components/profile-avatar'
@@ -557,16 +558,7 @@ export function LiveLeaderboard({ outingId, compact = false, currentUserId, onPa
   }, [isPulling, pullDistance, refresh, compact])
 
   // Loading state
-  if (!data) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12 gap-3">
-        <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center">
-          <RefreshCw className="w-5 h-5 animate-spin text-green-600" />
-        </div>
-        <span className="text-sm text-gray-500">Loading leaderboard...</span>
-      </div>
-    )
-  }
+  if (!data) return <SectionLoading label="Getting the latest scores" />
 
   // Apply member/guest filter and recalculate positions
   const filteredLeaderboard = filter

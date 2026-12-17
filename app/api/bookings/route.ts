@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/db'
 import { z } from 'zod'
 import { isGolfEvent } from '@/lib/booking'
+import { memberBooking } from '@/lib/member-booking'
 
 const mealChoiceSchema = z.object({
   starter: z.string().optional(),
@@ -246,7 +247,7 @@ export async function POST(request: NextRequest) {
       })
     })
 
-    return NextResponse.json(booking, { status: 201 })
+    return NextResponse.json(memberBooking(booking), { status: 201 })
   } catch (error) {
     if (error instanceof z.ZodError) {
       console.error('Zod validation error:', error.errors)
@@ -290,4 +291,4 @@ export async function POST(request: NextRequest) {
     console.error('Error creating booking:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
-} 
+}

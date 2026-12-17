@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
@@ -13,9 +14,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger
 } from '@/components/ui/alert-dialog'
-import { CalendarDays, Clock, MapPin, PoundSterling, Star, CheckCircle2, Hourglass, Users } from 'lucide-react'
+import { CalendarDays, Clock, ChevronLeft, CheckCircle2, Users } from 'lucide-react'
 import Link from 'next/link'
-import { formatDateUK } from '@/lib/utils'
 
 export interface CaptainsPickInfo {
   phase: 'interest_open' | 'picking' | 'team_announced' | 'closed'
@@ -51,279 +51,166 @@ function getDeadlineStatus(deadline: string | undefined) {
 
   if (daysUntil < 0) return { text: 'Interest closed', color: 'text-gray-500' }
   if (daysUntil === 0) return { text: 'Last day to register interest!', color: 'text-red-600' }
-  if (daysUntil <= 2) return { text: `${daysUntil} day${daysUntil === 1 ? '' : 's'} left to register interest`, color: 'text-orange-600' }
-  if (daysUntil <= 7) return { text: `${daysUntil} days left to register interest`, color: 'text-yellow-600' }
-  return { text: `${daysUntil} days left to register interest`, color: 'text-green-600' }
+  if (daysUntil <= 2) return { text: `${daysUntil} day${daysUntil === 1 ? '' : 's'} left to register interest`, color: 'text-orange-700' }
+  if (daysUntil <= 7) return { text: `${daysUntil} days left to register interest`, color: 'text-amber-700' }
+  return { text: `${daysUntil} days left to register interest`, color: 'text-club-green' }
 }
 
-function EventDetailsCard({ outing, interestCount }: { outing: CaptainsPickStatusProps['outing']; interestCount?: number }) {
+function EventDetails({ outing }: { outing: CaptainsPickStatusProps['outing'] }) {
+  const date = new Date(outing.date).toLocaleDateString('en-GB', {
+    timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+  })
   return (
-    <div className="bg-white rounded-lg border border-gray-200 divide-y divide-gray-100 text-left mb-6">
-      <div className="flex items-center gap-3 p-3">
-        <CalendarDays className="w-5 h-5 text-amber-600 flex-shrink-0" />
-        <span className="text-gray-900 font-medium">{formatDateUK(outing.date)}</span>
+    <section className="min-w-0 overflow-hidden [container-type:inline-size]" aria-label="Event details">
+      <div className="outing-banner">
+        <p>Team event</p>
+        <h2>{outing.name}</h2>
+        {outing.venue && <span>{outing.venue}</span>}
       </div>
-      {outing.time && (
-        <div className="flex items-center gap-3 p-3">
-          <Clock className="w-5 h-5 text-amber-600 flex-shrink-0" />
-          <span className="text-gray-900 font-medium">{outing.time}</span>
+      <div className="px-5 text-[15px] sm:px-7">
+        <div className="outing-when">
+          <span><CalendarDays aria-hidden />{date}</span>
+          {outing.time && <span><Clock aria-hidden />{outing.time}</span>}
         </div>
-      )}
-      {outing.venue && (
-        <div className="flex items-center gap-3 p-3">
-          <MapPin className="w-5 h-5 text-amber-600 flex-shrink-0" />
-          <span className="text-gray-900 font-medium break-words">{outing.venue}</span>
-        </div>
-      )}
-      {outing.memberPrice != null && outing.memberPrice > 0 && (
-        <div className="flex items-center gap-3 p-3">
-          <PoundSterling className="w-5 h-5 text-amber-600 flex-shrink-0" />
-          <span className="text-gray-900 font-medium">£{outing.memberPrice.toFixed(2)}</span>
-        </div>
-      )}
-      {interestCount != null && interestCount > 0 && (
-        <div className="flex items-center gap-3 p-3">
-          <Users className="w-5 h-5 text-amber-600 flex-shrink-0" />
-          <span className="text-gray-900 font-medium">
-            {interestCount} member{interestCount === 1 ? '' : 's'} interested
-          </span>
-        </div>
-      )}
-    </div>
+        {outing.memberPrice != null && outing.memberPrice > 0 && (
+          <div className="flex items-center justify-between gap-2 py-4">
+            <span className="text-club-muted">Member price</span>
+            <strong className="text-lg font-semibold">£{outing.memberPrice.toFixed(2)}</strong>
+          </div>
+        )}
+      </div>
+    </section>
   )
 }
 
-function NamesListCard({ title, names, icon }: { title: string; names?: string[]; icon?: React.ReactNode }) {
-  if (!names || names.length === 0) return null
-  return (
-    <div className="bg-white rounded-lg border border-amber-200 text-left mb-6 overflow-hidden">
-      <div className="bg-amber-50 px-3 py-2 border-b border-amber-200 flex items-center gap-2">
-        {icon ?? <Star className="w-4 h-4 text-amber-600" />}
-        <span className="font-semibold text-amber-800 text-sm">{title} ({names.length})</span>
-      </div>
-      <ul className="divide-y divide-gray-100">
-        {names.map(name => (
-          <li key={name} className="px-3 py-2.5 text-gray-900 font-medium text-sm">{name}</li>
-        ))}
-      </ul>
-    </div>
-  )
-}
+function SelectionStatus({ captainsPick }: { captainsPick: CaptainsPickInfo }) {
+  if (captainsPick.phase === 'picking') {
+    return (
+      <>
+        <h2 className="text-xl font-semibold">Team Being Selected</h2>
+        <p>Registration has closed. The captain is choosing the team and will email the selected members.</p>
+        {captainsPick.my.interested && <p className="font-semibold text-club-green">You registered your interest</p>}
+      </>
+    )
+  }
 
-function TeamListCard({ team }: { team?: string[] }) {
-  return <NamesListCard title="The Team" names={team} />
-}
-
-function ScreenShell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 via-white to-orange-50 flex items-center justify-center py-8">
-      <div className="text-center max-w-md mx-auto px-4 w-full">
-        {children}
-        <Link href="/dashboard">
-          <Button variant="outline" className="mt-6 min-h-[44px]">Back to Dashboard</Button>
-        </Link>
-      </div>
-    </div>
+  return captainsPick.my.interested ? (
+    <>
+      <h2 className="text-xl font-semibold">You&apos;re on the reserve list</h2>
+      <p>The captain has selected the team. We&apos;ll email you if a place opens up.</p>
+    </>
+  ) : (
+    <>
+      <h2 className="text-xl font-semibold">Team selected</h2>
+      <p>The team for this event has been selected. Booking is open to selected members only.</p>
+    </>
   )
 }
 
 export function CaptainsPickStatus({ outing, captainsPick, onChanged }: CaptainsPickStatusProps) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const { phase, my, interestCount } = captainsPick
-
-  const handleRegister = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const response = await fetch(`/api/outings/${outing.id}/interest`, { method: 'POST' })
-      const data = await response.json()
-      if (!response.ok) {
-        setError(data.error || 'Something went wrong')
-      } else {
-        onChanged()
-      }
-    } catch {
-      setError('Something went wrong - please try again')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleWithdraw = async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const response = await fetch(`/api/outings/${outing.id}/interest`, { method: 'DELETE' })
-      const data = await response.json()
-      if (!response.ok) {
-        setError(data.error || 'Something went wrong')
-      } else {
-        onChanged()
-      }
-    } catch {
-      setError('Something went wrong - please try again')
-    } finally {
-      setLoading(false)
-    }
-  }
-
+  const { phase, my } = captainsPick
+  const announced = phase === 'team_announced'
+  const names = announced ? captainsPick.team : captainsPick.interested
+  const deadline = outing.registrationDeadline && new Date(outing.registrationDeadline)
   const deadlineStatus = getDeadlineStatus(outing.registrationDeadline)
 
-  // Phase: interest open
-  if (phase === 'interest_open') {
-    return (
-      <ScreenShell>
-        <div className="bg-white border border-amber-200 rounded-2xl shadow-lg p-6 sm:p-8">
-          <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-amber-100 flex items-center justify-center">
-            <Star className="w-7 h-7 text-amber-600" />
-          </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap mb-3">
-            <span className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse"></span>
-            Captain&apos;s Pick
-          </span>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">{outing.name}</h1>
-          <p className="text-gray-600 mb-4">
-            The captain will pick the team from interested members. Register your interest below - you&apos;ll get an email if you&apos;re selected.
-          </p>
-          {deadlineStatus && (
-            <p className={`text-sm font-semibold mb-4 ${deadlineStatus.color}`}>{deadlineStatus.text}</p>
-          )}
-
-          <EventDetailsCard outing={outing} interestCount={interestCount} />
-
-          <NamesListCard
-            title="Who's Interested"
-            names={captainsPick.interested}
-            icon={<Users className="w-4 h-4 text-amber-600" />}
-          />
-
-          {error && (
-            <p className="text-sm text-red-600 mb-4">{error}</p>
-          )}
-
-          {my.interested ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-center gap-2 bg-green-50 border border-green-200 rounded-lg p-4">
-                <CheckCircle2 className="w-5 h-5 text-green-600" />
-                <span className="font-semibold text-green-800">You&apos;re interested</span>
-              </div>
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="outline"
-                    disabled={loading}
-                    className="w-full min-h-[44px] text-red-600 border-red-200 hover:bg-red-50"
-                    data-testid="withdraw-interest-button"
-                  >
-                    Withdraw Interest
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Withdraw your interest?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      You&apos;ll be removed from the captain&apos;s list of interested members. You can register again before the deadline.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleWithdraw} className="bg-red-600 hover:bg-red-700">
-                      Withdraw
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </div>
-          ) : (
-            <Button
-              onClick={handleRegister}
-              disabled={loading}
-              className="w-full min-h-[48px] bg-amber-600 hover:bg-amber-700 text-white font-semibold text-base shadow-lg"
-              data-testid="register-interest-button"
-            >
-              {loading ? 'Registering...' : "I'm Interested"}
-            </Button>
-          )}
-        </div>
-      </ScreenShell>
-    )
-  }
-
-  // Phase: picking (deadline passed, team not announced)
-  if (phase === 'picking') {
-    return (
-      <ScreenShell>
-        <div className="bg-white border border-amber-200 rounded-2xl shadow-lg p-6 sm:p-8">
-          <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-amber-100 flex items-center justify-center">
-            <Hourglass className="w-7 h-7 text-amber-600" />
-          </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap mb-3">
-            <span className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse"></span>
-            Team Being Selected
-          </span>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">{outing.name}</h1>
-          <p className="text-gray-600 mb-4">
-            Interest registration has closed and the captain is picking the team. You&apos;ll receive an email if you&apos;re selected.
-          </p>
-          {my.interested && (
-            <div className="flex items-center justify-center gap-2 bg-green-50 border border-green-200 rounded-lg p-4 mb-4">
-              <CheckCircle2 className="w-5 h-5 text-green-600" />
-              <span className="font-semibold text-green-800">You registered your interest</span>
-            </div>
-          )}
-          <NamesListCard
-            title="Who's Interested"
-            names={captainsPick.interested}
-            icon={<Users className="w-4 h-4 text-amber-600" />}
-          />
-          <EventDetailsCard outing={outing} />
-        </div>
-      </ScreenShell>
-    )
-  }
-
-  // Phase: team announced, but this member was NOT picked
-  if (phase === 'team_announced') {
-    if (my.interested) {
-      // Reserve list - deliberately no position shown
-      return (
-        <ScreenShell>
-          <div className="bg-white border border-gray-200 rounded-2xl shadow-lg p-6 sm:p-8">
-            <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
-              <Users className="w-7 h-7 text-gray-500" />
-            </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 border border-gray-200 whitespace-nowrap mb-3">
-              Reserve List
-            </span>
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">{outing.name}</h1>
-            <p className="text-gray-600 mb-4">
-              The captain has picked the team, and on this occasion you haven&apos;t been selected - but you&apos;re on the reserve list. If a place opens up we&apos;ll email you straight away.
-            </p>
-            <TeamListCard team={captainsPick.team} />
-            <EventDetailsCard outing={outing} />
-          </div>
-        </ScreenShell>
-      )
+  async function updateInterest(method: 'POST' | 'DELETE') {
+    setLoading(true)
+    setError('')
+    try {
+      const response = await fetch(`/api/outings/${outing.id}/interest`, { method })
+      if (!response.ok) {
+        const data = await response.json()
+        setError(data.error || 'Something went wrong')
+      } else {
+        await onChanged()
+      }
+    } catch {
+      setError('Something went wrong - please try again')
+    } finally {
+      setLoading(false)
     }
-
-    // Never registered interest
-    return (
-      <ScreenShell>
-        <div className="bg-white border border-gray-200 rounded-2xl shadow-lg p-6 sm:p-8">
-          <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
-            <Star className="w-7 h-7 text-gray-400" />
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">{outing.name}</h1>
-          <p className="text-gray-600 mb-4">
-            The team for this event has been selected. Booking is open to picked team members only.
-          </p>
-          <TeamListCard team={captainsPick.team} />
-          <EventDetailsCard outing={outing} />
-        </div>
-      </ScreenShell>
-    )
   }
 
-  return null
+  return (
+    <div className="club-page">
+      <PageHeader title="Captain’s Pick" maxWidth="max-w-5xl" backHref="/dashboard" backLabel="Dashboard" />
+      <main className="mx-auto max-w-5xl sm:px-6 sm:py-7 lg:px-8">
+        <div className="grid overflow-hidden bg-white sm:rounded-2xl sm:border sm:border-club-line md:grid-cols-2">
+          <EventDetails outing={outing} />
+          <section className="flex min-w-0 flex-col justify-center gap-4 border-t border-club-line px-5 py-6 sm:p-7 md:border-l md:border-t-0 lg:p-10">
+            {phase === 'interest_open' ? (
+              <>
+                <h2 className="flex items-center gap-2 text-xl font-semibold tracking-tight sm:text-2xl">
+                  {my.interested && <CheckCircle2 aria-hidden className="w-6 h-6 text-club-green" />}
+                  {my.interested ? "You're interested" : 'Register your interest'}
+                </h2>
+                <p className="leading-relaxed text-club-muted">
+                  The captain will choose the team from members who register. We&apos;ll email you if you&apos;re selected.
+                </p>
+                {deadline && deadlineStatus && (
+                  <div className="border-t border-club-line pt-4 text-sm">
+                    <p className="font-semibold">
+                      Register by {deadline.toLocaleString('en-GB', {
+                        timeZone: 'Europe/London', day: 'numeric', month: 'long', year: 'numeric',
+                        hour: '2-digit', minute: '2-digit',
+                      })}
+                    </p>
+                    <p className={`mt-1 ${deadlineStatus.color}`}>{deadlineStatus.text}</p>
+                  </div>
+                )}
+                {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+                {my.interested ? (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="outline" disabled={loading} className="min-h-12 w-full text-red-700"
+                        data-testid="withdraw-interest-button">
+                        Withdraw Interest
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Withdraw your interest?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          You&apos;ll be removed from the captain&apos;s list of interested members. You can register again before the deadline.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => updateInterest('DELETE')} className="bg-red-600 hover:bg-red-700">
+                          Withdraw
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                ) : (
+                  <Button onClick={() => updateInterest('POST')} disabled={loading}
+                    className="w-full min-h-12 bg-club-green hover:bg-emerald-900 text-white font-semibold text-base"
+                    data-testid="register-interest-button">
+                    {loading ? 'Registering...' : "I'm Interested"}
+                  </Button>
+                )}
+              </>
+            ) : <SelectionStatus captainsPick={captainsPick} />}
+          </section>
+        </div>
+        {names && names.length > 0 && (
+          <section className="mt-4 bg-white px-5 py-5 sm:mt-6 sm:rounded-2xl sm:border sm:border-club-line sm:px-7">
+            <h2 className="flex items-center gap-2 font-semibold">
+              <Users aria-hidden className="h-5 w-5 text-club-green" />
+              {announced ? 'The Team' : "Who's Interested"} ({names.length})
+            </h2>
+            <ul className="mt-4 grid gap-x-6 gap-y-3 border-t border-club-line pt-4 text-sm sm:grid-cols-2 md:grid-cols-3">
+              {names.map((name, index) => <li key={index} className="break-words">{name}</li>)}
+            </ul>
+          </section>
+        )}
+        <Link href="/dashboard" className="club-link mx-5 my-3 sm:mx-0">
+          <ChevronLeft aria-hidden className="h-4 w-4" /> Back to Dashboard
+        </Link>
+      </main>
+    </div>
+  )
 }

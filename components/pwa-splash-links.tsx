@@ -16,13 +16,13 @@ export function PwaSplashLinks() {
             key={`${base}-p`}
             rel="apple-touch-startup-image"
             media={`screen and ${device} and (orientation: portrait)`}
-            href={`${base}-portrait.png`}
+            href={`${base}-portrait.png?v=navy`}
           />,
           <link
             key={`${base}-l`}
             rel="apple-touch-startup-image"
             media={`screen and ${device} and (orientation: landscape)`}
-            href={`${base}-landscape.png`}
+            href={`${base}-landscape.png?v=navy`}
           />,
         ]
       })}

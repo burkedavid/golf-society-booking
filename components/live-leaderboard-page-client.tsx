@@ -59,7 +59,7 @@ export function LiveLeaderboardPageClient({
         return {
           label: 'Enter My Score',
           icon: null,
-          className: 'w-full h-12 text-base font-semibold bg-green-600 hover:bg-green-700 text-white',
+          className: 'w-full h-12 text-base font-semibold bg-club-green hover:bg-emerald-900 text-white',
         }
     }
   }
@@ -67,7 +67,7 @@ export function LiveLeaderboardPageClient({
   const button = getScoreButton()
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex flex-col">
+    <div className="club-page flex flex-col">
       {/* Header */}
       <PageHeader
         sticky

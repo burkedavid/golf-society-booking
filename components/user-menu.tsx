@@ -1,12 +1,18 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter, usePathname } from 'next/navigation'
 import { signOut, useSession } from 'next-auth/react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { User, LogOut, ChevronDown, Settings, Trophy, HelpCircle, Users, Menu, TrendingUp, Activity, Swords } from 'lucide-react'
+import { User, LogOut, ChevronDown, Settings, Trophy, HelpCircle, Users, Menu, TrendingUp, Activity, Swords, Shield } from 'lucide-react'
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogTitle, AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { ProfileAvatar } from '@/components/profile-avatar'
+import { DashboardLink } from '@/components/dashboard-link'
 
 interface UserMenuProps {
   variant?: 'default' | 'header'
@@ -99,16 +105,39 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
   if (!showAdminMenu) {
     return (
       <>
-        {/* Mobile: Simple logout button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleLogout}
-          className={`desk:hidden ${variant === 'header' ? 'text-white hover:bg-white/10' : 'text-red-600 hover:bg-red-50'}`}
-        >
-          <LogOut className="w-4 h-4" />
-        </Button>
-
+        {session.user.role === 'admin' && (
+          <Link href="/admin/dashboard"
+            className="flex h-11 items-center gap-1 rounded-lg bg-white px-2.5 text-sm font-semibold text-club-navy active:bg-club-paper desk:hidden">
+            <Shield aria-hidden className="hidden h-4 w-4 xs:block" />Admin
+          </Link>
+        )}
+        {pathname !== '/dashboard' && (
+          <Link href="/profile" aria-current={pathname === '/profile' ? 'page' : undefined}
+            className="flex h-11 min-w-11 flex-col items-center justify-center gap-0.5 rounded-lg text-xs font-semibold text-club-gold active:bg-white/10 aria-[current=page]:bg-white/15 desk:hidden">
+            <User aria-hidden className="h-5 w-5" />Profile
+          </Link>
+        )}
+        <AlertDialog>
+          <AlertDialogTrigger
+            aria-label="Sign out"
+            title="Sign out"
+            className={`-mr-3 grid h-11 w-11 place-items-center rounded-lg desk:hidden ${variant === 'header' ? 'text-white active:bg-white/10' : 'text-club-navy active:bg-club-paper'}`}
+          >
+            <LogOut aria-hidden className="h-5 w-5" />
+          </AlertDialogTrigger>
+          <AlertDialogContent className="w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white text-club-ink">
+            <AlertDialogTitle className="text-xl">Sign out?</AlertDialogTitle>
+            <AlertDialogDescription className="text-base text-club-muted">
+              You’ll need to sign in again to see your bookings.
+            </AlertDialogDescription>
+            <div className="grid grid-cols-2 gap-3">
+              <AlertDialogCancel className="mt-0 h-12 px-2 text-base text-club-ink">Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={handleLogout} className="h-12 bg-club-green px-2 text-base text-white hover:bg-emerald-900">
+                Sign out
+              </AlertDialogAction>
+            </div>
+          </AlertDialogContent>
+        </AlertDialog>
         {/* Desktop: Full dropdown menu */}
         <div className="relative hidden desk:block">
           <Button
@@ -146,6 +175,12 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
                       <div>Handicap: {session.user.handicap}</div>
                     </div>
 
+                    <Button asChild variant="outline" className="w-full text-club-green">
+                      <DashboardLink href="/dashboard" onClick={() => setIsOpen(false)}>Home</DashboardLink>
+                    </Button>
+                    <Button asChild variant="outline" className="w-full text-club-green">
+                      <DashboardLink href="/dashboard?view=bookings" onClick={() => setIsOpen(false)}>My Bookings</DashboardLink>
+                    </Button>
                     <Button onClick={handleDirectory} variant="outline" size="sm" className="w-full mt-3 text-blue-600 border-blue-200 hover:bg-blue-50">
                       <Users className="w-4 h-4 mr-2" />
                       Member Directory
@@ -248,4 +283,4 @@ export function UserMenu({ variant = 'default' }: UserMenuProps) {
       )}
     </div>
   )
-} 
+}

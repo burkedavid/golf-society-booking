@@ -69,6 +69,32 @@ test.describe('Outing Leaderboard & Scoring', () => {
     await adminContext.close()
   })
 
+  test('the event-day live leaderboard only appears on Home', async ({ browser }) => {
+    const context = await browser.newContext({
+      storageState: path.join(authDir, 'member.json'),
+      viewport: { width: 390, height: 844 },
+    })
+    try {
+      const page = await context.newPage()
+      const card = page.getByRole('heading', { name: 'Live Leaderboard', exact: true })
+      const nav = page.getByTestId('bottom-nav')
+      await page.goto('/dashboard')
+      await expect(card).toBeVisible()
+      await nav.getByRole('link', { name: 'Bookings' }).click()
+      await expect(page.getByTestId('tab-bookings')).toHaveAttribute('aria-selected', 'true')
+      await expect(card).toHaveCount(0)
+      await page.getByTestId('tab-events').click()
+      await expect(page.getByTestId('tab-events')).toHaveAttribute('aria-selected', 'true')
+      await expect(card).toHaveCount(0)
+      await nav.getByRole('link', { name: 'Home' }).click()
+      await expect(card).toBeVisible()
+      await page.getByRole('link', { name: 'View Full' }).click()
+      await expect(page).toHaveURL(/\/outings\/[^/]+\/leaderboard$/)
+    } finally {
+      await context.close()
+    }
+  })
+
   test('should display leaderboard page', async ({ browser }) => {
     const context = await browser.newContext({
       storageState: path.join(authDir, 'member.json')

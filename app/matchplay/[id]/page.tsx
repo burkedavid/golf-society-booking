@@ -124,13 +124,12 @@ export default async function MatchplayDetailPage({ params }: PageProps) {
   const userEntry = competition.entries.find(e => e.user?.id === session.user.id)
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
+    <div className="club-page">
       {/* Header */}
       <PageHeader
         sticky
         size="compact"
         maxWidth="max-w-4xl"
-        gradient="from-emerald-800 via-green-700 to-emerald-800"
         backHref="/matchplay"
         backLabel="Compete"
         icon={<Trophy className="w-5 h-5 sm:w-6 sm:h-6 mr-1.5 sm:mr-2 text-yellow-400 flex-shrink-0" />}

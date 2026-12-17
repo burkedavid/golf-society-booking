@@ -152,6 +152,7 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
   test('member registers, withdraws, and re-registers interest via UI', async () => {
     const { page } = alice
     await page.goto('/dashboard')
+    await page.getByTestId('tab-events').click()
 
     // Dashboard card: Interest Open state with amber CTA
     const card = outingCard(page)
@@ -177,6 +178,7 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
 
     // Dashboard now shows Interested state + Who's Interested list
     await page.goto('/dashboard')
+    await page.getByTestId('tab-events').click()
     await expect(outingCard(page).getByTestId('captains-pick-interested-link')).toBeVisible()
     await expect(outingCard(page).getByText("Who's Interested")).toBeVisible()
   })
@@ -331,6 +333,7 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
 
     // Dashboard shows the picking state
     await dave.page.goto('/dashboard')
+    await dave.page.getByTestId('tab-events').click()
     await expect(outingCard(dave.page).getByText('Team Being Selected')).toBeVisible()
   })
 
@@ -439,14 +442,17 @@ test.describe.serial("Captain's Pick full lifecycle", () => {
 
     // Dashboard states: Carol → Reserve List chip; Dave → Team Selected disabled
     await carol.page.goto('/dashboard')
+    await carol.page.getByTestId('tab-events').click()
     await expect(outingCard(carol.page).getByRole('button', { name: 'Reserve List' })).toBeVisible()
     await dave.page.goto('/dashboard')
+    await dave.page.getByTestId('tab-events').click()
     await expect(outingCard(dave.page).getByRole('button', { name: 'Team Selected' })).toBeDisabled()
   })
 
   test('picked member books via UI with meals and gets a -CP- reference', async () => {
     const { page } = alice
     await page.goto('/dashboard')
+    await page.getByTestId('tab-events').click()
 
     // The money button
     await outingCard(page).getByTestId('complete-booking-link').click()

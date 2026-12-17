@@ -1,3 +1,4 @@
+import { memberAttendance } from '@/lib/member-booking'
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -24,7 +25,8 @@ export async function GET(
       include: {
         menu: true,
         bookings: {
-          include: {
+          select: {
+            guests: true,
             user: {
               select: { name: true }
             }
@@ -42,12 +44,8 @@ export async function GET(
       return NextResponse.json({ error: 'Outing not found' }, { status: 404 })
     }
 
-    // Build attendee list (names only, sorted) + guest count
-    const attendees = outing.bookings.map(b => b.user.name).sort()
-    const guestCount = outing.bookings.reduce((sum, b) => {
-      const guests = JSON.parse((b.guests as string) || '[]')
-      return sum + guests.length
-    }, 0)
+    const { bookings, ...details } = outing
+    const { attendees, guestCount } = memberAttendance(bookings)
 
     // Captain's Pick: session-aware phase + my interest/picked status.
     // Interested NAMES are visible to all members before the announcement
@@ -96,7 +94,7 @@ export async function GET(
 
     // Format the response to match the expected structure
     const formattedOuting = {
-      ...outing,
+      ...details,
       attendees,
       guestCount,
       captainsPick,
@@ -116,4 +114,4 @@ export async function GET(
     console.error('Error fetching outing:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }
-} 
+}

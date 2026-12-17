@@ -1,5 +1,6 @@
 'use client'
 
+import { SectionLoading } from '@/components/full-page-loading'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -42,7 +43,7 @@ import dynamic from 'next/dynamic'
 
 const CompetitionBracket = dynamic(
   () => import('@/components/competition-bracket').then(mod => ({ default: mod.CompetitionBracket })),
-  { loading: () => <div className="flex items-center justify-center py-12"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-600"></div></div> }
+  { loading: () => <SectionLoading label="Opening the draw" /> }
 )
 
 interface EntryUser {
@@ -295,7 +296,7 @@ export function MatchplayDetailClient({
           {canEnter && (
             <Button
               size="sm"
-              className="bg-purple-600 hover:bg-purple-700 text-xs h-9 px-3"
+              className="bg-club-green hover:bg-emerald-900 text-sm h-11 px-3"
               onClick={handleEnter}
               disabled={isLoading}
             >
@@ -307,7 +308,7 @@ export function MatchplayDetailClient({
             <Button
               variant="outline"
               size="sm"
-              className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200 text-xs h-9 px-3"
+              className="text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200 text-sm h-11 px-3"
               onClick={() => setWithdrawDialogOpen(true)}
               disabled={isLoading}
             >
@@ -416,7 +417,7 @@ export function MatchplayDetailClient({
           <div className="flex flex-wrap gap-2">
             {canEnter && (
               <Button
-                className="bg-purple-600 hover:bg-purple-700"
+                className="bg-club-green hover:bg-emerald-900"
                 onClick={handleEnter}
                 disabled={isLoading}
               >
@@ -512,14 +513,14 @@ export function MatchplayDetailClient({
                             <>
                               <a
                                 href={`tel:${opponent.phone}`}
-                                className="inline-flex items-center px-2.5 py-1.5 bg-green-600 hover:bg-green-700 active:bg-green-800 text-white text-xs font-medium rounded-md transition-colors min-h-[36px]"
+                                className="inline-flex items-center px-2.5 py-1.5 bg-club-green hover:bg-emerald-900 active:bg-green-800 text-white text-xs font-medium rounded-md transition-colors min-h-11"
                               >
                                 <Phone className="w-3.5 h-3.5 mr-1" />
                                 Call
                               </a>
                               <a
                                 href={`sms:${opponent.phone}`}
-                                className="inline-flex items-center px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-medium rounded-md transition-colors min-h-[36px]"
+                                className="inline-flex items-center px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-medium rounded-md transition-colors min-h-11"
                               >
                                 <MessageCircle className="w-3.5 h-3.5 mr-1" />
                                 Text
@@ -529,7 +530,7 @@ export function MatchplayDetailClient({
                           {opponent.email && (
                             <a
                               href={`mailto:${opponent.email}`}
-                              className="inline-flex items-center px-2.5 py-1.5 bg-purple-600 hover:bg-purple-700 active:bg-purple-800 text-white text-xs font-medium rounded-md transition-colors min-h-[36px]"
+                              className="inline-flex items-center px-2.5 py-1.5 bg-club-green hover:bg-emerald-900 active:bg-purple-800 text-white text-xs font-medium rounded-md transition-colors min-h-11"
                             >
                               <Mail className="w-3.5 h-3.5 mr-1" />
                               Email

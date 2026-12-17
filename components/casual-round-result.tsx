@@ -293,13 +293,12 @@ export function CasualRoundResult({
   )
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 pb-12">
+    <div className="club-page pb-12">
 
       {/* Header */}
       <PageHeader
         size="compact"
         maxWidth="max-w-3xl"
-        gradient={isMatchplay ? 'from-purple-800 via-purple-700 to-indigo-800' : 'from-green-800 via-green-700 to-emerald-800'}
         onBack={onBack}
         backLabel="Casual"
         showMenu={false}
@@ -404,7 +403,7 @@ export function CasualRoundResult({
             Reopen & Edit
           </Button>
           <Button
-            className={`flex-1 h-11 ${isMatchplay ? 'bg-purple-600 hover:bg-purple-700' : 'bg-green-600 hover:bg-green-700'}`}
+            className={`flex-1 h-11 ${isMatchplay ? 'bg-purple-600 hover:bg-purple-700' : 'bg-club-green hover:bg-emerald-900'}`}
             onClick={onBack}
           >
             Done

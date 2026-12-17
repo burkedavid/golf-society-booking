@@ -1,5 +1,6 @@
 'use client'
 
+import { SectionLoading } from '@/components/full-page-loading'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,7 +11,6 @@ import {
   Clock,
   CheckCircle,
   ChevronRight,
-  Loader2,
   AlertCircle,
   Calendar,
   MapPin,
@@ -97,13 +97,7 @@ export function PendingScorecards({ showCompact = false, initialData }: PendingS
     fetchPendingScorecards()
   }, [initialData])
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-8">
-        <Loader2 className="w-6 h-6 animate-spin text-green-600" />
-      </div>
-    )
-  }
+  if (loading) return <SectionLoading label="Checking for scorecards" />
 
   if (error) {
     return (
@@ -180,7 +174,7 @@ export function PendingScorecards({ showCompact = false, initialData }: PendingS
               className="overflow-hidden"
             >
               {/* Course header band */}
-              <div className="bg-gradient-to-r from-green-700 to-green-600 px-4 py-3">
+              <div className="bg-club-navy px-4 py-3">
                 <h4 className="font-semibold text-white truncate">{scorecard.outingTitle}</h4>
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-sm text-green-100">
                   <span className="flex items-center gap-1">
@@ -243,7 +237,7 @@ export function PendingScorecards({ showCompact = false, initialData }: PendingS
                   <div className="mb-3">
                     <Link href={`/outings/${scorecard.outingId}/scoring-group`}>
                       <Button
-                        className="w-full bg-green-600 hover:bg-green-700 h-11"
+                        className="w-full bg-club-green hover:bg-emerald-900 h-11"
                       >
                         <Users className="w-4 h-4 mr-2" />
                         Score Group ({1 + scorecard.guestScores.length} players)
@@ -297,7 +291,7 @@ export function PendingScorecards({ showCompact = false, initialData }: PendingS
                         <Button
                           size="sm"
                           variant={scorecard.memberScore?.totalPoints ? 'outline' : 'default'}
-                          className={`h-10 px-4 ${!scorecard.memberScore?.totalPoints ? 'bg-green-600 hover:bg-green-700' : ''}`}
+                          className={`h-10 px-4 ${!scorecard.memberScore?.totalPoints ? 'bg-club-green hover:bg-emerald-900' : ''}`}
                         >
                           {scorecard.memberScore?.isSubmitted ? 'View Scorecard' : scorecard.memberScore?.totalPoints ? 'Edit Scorecard' : 'Enter Scorecard'}
                         </Button>

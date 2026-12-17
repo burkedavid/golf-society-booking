@@ -96,7 +96,7 @@ export function ProfileAvatar({ user, size = 'md', className, onClick }: Profile
       data-testid="profile-avatar"
       className={cn(
         'rounded-full flex items-center justify-center font-bold text-white flex-shrink-0',
-        `bg-gradient-to-br ${gradient}`,
+        `avatar-initials bg-gradient-to-br ${gradient}`,
         sizeClasses[size],
         className
       )}>

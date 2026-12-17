@@ -459,7 +459,7 @@ export function ProfileClient({ user, initialCuts, initialTotalCut }: ProfileCli
               <Button
                 type="submit"
                 disabled={isSubmitting}
-                className="bg-green-600 hover:bg-green-700 text-white px-6 sm:px-8 py-2 text-sm sm:text-base"
+                className="bg-club-green hover:bg-emerald-900 text-white px-6 sm:px-8 py-2 text-sm sm:text-base"
               >
                 {isSubmitting ? (
                   <>

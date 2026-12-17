@@ -1,5 +1,6 @@
 'use client'
 
+import { FullPageLoading } from '@/components/full-page-loading'
 import { useState, useEffect, useCallback, useRef, forwardRef, useImperativeHandle } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -940,13 +941,7 @@ export const ScorecardEntryClient = forwardRef<ScorecardEntryClientHandle, Score
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="w-8 h-8 animate-spin text-green-600" />
-      </div>
-    )
-  }
+  if (loading) return <FullPageLoading label="Opening your scorecard" />
 
   if (error && !data) {
     return (
@@ -977,7 +972,6 @@ export const ScorecardEntryClient = forwardRef<ScorecardEntryClientHandle, Score
         <PageHeader
           size="compact"
           maxWidth="max-w-lg"
-          gradient={isGuestEntry ? 'from-blue-800 via-blue-700 to-indigo-800' : 'from-green-800 via-green-700 to-emerald-800'}
           onBack={async () => {
             await flushSave()
             if (onBack) {
@@ -995,7 +989,7 @@ export const ScorecardEntryClient = forwardRef<ScorecardEntryClientHandle, Score
               {isGuestEntry ? (
                 <Badge className="bg-blue-600 text-white text-xs">Guest: {guestName}</Badge>
               ) : (
-                <Badge className="bg-green-600 text-white text-xs">Your Score</Badge>
+                <Badge className="bg-club-green text-white text-xs">Your Score</Badge>
               )}
             </div>
           }
@@ -1094,7 +1088,7 @@ export const ScorecardEntryClient = forwardRef<ScorecardEntryClientHandle, Score
         <div className={`sticky ${hideHeader ? 'top-[52px]' : 'top-0'} z-10 bg-white -mx-4 px-4 py-2 border-b border-gray-100 shadow-sm`}>
           {/* Player name banner — prominent when in group scoring */}
           {hideHeader && (
-            <div className={`-mx-4 -mt-2 px-4 py-1.5 mb-2 flex items-center justify-between text-white ${isGuestEntry ? 'bg-blue-600' : 'bg-green-700'}`}>
+            <div className={`-mx-4 -mt-2 px-4 py-1.5 mb-2 flex items-center justify-between text-white ${isGuestEntry ? 'bg-club-navy' : 'bg-club-green'}`}>
               <span className="font-bold text-sm">
                 {isGuestEntry ? guestName : 'Your Card'}
               </span>
@@ -1149,7 +1143,7 @@ export const ScorecardEntryClient = forwardRef<ScorecardEntryClientHandle, Score
               onClick={() => setActiveNine('front')}
               className={`flex-1 py-2.5 px-4 rounded-lg font-medium text-sm transition-colors ${
                 activeNine === 'front'
-                  ? 'bg-green-600 text-white shadow-md'
+                  ? 'bg-club-green text-white shadow-md'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
@@ -1169,7 +1163,7 @@ export const ScorecardEntryClient = forwardRef<ScorecardEntryClientHandle, Score
               onClick={() => setActiveNine('back')}
               className={`flex-1 py-2.5 px-4 rounded-lg font-medium text-sm transition-colors ${
                 activeNine === 'back'
-                  ? 'bg-green-600 text-white shadow-md'
+                  ? 'bg-club-green text-white shadow-md'
                   : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
               }`}
             >
@@ -1256,7 +1250,7 @@ export const ScorecardEntryClient = forwardRef<ScorecardEntryClientHandle, Score
           {/* Submit button - show when all holes filled and not yet submitted */}
           {!isSubmitted && !isVerified && getCompletedHoles() === holeCount && (
             <Button
-              className="w-full h-12 text-base font-semibold bg-green-600 hover:bg-green-700"
+              className="w-full h-12 text-base font-semibold bg-club-green hover:bg-emerald-900"
               onClick={handleSubmitCard}
               disabled={submitting}
             >
@@ -1291,7 +1285,7 @@ export const ScorecardEntryClient = forwardRef<ScorecardEntryClientHandle, Score
           {data.outing.showLiveLeaderboard && (
             <Button
               variant={isSubmitted ? 'default' : 'outline'}
-              className={`w-full h-10 text-sm font-medium ${isSubmitted ? 'bg-green-600 hover:bg-green-700' : ''}`}
+              className={`w-full h-10 text-sm font-medium ${isSubmitted ? 'bg-club-green hover:bg-emerald-900' : ''}`}
               disabled={navigating}
               onClick={async () => {
                 setNavigating(true)
@@ -1397,8 +1391,8 @@ export const ScorecardEntryClient = forwardRef<ScorecardEntryClientHandle, Score
           </DialogTitle>
           {!showHandicapEdit ? (
             <>
-              {/* Header with gradient */}
-              <div className={`px-6 py-5 text-white ${isGuestEntry ? 'bg-gradient-to-br from-blue-600 to-blue-700' : 'bg-gradient-to-br from-green-600 to-green-700'}`}>
+              {/* Handicap check */}
+              <div className="bg-club-navy px-6 py-5 text-white">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
                     <Flag className="h-6 w-6" />
@@ -1417,7 +1411,7 @@ export const ScorecardEntryClient = forwardRef<ScorecardEntryClientHandle, Score
               {/* Content */}
               <div className="px-6 py-6">
                 {/* Handicap display card */}
-                <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-5 border border-gray-200 shadow-sm mb-5">
+                <div className="bg-club-paper rounded-xl p-5 border border-gray-200 shadow-sm mb-5">
                   {/* Show winner's cut badge if applicable (members only) */}
                   {!isGuestEntry && (data?.member.handicapCut ?? 0) > 0 && (
                     <div className="flex justify-center mb-3">
@@ -1484,9 +1478,7 @@ export const ScorecardEntryClient = forwardRef<ScorecardEntryClientHandle, Score
                     type="button"
                     onClick={() => handleConfirmHandicap(true)}
                     disabled={confirmingHandicap}
-                    className={`w-full h-14 rounded-lg text-white text-base font-semibold flex items-center justify-center gap-2 disabled:opacity-50 ${
-                      isGuestEntry ? 'bg-blue-600 hover:bg-blue-700' : 'bg-green-600 hover:bg-green-700'
-                    }`}
+                    className="w-full h-14 rounded-lg text-white text-base font-semibold flex items-center justify-center gap-2 disabled:opacity-50 bg-club-green hover:bg-emerald-900"
                   >
                     {confirmingHandicap ? (
                       <>
@@ -1514,7 +1506,7 @@ export const ScorecardEntryClient = forwardRef<ScorecardEntryClientHandle, Score
           ) : (
             <>
               {/* Header for edit mode */}
-              <div className="bg-gradient-to-br from-blue-600 to-blue-700 px-6 py-5 text-white">
+              <div className="bg-club-navy px-6 py-5 text-white">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
                     <Flag className="h-6 w-6" />
@@ -1573,7 +1565,7 @@ export const ScorecardEntryClient = forwardRef<ScorecardEntryClientHandle, Score
                       }
                     }}
                     disabled={confirmingHandicap || !newHandicap || isNaN(parseFloat(newHandicap))}
-                    className="w-full h-14 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-base font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
+                    className="w-full h-14 rounded-lg bg-club-green hover:bg-emerald-900 text-white text-base font-semibold flex items-center justify-center gap-2 disabled:opacity-50"
                   >
                     {confirmingHandicap ? (
                       <>

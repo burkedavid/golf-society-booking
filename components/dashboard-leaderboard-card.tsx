@@ -3,14 +3,17 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Trophy, ChevronRight } from 'lucide-react'
-import { LiveLeaderboard } from '@/components/live-leaderboard'
+import dynamic from 'next/dynamic'
+
+const LiveLeaderboard = dynamic(() => import('@/components/live-leaderboard').then(mod => mod.LiveLeaderboard))
 
 interface DashboardLeaderboardCardProps {
   outingId: string
+  outingName: string
   currentUserId?: string
 }
 
-export function DashboardLeaderboardCard({ outingId, currentUserId }: DashboardLeaderboardCardProps) {
+export function DashboardLeaderboardCard({ outingId, outingName, currentUserId }: DashboardLeaderboardCardProps) {
   const cardRef = useRef<HTMLDivElement>(null)
   const [isVisible, setIsVisible] = useState(true)
 
@@ -28,16 +31,18 @@ export function DashboardLeaderboardCard({ outingId, currentUserId }: DashboardL
 
   return (
     <div ref={cardRef} className="mb-4 sm:mb-6">
-      <div className="bg-white rounded-xl shadow-lg border border-green-200 overflow-hidden">
+      <div className="overflow-hidden rounded-xl border border-club-line bg-white">
         {/* Card header */}
-        <div className="flex items-center justify-between px-3 py-2.5 bg-gradient-to-r from-green-600 to-emerald-600">
-          <div className="flex items-center gap-2">
-            <Trophy className="w-4 h-4 text-yellow-400" />
-            <span className="text-sm font-semibold text-white">Live Leaderboard</span>
+        <div className="flex items-center justify-between gap-2 bg-club-navy px-3 py-2.5">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-white">
+              <Trophy aria-hidden className="h-4 w-4 shrink-0 text-club-gold" />Live Leaderboard
+            </h2>
+            <p className="mt-0.5 break-words text-sm text-club-gold">{outingName}</p>
           </div>
           <Link
             href={`/outings/${outingId}/leaderboard`}
-            className="flex items-center gap-0.5 text-xs text-green-100 hover:text-white transition-colors min-h-[44px] px-2"
+            className="flex min-h-11 shrink-0 items-center gap-0.5 text-sm font-medium text-white hover:underline"
           >
             View Full
             <ChevronRight className="w-3.5 h-3.5" />

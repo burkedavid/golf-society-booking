@@ -77,7 +77,7 @@ test.describe('Stray zeros regression', () => {
     await page.waitForTimeout(2000)
 
     // Click My Bookings tab
-    const bookingsTab = page.locator('button:has-text("My Bookings")')
+    const bookingsTab = page.getByTestId('tab-bookings')
     if (await bookingsTab.isVisible({ timeout: 5000 }).catch(() => false)) {
       await bookingsTab.click()
       await page.waitForTimeout(1000)
@@ -118,7 +118,7 @@ test.describe('Stray zeros regression', () => {
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(2000)
 
-    const bookingsTab = page.locator('button:has-text("My Bookings")')
+    const bookingsTab = page.getByTestId('tab-bookings')
     if (await bookingsTab.isVisible({ timeout: 5000 }).catch(() => false)) {
       await bookingsTab.click()
       await page.waitForTimeout(1000)

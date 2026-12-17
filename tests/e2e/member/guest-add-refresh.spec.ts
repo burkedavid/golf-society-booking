@@ -43,6 +43,17 @@ test.describe.serial('Adding a guest to an existing booking', () => {
   let booking: TestBooking
   const extraOutings: string[] = []
 
+  async function checkOrganiserStatus(status: 'paid' | 'pending') {
+    const page = await admin.newPage()
+    try {
+      await page.goto(`/admin/bookings/${outing.id}`, { waitUntil: 'networkidle' })
+      await expect(page.getByTestId('bookings-updated-at')).toBeVisible({ timeout: 90000 })
+      await expect(page.locator('span').filter({ hasText: new RegExp('^' + status, 'i') }).first()).toBeVisible()
+    } finally {
+      await page.close()
+    }
+  }
+
   test.beforeAll(async ({ browser }) => {
     admin = await browser.newContext({ storageState: path.join(authDir, 'admin.json'), ...phone })
     member = await browser.newContext({ storageState: path.join(authDir, 'member.json'), ...phone })
@@ -68,16 +79,37 @@ test.describe.serial('Adding a guest to an existing booking', () => {
     await member.close()
   })
 
+  test('a member can retrieve the transfer reference without reconciliation details', async () => {
+    for (const url of [
+      `/api/bookings/${booking.id}`,
+      `/api/bookings/check?outingId=${outing.id}`,
+      `/api/outings/${outing.id}`,
+      '/dashboard',
+    ]) {
+      const response = await member.request.get(url)
+      expect(response.ok()).toBe(true)
+      const body = await response.text()
+      expect(body).not.toMatch(/paymentStatus|paymentReceivedAt|amountPaid|adminNotes|bookedByAdminId/)
+      if (url.startsWith('/api/bookings/')) expect(body).toContain('paymentReference')
+    }
+    const page = await member.newPage()
+    await page.goto(`/book/${outing.id}`)
+    await expect(page.getByText('Transfer reference', { exact: true })).toBeVisible()
+    await expect(page.getByText(/payment status|^paid$|balance due/i)).toHaveCount(0)
+    await page.close()
+    await checkOrganiserStatus('paid')
+  })
+
   test('member adds a guest after paying; both screens show it and the balance is due', async () => {
     // Organiser already has the bookings page open (as Matt did)
     const adminPage = await admin.newPage()
-    await adminPage.goto(`/admin/bookings/${outing.id}`)
+    await adminPage.goto(`/admin/bookings/${outing.id}`, { waitUntil: 'networkidle' })
     await expect(adminPage.getByTestId('bookings-updated-at')).toBeVisible({ timeout: 90000 })
     await expect(adminPage.getByText('1/40')).toBeVisible()
 
     // Member: My Bookings shows Solo
     const page = await member.newPage()
-    await page.goto('/dashboard')
+    await page.goto('/dashboard', { waitUntil: 'networkidle' })
     await page.getByTestId('tab-bookings').click()
     await expect(bookingCard(page, outing.name)).toContainText('Solo', { timeout: 60000 })
 
@@ -91,19 +123,19 @@ test.describe.serial('Adding a guest to an existing booking', () => {
 
     await expect(page.getByText('Additional payment required: £60.00')).toBeVisible({ timeout: 30000 })
     await page.getByRole('button', { name: 'Got it, thanks!' }).click()
-    await page.waitForURL(/\/dashboard\?booking=updated/)
+    await page.waitForURL(/\/dashboard\?booking=updated/, { waitUntil: 'networkidle' })
 
     // Member screen after the save
     await page.getByTestId('tab-bookings').click()
     await expect(bookingCard(page, outing.name)).toContainText('+1 guest', { timeout: 30000 })
     await expect(bookingCard(page, outing.name)).toContainText('£110.00')
 
-    // Server: priced by the outing, and no longer fully paid
+    // The member receives the new price. Only organisers see the balance.
     const saved = await (await member.request.get(`/api/bookings/${booking.id}`)).json()
     expect(saved.guests.map((g: { name: string }) => g.name)).toEqual(['Tommy Test'])
     expect(saved.totalCost).toBe(110)
-    expect(saved.paymentStatus).toBe('pending')
-    expect(saved.amountPaid).toBe(50)
+    expect(saved).not.toHaveProperty('paymentStatus')
+    expect(saved).not.toHaveProperty('amountPaid')
 
     // Organiser's open page is still the old copy (1 person) until they come back to the app...
     await expect(adminPage.getByText('1/40')).toBeVisible()
@@ -115,7 +147,7 @@ test.describe.serial('Adding a guest to an existing booking', () => {
 
   test('member dashboard refreshes when they come back to the app', async () => {
     const page = await member.newPage()
-    await page.goto('/dashboard')
+    await page.goto('/dashboard', { waitUntil: 'networkidle' })
     await page.getByTestId('tab-bookings').click()
     await expect(bookingCard(page, outing.name)).toContainText('+1 guest', { timeout: 60000 })
 
@@ -152,7 +184,8 @@ test.describe.serial('Adding a guest to an existing booking', () => {
     expect(res.status(), await res.text()).toBe(200)
     const saved = await (await member.request.get(`/api/bookings/${booking.id}`)).json()
     expect(saved.totalCost).toBe(current.totalCost)
-    expect(saved.paymentStatus).toBe(current.paymentStatus)
+    expect(saved).not.toHaveProperty('paymentStatus')
+    await checkOrganiserStatus('pending')
   })
 
   test('removing the guest again settles a part-paid booking back to paid', async () => {
@@ -162,7 +195,8 @@ test.describe.serial('Adding a guest to an existing booking', () => {
     expect(res.status(), await res.text()).toBe(200)
     const saved = await (await member.request.get(`/api/bookings/${booking.id}`)).json()
     expect(saved.totalCost).toBe(50)
-    expect(saved.paymentStatus).toBe('paid')
+    expect(saved).not.toHaveProperty('paymentStatus')
+    await checkOrganiserStatus('paid')
   })
 
   test('guests cannot be added past the guest limit or after the deadline', async () => {

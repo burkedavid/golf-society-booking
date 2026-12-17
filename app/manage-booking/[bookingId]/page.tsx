@@ -1,5 +1,7 @@
 'use client'
 
+import { FullPageLoading } from '@/components/full-page-loading'
+import { TransferReference } from '@/components/transfer-reference'
 import { useState, useEffect, useRef, use } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
@@ -463,35 +465,17 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
     }
   }
 
-  if (navigating) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Returning to dashboard...</p>
-        </div>
-      </div>
-    )
-  }
+  if (navigating) return <FullPageLoading label="Returning to your dashboard" />
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading booking details...</p>
-        </div>
-      </div>
-    )
-  }
+  if (loading) return <FullPageLoading label="Opening your booking" />
 
   if (!booking) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center">
+      <div className="club-page flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Booking Not Found</h1>
           <Link href="/dashboard">
-            <Button className="bg-green-600 hover:bg-green-700">Back to Dashboard</Button>
+            <Button className="bg-club-green hover:bg-emerald-900">Back to Dashboard</Button>
           </Link>
         </div>
       </div>
@@ -503,7 +487,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
   const memberHandicap: number = freshHandicap ?? ((session?.user as any)?.handicap ?? 0)
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 overflow-x-hidden">
+    <div className="club-page overflow-x-hidden">
 
       {/* Header */}
       <PageHeader
@@ -517,13 +501,13 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
       {/* Main Content */}
       <div className="max-w-4xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-12">
         {/* Event Details Card - Compact on mobile */}
-        <Card className="mb-4 sm:mb-8 shadow-xl border-0 bg-white/80 backdrop-blur-sm overflow-hidden">
-          <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-2.5 sm:p-6">
+        <Card className="mb-4 sm:mb-8 club-panel overflow-hidden">
+          <CardHeader className="club-section rounded-t-xl p-4 sm:p-6">
             <CardTitle className="flex items-center text-base sm:text-xl lg:text-2xl">
               <CalendarDays className="w-4 h-4 sm:w-6 sm:h-6 mr-2 flex-shrink-0" />
-              <span className="truncate">{booking.outing.name}</span>
+              <span className="break-words">{booking.outing.name}</span>
             </CardTitle>
-            <CardDescription className="text-blue-100 text-xs sm:text-base">
+            <CardDescription className="text-club-muted text-xs sm:text-base">
               {formatDateUK(booking.outing.date)} at {booking.outing.time}
             </CardDescription>
           </CardHeader>
@@ -546,17 +530,12 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                   <span>Dress code: <span className="font-semibold">{booking.outing.dressCode}</span></span>
                 </div>
               )}
-              {booking.paymentReference && (
-                <p className="text-[10px] text-gray-400 mt-1.5 text-center">
-                  Ref: <span className="font-mono">{booking.paymentReference}</span>
-                </p>
-              )}
             </div>
 
-            {/* Desktop: Original grid layout */}
+            {/* Desktop summary */}
             <div className="hidden sm:block">
               <div className="grid grid-cols-3 gap-4 text-center">
-                <div className="bg-blue-50 p-4 rounded-lg overflow-hidden">
+                <div className="bg-club-paper p-4 rounded-lg overflow-hidden">
                   <MapPin className="w-6 h-6 mx-auto text-blue-600 mb-2 flex-shrink-0" />
                   <p className="font-semibold text-gray-800 text-sm line-clamp-2">{booking.outing.venue}</p>
                   {booking.outing.dressCode && (
@@ -565,7 +544,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                     </p>
                   )}
                 </div>
-                <div className="bg-green-50 p-4 rounded-lg overflow-hidden">
+                <div className="bg-club-paper p-4 rounded-lg overflow-hidden">
                   <PoundSterling className="w-6 h-6 mx-auto text-green-600 mb-2" />
                   <p className="font-semibold text-gray-800 text-base">£{booking.outing.memberPrice} / £{booking.outing.guestPrice}</p>
                   <p className="text-sm text-gray-600">Member / Guest</p>
@@ -576,17 +555,14 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                   <p className="text-sm text-gray-600">Current Total</p>
                 </div>
               </div>
-              {booking.paymentReference && (
-                <div className="mt-4 pt-3 border-t border-gray-200">
-                  <p className="text-xs text-gray-500 text-center">
-                    Payment Reference: <span className="font-mono font-semibold text-gray-700">{booking.paymentReference}</span>
-                  </p>
-                </div>
-              )}
             </div>
+            {booking.paymentReference && (
+              <div className="mt-3 border-t border-club-line pt-1">
+                <TransferReference reference={booking.paymentReference} />
+              </div>
+            )}
           </CardContent>
         </Card>
-
 
         {/* Golf Info Card */}
         {booking.outing.eventType !== 'christmas_dinner' && booking.memberHandicap && session?.user && (
@@ -651,7 +627,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
         )}
 
         {/* Manage Booking Form */}
-        <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm overflow-hidden">
+        <Card className="club-panel overflow-hidden">
           <CardHeader className="p-4 sm:p-6">
             <CardTitle className="text-lg sm:text-xl">Update Your Booking</CardTitle>
             <CardDescription className="text-sm sm:text-base">
@@ -1012,7 +988,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
               <Button
                 onClick={handleSaveChanges}
                 disabled={saving}
-                className="w-full bg-green-600 hover:bg-green-700 text-white h-11 text-sm font-semibold"
+                className="w-full bg-club-green hover:bg-emerald-900 text-white h-11 text-sm font-semibold"
               >
                 {saving ? (
                   <div className="flex items-center justify-center">
@@ -1124,7 +1100,7 @@ export default function ManageBooking({ params }: { params: Promise<{ bookingId:
                 </AlertDialogHeader>
                 <AlertDialogFooter className="mt-4 sm:justify-center">
                   <AlertDialogAction
-                    className="w-full sm:w-auto bg-green-600 hover:bg-green-700 text-white font-semibold px-8"
+                    className="w-full sm:w-auto bg-club-green hover:bg-emerald-900 text-white font-semibold px-8"
                     onClick={() => {
                       setSuccessDialog({ open: false, additionalAmount: 0, paymentReference: null })
                       setNavigating(true)

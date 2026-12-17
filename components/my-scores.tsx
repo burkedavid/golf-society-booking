@@ -1,5 +1,6 @@
 'use client'
 
+import { SectionLoading } from '@/components/full-page-loading'
 import { useState, useEffect } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
@@ -18,7 +19,6 @@ import {
   TrendingUp,
   Calendar,
   Award,
-  RefreshCw,
   BarChart3,
   Eye,
   ClipboardList,
@@ -142,13 +142,7 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <RefreshCw className="w-8 h-8 animate-spin text-green-600" />
-      </div>
-    )
-  }
+  if (loading) return <SectionLoading label="Getting your scores" />
 
   if (error) {
     return (
@@ -162,7 +156,7 @@ export function MyScores({ initialScores, initialStats }: MyScoresProps = {}) {
     <div className="space-y-6">
       {/* Statistics Strip */}
       {stats && (
-        <div className="bg-gradient-to-r from-emerald-600 via-green-600 to-teal-600 rounded-xl p-3 shadow-lg">
+        <div className="bg-club-navy rounded-xl p-4">
           <div className="grid grid-cols-4 gap-1 text-center text-white">
             <div>
               <div className="text-2xl font-black">{stats.completedRounds}</div>

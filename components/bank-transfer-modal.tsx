@@ -55,20 +55,20 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black bg-opacity-50 z-50 touch-none"
+        className="fixed inset-0 bg-black bg-opacity-50 z-[120] touch-none"
         onClick={handleBackdropClick}
         onTouchEnd={handleBackdropClick}
       />
 
       {/* Modal - Centered on all devices */}
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+      <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 pointer-events-none">
         <Card
           data-testid="bank-transfer-modal"
           className="w-full max-w-lg shadow-2xl bg-white max-h-[85vh] overflow-y-auto rounded-lg pointer-events-auto"
           onClick={(e) => e.stopPropagation()}
           onTouchEnd={(e) => e.stopPropagation()}
         >
-          <CardHeader className="bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-t-lg relative p-3 sm:p-4">
+          <CardHeader className="bg-club-navy text-white rounded-t-lg relative p-3 sm:p-4">
             <div className="flex items-start justify-between">
               <div className="flex items-center space-x-2 sm:space-x-3 flex-1 min-w-0">
                 <div className="flex-shrink-0">
@@ -95,7 +95,7 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
                   e.preventDefault()
                   handleClose(e)
                 }}
-                className="text-white hover:bg-green-700 ml-2 flex-shrink-0 h-8 w-8 p-0 cursor-pointer"
+                className="text-white hover:bg-white/10 ml-2 flex-shrink-0 h-11 w-11 p-0 cursor-pointer"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -153,9 +153,9 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
             {/* Payment Reference - Large tap target for copying */}
             <button
               onClick={() => copyToClipboard(bankDetails.reference, 'reference')}
-              className="w-full bg-yellow-50 border-2 border-yellow-300 border-dashed rounded-lg p-3 sm:p-4 text-center active:bg-yellow-100 transition-colors touch-manipulation"
+              className="w-full bg-club-paper border border-club-line rounded-lg p-3 sm:p-4 text-center active:bg-yellow-100 transition-colors touch-manipulation"
             >
-              <p className="text-xs font-medium text-yellow-800 mb-1">Payment Reference (tap to copy)</p>
+              <p className="text-xs font-medium text-club-ink mb-1">Payment Reference (tap to copy)</p>
               <p className="font-mono text-lg sm:text-xl font-bold text-gray-900 tracking-wide">{bankDetails.reference}</p>
               {copied === 'reference' ? (
                 <p className="text-xs text-green-600 font-medium mt-1 flex items-center justify-center">
@@ -163,7 +163,7 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
                   Copied!
                 </p>
               ) : (
-                <p className="text-xs text-yellow-600 mt-1 flex items-center justify-center">
+                <p className="text-xs text-club-green mt-1 flex items-center justify-center">
                   <Copy className="w-3.5 h-3.5 mr-1" />
                   Tap to copy
                 </p>
@@ -171,8 +171,8 @@ export function BankTransferModal({ isOpen, onClose, amount, bookingReference, m
             </button>
 
             {/* Important Notes */}
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-2">
-              <div className="text-xs text-yellow-700 space-y-0.5">
+            <div className="bg-club-paper border border-club-line rounded-lg p-2">
+              <div className="text-xs text-club-muted space-y-0.5">
                 <p>• Use the exact reference number above</p>
                 <p>• Payment due within 24 hours</p>
                 <p>• Contact the Club Secretary if you require bank details</p>

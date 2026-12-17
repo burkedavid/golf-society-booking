@@ -53,7 +53,7 @@ test.describe('Phase 2: Member Booking Flows', () => {
       await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
 
       // Click My Bookings tab to reveal the content
-      await page.locator('button:has-text("My Bookings")').click()
+      await page.getByTestId('tab-bookings').click()
 
       // Verify My Event Bookings section is visible
       await expect(page.locator('[data-testid="my-event-bookings"]')).toBeVisible({ timeout: 10000 })
@@ -87,7 +87,7 @@ test.describe('Phase 2: Member Booking Flows', () => {
         const page = await memberContext.newPage()
 
         await page.goto('/dashboard')
-        // Members with a booking land on My Bookings; outing cards live on Events
+        // Open the full list of events from Home
         await page.getByTestId('tab-events').click()
         await page.waitForLoadState('networkidle')
 
@@ -150,7 +150,7 @@ test.describe('Phase 2: Member Booking Flows', () => {
       const page = await context.newPage()
 
       await page.goto('/dashboard')
-      // Members with a booking land on My Bookings; outing cards live on Events
+      // Open the full list of events from Home
       await page.getByTestId('tab-events').click()
 
       // Find and click Book Now for our test outing
@@ -572,7 +572,7 @@ test.describe('Phase 2: Member Booking Flows', () => {
       await expect(page.locator('[data-testid="upcoming-events-header"]')).toBeVisible({ timeout: 15000 })
 
       // Click My Bookings tab
-      await page.locator('button:has-text("My Bookings")').click()
+      await page.getByTestId('tab-bookings').click()
 
       // My Event Bookings should show any existing bookings
       const bookingsSection = page.locator('[data-testid="my-event-bookings"]')

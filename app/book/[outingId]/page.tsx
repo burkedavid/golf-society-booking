@@ -1,5 +1,7 @@
 'use client'
 
+import { FullPageLoading } from '@/components/full-page-loading'
+import { TransferReference } from '@/components/transfer-reference'
 import { useState, useEffect, use } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
@@ -51,7 +53,6 @@ interface Outing {
   _count: {
     bookings: number
   }
-  bookings?: any[]
   attendees?: string[]
   guestCount?: number
   captainsPick?: CaptainsPickInfo | null
@@ -284,35 +285,17 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
     window.location.href = '/dashboard?booking=success'
   }
 
-  if (navigating) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Returning to dashboard...</p>
-        </div>
-      </div>
-    )
-  }
+  if (navigating) return <FullPageLoading label="Returning to your dashboard" />
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading outing details...</p>
-        </div>
-      </div>
-    )
-  }
+  if (loading) return <FullPageLoading label="Opening outing details" />
 
   if (!outing) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center">
+      <div className="club-page flex items-center justify-center">
         <div className="text-center">
           <h1 className="text-2xl font-bold text-gray-900 mb-4">Outing Not Found</h1>
           <Link href="/dashboard">
-            <Button className="bg-green-600 hover:bg-green-700">Back to Dashboard</Button>
+            <Button className="bg-club-green hover:bg-emerald-900">Back to Dashboard</Button>
           </Link>
         </div>
       </div>
@@ -342,7 +325,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
   // Check if registration is closed for this outing
   if (outing.status === 'closed' || outing.status === 'draft') {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50 flex items-center justify-center">
+      <div className="club-page flex items-center justify-center">
         <div className="text-center max-w-md mx-auto px-4">
           <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 mb-6">
             <h1 data-testid="registration-closed-message" className="text-2xl font-bold text-gray-900 mb-4">Registration Closed</h1>
@@ -353,7 +336,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
             </p>
           </div>
           <Link href="/dashboard">
-            <Button className="bg-green-600 hover:bg-green-700">Back to Dashboard</Button>
+            <Button className="bg-club-green hover:bg-emerald-900">Back to Dashboard</Button>
           </Link>
         </div>
       </div>
@@ -367,7 +350,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
     const guestMeals = existingBooking.guestMeals || []
 
     return (
-      <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
+      <div className="club-page">
         
         {/* Header */}
         <PageHeader
@@ -379,10 +362,10 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
         />
 
         {/* Existing Booking Content */}
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
           {/* Already Booked Message */}
-          <Card className="mb-8 shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-            <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg">
+          <Card className="mb-8 club-panel">
+            <CardHeader className="club-section rounded-t-xl">
               <CardTitle className="flex items-center text-xl sm:text-2xl">
                 <Users className="w-6 h-6 mr-3" />
                 You're Already Booked!
@@ -427,21 +410,14 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                       </div>
                     )}
                     <div className="flex justify-between">
-                      <span>Status:</span>
+                      <span>Booking status</span>
                       <span className={`px-2 py-1 rounded text-xs font-medium ${
                         existingBooking.status === 'confirmed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'
                       }`}>
                         {existingBooking.status}
                       </span>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Payment:</span>
-                      <span className={`px-2 py-1 rounded text-xs font-medium ${
-                        existingBooking.paymentStatus === 'paid' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                      }`}>
-                        {existingBooking.paymentStatus}
-                      </span>
-                    </div>
+                    {existingBooking.paymentReference && <TransferReference reference={existingBooking.paymentReference} />}
                   </div>
                 </div>
 
@@ -486,7 +462,7 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
               <div className="mt-6 flex flex-col sm:flex-row gap-3">
                 <div className="flex-1">
                   <Button
-                    className="w-full bg-green-600 hover:bg-green-700"
+                    className="w-full bg-club-green hover:bg-emerald-900"
                     onClick={() => { setNavigating(true); window.location.href = '/dashboard' }}
                   >
                     <ArrowLeft className="w-4 h-4 mr-2" />
@@ -511,32 +487,29 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
   }
 
   // Calculate total people (members + guests) not just bookings
-  const totalPeople = outing.bookings?.reduce((total: number, booking: any) => {
-    const guests = JSON.parse(booking.guests || '[]')
-    return total + 1 + guests.length // 1 member + number of guests
-  }, 0) || 0
+  const totalPeople = outing._count.bookings + (outing.guestCount ?? 0)
   
   const availableSpaces = outing.capacity - totalPeople
   // Check guestsEnabled flag (applies to all event types including AGM)
   const maxGuests = !outing.guestsEnabled ? 0 : Math.min(5, availableSpaces - 1)
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-green-50 via-white to-emerald-50">
+    <div className="club-page">
       
       {/* Mobile-Optimized Header */}
       <PageHeader
         maxWidth="max-w-6xl"
         backHref="/dashboard"
         backLabel="Dashboard"
-        title="Book Golf Outing"
+        title={outing.eventType === 'christmas_dinner' ? 'Book Christmas Dinner' : outing.eventType === 'agm' ? 'Book AGM' : 'Book Golf Outing'}
         subtitle="Irish Golf Society Scotland"
       />
 
       {/* Main Content */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-12">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
           {/* Outing Details & Booking Form */}
-          <div className="md:col-span-2 space-y-6 lg:space-y-8">
+          <div className="md:col-span-2 space-y-4 lg:space-y-6">
             {/* Captain's Pick: picked-member banner */}
             {outing.eventType === 'captains_pick' && (
               <div className="bg-amber-50 border border-amber-300 rounded-xl p-4 flex items-start gap-3">
@@ -549,45 +522,45 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
             )}
 
             {/* Mobile-Optimized Outing Details */}
-            <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-              <CardHeader className="bg-gradient-to-r from-green-800 to-emerald-700 text-white rounded-t-lg p-4 sm:p-6">
+            <Card className="club-panel">
+              <CardHeader className="club-section rounded-t-xl p-4 sm:p-6">
                 <CardTitle className="text-lg sm:text-xl lg:text-2xl">{outing.name}</CardTitle>
-                <CardDescription className="text-green-100 text-sm sm:text-base">{outing.description}</CardDescription>
+                <CardDescription className="text-club-muted text-sm sm:text-base">{outing.description}</CardDescription>
               </CardHeader>
               <CardContent className="p-4 sm:p-6">
-                <div className="grid grid-cols-2 gap-2 sm:gap-4 text-gray-700">
-                  <div className="flex items-center bg-green-50 rounded-lg p-2 sm:p-3">
-                    <CalendarDays className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-green-600 flex-shrink-0" />
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-club-ink">
+                  <div className="flex items-start gap-2 py-2">
+                    <CalendarDays className="w-4 h-4 sm:w-5 sm:h-5 mt-1 text-club-green flex-shrink-0" />
                     <div>
                       <p className="text-xs font-medium text-gray-600">Date</p>
                       <p className="font-semibold text-sm sm:text-base">{formatDateUK(outing.date)}</p>
                     </div>
                   </div>
-                  <div className="flex items-center bg-blue-50 rounded-lg p-2 sm:p-3">
-                    <Clock className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-blue-600 flex-shrink-0" />
+                  <div className="flex items-start gap-2 py-2">
+                    <Clock className="w-4 h-4 sm:w-5 sm:h-5 mt-1 text-club-green flex-shrink-0" />
                     <div>
                       <p className="text-xs font-medium text-gray-600">Time</p>
                       <p className="font-semibold text-sm sm:text-base">{outing.time}</p>
                     </div>
                   </div>
-                  <div className="flex items-center bg-red-50 rounded-lg p-2 sm:p-3">
-                    <MapPin className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-red-600 flex-shrink-0" />
+                  <div className="flex items-start gap-2 py-2">
+                    <MapPin className="w-4 h-4 sm:w-5 sm:h-5 mt-1 text-club-green flex-shrink-0" />
                     <div className="min-w-0">
                       <p className="text-xs font-medium text-gray-600">Venue</p>
                       <p className="break-words font-semibold text-sm sm:text-base">{outing.venue}</p>
                     </div>
                   </div>
                   {outing.dressCode && (
-                    <div className="flex items-center bg-purple-50 rounded-lg p-2 sm:p-3" data-testid="book-dress-code">
-                      <Shirt className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-purple-600 flex-shrink-0" />
+                    <div className="flex items-start gap-2 py-2" data-testid="book-dress-code">
+                      <Shirt className="w-4 h-4 sm:w-5 sm:h-5 mt-1 text-club-green flex-shrink-0" />
                       <div className="min-w-0">
                         <p className="text-xs font-medium text-gray-600">Dress code</p>
                         <p className="break-words font-semibold text-sm sm:text-base">{outing.dressCode}</p>
                       </div>
                     </div>
                   )}
-                  <div className="flex items-center bg-blue-50 rounded-lg p-2 sm:p-3">
-                    <Users className="w-4 h-4 sm:w-5 sm:h-5 mr-2 sm:mr-3 text-blue-600 flex-shrink-0" />
+                  <div className="flex items-start gap-2 py-2">
+                    <Users className="w-4 h-4 sm:w-5 sm:h-5 mt-1 text-club-green flex-shrink-0" />
                     <div>
                       <p className="text-xs font-medium text-gray-600">Available</p>
                       <p className="font-semibold text-sm sm:text-base">{availableSpaces} spaces</p>
@@ -606,16 +579,16 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
             )}
 
             {/* Mobile-Optimized Booking Form */}
-            <Card className="shadow-xl border-0 bg-white/80 backdrop-blur-sm">
-              <CardHeader className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-t-lg p-4 sm:p-6">
+            <Card className="club-panel">
+              <CardHeader className="club-section rounded-t-xl p-4 sm:p-6">
                 <CardTitle className="flex items-center text-lg sm:text-xl">
                   <Utensils className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
                   Booking Details
                 </CardTitle>
-                <CardDescription className="text-blue-100 text-sm sm:text-base">Complete your booking information</CardDescription>
+                <CardDescription className="text-club-muted text-sm sm:text-base">{outing.mealOrderingEnabled ? 'Choose a meal for each person.' : 'Check your details before booking.'}</CardDescription>
               </CardHeader>
               <CardContent className="p-4 sm:p-6 lg:p-8">
-                <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8">
+                <form id="outing-booking" onSubmit={handleSubmit} className="space-y-6 sm:space-y-8">
                   {/* Guest Count - hidden for Captain's Pick (members only) */}
                   {outing.eventType !== 'captains_pick' && (
                   <div>
@@ -856,17 +829,6 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                     />
                   </div>
 
-                  {/* Submit Button */}
-                  <div className="pt-2 pb-4">
-                    <Button
-                      type="submit"
-                      disabled={submitting}
-                      data-testid="complete-booking-button"
-                      className="w-full bg-green-700 hover:bg-green-800 text-white font-semibold py-3.5 px-6 text-base sm:text-lg h-auto rounded-lg touch-manipulation"
-                    >
-                      {submitting ? 'Processing...' : `Complete Booking - £${calculateTotal().toFixed(2)}`}
-                    </Button>
-                  </div>
                 </form>
               </CardContent>
             </Card>
@@ -874,8 +836,8 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
 
           {/* Mobile-Optimized Booking Summary */}
           <div className="lg:col-span-1 mt-4 sm:mt-0">
-            <Card className="shadow-xl border-0 bg-white/90 backdrop-blur-sm sticky top-6">
-              <CardHeader className="bg-gradient-to-r from-emerald-700 to-green-800 text-white rounded-t-lg p-4 sm:p-6">
+            <Card className="club-panel sticky top-6">
+              <CardHeader className="club-section rounded-t-xl p-4 sm:p-6">
                 <CardTitle className="flex items-center text-lg sm:text-xl">
                   <PoundSterling className="w-5 h-5 sm:w-6 sm:h-6 mr-2 sm:mr-3" />
                   Booking Summary
@@ -893,17 +855,29 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
                       <span data-testid="guest-price" className="font-semibold text-sm sm:text-base">£{(guestCount * outing.guestPrice).toFixed(2)}</span>
                     </div>
                   )}
-                  <div className="flex justify-between items-center py-3 border-t-2 border-green-200" data-testid="total-cost-row">
+                  <div className="flex justify-between items-center py-3 border-t-2 border-green-200" aria-live="polite" data-testid="total-cost-row">
                     <span className="text-lg font-bold text-gray-800">Total</span>
                     <span data-testid="total-cost" className="text-xl font-bold text-green-600">£{calculateTotal().toFixed(2)}</span>
                   </div>
                   
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 sm:p-4 mt-4">
-                    <p className="text-xs sm:text-sm text-yellow-800">
-                      <strong>Payment:</strong> After booking, please transfer the amount to the IGSS bank account. Contact the Secretary for bank details.
+                  <div className="rounded-lg bg-club-paper p-3">
+                    <p className="text-sm text-club-muted">
+                      Pay by bank transfer after booking. Contact the Secretary for bank details.
                     </p>
                   </div>
                 </div>
+                  {/* Submit Button */}
+                  <div className="pt-4">
+                    <Button
+                      type="submit"
+                      form="outing-booking"
+                      disabled={submitting}
+                      data-testid="complete-booking-button"
+                      className="w-full bg-club-green hover:bg-emerald-900 text-white font-semibold py-3.5 px-6 text-base sm:text-lg h-auto rounded-lg touch-manipulation"
+                    >
+                      {submitting ? 'Processing...' : `Complete Booking - £${calculateTotal().toFixed(2)}`}
+                    </Button>
+                  </div>
               </CardContent>
             </Card>
           </div>
@@ -922,4 +896,4 @@ export default function BookOuting({ params }: { params: Promise<{ outingId: str
       )}
     </div>
   )
-} 
+}

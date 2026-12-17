@@ -289,11 +289,8 @@ export default async function AdminDashboard() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Link href="/dashboard">
-                <Button size="sm" className="bg-white text-green-800 hover:bg-green-50 border-2 border-white shadow-lg h-9 px-2 sm:px-3 font-semibold">
-                  <Home className="w-4 h-4 mr-1" />
-                  <span className="text-xs sm:text-sm">Member</span>
-                </Button>
+              <Link href="/dashboard" className="inline-flex h-11 items-center gap-1 rounded-lg bg-white px-2 text-sm font-semibold text-green-800 shadow-lg hover:bg-green-50 sm:px-3 desk:h-9">
+                <Home aria-hidden className="h-4 w-4" />Member
               </Link>
               <Link href="/admin/members" className="hidden desk:block">
                 <Button variant="outline" size="sm" className="bg-white/10 border-white/30 text-white hover:bg-white/20 h-9">
@@ -757,4 +754,4 @@ export default async function AdminDashboard() {
       </div>
     </div>
   )
-} 
+}
